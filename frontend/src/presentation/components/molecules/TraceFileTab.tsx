@@ -1,0 +1,47 @@
+import type { KeyboardEventHandler } from "react";
+import { Button } from "../atoms/Button";
+import { CloseButton } from "../atoms/CloseButton";
+import "./TraceFileTab.css";
+
+interface TraceFileTabProps {
+  readonly label: string;
+  readonly tabId: string;
+  readonly panelId: string;
+  readonly selected: boolean;
+  readonly onSelectTraceTab: () => void;
+  readonly onCloseTraceTab: () => void;
+  readonly onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
+}
+
+/** Selecting and closing are separate controls so closing a tab cannot activate it. */
+export function TraceFileTab({
+  label,
+  tabId,
+  panelId,
+  selected,
+  onSelectTraceTab,
+  onCloseTraceTab,
+  onKeyDown,
+}: TraceFileTabProps) {
+  return (
+    <div className="compiler-explorer__file-tab" data-selected={selected}>
+      <Button
+        appearance="plain"
+        role="tab"
+        id={tabId}
+        aria-controls={panelId}
+        aria-selected={selected}
+        tabIndex={selected ? 0 : -1}
+        onClick={onSelectTraceTab}
+        onKeyDown={onKeyDown}
+      >
+        {label}
+      </Button>
+      <CloseButton
+        className="compiler-explorer__file-close"
+        label={`Close ${label} tab`}
+        onClose={onCloseTraceTab}
+      />
+    </div>
+  );
+}

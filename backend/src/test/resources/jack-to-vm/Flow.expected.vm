@@ -1,0 +1,89 @@
+function Flow.compute 1
+push argument 0
+pop local 0
+label WHILE_TEST_0
+push local 0
+push constant 3
+lt
+if-goto WHILE_BODY_0
+goto WHILE_END_0
+label WHILE_BODY_0
+push local 0
+push constant 1
+eq
+if-goto IF_TRUE_1
+goto IF_FALSE_1
+label IF_TRUE_1
+push local 0
+push constant 2
+add
+pop local 0
+goto IF_END_1
+label IF_FALSE_1
+push local 0
+push constant 1
+add
+pop local 0
+label IF_END_1
+goto WHILE_TEST_0
+label WHILE_END_0
+push local 0
+return
+function Flow.branch 0
+push argument 0
+if-goto IF_TRUE_2
+goto IF_FALSE_2
+label IF_TRUE_2
+push constant 0
+not
+return
+goto IF_END_2
+label IF_FALSE_2
+push constant 0
+return
+label IF_END_2
+function Flow.zeroIterations 1
+label WHILE_TEST_3
+push local 0
+if-goto WHILE_BODY_3
+goto WHILE_END_3
+label WHILE_BODY_3
+push local 0
+push constant 1
+add
+pop local 0
+goto WHILE_TEST_3
+label WHILE_END_3
+push local 0
+return
+function Flow.noElse 0
+push argument 0
+if-goto IF_TRUE_4
+goto IF_FALSE_4
+label IF_TRUE_4
+push argument 0
+push constant 1
+add
+pop argument 0
+label IF_FALSE_4
+push argument 0
+return
+function Flow.factorial 0
+push argument 0
+push constant 2
+lt
+if-goto IF_TRUE_5
+goto IF_FALSE_5
+label IF_TRUE_5
+push constant 1
+return
+goto IF_END_5
+label IF_FALSE_5
+push argument 0
+push argument 0
+push constant 1
+sub
+call Flow.factorial 1
+call Math.multiply 2
+return
+label IF_END_5

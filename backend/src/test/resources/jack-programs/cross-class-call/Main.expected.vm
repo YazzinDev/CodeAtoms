@@ -1,0 +1,3 @@
+function Main.compute 0
+call Helper.value 0
+return

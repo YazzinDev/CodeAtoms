@@ -1,0 +1,59 @@
+/* Node Icons */
+.representation-tree__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-right: 6px;
+  flex-shrink: 0;
+}
+
+.representation-tree__icon--class {
+  color: #2563eb;
+}
+
+.representation-tree__icon--subroutine {
+  color: #7c3aed;
+}
+
+.representation-tree__icon--statement {
+  color: #059669;
+}
+
+.representation-tree__icon--expression {
+  color: #d97706;
+}
+
+.representation-tree__icon--target {
+  color: #dc2626;
+}
+
+.representation-tree__icon--keyword {
+  color: #7c3aed;
+}
+
+.representation-tree__icon--literal {
+  color: #b45309;
+}
+
+.representation-tree__icon--variable {
+  color: #0284c7;
+}
+
+.representation-tree__icon--default {
+  color: #64748b;
+}
+
+.representation-tree__icon-mask {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  background-color: currentColor;
+  mask-repeat: no-repeat;
+  mask-position: center;
+  mask-size: contain;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  -webkit-mask-size: contain;
+}

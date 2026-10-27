@@ -1,0 +1,29 @@
+/* File tabs share their lower border with the active file's representation window. */
+.compiler-explorer__file-bar {
+  display: flex;
+  align-items: end;
+  gap: 16px;
+  padding: 12px 12px 0;
+  margin-bottom: -1px;
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+}
+.compiler-explorer__file-tabs {
+  display: flex;
+  align-items: end;
+  gap: 4px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  min-width: 180px;
+  flex: 1;
+}
+.compiler-explorer__file-tabs::-webkit-scrollbar {
+  display: none;
+}
+.compiler-explorer__example-tab {
+  background: white;
+  border-radius: 7px 7px 0 0;
+  padding: 11px 22px;
+  font-size: 13px;
+}

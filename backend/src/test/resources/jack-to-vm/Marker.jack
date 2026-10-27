@@ -1,0 +1,10 @@
+class Marker {
+    constructor Marker new() { return this; }
+
+    function boolean distinct() {
+        var Marker first, second;
+        let first = Marker.new();
+        let second = Marker.new();
+        return ~(first = second);
+    }
+}

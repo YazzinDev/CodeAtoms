@@ -1,0 +1,16 @@
+.ui-close-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: 4px;
+  font-size: 18px;
+  line-height: 1;
+  color: #94a3b8;
+}
+.ui-close-button:hover {
+  color: #ef4444;
+  background: #fee2e2;
+}

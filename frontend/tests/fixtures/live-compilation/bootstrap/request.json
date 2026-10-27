@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "Main.jack",
+      "sourceCode": "class Main { function void main() { return; } }"
+    },
+    {
+      "sourceFileName": "Sys.jack",
+      "sourceCode": "class Sys { function void init() { do Main.main(); return; } }"
+    }
+  ]
+}

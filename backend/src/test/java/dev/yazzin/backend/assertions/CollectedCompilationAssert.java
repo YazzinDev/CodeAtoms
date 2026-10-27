@@ -1,0 +1,140 @@
+package dev.yazzin.backend.assertions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
+import dev.yazzin.backend.domain.observation.trace.VmInstructionFragment;
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.assertj.core.api.AbstractAssert;
+
+/** Checks observed provenance against original texts and independently addressable occurrences. */
+public final class CollectedCompilationAssert extends AbstractAssert<CollectedCompilationAssert, CollectedCompilation> {
+    private CollectedCompilationAssert(CollectedCompilation actual) {
+        super(actual, CollectedCompilationAssert.class);
+    }
+
+    /** Starts assertions for the compiler's successfully collected observation result. */
+    public static CollectedCompilationAssert assertThatCollection(CollectedCompilation actual) {
+        return new CollectedCompilationAssert(actual);
+    }
+
+    /** Requires an exact direct relation rather than a transitive or context-based match. */
+    public CollectedCompilationAssert hasRelation(RelationType type, FragmentId source, FragmentId target) {
+        assertThat(actual.relations()).anySatisfy(relation -> {
+            assertThat(relation.type()).isEqualTo(type);
+            assertThat(relation.sources()).containsExactly(source);
+            assertThat(relation.targets()).containsExactly(target);
+        });
+        return this;
+    }
+
+    /** Checks that every source fragment and relation retains its original document identity. */
+    public CollectedCompilationAssert hasConsistentOccurrences() {
+        assertThat(actual.jackSourceFragments())
+                .extracting(JackSourceFragment::occurrence)
+                .as("document, syntax category and range distinguish source occurrences")
+                .doesNotHaveDuplicates();
+        List<FragmentId> fragmentIds = new ArrayList<>();
+        actual.jackSourceFragments()
+                .forEach(source -> fragmentIds.add(source.fragment().id()));
+        actual.astFragments().forEach(ast -> fragmentIds.add(ast.fragment().id()));
+        actual.vmInstructions()
+                .forEach(instruction -> fragmentIds.add(instruction.fragment().id()));
+        actual.vmBlocks().forEach(block -> fragmentIds.add(block.fragment().id()));
+        actual.vmBootstrapRootFragment().ifPresent(fragment -> fragmentIds.add(fragment.id()));
+        assertThat(fragmentIds).doesNotHaveDuplicates();
+        assertThat(actual.relations()).extracting(relation -> relation.id()).doesNotHaveDuplicates();
+        actual.relations().forEach(relation -> {
+            assertThat(relation.sources()).isNotEmpty().isSubsetOf(fragmentIds);
+            assertThat(relation.targets()).isNotEmpty().isSubsetOf(fragmentIds);
+        });
+        Map<AstNode, Boolean> seenNodes = new IdentityHashMap<>();
+        actual.astFragments()
+                .forEach(ast -> assertThat(seenNodes.put(ast.node(), true))
+                        .as("each AST object is reported once")
+                        .isNull());
+        Map<FragmentId, JackSourceFragment> sources = actual.jackSourceFragments().stream()
+                .collect(Collectors.toMap(source -> source.fragment().id(), source -> source));
+        actual.jackSourceFragments()
+                .forEach(source -> assertThat(source.occurrence().span().endOffset())
+                        .isLessThan(source.occurrence().document().sourceCode().length()));
+        actual.relations().stream()
+                .filter(relation -> relation.type() == RelationType.CONTAINS)
+                .filter(relation ->
+                        sources.containsKey(relation.sources().iterator().next()))
+                .forEach(relation -> checkSourceContainment(
+                        sources.get(relation.sources().iterator().next()),
+                        sources.get(relation.targets().iterator().next())));
+        return this;
+    }
+
+    /** Compares every observed instruction with its module's ordered instructions and text lines. */
+    public CollectedCompilationAssert hasCompleteRenderedInstructions() {
+        Map<String, RenderedVmModule> modules = actual.renderedModules().stream()
+                .collect(Collectors.toMap(module -> module.module().moduleName(), module -> module));
+        int instructionCount = modules.values().stream()
+                .mapToInt(module -> module.module().instructions().size())
+                .sum();
+        assertThat(actual.vmInstructions()).hasSize(instructionCount);
+        Map<VmInstruction, VmInstructionFragment> fragmentsByInstruction = new IdentityHashMap<>();
+        for (VmInstructionFragment fragment : actual.vmInstructions()) {
+            assertThat(fragmentsByInstruction.put(fragment.instruction(), fragment))
+                    .as("each generated instruction object belongs to exactly one fragment")
+                    .isNull();
+        }
+        for (RenderedVmModule module : actual.renderedModules()) {
+            List<VmInstruction> instructions = module.module().instructions();
+            String[] expectedLines = module.text().split("\n");
+            int expectedStart = 0;
+            for (int instructionIndex = 0; instructionIndex < instructions.size(); instructionIndex++) {
+                VmInstruction instruction = instructions.get(instructionIndex);
+                VmInstructionFragment fragment = fragmentsByInstruction.get(instruction);
+                assertThat(fragment).isNotNull();
+                assertThat(fragment.moduleName()).isEqualTo(module.module().moduleName());
+                assertThat(fragment.instruction()).isSameAs(instruction);
+                SourceSpan span = fragment.textSpan();
+                String expectedLine = expectedLines[instructionIndex];
+                assertThat(span.startOffset()).isEqualTo(expectedStart);
+                assertThat(module.text().substring(span.startOffset(), span.endOffset() + 1))
+                        .isEqualTo(expectedLine)
+                        .doesNotContain("\n", "\r");
+                if (instructionIndex < instructions.size() - 1) {
+                    assertThat(module.text().charAt(span.endOffset() + 1)).isEqualTo('\n');
+                } else {
+                    assertThat(span.endOffset()).isEqualTo(module.text().length() - 1);
+                }
+                expectedStart += expectedLine.length() + 1;
+            }
+        }
+        actual.vmBlocks().forEach(block -> {
+            RenderedVmModule module = modules.get(block.instructions().moduleName());
+            assertThat(block.instructions().startIndex()).isNotNegative();
+            assertThat(block.instructions().endIndexExclusive())
+                    .isGreaterThan(block.instructions().startIndex())
+                    .isLessThanOrEqualTo(module.module().instructions().size());
+        });
+        return this;
+    }
+
+    /** Containment must describe actual nesting in one document rather than coincident offsets. */
+    private void checkSourceContainment(JackSourceFragment parent, JackSourceFragment child) {
+        assertThat(parent).isNotNull();
+        assertThat(child).isNotNull();
+        assertThat(parent.occurrence().document()).isSameAs(child.occurrence().document());
+        assertThat(child.occurrence().span().startOffset())
+                .isGreaterThanOrEqualTo(parent.occurrence().span().startOffset());
+        assertThat(child.occurrence().span().endOffset())
+                .isLessThanOrEqualTo(parent.occurrence().span().endOffset());
+    }
+}

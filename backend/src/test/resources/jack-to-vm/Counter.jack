@@ -1,0 +1,29 @@
+class Counter {
+    static int count;
+    field int value, padding;
+
+    constructor Counter new(int initial) {
+        let value = initial;
+        let count = count + 1;
+        return this;
+    }
+
+    method int add(int amount) {
+        var int result;
+        let result = value + amount;
+        let value = result;
+        return value;
+    }
+
+    method int twice(int amount) {
+        return add(amount) + add(amount);
+    }
+
+    function int run() {
+        var Counter first, second;
+        let first = Counter.new(2);
+        let second = Counter.new(7);
+        do first.add(1);
+        return first.twice(3) + second.add(1) + count;
+    }
+}

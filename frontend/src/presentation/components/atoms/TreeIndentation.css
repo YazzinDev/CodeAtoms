@@ -1,0 +1,15 @@
+/* Indentation guide lines */
+.representation-tree__indent-guide {
+  display: inline-block;
+  width: 16px;
+  height: 100%;
+  border-right: 1px solid #e2e8f0;
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+
+.representation-tree__indent-spacer {
+  display: inline-block;
+  width: 8px;
+  flex-shrink: 0;
+}

@@ -1,0 +1,153 @@
+plugins {
+	id 'java'
+	id 'antlr'
+	id 'idea'
+	id 'org.springframework.boot' version '4.1.1'
+	id 'io.spring.dependency-management' version '1.1.7'
+	id 'com.diffplug.spotless' version '8.10.4'
+}
+
+group = 'dev.yazzin'
+version = '0.0.1-SNAPSHOT'
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+}
+
+repositories {
+	mavenCentral()
+}
+
+spotless {
+	java {
+		target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
+		toggleOffOn()
+		palantirJavaFormat()
+		replaceRegex('Arrange Act Assert comments', '// (Arrange|Act|Assert)', '//$1')
+		trimTrailingWhitespace()
+		endWithNewline()
+	}
+}
+
+dependencies {
+	antlr 'org.antlr:antlr4:4.13.2'
+	implementation 'org.antlr:antlr4-runtime:4.13.2'
+	implementation 'org.mapstruct:mapstruct:1.6.3'
+	implementation 'org.springframework.boot:spring-boot-starter-validation'
+	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
+	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
+	compileOnly 'org.projectlombok:lombok'
+	developmentOnly 'org.springframework.boot:spring-boot-devtools'
+	annotationProcessor 'org.projectlombok:lombok'
+	annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+	annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+	testImplementation 'org.springframework.boot:spring-boot-starter-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
+	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
+	testImplementation 'com.tngtech.archunit:archunit:1.5.1'
+	testCompileOnly 'org.projectlombok:lombok'
+	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+	testAnnotationProcessor 'org.projectlombok:lombok'
+	testAnnotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
+	testAnnotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+}
+
+def generatedAntlrSources = layout.buildDirectory.dir('generated/antlr/main')
+
+tasks.named('generateGrammarSource', org.gradle.api.plugins.antlr.AntlrTask) {
+	def generatedPackageDirectory = generatedAntlrSources.get().dir('dev/yazzin/backend/domain/compiler/jack/analysis/syntax/generated').asFile
+	outputDirectory = generatedAntlrSources.get().asFile
+	packageName.set('dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated')
+	arguments += [
+		'-visitor',
+		'-no-listener',
+		'-long-messages',
+		'-Xexact-output-dir',
+		'-lib', generatedPackageDirectory.absolutePath
+	]
+	doFirst {
+		// ANTLR checks the token-vocabulary directory before writing lexer output.
+		generatedPackageDirectory.mkdirs()
+	}
+}
+
+sourceSets {
+	main {
+		java.setSrcDirs(['src/main/java', generatedAntlrSources])
+	}
+}
+
+tasks.named('compileJava') {
+	dependsOn tasks.named('generateGrammarSource')
+}
+
+idea {
+	module {
+		generatedSourceDirs += generatedAntlrSources.get().asFile
+	}
+}
+
+tasks.named('test') {
+	maxHeapSize = '2g'
+	useJUnitPlatform {
+		excludeTags 'vm-runtime', 'hack-runtime'
+	}
+}
+
+def nand2tetrisToolsDirectory = providers.gradleProperty('nand2tetrisTools').orElse(providers.environmentVariable('NAND2TETRIS_TOOLS'))
+
+tasks.named('bootJar') {
+	exclude 'nand2tetris-tools/**'
+}
+
+tasks.register('stageRuntimeDistribution', Sync) {
+	group = 'distribution'
+	description = 'Stages the backend JAR beside the headless Nand2Tetris tools directory.'
+	dependsOn tasks.named('bootJar')
+	into layout.buildDirectory.dir('runtime-distribution')
+	from(tasks.named('bootJar'))
+	from('src/main/resources/nand2tetris-tools') {
+		into 'nand2tetris-tools'
+	}
+	from('../LICENSE')
+	from('../THIRD_PARTY_NOTICES.md')
+}
+
+tasks.register('vmRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated VM code with the configured Nand2Tetris tools.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'vm-runtime'
+	}
+	if (nand2tetrisToolsDirectory.isPresent()) {
+		systemProperty 'nand2tetris.tools', nand2tetrisToolsDirectory.get()
+	}
+}
+
+tasks.register('hackRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated Hack assembly and binary with the configured Nand2Tetris tools.'
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+	useJUnitPlatform {
+		includeTags 'hack-runtime'
+	}
+	if (nand2tetrisToolsDirectory.isPresent()) {
+		systemProperty 'nand2tetris.tools', nand2tetrisToolsDirectory.get()
+	}
+}
+
+tasks.register('exportTraceContractFixture', JavaExec) {
+	group = 'verification'
+	description = 'Exports JSON domain fixtures through the backend mapper for frontend contract tests.'
+	dependsOn testClasses
+	classpath = sourceSets.test.runtimeClasspath
+	mainClass = 'dev.yazzin.backend.support.trace.TraceContractJson'
+	javaLauncher = javaToolchains.launcherFor(java.toolchain)
+	args layout.projectDirectory.dir('src/test/resources/trace-contract').asFile.absolutePath
+}
+

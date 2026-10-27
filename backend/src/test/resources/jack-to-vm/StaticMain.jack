@@ -1,0 +1,7 @@
+class Main {
+    static int value;
+    function int compute() {
+        let value = 2;
+        return Helper.value() + value;
+    }
+}

@@ -1,0 +1,17 @@
+class Main {
+    function void main() {
+        var int minimum;
+        let minimum = -32767 - 1;
+        do Memory.poke(8000, Math.multiply(6, -7));
+        do Memory.poke(8001, Math.divide(100, 7));
+        do Memory.poke(8002, Math.sqrt(32767));
+        do Memory.poke(8003, Math.multiply(1, minimum));
+        do Memory.poke(8004, Math.divide(minimum, 2));
+        do Memory.poke(8005, Math.divide(100, -7));
+        do Memory.poke(8006, Math.divide(minimum, minimum));
+        do Memory.poke(8007, Math.multiply(-3, -4));
+        do Memory.poke(8191, 42);
+        do Memory.poke(8190, 1);
+        return;
+    }
+}

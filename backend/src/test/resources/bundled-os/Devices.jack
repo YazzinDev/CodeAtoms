@@ -1,0 +1,23 @@
+class Main {
+    function void main() {
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawPixel(511, 255);
+        do Memory.poke(8000, Memory.peek(24575));
+        do Screen.setColor(false);
+        do Screen.drawPixel(511, 255);
+        do Memory.poke(8001, Memory.peek(24575));
+        do Screen.setColor(true);
+        do Screen.drawRectangle(0, 0, 15, 1);
+        do Memory.poke(8002, Memory.peek(16384));
+        do Memory.poke(8003, Memory.peek(16416));
+        do Screen.clearScreen();
+        do Output.printChar(65);
+        do Memory.poke(8004, Memory.peek(16384));
+        do Memory.poke(8005, Keyboard.keyPressed());
+        do Sys.wait(1);
+        do Memory.poke(8191, 42);
+        do Memory.poke(8190, 1);
+        return;
+    }
+}

@@ -1,0 +1,67 @@
+import type { Range } from "@uiw/react-codemirror";
+import { RangeSet, RangeValue } from "@uiw/react-codemirror";
+import type { FragmentId } from "../../domain/model/fragment/FragmentId";
+import type { TextContent } from "../../domain/model/representation/content/TextContent";
+
+class FragmentRangeValue extends RangeValue {
+  readonly fragmentId: FragmentId;
+
+  constructor(fragmentId: FragmentId) {
+    super();
+    this.fragmentId = fragmentId;
+  }
+}
+
+/**
+ * Indexes text ranges for efficient fragment lookup by document offset.
+ */
+export class FragmentRangeIndex {
+  private readonly ranges: RangeSet<FragmentRangeValue>;
+
+  constructor(
+    content: TextContent,
+    private readonly fragmentDepths: ReadonlyMap<FragmentId, number> = new Map(),
+  ) {
+    const fragmentRanges: Range<FragmentRangeValue>[] = [];
+
+    for (const mapping of content.fragmentMappings) {
+      for (const range of mapping.ranges) {
+        const value: FragmentRangeValue = new FragmentRangeValue(mapping.fragmentId);
+
+        fragmentRanges.push(value.range(range.startOffset, range.endOffset + 1));
+      }
+    }
+
+    this.ranges = RangeSet.of(fragmentRanges, true);
+  }
+
+  /**
+   * Finds the smallest fragment range containing the given offset.
+   */
+  findMostSpecificFragmentIdAt(offset: number): FragmentId | undefined {
+    let smallestFragmentId: FragmentId | undefined;
+    let smallestRangeLength: number = Infinity;
+    let deepestFragmentDepth = -1;
+
+    this.ranges.between(offset, offset + 1, (from, to, value) => {
+      if (offset < from || offset >= to) {
+        return;
+      }
+
+      const rangeLength: number = to - from;
+
+      const candidateDepth = this.fragmentDepths.get(value.fragmentId) ?? 0;
+      // Equal spans can belong to nested blocks and statements. Prefer the deepest fragment.
+      if (
+        rangeLength < smallestRangeLength ||
+        (rangeLength === smallestRangeLength && candidateDepth > deepestFragmentDepth)
+      ) {
+        deepestFragmentDepth = candidateDepth;
+        smallestRangeLength = rangeLength;
+        smallestFragmentId = value.fragmentId;
+      }
+    });
+
+    return smallestFragmentId;
+  }
+}

@@ -1,0 +1,313 @@
+package dev.yazzin.backend.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.catchThrowable;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.same;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
+import static org.mockito.Mockito.verifyNoMoreInteractions;
+import static org.mockito.Mockito.when;
+
+import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.application.port.VmHackMappingSource;
+import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
+import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
+import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
+import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
+import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.compiler.vm.VmProgram;
+import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.service.binary.BinaryCompilerService;
+import dev.yazzin.backend.domain.service.hack.HackCompilerService;
+import dev.yazzin.backend.domain.service.jack.JackCompilerService;
+import dev.yazzin.backend.domain.service.trace.CompilationTraceAssemblyService;
+import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
+import dev.yazzin.backend.domain.service.vm.VmBootstrapService;
+import dev.yazzin.backend.domain.service.vm.VmCompilerService;
+import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import dev.yazzin.backend.support.trace.TraceContractFixtures;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
+
+@DisplayName("Compilation use case with controlled program compilation")
+class CompilationServiceTest {
+    private final JackCompilerService compilerService = mock(JackCompilerService.class);
+    private final VmCompilerService vmCompiler = mock(VmCompilerService.class);
+    private final CompilationTraceAssemblyService assembly = mock(CompilationTraceAssemblyService.class);
+    private final CompilationTraceValidationService validation = mock(CompilationTraceValidationService.class);
+    private final HackCompilerService hack = mock(HackCompilerService.class);
+    private final VmHackMappingSource mappings = mock(VmHackMappingSource.class);
+    private final VmProgram program = new VmProgram(List.of(), List.of());
+    private final BinaryCompilerService binary = mock(BinaryCompilerService.class);
+    private final CompilationService service =
+            new CompilationService(compilerService, vmCompiler, mappings, hack, binary, assembly, validation);
+
+    @BeforeEach
+    void assemblyWithoutBootstrap() {
+        when(vmCompiler.compile(any(), any())).thenReturn(new PreparedVmProgram(program, Optional.empty()));
+        when(mappings.loadMappings()).thenReturn(List.of());
+        when(hack.compile(any(), any(), any(), any())).thenReturn(new RenderedHackProgram(List.of(), "", false));
+    }
+
+    @Test
+    @DisplayName("Passes the unchanged document and returns every diagnostic in parser order")
+    void returnsSyntaxFailureBeforeAttemptingTraceCompletion() {
+        //Arrange
+        SourceDocument source = new SourceDocument("Broken.jack", "class Main {\r\n  @ return\r\n}");
+        List<CompilationDiagnostic> diagnostics = List.of(
+                new CompilationDiagnostic(
+                        DiagnosticCode.LEXICAL_ERROR,
+                        CompilationPhase.LEXING,
+                        "Invalid character",
+                        source.sourceFileName(),
+                        Optional.of(new SourceSpan(16, 16)),
+                        2,
+                        3),
+                new CompilationDiagnostic(
+                        DiagnosticCode.SYNTAX_ERROR,
+                        CompilationPhase.PARSING,
+                        "Expected a declaration",
+                        source.sourceFileName(),
+                        Optional.of(new SourceSpan(18, 23)),
+                        2,
+                        5));
+        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+                .thenReturn(new JackAstCompilationResult.Failure(diagnostics));
+
+        //Act
+        CompilationOutcome outcome = service.compile(List.of(source));
+
+        //Assert
+        assertThat(outcome).isEqualTo(new Failure(diagnostics));
+        verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
+        verifyNoMoreInteractions(compilerService);
+        verifyNoInteractions(vmCompiler, mappings, hack, binary, assembly, validation);
+    }
+
+    @Test
+    @DisplayName("Application calls JACK, VM, Hack and binary in order with one observer")
+    void compilesStagesInOrder() {
+        //Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
+        ClassNode classNode = new ClassNode("Main", List.of(), List.of());
+        JackAstCompilationResult.Success ast = new JackAstCompilationResult.Success(List.of(classNode));
+        List<ClassNode> classes = ast.classes();
+        VmModule module = new VmModule("Main", List.of());
+        RenderedVmModule rendered = new RenderedVmModule(module, "");
+        List<RenderedVmModule> vmModules = List.of(rendered);
+        VmProgram linkedProgram = new VmProgram(vmModules, List.of());
+        VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
+        VmBootstrap bootstrap = bootstrapService.create(linkedProgram, CompilationObserver.NONE);
+        PreparedVmProgram prepared = new PreparedVmProgram(linkedProgram, Optional.of(bootstrap));
+        RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
+        CompilationTrace trace = TraceContractFixtures.assignmentTrace();
+        when(compilerService.compile(same(sources), any())).thenReturn(ast);
+        when(vmCompiler.compile(same(classes), any())).thenReturn(prepared);
+        when(hack.compile(same(prepared), any(), any(), any())).thenReturn(executable);
+        when(assembly.assemble(same(sources), same(classes), same(vmModules), any()))
+                .thenReturn(trace);
+
+        //Act
+        CompilationOutcome result = service.compile(sources);
+
+        //Assert
+        ArgumentCaptor<CompilationObserver> observer = ArgumentCaptor.forClass(CompilationObserver.class);
+        InOrder stages = inOrder(compilerService, vmCompiler, mappings, hack, binary, assembly, validation);
+        stages.verify(compilerService).compile(same(sources), observer.capture());
+        stages.verify(vmCompiler).compile(same(classes), same(observer.getValue()));
+        stages.verify(mappings).loadMappings();
+        stages.verify(hack).compile(same(prepared), eq(List.of()), eq(List.of()), same(observer.getValue()));
+        stages.verify(binary).compile(same(executable), same(observer.getValue()));
+        stages.verify(assembly).assemble(same(sources), same(classes), same(vmModules), any());
+        stages.verify(validation).validate(same(trace));
+        stages.verifyNoMoreInteractions();
+        assertThat(result).isEqualTo(new CompilationOutcome.Success(trace));
+    }
+
+    @Test
+    @DisplayName("A VM generation failure stops all later stages and trace projection")
+    void stopsOnVmFailure() {
+        //Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
+        JackAstCompilationResult.Success ast = new JackAstCompilationResult.Success(List.of());
+        IllegalStateException failure = new IllegalStateException("VM generation failed");
+        when(compilerService.compile(same(sources), any())).thenReturn(ast);
+        when(vmCompiler.compile(same(ast.classes()), any())).thenThrow(failure);
+
+        //Act
+        Throwable thrown = catchThrowable(() -> service.compile(sources));
+
+        //Assert
+        assertThat(thrown).isSameAs(failure);
+        verifyNoInteractions(mappings, hack, binary, assembly, validation);
+    }
+
+    @Test
+    @DisplayName("An assembly failure stops trace projection and propagates the program error")
+    void stopsOnAssemblyFailure() {
+        //Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
+        JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
+        RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
+        HackAssemblyException failure = new HackAssemblyException("Hack program exceeds 32768 ROM instructions.");
+        when(compilerService.compile(same(sources), any())).thenReturn(compiled);
+        VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
+        VmBootstrap bootstrap = bootstrapService.create(program, CompilationObserver.NONE);
+        PreparedVmProgram prepared = new PreparedVmProgram(program, Optional.of(bootstrap));
+        when(vmCompiler.compile(same(compiled.classes()), any())).thenReturn(prepared);
+        when(hack.compile(same(prepared), any(), any(), any())).thenReturn(executable);
+        when(binary.compile(same(executable), any())).thenThrow(failure);
+
+        //Act
+        Throwable thrown = catchThrowable(() -> service.compile(sources));
+
+        //Assert
+        assertThat(thrown).isSameAs(failure);
+        verifyNoInteractions(assembly, validation);
+    }
+
+    @Test
+    @DisplayName("Assembly without bootstrap still reaches binary before a validated trace is returned")
+    void returnsValidatedTrace() {
+        //Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
+        JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
+        CompilationTrace trace = TraceContractFixtures.assignmentTrace();
+        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
+                .thenReturn(compiled);
+        when(assembly.assemble(same(sources), same(compiled.classes()), eq(List.of()), any(CollectedCompilation.class)))
+                .thenReturn(trace);
+
+        //Act
+        CompilationOutcome outcome = service.compile(sources);
+
+        //Assert
+        assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace));
+        verify(validation).validate(same(trace));
+        verify(compilerService).compile(same(sources), any(CompilationObserver.class));
+        verify(binary).compile(any(RenderedHackProgram.class), any(CompilationObserver.class));
+    }
+
+    @Test
+    @DisplayName("An invalid assembled trace propagates an internal failure instead of success")
+    void rejectsInvalidAssembledTrace() {
+        //Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
+        JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
+        CompilationTrace trace = TraceContractFixtures.assignmentTrace();
+        TraceValidationException invalidTrace = new TraceValidationException("Missing fragment");
+        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
+                .thenReturn(compiled);
+        when(assembly.assemble(same(sources), same(compiled.classes()), eq(List.of()), any(CollectedCompilation.class)))
+                .thenReturn(trace);
+        doThrow(invalidTrace).when(validation).validate(trace);
+
+        //Act
+        Throwable failure = catchThrowable(() -> service.compile(sources));
+
+        //Assert
+        assertThat(failure).isSameAs(invalidTrace);
+    }
+
+    @Test
+    @DisplayName("Preserves diagnostic order across documents from the analysis boundary")
+    void collectsDiagnosticsAcrossDocuments() {
+        //Arrange
+        SourceDocument valid = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
+        SourceDocument invalid = new SourceDocument("Helper.jack", "class Helper {\r\n  return\r\n}");
+        SourceDocument empty = new SourceDocument("Empty.jack", "");
+        List<SourceDocument> sources = List.of(valid, invalid, empty);
+        CompilationDiagnostic syntaxError = new CompilationDiagnostic(
+                DiagnosticCode.SYNTAX_ERROR,
+                CompilationPhase.PARSING,
+                "Expected a declaration",
+                invalid.sourceFileName(),
+                Optional.of(new SourceSpan(18, 23)),
+                2,
+                3);
+        CompilationDiagnostic eofError = new CompilationDiagnostic(
+                DiagnosticCode.SYNTAX_ERROR,
+                CompilationPhase.PARSING,
+                "Expected a class declaration",
+                empty.sourceFileName(),
+                Optional.empty(),
+                1,
+                1);
+        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
+                .thenReturn(new JackAstCompilationResult.Failure(List.of(syntaxError, eofError)));
+
+        //Act
+        CompilationOutcome outcome = service.compile(sources);
+
+        //Assert
+        assertThat(outcome).isEqualTo(new Failure(List.of(syntaxError, eofError)));
+        verify(compilerService).compile(same(sources), any(CompilationObserver.class));
+        verifyNoMoreInteractions(compilerService);
+        verifyNoInteractions(vmCompiler, mappings, hack, assembly, validation);
+    }
+
+    @Test
+    @DisplayName("Unexpected analysis failures are not converted into source diagnostics")
+    void propagatesUnexpectedParserFailure() {
+        //Arrange
+        SourceDocument source =
+                new SourceDocument(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment());
+        IllegalStateException parserFailure = new IllegalStateException("Parser implementation failed");
+        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+                .thenThrow(parserFailure);
+
+        //Act
+        Throwable failure = catchThrowable(() -> service.compile(List.of(source)));
+
+        //Assert
+        assertThat(failure).isSameAs(parserFailure);
+    }
+
+    @Test
+    @DisplayName("Semantic diagnostics are returned without pretending a trace was completed")
+    void returnsSemanticFailure() {
+        //Arrange
+        SourceDocument source =
+                new SourceDocument("Main.jack", "class Main { function int compute() { return missing; } }");
+        CompilationDiagnostic diagnostic = new CompilationDiagnostic(
+                DiagnosticCode.UNKNOWN_VARIABLE,
+                CompilationPhase.SEMANTIC_ANALYSIS,
+                "Unknown local 'missing'.",
+                source.sourceFileName(),
+                Optional.of(new SourceSpan(44, 50)),
+                1,
+                45);
+        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+                .thenReturn(new JackAstCompilationResult.Failure(List.of(diagnostic)));
+
+        //Act
+        CompilationOutcome result = service.compile(List.of(source));
+
+        //Assert
+        assertThat(result).isEqualTo(new Failure(List.of(diagnostic)));
+        verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
+    }
+}

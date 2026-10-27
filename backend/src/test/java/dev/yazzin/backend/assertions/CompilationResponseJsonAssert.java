@@ -1,0 +1,88 @@
+package dev.yazzin.backend.assertions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import java.util.Arrays;
+import java.util.List;
+import org.assertj.core.api.AbstractAssert;
+import tools.jackson.databind.JsonNode;
+
+/** Checks the HTTP envelope separately from the existing raw trace assertions. */
+public final class CompilationResponseJsonAssert extends AbstractAssert<CompilationResponseJsonAssert, JsonNode> {
+    private CompilationResponseJsonAssert(JsonNode response) {
+        super(response, CompilationResponseJsonAssert.class);
+    }
+
+    /** Starts assertions on the complete parsed HTTP response, including its envelope. */
+    public static CompilationResponseJsonAssert assertThatCompilationResponse(JsonNode response) {
+        return new CompilationResponseJsonAssert(response);
+    }
+
+    /**
+     * Compares response.trace with an independent expected trace and rejects additional root fields.
+     */
+    public CompilationResponseJsonAssert containsOnlyTrace(JsonNode expectedTrace) {
+        isNotNull();
+        assertThat(actual.propertyNames()).containsExactly("trace");
+        assertThat(actual.required("trace")).isEqualTo(expectedTrace);
+        return this;
+    }
+
+    /** Checks the ordered diagnostic codes and rules out a partial success trace on an error. */
+    public CompilationResponseJsonAssert hasOnlyDiagnosticCodes(String... expectedCodes) {
+        isNotNull();
+        assertThat(actual.propertyNames()).containsExactly("diagnostics");
+        List<String> codes = actual.required("diagnostics")
+                .valueStream()
+                .map(diagnostic -> diagnostic.required("code").asString())
+                .toList();
+        assertThat(codes).containsExactly(expectedCodes);
+        return this;
+    }
+
+    /**
+     * Checks document order and file-local coordinates against independently specified diagnostics.
+     */
+    public CompilationResponseJsonAssert containsOnlySourceDiagnostics(CompilationDiagnostic... expected) {
+        hasOnlyDiagnosticCodes(Arrays.stream(expected)
+                .map(diagnostic -> diagnostic.code().name())
+                .toArray(String[]::new));
+        List<JsonNode> diagnostics =
+                actual.required("diagnostics").valueStream().toList();
+        assertThat(diagnostics).zipSatisfy(List.of(expected), CompilationResponseJsonAssert::checkSourceDiagnostic);
+        return this;
+    }
+
+    /** Preserves inclusive offsets and requires EOF to omit its nonexistent highlight range. */
+    private static void checkSourceDiagnostic(JsonNode diagnostic, CompilationDiagnostic expected) {
+        assertThat(diagnostic.required("phase").asString())
+                .isEqualTo(expected.phase().name());
+        assertThat(diagnostic.required("message").asString()).isEqualTo(expected.message());
+        assertThat(diagnostic.required("sourceFileName").asString()).isEqualTo(expected.sourceFileName());
+        assertThat(diagnostic.required("line").asInt()).isEqualTo(expected.line());
+        assertThat(diagnostic.required("column").asInt()).isEqualTo(expected.column());
+        if (expected.range().isPresent()) {
+            SourceSpan range = expected.range().orElseThrow();
+            assertThat(diagnostic.required("range").required("startOffset").asInt())
+                    .isEqualTo(range.startOffset());
+            assertThat(diagnostic.required("range").required("endOffset").asInt())
+                    .isEqualTo(range.endOffset());
+        } else {
+            assertThat(diagnostic.has("range")).as("EOF has no highlight range").isFalse();
+        }
+    }
+
+    /**
+     * Requires only code and message, so request or internal errors cannot invent source positions.
+     */
+    public CompilationResponseJsonAssert containsOnlyUnlocatedDiagnostic(String code, String message) {
+        hasOnlyDiagnosticCodes(code);
+        JsonNode diagnostic =
+                actual.required("diagnostics").valueStream().findFirst().orElseThrow();
+        assertThat(diagnostic.propertyNames()).containsExactlyInAnyOrder("code", "message");
+        assertThat(diagnostic.required("message").asString()).isEqualTo(message);
+        return this;
+    }
+}

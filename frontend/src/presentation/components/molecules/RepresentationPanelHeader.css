@@ -1,0 +1,22 @@
+.representation-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-bottom: 1px solid #e2e8f0;
+  background-color: #f8fafc;
+  flex-shrink: 0;
+}
+
+.representation-panel__header-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.representation-panel__header-info h2 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+}

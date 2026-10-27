@@ -1,0 +1,35 @@
+class Flow {
+    function int compute(int start) {
+        var int value;
+        let value = start;
+        while (value < 3) {
+            if (value = 1) {
+                let value = value + 2;
+            } else {
+                let value = value + 1;
+            }
+        }
+        return value;
+    }
+
+    function boolean branch(int value) {
+        if (value) { return true; }
+        else { return false; }
+    }
+
+    function int zeroIterations() {
+        var int value;
+        while (value) { let value = value + 1; }
+        return value;
+    }
+
+    function int noElse(int value) {
+        if (value) { let value = value + 1; }
+        return value;
+    }
+
+    function int factorial(int value) {
+        if (value < 2) { return 1; }
+        else { return value * Flow.factorial(value - 1); }
+    }
+}

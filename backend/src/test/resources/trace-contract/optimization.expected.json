@@ -1,0 +1,146 @@
+{
+  "representations": [
+    {
+      "id": "ORIGINAL",
+      "stage": "AST",
+      "sequenceNumber": 0,
+      "content": {
+        "roots": [
+          {
+            "fragmentId": "BEFORE",
+            "label": "Block",
+            "children": [
+              {
+                "fragmentId": "LEFT",
+                "label": "Left",
+                "children": []
+              },
+              {
+                "fragmentId": "RIGHT",
+                "label": "Right",
+                "children": []
+              },
+              {
+                "fragmentId": "REMOVED",
+                "label": "Removed",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "BEFORE",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "LEFT",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "RIGHT",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "REMOVED",
+          "type": "LET_STATEMENT_NODE"
+        }
+      ]
+    },
+    {
+      "id": "OPTIMIZED",
+      "stage": "OPTIMIZED_AST",
+      "sequenceNumber": 1,
+      "content": {
+        "roots": [
+          {
+            "fragmentId": "AFTER",
+            "label": "Block",
+            "children": [
+              {
+                "fragmentId": "NEW_LEFT",
+                "label": "New left",
+                "children": []
+              },
+              {
+                "fragmentId": "NEW_RIGHT",
+                "label": "New right",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "AFTER",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "NEW_LEFT",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "NEW_RIGHT",
+          "type": "INTEGER_CONSTANT_NODE"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "BEFORE_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "BEFORE"
+      ],
+      "targets": [
+        "LEFT",
+        "REMOVED",
+        "RIGHT"
+      ]
+    },
+    {
+      "id": "AFTER_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "AFTER"
+      ],
+      "targets": [
+        "NEW_LEFT",
+        "NEW_RIGHT"
+      ]
+    },
+    {
+      "id": "KEEP_BLOCK",
+      "type": "MAPS_TO",
+      "sources": [
+        "BEFORE"
+      ],
+      "targets": [
+        "AFTER"
+      ]
+    },
+    {
+      "id": "MANY_TO_MANY",
+      "type": "OPTIMIZED_TO",
+      "sources": [
+        "LEFT",
+        "RIGHT"
+      ],
+      "targets": [
+        "NEW_LEFT",
+        "NEW_RIGHT"
+      ]
+    },
+    {
+      "id": "ELIMINATION",
+      "type": "OPTIMIZED_TO",
+      "sources": [
+        "REMOVED"
+      ],
+      "targets": []
+    }
+  ]
+}

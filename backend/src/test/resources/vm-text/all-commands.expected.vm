@@ -1,0 +1,30 @@
+function Commands.run 2
+push constant 32767
+push argument 0
+push local 1
+push static 2
+push this 3
+push that 4
+push pointer 1
+push temp 7
+pop argument 0
+pop local 1
+pop static 2
+pop this 3
+pop that 4
+pop pointer 0
+pop temp 7
+add
+sub
+neg
+eq
+gt
+lt
+and
+or
+not
+label LOOP:body
+goto LOOP:body
+if-goto LOOP:body
+call Helper.value 2
+return

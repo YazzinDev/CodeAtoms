@@ -1,0 +1,25 @@
+/* Virtualized AST Tree structure */
+.representation-tree-viewport {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 8px 12px;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+  font-size: 13px;
+  line-height: 24px;
+  outline: none;
+}
+
+.representation-tree-viewport:focus-visible {
+  box-shadow: inset 0 0 0 2px #3b82f6;
+  border-radius: 4px;
+}
+
+.representation-tree__virtual-container {
+  position: relative;
+  min-width: max-content;
+  width: 100%;
+}

@@ -1,0 +1,13 @@
+class Text {
+    function int run() {
+        var String text;
+        let text = "AZ";
+        return text.charAt(0) + text.charAt(1) + text.length();
+    }
+
+    function int empty() {
+        var String text;
+        let text = "";
+        return text.length();
+    }
+}

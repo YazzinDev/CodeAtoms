@@ -1,0 +1,7 @@
+class Helper {
+    static int value;
+    function int value() {
+        let value = 3;
+        return value;
+    }
+}

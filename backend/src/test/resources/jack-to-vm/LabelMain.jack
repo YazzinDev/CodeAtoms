@@ -1,0 +1,14 @@
+class LabelMain {
+    function int first() {
+        if (true) {
+            if (false) { return 1; }
+            return LabelHelper.value();
+        }
+        return 0;
+    }
+
+    function int second() {
+        while (false) { return 3; }
+        return 0;
+    }
+}

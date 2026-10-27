@@ -1,0 +1,65 @@
+/* CodeMirror Text Representation Editor */
+.representation-editor {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.representation-editor .cm-editor {
+  height: 100%;
+  flex: 1;
+  min-height: 0;
+  user-select: none;
+}
+
+.representation-editor .cm-scroller {
+  overflow: auto;
+  font-family:
+    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
+    monospace;
+  font-size: 13px;
+}
+
+/* Directly related fragments retain their yellow background. */
+.representation-editor .fragment-highlight {
+  background-color: #fde68a;
+  border-radius: 3px;
+}
+
+/* Hovering directly over a text fragment underlines its text and displays a pointer hand. */
+.representation-editor .cm-fragment-hovered-link {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* Markers spanning full lines extend cleanly across the editor line. */
+.representation-editor .fragment-full-line {
+  right: 0;
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* Contextual text fragments use a dashed outline without a background. */
+.representation-editor .fragment-contextual {
+  outline: 2px dashed #2563eb;
+  outline-offset: 1px;
+  border-radius: 3px;
+}
+
+/* Preview colors keep the code readable underneath. */
+.representation-editor .fragment-preview {
+  background-color: rgb(253 230 138 / 50%);
+  border-radius: 3px;
+}
+.representation-editor .fragment-preview-contextual {
+  outline: 2px dashed rgb(37 99 235 / 50%);
+  border-radius: 3px;
+  outline-offset: 1px;
+}
+
+.cm-other-source-file {
+  color: #a0a8b4;
+}

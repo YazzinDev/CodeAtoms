@@ -1,0 +1,9 @@
+export enum Stage {
+  JACK = "JACK",
+  AST = "AST",
+  OPTIMIZED_AST = "OPTIMIZED_AST",
+  OPTIMIZED_JACK = "OPTIMIZED_JACK",
+  VM = "VM",
+  HACK = "HACK",
+  BINARY = "BINARY",
+}

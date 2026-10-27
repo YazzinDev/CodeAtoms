@@ -1,0 +1,29 @@
+class Main {
+    function void main() {
+        var Array first, second;
+        var String text, formatted;
+        var int address;
+        let first = Array.new(3);
+        let first[0] = 7;
+        let first[1] = 11;
+        do Memory.poke(8000, first[0] + first[1]);
+        let address = first;
+        do first.dispose();
+        let second = Array.new(3);
+        do Memory.poke(8001, second = address);
+        let text = "-123x";
+        do Memory.poke(8002, text.intValue());
+        let formatted = String.new(6);
+        do formatted.setInt(-32767 - 1);
+        do Memory.poke(8003, formatted.length());
+        do Memory.poke(8004, formatted.charAt(1));
+        do Memory.poke(8005, formatted.intValue());
+        let address = formatted;
+        do formatted.dispose();
+        let first = Array.new(3);
+        do Memory.poke(8006, first = address);
+        do Memory.poke(8191, 42);
+        do Memory.poke(8190, 1);
+        return;
+    }
+}

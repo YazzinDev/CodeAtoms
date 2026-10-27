@@ -1,0 +1,60 @@
+.representation-tree__row {
+  position: absolute;
+  top: 0;
+  left: 0;
+  min-width: max-content;
+  width: 100%;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  border-radius: 4px;
+}
+
+.representation-tree__row:hover {
+  background-color: #f8fafc;
+}
+
+.representation-tree__row--focused {
+  background-color: #f1f5f9;
+}
+
+/* Tree Label */
+.representation-tree__label {
+  cursor: pointer;
+  padding: 1px 4px;
+  border-radius: 3px;
+  color: #1e293b;
+}
+
+.representation-tree__row:hover .representation-tree__label,
+.representation-tree__label:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Directly related AST nodes retain their yellow background. */
+.representation-tree__label--highlighted {
+  background-color: #fde68a;
+}
+
+/* Contextual AST nodes use the same dashed outline as text fragments. */
+.representation-tree__label--contextual {
+  outline: 2px dashed #2563eb;
+  outline-offset: 2px;
+  border-radius: 3px;
+}
+
+/* Preview colors keep the node label readable underneath. */
+.representation-tree__label--preview {
+  background-color: rgb(253 230 138 / 50%);
+  border-radius: 3px;
+}
+.representation-tree__label--preview-contextual {
+  outline: 2px dashed rgb(37 99 235 / 50%);
+  border-radius: 3px;
+  outline-offset: 2px;
+}

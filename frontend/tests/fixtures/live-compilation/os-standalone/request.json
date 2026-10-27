@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "Helper.jack",
+      "sourceCode": "class Helper { function int twice(int value) { return value * 2; } }"
+    }
+  ]
+}

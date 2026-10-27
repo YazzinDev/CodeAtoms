@@ -1,0 +1,143 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/12/Math.jack
+/**
+ *  A library of commonly used mathematical functions.
+ *  All functions runs in O(n), where n is the number of bits used
+ *  for representing a two's complement integer value (16 in the Hack computer). 
+ *  Note: Jack compilers implement multiplication and division
+ *  using calls to OS functions in this class.
+ */
+class Math {
+    static int n;             // Number of bits used for representing a two's complement integer
+    static Array powersOfTwo; // Stores 2^0, 2^1, 2^2,..., 2^(n-1)
+
+    // Initializes the Math library.
+    function void init() {
+        var int i;
+
+        let n = 16;
+        let powersOfTwo = Array.new(n);
+        let powersOfTwo[0] = 1;
+
+        let i = 1;
+
+        while(~(i = n)) {
+            let powersOfTwo[i] = powersOfTwo[i - 1] + powersOfTwo[i - 1]; // double by addition
+            let i = i + 1;
+        }
+
+        return;
+    }
+
+    /** Multiplies by doubling x and adding it for each set bit of y. */
+    function int multiply(int x, int y) {
+        var int sum, shiftedX, i;
+        let sum = 0;
+        let shiftedX = x;
+        let i = 0;
+        // All 16 bits are needed, including the sign bit of -32768.
+        while (i < n) {
+            if (Math.bit(y, i)) {
+                let sum = sum + shiftedX;
+            }
+            let shiftedX = shiftedX + shiftedX;
+            let i = i + 1;
+        }
+        return sum;
+    }
+
+    /** Divides by subtracting the largest fitting doubled divisor. */
+    function int divide(int x, int y) {
+        var int result, currentY, multiple;
+        var boolean isNeg, canDouble;
+        if (y = 0) {
+            return 0;
+        }
+        let isNeg = ((x < 0) & (~(y < 0))) | ((y < 0) & (~(x < 0)));
+        // Negative values include -32768. Its positive counterpart does not fit in 16 bits.
+        if (x > 0) { let x = -x; }
+        if (y > 0) { let y = -y; }
+        let result = 0;
+        while (~(x > y)) {
+            let currentY = y;
+            let multiple = -1;
+            let canDouble = true;
+            while (canDouble) {
+                // Do not double past -32768 or beyond the remaining dividend.
+                if ((~(currentY < -16384)) & (~((x - currentY) > currentY))) {
+                    let currentY = currentY + currentY;
+                    let multiple = multiple + multiple;
+                } else {
+                    let canDouble = false;
+                }
+            }
+            let x = x - currentY;
+            let result = result + multiple;
+        }
+        if (isNeg) { return result; }
+        return -result;
+    }
+
+    /** Returns the integer part of the square root of x. */
+    // The biggest positive integer value is 32767, and sqrt(32767) = 181, and the next smaller powerOfTwo is 128 = 2^7, so we need to start from 7 downwards.
+    // approach: can we fit this power of two without making the square too big?
+    function int sqrt(int x) {
+        var int i, result;
+        var int candidate;
+
+        let i = 7;
+        let result = 0;
+        let candidate = 0;
+
+        while (~(i < 0)) { // i >= 0
+            let candidate = result + powersOfTwo[i];
+
+            // 181 is the largest possible sqrt for positive 16-bit int:
+            // sqrt(32767) = 181
+            // candidate * candidate would overflow for candidate > 181
+            if (candidate < 182) {
+                if (~((candidate * candidate) > x)) {
+                    let result = candidate;
+                }
+            }
+
+            let i = i - 1;
+        }
+
+        return result;
+    }
+
+    /** Returns the greater value. */
+    function int max(int a, int b) {
+        if(a > b) {
+            return a;
+        } else {
+            return b;
+        }
+    }
+
+    /** Returns the smaller value. */
+    function int min(int a, int b) {
+        if(a < b) {
+            return a;
+        } else {
+            return b;
+        }
+    }
+
+    /** Returns the absolute value of x. */
+    function int abs(int x) {
+        if(~(x < 0)) {
+            return x;
+        } else {
+            return -x;
+        }
+    }
+
+    /** Tests one bit directly, including the sign bit. */
+    function boolean bit(int number, int bitIndex) {
+        return ~((number & powersOfTwo[bitIndex]) = 0);
+    }
+}

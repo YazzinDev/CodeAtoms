@@ -1,0 +1,6 @@
+class LabelHelper {
+    function int value() {
+        if (true) { return 4; }
+        return 0;
+    }
+}

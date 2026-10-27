@@ -1,0 +1,10 @@
+.labeled-select {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.labeled-select label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}

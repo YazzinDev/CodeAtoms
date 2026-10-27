@@ -1,0 +1,675 @@
+{
+  "representations": [
+    {
+      "id": "JACK",
+      "stage": "JACK",
+      "sequenceNumber": 0,
+      "content": {
+        "text": "// contract fixture\r\nvar int x;\r\nlet x = 2 + 3;\r\nreturn;\r\n",
+        "fragmentMappings": [
+          {
+            "fragmentId": "J_BLOCK",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 57
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_DECL",
+            "ranges": [
+              {
+                "startOffset": 29,
+                "endOffset": 29
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_LET",
+            "ranges": [
+              {
+                "startOffset": 33,
+                "endOffset": 46
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_TARGET",
+            "ranges": [
+              {
+                "startOffset": 37,
+                "endOffset": 37
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_EXPR",
+            "ranges": [
+              {
+                "startOffset": 41,
+                "endOffset": 45
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_LEFT",
+            "ranges": [
+              {
+                "startOffset": 41,
+                "endOffset": 41
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_OP",
+            "ranges": [
+              {
+                "startOffset": 43,
+                "endOffset": 43
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_RIGHT",
+            "ranges": [
+              {
+                "startOffset": 45,
+                "endOffset": 45
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_RETURN",
+            "ranges": [
+              {
+                "startOffset": 49,
+                "endOffset": 55
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "J_BLOCK",
+          "type": "STATEMENT_BLOCK"
+        },
+        {
+          "id": "J_DECL",
+          "type": "LOCAL_VARIABLE"
+        },
+        {
+          "id": "J_LET",
+          "type": "LET_STATEMENT"
+        },
+        {
+          "id": "J_TARGET",
+          "type": "ASSIGNMENT_TARGET"
+        },
+        {
+          "id": "J_EXPR",
+          "type": "BINARY_EXPRESSION"
+        },
+        {
+          "id": "J_LEFT",
+          "type": "INTEGER_CONSTANT"
+        },
+        {
+          "id": "J_OP",
+          "type": "OPERATOR"
+        },
+        {
+          "id": "J_RIGHT",
+          "type": "INTEGER_CONSTANT"
+        },
+        {
+          "id": "J_RETURN",
+          "type": "RETURN_STATEMENT"
+        }
+      ],
+      "sourceFile": "Main.jack"
+    },
+    {
+      "id": "AST",
+      "stage": "AST",
+      "sequenceNumber": 1,
+      "content": {
+        "roots": [
+          {
+            "fragmentId": "A_BLOCK",
+            "label": "StatementBlock",
+            "children": [
+              {
+                "fragmentId": "A_DECL",
+                "label": "LocalVariable (x)",
+                "children": []
+              },
+              {
+                "fragmentId": "A_LET",
+                "label": "LetStatement",
+                "children": [
+                  {
+                    "fragmentId": "A_TARGET",
+                    "label": "AssignmentTarget (x)",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "A_EXPR",
+                    "label": "BinaryExpression",
+                    "children": [
+                      {
+                        "fragmentId": "A_LEFT",
+                        "label": "IntegerConstant (2)",
+                        "children": []
+                      },
+                      {
+                        "fragmentId": "A_OP",
+                        "label": "Operator (+)",
+                        "children": []
+                      },
+                      {
+                        "fragmentId": "A_RIGHT",
+                        "label": "IntegerConstant (3)",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fragmentId": "A_RETURN",
+                "label": "ReturnStatement",
+                "children": []
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "A_BLOCK",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "A_DECL",
+          "type": "VAR_DEC_NODE"
+        },
+        {
+          "id": "A_LET",
+          "type": "LET_STATEMENT_NODE"
+        },
+        {
+          "id": "A_TARGET",
+          "type": "ASSIGNMENT_TARGET_NODE"
+        },
+        {
+          "id": "A_EXPR",
+          "type": "BINARY_EXPRESSION_NODE"
+        },
+        {
+          "id": "A_LEFT",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "A_OP",
+          "type": "OPERATOR_NODE"
+        },
+        {
+          "id": "A_RIGHT",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "A_RETURN",
+          "type": "RETURN_STATEMENT_NODE"
+        }
+      ],
+      "sourceFile": "Main.jack"
+    },
+    {
+      "id": "VM",
+      "stage": "VM",
+      "sequenceNumber": 2,
+      "content": {
+        "text": "push constant 2\npush constant 3\nadd\npop local 0\npush constant 0\nreturn\n",
+        "fragmentMappings": [
+          {
+            "fragmentId": "V_BLOCK",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 70
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_LET",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 46
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_EXPR",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 30
+              },
+              {
+                "startOffset": 32,
+                "endOffset": 34
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_LEFT",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 14
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_RIGHT",
+            "ranges": [
+              {
+                "startOffset": 16,
+                "endOffset": 30
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_OP",
+            "ranges": [
+              {
+                "startOffset": 32,
+                "endOffset": 34
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_TARGET",
+            "ranges": [
+              {
+                "startOffset": 36,
+                "endOffset": 46
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_RETURN_BLOCK",
+            "ranges": [
+              {
+                "startOffset": 48,
+                "endOffset": 69
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_ZERO",
+            "ranges": [
+              {
+                "startOffset": 48,
+                "endOffset": 62
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_RETURN",
+            "ranges": [
+              {
+                "startOffset": 64,
+                "endOffset": 69
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "V_BLOCK",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_LET",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_EXPR",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_LEFT",
+          "type": "MEMORY_ACCESS_INSTRUCTION"
+        },
+        {
+          "id": "V_RIGHT",
+          "type": "MEMORY_ACCESS_INSTRUCTION"
+        },
+        {
+          "id": "V_OP",
+          "type": "ARITHMETIC_INSTRUCTION"
+        },
+        {
+          "id": "V_TARGET",
+          "type": "MEMORY_ACCESS_INSTRUCTION"
+        },
+        {
+          "id": "V_RETURN_BLOCK",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_ZERO",
+          "type": "MEMORY_ACCESS_INSTRUCTION"
+        },
+        {
+          "id": "V_RETURN",
+          "type": "RETURN_INSTRUCTION"
+        }
+      ],
+      "sourceFile": "Main.jack"
+    }
+  ],
+  "relations": [
+    {
+      "id": "J_BLOCK_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "J_BLOCK"
+      ],
+      "targets": [
+        "J_DECL",
+        "J_LET",
+        "J_RETURN"
+      ]
+    },
+    {
+      "id": "J_LET_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "J_LET"
+      ],
+      "targets": [
+        "J_EXPR",
+        "J_TARGET"
+      ]
+    },
+    {
+      "id": "J_EXPR_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "J_EXPR"
+      ],
+      "targets": [
+        "J_LEFT",
+        "J_OP",
+        "J_RIGHT"
+      ]
+    },
+    {
+      "id": "A_BLOCK_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "A_BLOCK"
+      ],
+      "targets": [
+        "A_DECL",
+        "A_LET",
+        "A_RETURN"
+      ]
+    },
+    {
+      "id": "A_LET_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "A_LET"
+      ],
+      "targets": [
+        "A_EXPR",
+        "A_TARGET"
+      ]
+    },
+    {
+      "id": "A_EXPR_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "A_EXPR"
+      ],
+      "targets": [
+        "A_LEFT",
+        "A_OP",
+        "A_RIGHT"
+      ]
+    },
+    {
+      "id": "V_BLOCK_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "V_BLOCK"
+      ],
+      "targets": [
+        "V_LET",
+        "V_RETURN_BLOCK"
+      ]
+    },
+    {
+      "id": "V_LET_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "V_LET"
+      ],
+      "targets": [
+        "V_EXPR",
+        "V_TARGET"
+      ]
+    },
+    {
+      "id": "V_EXPR_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "V_EXPR"
+      ],
+      "targets": [
+        "V_LEFT",
+        "V_OP",
+        "V_RIGHT"
+      ]
+    },
+    {
+      "id": "V_RETURN_BLOCK_CONTAINS",
+      "type": "CONTAINS",
+      "sources": [
+        "V_RETURN_BLOCK"
+      ],
+      "targets": [
+        "V_RETURN",
+        "V_ZERO"
+      ]
+    },
+    {
+      "id": "PARSE_BLOCK",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_BLOCK"
+      ],
+      "targets": [
+        "A_BLOCK"
+      ]
+    },
+    {
+      "id": "PARSE_DECL",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_DECL"
+      ],
+      "targets": [
+        "A_DECL"
+      ]
+    },
+    {
+      "id": "PARSE_LET",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_LET"
+      ],
+      "targets": [
+        "A_LET"
+      ]
+    },
+    {
+      "id": "PARSE_TARGET",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_TARGET"
+      ],
+      "targets": [
+        "A_TARGET"
+      ]
+    },
+    {
+      "id": "PARSE_EXPR",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_EXPR"
+      ],
+      "targets": [
+        "A_EXPR"
+      ]
+    },
+    {
+      "id": "PARSE_LEFT",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_LEFT"
+      ],
+      "targets": [
+        "A_LEFT"
+      ]
+    },
+    {
+      "id": "PARSE_OP",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_OP"
+      ],
+      "targets": [
+        "A_OP"
+      ]
+    },
+    {
+      "id": "PARSE_RIGHT",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_RIGHT"
+      ],
+      "targets": [
+        "A_RIGHT"
+      ]
+    },
+    {
+      "id": "PARSE_RETURN",
+      "type": "MAPS_TO",
+      "sources": [
+        "J_RETURN"
+      ],
+      "targets": [
+        "A_RETURN"
+      ]
+    },
+    {
+      "id": "EMIT_BLOCK",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_BLOCK"
+      ],
+      "targets": [
+        "V_BLOCK"
+      ]
+    },
+    {
+      "id": "EMIT_LET",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_LET"
+      ],
+      "targets": [
+        "V_LET"
+      ]
+    },
+    {
+      "id": "EMIT_TARGET",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_TARGET"
+      ],
+      "targets": [
+        "V_TARGET"
+      ]
+    },
+    {
+      "id": "EMIT_EXPR",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_EXPR"
+      ],
+      "targets": [
+        "V_EXPR"
+      ]
+    },
+    {
+      "id": "EMIT_LEFT",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_LEFT"
+      ],
+      "targets": [
+        "V_LEFT"
+      ]
+    },
+    {
+      "id": "EMIT_OP",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_OP"
+      ],
+      "targets": [
+        "V_OP"
+      ]
+    },
+    {
+      "id": "EMIT_RIGHT",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_RIGHT"
+      ],
+      "targets": [
+        "V_RIGHT"
+      ]
+    },
+    {
+      "id": "EMIT_RETURN",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_RETURN"
+      ],
+      "targets": [
+        "V_RETURN",
+        "V_RETURN_BLOCK"
+      ]
+    },
+    {
+      "id": "SYNTHESIZE_ZERO",
+      "type": "MAPS_TO",
+      "sources": [
+        "A_RETURN"
+      ],
+      "targets": [
+        "V_ZERO"
+      ]
+    }
+  ]
+}

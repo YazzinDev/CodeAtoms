@@ -1,0 +1,253 @@
+// This file is part of www.nand2tetris.org
+// and the book "The Elements of Computing Systems"
+// by Nisan and Schocken, MIT Press.
+// File name: projects/12/String.jack
+/**
+ * Represents character strings. In addition for constructing and disposing
+ * strings, the class features methods for getting and setting individual
+ * characters of the string, for erasing the string's last character,
+ * for appending a character to the string's end, and more typical
+ * string-oriented operations.
+ */
+class String {
+    field Array charArray;
+    field int currentLength;
+    field int savedMaxLength;
+
+    /** constructs a new empty string with a maximum length of maxLength
+     *  and initial length of 0. */
+    constructor String new(int maxLength) {
+        if (maxLength < 1) {
+            let charArray = Array.new(1);
+            let savedMaxLength = 0;
+        } else {
+            let charArray = Array.new(maxLength);
+            let savedMaxLength = maxLength;
+        }
+
+        let currentLength = 0;
+        return this;
+    }
+
+    /** Disposes this string. */
+    method void dispose() {
+        do charArray.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+
+    /** Returns the current length of this string. */
+    method int length() {
+        return currentLength;
+    }
+
+    /** Returns the character at the j-th location of this string. */
+    method char charAt(int j) {
+        return charArray[j];
+    }
+
+    /** Sets the character at the j-th location of this string to c. */
+    method void setCharAt(int j, char c) {
+        let charArray[j] = c;
+        return;
+    }
+
+    /** Appends c to this string's end and returns this string. */
+    method String appendChar(char c) {
+        // fail-save
+        if(currentLength = savedMaxLength) {
+            return this;
+        }
+
+        let charArray[currentLength] = c;
+        let currentLength = currentLength + 1;
+        return this;
+    }
+
+    /** Erases the last character from this string. */
+    method void eraseLastChar() {
+        let charArray[currentLength - 1] = 0;
+        let currentLength = currentLength - 1;
+
+        return;
+    }
+
+    /** Returns the integer value of this string, 
+     *  until a non-digit character is detected. */
+    method int intValue() {
+        var int value, digitValue, i;
+        var char c;
+        var boolean isNeg;
+
+        let value = 0;
+        let i = 0;
+        let isNeg = false;
+
+        if (currentLength = 0) {
+            return 0;
+        }
+
+        // Handle optional leading minus sign
+        let c = charAt(0);
+
+        if (c = 45) { // '-'
+            let isNeg = true;
+            let i = 1;
+        }
+
+        while (i < currentLength) {
+            let c = charAt(i);
+
+            if (c < 48) {
+                return value;
+            }
+
+            if (c > 57) {
+                return value;
+            }
+
+            let digitValue = charToDigit(c);
+            // Keep the sign while reading so an early return also preserves it.
+            if (isNeg) {
+                let value = (value * 10) - digitValue;
+            } else {
+                let value = (value * 10) + digitValue;
+            }
+            let i = i + 1;
+        }
+
+        return value;
+    }
+
+    /** Sets this string to hold a representation of the given value. */
+    method void setInt(int val) {
+        let currentLength = 0;
+
+        if (val < 0) {
+            do appendChar(45); // "-"
+        } else {
+            let val = -val;
+        }
+
+        // Work with negative digits so -32768 does not need a positive counterpart.
+        do appendIntDigits(val);
+
+        return;
+    }
+
+    // Appends the digits of a nonpositive number in display order. 
+    method void appendIntDigits(int number) {
+        var int digit;
+        var char charDigit;
+
+        if (number > -10) {
+            let charDigit = digitToChar(-number);
+            do appendChar(charDigit);
+            return;
+        }
+
+        let digit = ((number / 10) * 10) - number; // positive last digit
+        do appendIntDigits(number / 10); // recursion
+
+        let charDigit = digitToChar(digit);
+        do appendChar(charDigit); // append after recursions, because we start from the most-right value
+
+        return;
+}
+
+    method int charToDigit(char c) {
+        if (c = 48) {
+            return 0;
+        }
+
+        if (c = 49) {
+            return 1;
+        }
+
+        if (c = 50) {
+            return 2;
+        }
+
+        if (c = 51) {
+            return 3;
+        }
+
+        if (c = 52) {
+            return 4;
+        }
+
+        if (c = 53) {
+            return 5;
+        }
+
+        if (c = 54) {
+            return 6;
+        }
+
+        if (c = 55) {
+            return 7;
+        }
+
+        if (c = 56) {
+            return 8;
+        }
+
+        return 9;
+    }
+
+    method char digitToChar(int digit) {
+        if (digit = 0) {
+            return 48;
+        }
+
+        if (digit = 1) {
+            return 49;
+        }
+
+        if (digit = 2) {
+            return 50;
+        }
+
+        if (digit = 3) {
+            return 51;
+        }
+
+        if (digit = 4) {
+            return 52;
+        }
+
+        if (digit = 5) {
+            return 53;
+        }
+
+        if (digit = 6) {
+            return 54;
+        }
+
+        if (digit = 7) {
+            return 55;
+        }
+
+        if (digit = 8) {
+            return 56;
+        }
+
+        return 57;
+    }
+
+    /** Returns the new line character. */
+    function char newLine() {
+        return 128;
+    }
+
+    /** Returns the backspace character. */
+    function char backSpace() {
+        return 129;
+    }
+
+    /** Returns the double quote (") character. */
+    function char doubleQuote() {
+        return 34;
+    }
+
+}

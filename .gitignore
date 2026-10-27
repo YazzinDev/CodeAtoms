@@ -1,0 +1,46 @@
+# Local development processes and logs
+.run/
+*.log
+
+# Build output and dependency caches
+.gradle/
+**/build/
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# IDE settings and generated project files
+.idea/
+**/.idea/
+*.iml
+*.iws
+*.ipr
+**/out/
+
+# Editor and operating system files
+.vscode/
+*.local
+.DS_Store
+Thumbs.db
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# Agent instructions are local project configuration
+AGENTS.md
+**/AGENTS.md
+
+# Backend and frontend documentation stays local
+backend/docs/
+frontend/docs/
+
+# Archived material
+/archive/

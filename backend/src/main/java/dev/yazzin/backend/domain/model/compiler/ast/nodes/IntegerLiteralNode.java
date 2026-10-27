@@ -1,0 +1,4 @@
+package dev.yazzin.backend.domain.model.compiler.ast.nodes;
+
+/** Stores an integer literal after semantic range checking. */
+public record IntegerLiteralNode(int literalValue) implements ExpressionNode {}

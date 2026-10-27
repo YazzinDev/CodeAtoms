@@ -1,0 +1,11 @@
+class Array {
+    function Array new(int size) {
+        do Memory.poke(8008, 99);
+        return Memory.alloc(size);
+    }
+
+    method void dispose() {
+        do Memory.deAlloc(this);
+        return;
+    }
+}

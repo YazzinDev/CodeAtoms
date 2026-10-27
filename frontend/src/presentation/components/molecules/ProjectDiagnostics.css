@@ -1,0 +1,17 @@
+.project-error {
+  margin: 0;
+  padding: 10px 20px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 13px;
+  max-height: 160px;
+  overflow: auto;
+  flex-shrink: 0;
+}
+.project-error p {
+  margin: 0;
+}
+.project-error ul {
+  margin: 8px 0 0;
+  padding-left: 20px;
+}

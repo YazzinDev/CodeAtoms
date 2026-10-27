@@ -1,0 +1,73 @@
+import { z } from "zod";
+import type { CompilationResult } from "../../application/model/CompilationResult";
+import type { CompilationSource } from "../../application/model/CompilationSource";
+import { CompilationTraceDtoSchema } from "../dto/CompilationTraceDto";
+import { TextRangeDtoSchema } from "../dto/RepresentationContentDto";
+import { CompilationTraceMapper } from "../mapper/CompilationTraceMapper";
+import { validateCompilationTrace } from "../../domain/services/TraceValidator";
+
+const successResponseSchema = z.object({ trace: CompilationTraceDtoSchema });
+const diagnosticResponseSchema = z.object({
+  diagnostics: z
+    .array(
+      z.object({
+        code: z.string(),
+        message: z.string(),
+        phase: z.string().optional(),
+        sourceFileName: z.string().optional(),
+        range: TextRangeDtoSchema.optional(),
+        line: z.number().int().positive().optional(),
+        column: z.number().int().positive().optional(),
+      }),
+    )
+    .min(1),
+});
+
+/** Keeps HTTP envelopes outside the trace model and rejects incomplete or malformed responses. */
+export async function compileJackSources(
+  sources: readonly CompilationSource[],
+  signal: AbortSignal,
+): Promise<CompilationResult> {
+  let compilationResponse: Response;
+  try {
+    compilationResponse = await fetch("/api/compilations", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ sources }),
+      signal,
+    });
+  } catch (connectionError) {
+    // Cancellation belongs to the caller and must not be displayed as a backend failure.
+    if (signal.aborted) {
+      throw connectionError;
+    }
+    throw new Error("Spring backend is unreachable. Check that it is running on port 8080.", {
+      cause: connectionError,
+    });
+  }
+  let responsePayload: unknown;
+  try {
+    responsePayload = await compilationResponse.json();
+  } catch {
+    throw new Error(
+      `The backend returned an unreadable response (HTTP ${compilationResponse.status}).`,
+    );
+  }
+  // Compiler diagnostics are useful even when the server rejects the program.
+  if (!compilationResponse.ok) {
+    const diagnosticResponse = diagnosticResponseSchema.safeParse(responsePayload);
+    // Display only diagnostics that match the server contract.
+    if (diagnosticResponse.success) {
+      return { kind: "failure", diagnostics: diagnosticResponse.data.diagnostics };
+    }
+    throw new Error(`Compilation request failed (HTTP ${compilationResponse.status}).`);
+  }
+  const successfulResponse = successResponseSchema.safeParse(responsePayload);
+  // A partial or incompatible response must never replace a complete trace.
+  if (!successfulResponse.success) {
+    throw new Error("The backend returned an invalid compilation trace.");
+  }
+  const trace = CompilationTraceMapper.toDomain(successfulResponse.data.trace);
+  validateCompilationTrace(trace);
+  return { kind: "success", trace };
+}

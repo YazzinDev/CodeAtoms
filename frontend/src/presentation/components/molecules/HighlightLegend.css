@@ -1,0 +1,49 @@
+.compiler-explorer__legend {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.compiler-explorer__legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.compiler-explorer__legend-box {
+  width: 14px;
+  height: 14px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.compiler-explorer__legend-box--direct {
+  background-color: #fde68a;
+  border: 1px solid #f59e0b;
+}
+
+.compiler-explorer__legend-box--contextual {
+  border: 1px dashed #2563eb;
+  background: white;
+}
+
+.compiler-explorer__legend-box--preview {
+  background-color: rgb(253 230 138 / 50%);
+  border: 1px solid rgb(245 158 11 / 50%);
+}
+
+.compiler-explorer__legend-box--eliminated {
+  background-color: #fee2e2;
+  border: 1px solid #ef4444;
+  position: relative;
+}
+
+.compiler-explorer__legend-box--eliminated::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #ef4444;
+}

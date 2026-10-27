@@ -1,0 +1,181 @@
+package dev.yazzin.backend.assertions;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.trace.representation.Stage;
+import java.util.List;
+import org.assertj.core.api.AbstractAssert;
+import tools.jackson.databind.JsonNode;
+
+/** Assertions for the JSON fields and values consumed by the frontend trace decoder. */
+public final class CompilationTraceJsonAssert extends AbstractAssert<CompilationTraceJsonAssert, JsonNode> {
+    private static final String REPRESENTATIONS = "representations";
+    private static final String RELATIONS = "relations";
+    private static final String ID = "id";
+    private static final String STAGE = "stage";
+    private static final String CONTENT = "content";
+    private static final String FRAGMENTS = "fragments";
+    private static final String SOURCES = "sources";
+    private static final String TARGETS = "targets";
+
+    private CompilationTraceJsonAssert(JsonNode traceJson) {
+        super(traceJson, CompilationTraceJsonAssert.class);
+    }
+
+    /**
+     * Starts assertions on the serialized trace JSON.
+     *
+     * @param traceJson the JSON produced by the configured ObjectMapper
+     * @return assertions for that JSON
+     */
+    public static CompilationTraceJsonAssert assertThatTraceJson(JsonNode traceJson) {
+        return new CompilationTraceJsonAssert(traceJson);
+    }
+
+    /**
+     * Checks that the JSON root contains only representations and relations. This rejects an extra
+     * root-level fragment registry or response wrapper.
+     *
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasOnlyRepresentationsAndRelations() {
+        isNotNull();
+        assertThat(actual.propertyNames()).containsExactlyInAnyOrder(REPRESENTATIONS, RELATIONS);
+        return this;
+    }
+
+    /** Checks that every relation exports only its ID, type and fragment endpoints. */
+    public CompilationTraceJsonAssert hasOnlyRelationFields() {
+        isNotNull();
+        for (JsonNode relation : actual.path(RELATIONS)) {
+            assertThat(relation.propertyNames()).containsExactlyInAnyOrder(ID, "type", SOURCES, TARGETS);
+        }
+        return this;
+    }
+
+    /**
+     * Checks representation, fragment and relation IDs, including relation endpoints. Every ID must
+     * be a JSON string rather than a serialized Java ID object.
+     *
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasStringIds() {
+        isNotNull();
+        actual.path(REPRESENTATIONS).valueStream().forEach(representation -> {
+            assertThat(representation.path(ID).isString())
+                    .as("representation ID is a string")
+                    .isTrue();
+            representation
+                    .path(FRAGMENTS)
+                    .valueStream()
+                    .forEach(fragment -> assertThat(fragment.path(ID).isString())
+                            .as("fragment ID is a string")
+                            .isTrue());
+        });
+        actual.path(RELATIONS).valueStream().forEach(relation -> {
+            assertThat(relation.path(ID).isString())
+                    .as("relation ID is a string")
+                    .isTrue();
+            assertStringArray(relation.path(SOURCES), SOURCES);
+            assertStringArray(relation.path(TARGETS), TARGETS);
+        });
+        return this;
+    }
+
+    /**
+     * Checks that a stage's content has exactly text and fragmentMappings. Extra Java class names and
+     * discriminator fields would change this contract.
+     *
+     * @param stage the text representation to inspect
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasTextRepresentationFields(Stage stage) {
+        JsonNode content = representation(stage).path(CONTENT);
+        assertThat(content.propertyNames())
+                .as("text payload fields for %s", stage)
+                .containsExactlyInAnyOrder("text", "fragmentMappings");
+        return this;
+    }
+
+    /**
+     * Checks that a stage's content contains only the AST roots field.
+     *
+     * @param stage the tree representation to inspect
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasTreeRepresentationFields(Stage stage) {
+        JsonNode content = representation(stage).path(CONTENT);
+        assertThat(content.propertyNames())
+                .as("tree payload fields for %s", stage)
+                .containsExactly("roots");
+        return this;
+    }
+
+    /**
+     * Checks that source and target IDs are complete and sorted in the JSON arrays. The expected
+     * lists can be supplied in any order. The exported arrays must be sorted.
+     *
+     * @param relationId the relation to inspect
+     * @param sources all expected source fragment IDs
+     * @param targets all expected target fragment IDs
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasSortedRelationEndpoints(
+            RelationId relationId, List<FragmentId> sources, List<FragmentId> targets) {
+        JsonNode relation = relation(relationId);
+        assertThat(stringValues(relation.path(SOURCES)))
+                .as("sources of %s", relationId.value())
+                .containsExactlyElementsOf(
+                        sources.stream().map(FragmentId::value).sorted().toList());
+        assertThat(stringValues(relation.path(TARGETS)))
+                .as("targets of %s", relationId.value())
+                .containsExactlyElementsOf(
+                        targets.stream().map(FragmentId::value).sorted().toList());
+        return this;
+    }
+
+    /**
+     * Checks that targets is an empty JSON array, rather than null or a missing field. Optimization
+     * relations use this representation for removed fragments.
+     *
+     * @param relationId the relation whose targets are checked
+     * @return this assertion for chaining
+     */
+    public CompilationTraceJsonAssert hasEmptyTargets(RelationId relationId) {
+        JsonNode targets = relation(relationId).path(TARGETS);
+        assertThat(targets.isArray()).as("elimination targets are a JSON array").isTrue();
+        assertThat(targets.size()).as("elimination has no targets").isZero();
+        return this;
+    }
+
+    private JsonNode representation(Stage stage) {
+        isNotNull();
+        return actual.path(REPRESENTATIONS)
+                .valueStream()
+                .filter(representation -> representation.path(STAGE).asString().equals(stage.name()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing representation: " + stage));
+    }
+
+    private JsonNode relation(RelationId relationId) {
+        isNotNull();
+        return actual.path(RELATIONS)
+                .valueStream()
+                .filter(relation -> relation.path(ID).asString().equals(relationId.value()))
+                .findFirst()
+                .orElseThrow(() -> new AssertionError("Missing relation: " + relationId.value()));
+    }
+
+    private void assertStringArray(JsonNode endpoints, String endpointRole) {
+        assertThat(endpoints.isArray()).as("%s are a JSON array", endpointRole).isTrue();
+        assertThat(endpoints.valueStream().toList())
+                .as("%s contain string IDs", endpointRole)
+                .allSatisfy(endpoint -> assertThat(endpoint.isString()).isTrue());
+    }
+
+    private List<String> stringValues(JsonNode values) {
+        return values.valueStream().map(JsonNode::asString).toList();
+    }
+}

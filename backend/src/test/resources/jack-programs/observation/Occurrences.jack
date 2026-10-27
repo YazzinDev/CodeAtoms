@@ -1,0 +1,19 @@
+class Occurrences {
+    function int first() {
+        var int value;
+        // Equal literals retain distinct positions, including the enclosed literal.
+        let value = 2 + (2);
+        return value;
+    }
+
+    function int second() {
+        var int value;
+        let value = 2;
+        return value;
+    }
+
+    function void emptyBranch() {
+        if (true) { }
+        return;
+    }
+}
