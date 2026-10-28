@@ -254,6 +254,13 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = compile(List.of(source));
 
         //Assert
+        Representation projectVm = trace.representations().stream()
+                .filter(rep -> rep.id().value().equals("VM_0"))
+                .findFirst()
+                .orElseThrow();
+        assertThat(projectVm.sourceFile()).contains("Start.jack");
+        assertThat(((TextContent) projectVm.content()).text())
+                .isEqualTo("function Main.main 0\npush constant 0\nreturn");
         Representation hack = trace.representations().stream()
                 .filter(rep -> rep.stage() == Stage.HACK)
                 .findFirst()

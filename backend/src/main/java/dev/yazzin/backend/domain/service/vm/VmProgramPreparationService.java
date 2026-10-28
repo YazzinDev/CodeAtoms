@@ -5,8 +5,8 @@ import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
 import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineKind;
 import dev.yazzin.backend.domain.model.compiler.vm.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
@@ -28,22 +28,25 @@ public final class VmProgramPreparationService {
     /**
      * Always links required OS functions. Main.main enables startup and its initialization functions.
      */
-    public PreparedVmProgram prepare(
+    public PreparedVmProgram prepareVmProgram(
             List<ClassNode> classes, List<RenderedVmModule> vmModules, CompilationObserver observer) {
-        boolean includeBootstrap = hasMainEntry(classes);
-        VmProgram program = vmProgramAssemblyService.assemble(vmModules);
-        program = vmLibrarySelectionService.select(program, includeBootstrap);
-        observeLibrary(program, observer);
-        Optional<VmBootstrap> bootstrap = Optional.empty();
+        boolean includeBootstrap = hasMainEntryFunction(classes);
+        VmProgram program = vmProgramAssemblyService.assembleVmProgram(vmModules);
+        List<VmModule> selectedLibraryModules =
+                vmLibrarySelectionService.selectRequiredLibraryFunctions(program, includeBootstrap);
+        List<RenderedVmModule> renderedLibraryModules = renderLibraryModules(selectedLibraryModules, observer);
+        program = new VmProgram(program.projectModules(), renderedLibraryModules);
+        List<RenderedVmModule> modules = new ArrayList<>();
         if (includeBootstrap) {
-            VmBootstrap startup = vmBootstrapService.create(program, observer);
-            bootstrap = Optional.of(startup);
+            VmBootstrap startup = vmBootstrapService.createVmBootstrap(program, observer);
+            modules.add(startup.module());
         }
-        return new PreparedVmProgram(program, bootstrap);
+        modules.addAll(program.modules());
+        return new PreparedVmProgram(modules, includeBootstrap);
     }
 
     /** A class or method named main alone cannot be called as the program entry. */
-    private boolean hasMainEntry(List<ClassNode> classes) {
+    private boolean hasMainEntryFunction(List<ClassNode> classes) {
         return classes.stream()
                 .flatMap(node -> node.subroutines().stream())
                 .map(SubroutineNode::subroutineSymbol)
@@ -52,13 +55,16 @@ public final class VmProgramPreparationService {
                         && symbol.parameterTypes().isEmpty());
     }
 
-    /** Reports fixed VM instructions and renders their ranges without constructing a library AST. */
-    private void observeLibrary(VmProgram program, CompilationObserver observer) {
-        for (RenderedVmModule module : program.libraryModules()) {
-            for (VmInstruction instruction : module.module().instructions()) {
-                observer.vmLibraryInstructionEmitted(module.module().moduleName(), instruction);
+    /** Reports library instructions before rendering their text and ranges in one pass. */
+    private List<RenderedVmModule> renderLibraryModules(List<VmModule> libraryModules, CompilationObserver observer) {
+        List<RenderedVmModule> renderedLibraryModules = new ArrayList<>();
+        for (VmModule module : libraryModules) {
+            for (VmInstruction instruction : module.instructions()) {
+                observer.vmLibraryInstructionEmitted(module.moduleName(), instruction);
             }
-            vmTextRenderingService.render(module.module(), observer);
+            String text = vmTextRenderingService.render(module, observer);
+            renderedLibraryModules.add(new RenderedVmModule(module, text));
         }
+        return renderedLibraryModules;
     }
 }

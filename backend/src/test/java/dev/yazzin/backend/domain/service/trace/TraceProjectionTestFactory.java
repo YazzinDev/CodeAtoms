@@ -39,7 +39,7 @@ final class TraceProjectionTestFactory {
                 new BinaryRepresentationProjectionService());
         VmProgramPreparationService preparation = new VmProgramPreparationService(
                 new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()),
-                new VmLibrarySelectionService(new VmTextRenderingService()),
+                new VmLibrarySelectionService(),
                 new VmTextRenderingService(),
                 new VmBootstrapService(new VmTextRenderingService()));
         HackCompilerService hack = new HackCompilerService(new HackCompiler(), new HackTextRenderingService());

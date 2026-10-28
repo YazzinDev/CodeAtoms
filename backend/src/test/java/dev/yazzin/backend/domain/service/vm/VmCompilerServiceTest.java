@@ -10,6 +10,7 @@ import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
@@ -23,6 +24,7 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mockito.ArgumentCaptor;
 
 @DisplayName("VM compilation of independently checked JACK fixtures")
 class VmCompilerServiceTest {
@@ -150,20 +152,37 @@ class VmCompilerServiceTest {
         VmTextRenderingService renderer = new VmTextRenderingService();
         VmProgramPreparationService preparation = new VmProgramPreparationService(
                 new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()),
-                new VmLibrarySelectionService(renderer),
+                new VmLibrarySelectionService(),
                 renderer,
                 new VmBootstrapService(renderer));
         VmCompilerService service = new VmCompilerService(new VmCompiler(), renderer, preparation);
 
         //Act
-        PreparedVmProgram result = service.compile(ast.classes(), CompilationObserver.NONE);
+        CompilationObserver observer = mock(CompilationObserver.class);
+        PreparedVmProgram result = service.compile(ast.classes(), observer);
 
         //Assert
-        assertThat(result.bootstrap().isPresent()).isEqualTo(hasMain);
-        assertThat(result.program().projectModules())
+        assertThat(result.initializeStack()).isEqualTo(hasMain);
+        if (hasMain) {
+            ArgumentCaptor<VmBootstrap> bootstrap = ArgumentCaptor.forClass(VmBootstrap.class);
+            verify(observer).vmBootstrapPrepared(bootstrap.capture());
+            assertThat(result.modules().getFirst())
+                    .isSameAs(bootstrap.getValue().module());
+            assertThat(result.modules())
+                    .extracting(module -> module.module().moduleName())
+                    .containsExactly(
+                            "Bootstrap_0", "Main", "Array", "Keyboard", "Math", "Memory", "Output", "Screen", "Sys");
+        } else {
+            verify(observer, never()).vmBootstrapPrepared(any());
+            assertThat(result.modules())
+                    .extracting(module -> module.module().moduleName())
+                    .containsExactly("Main", "Math");
+        }
+        assertThat(result.modules())
+                .filteredOn(module -> module.module().moduleName().equals("Main"))
                 .singleElement()
                 .satisfies(module -> assertThat(module.text()).startsWith("function Main." + functionName + " 0\n"));
-        List<String> functions = result.program().libraryModules().stream()
+        List<String> functions = result.modules().stream()
                 .flatMap(module -> module.module().instructions().stream())
                 .filter(VmInstruction.Function.class::isInstance)
                 .map(VmInstruction.Function.class::cast)

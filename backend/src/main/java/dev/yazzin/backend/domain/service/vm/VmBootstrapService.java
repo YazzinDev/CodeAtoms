@@ -15,22 +15,22 @@ public final class VmBootstrapService {
     private final VmTextRenderingService vmTextRenderingService;
 
     /** Calls OS initialization and waits if it returns. All names avoid existing program symbols. */
-    public VmBootstrap create(VmProgram program, CompilationObserver observer) {
+    public VmBootstrap createVmBootstrap(VmProgram program, CompilationObserver observer) {
         Set<String> moduleNames = new HashSet<>();
         Set<String> symbols = new HashSet<>();
         for (RenderedVmModule module : program.modules()) {
             moduleNames.add(module.module().moduleName());
             reserveSymbols(module.module(), symbols);
         }
-        String moduleName = availableName("Bootstrap", moduleNames);
-        String haltLabel = availableName("BOOTSTRAP_END", symbols);
+        String moduleName = findAvailableName("Bootstrap", moduleNames);
+        String haltLabel = findAvailableName("BOOTSTRAP_END", symbols);
         VmInstruction.Call call = new VmInstruction.Call("Sys.init", 0);
         VmInstruction.Label label = new VmInstruction.Label(haltLabel);
         VmInstruction.Goto jump = new VmInstruction.Goto(haltLabel);
         VmModule module = new VmModule(moduleName, List.of(call, label, jump));
         String text = vmTextRenderingService.render(module, observer);
         RenderedVmModule renderedModule = new RenderedVmModule(module, text);
-        VmBootstrap bootstrap = new VmBootstrap(256, renderedModule);
+        VmBootstrap bootstrap = new VmBootstrap(renderedModule);
         observer.vmBootstrapPrepared(bootstrap);
         return bootstrap;
     }
@@ -45,20 +45,21 @@ public final class VmBootstrapService {
                 case VmInstruction.Goto jump -> symbols.add(jump.label());
                 case VmInstruction.IfGoto jump -> symbols.add(jump.label());
                 case VmInstruction.Push push ->
-                    reserveStatic(module.moduleName(), push.segment(), push.index(), symbols);
-                case VmInstruction.Pop pop -> reserveStatic(module.moduleName(), pop.segment(), pop.index(), symbols);
+                    reserveStaticSymbol(module.moduleName(), push.segment(), push.index(), symbols);
+                case VmInstruction.Pop pop ->
+                    reserveStaticSymbol(module.moduleName(), pop.segment(), pop.index(), symbols);
                 default -> {}
             }
         }
     }
 
     /** Static symbols share the Hack namespace with the generated startup label. */
-    private void reserveStatic(String moduleName, VmSegment segment, int index, Set<String> symbols) {
+    private void reserveStaticSymbol(String moduleName, VmSegment segment, int index, Set<String> symbols) {
         if (segment == VmSegment.STATIC) symbols.add(moduleName + "." + index);
     }
 
     /** Uses a run-local suffix so repeated compilations choose the same free name. */
-    private String availableName(String prefix, Set<String> reserved) {
+    private String findAvailableName(String prefix, Set<String> reserved) {
         int suffix = 0;
         String name = prefix + "_" + suffix;
         while (reserved.contains(name)) name = prefix + "_" + ++suffix;

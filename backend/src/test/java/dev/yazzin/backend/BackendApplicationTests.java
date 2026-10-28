@@ -78,11 +78,11 @@ class BackendApplicationTests {
                 (JackAstCompilationResult.Success) compilerService.compile(List.of(source), CompilationObserver.NONE);
 
         //Act
-        List<RenderedVmModule> modules = vmCompiler
-                .compile(compilation.classes(), CompilationObserver.NONE)
-                .program()
-                .projectModules();
-        VmProgram program = vmProgramAssembly.assemble(modules);
+        List<RenderedVmModule> modules =
+                vmCompiler.compile(compilation.classes(), CompilationObserver.NONE).modules().stream()
+                        .filter(module -> module.module().moduleName().equals("Main"))
+                        .toList();
+        VmProgram program = vmProgramAssembly.assembleVmProgram(modules);
 
         //Assert
         assertThat(program.projectModules()).containsExactlyElementsOf(modules);
@@ -101,10 +101,8 @@ class BackendApplicationTests {
         JackAstCompilationResult result = compilerService.compile(sources, CompilationObserver.NONE);
 
         JackAstCompilationResult.Success success = (JackAstCompilationResult.Success) result;
-        List<RenderedVmModule> modules = vmCompiler
-                .compile(success.classes(), CompilationObserver.NONE)
-                .program()
-                .projectModules();
+        List<RenderedVmModule> modules =
+                vmCompiler.compile(success.classes(), CompilationObserver.NONE).modules();
 
         //Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);

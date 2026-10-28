@@ -13,27 +13,28 @@ public final class VmProgramAssemblyService {
     /** Retains the fixed library package shared by independent compilation runs. */
     public VmProgramAssemblyService(List<RenderedVmModule> libraryModules) {
         this.libraryModules = List.copyOf(libraryModules);
-        moduleNames(this.libraryModules);
+        collectUniqueModuleNames(this.libraryModules);
     }
 
-    /** A project class replaces the whole OS class, matching Jack semantic analysis. */
-    public VmProgram assemble(List<RenderedVmModule> projectModules) {
-        Set<String> projectNames = moduleNames(projectModules);
-        List<RenderedVmModule> selectedLibrary = libraryModules.stream()
-                .filter(module -> !projectNames.contains(module.module().moduleName()))
+    /** An own project class replaces the whole OS class, matching Jack semantic analysis. */
+    public VmProgram assembleVmProgram(List<RenderedVmModule> projectModules) {
+        Set<String> projectModuleNames = collectUniqueModuleNames(projectModules);
+        List<RenderedVmModule> availableLibraryModules = libraryModules.stream()
+                .filter(module -> !projectModuleNames.contains(module.module().moduleName()))
                 .toList();
-        return new VmProgram(projectModules, selectedLibrary);
+        // Library modules still contain all their functions. Function selection happens after assembly.
+        return new VmProgram(projectModules, availableLibraryModules);
     }
 
     /** Rejects duplicate module names because their static variables would share one namespace. */
-    private Set<String> moduleNames(List<RenderedVmModule> modules) {
-        Set<String> names = new HashSet<>();
+    private Set<String> collectUniqueModuleNames(List<RenderedVmModule> modules) {
+        Set<String> moduleNames = new HashSet<>();
         for (RenderedVmModule module : modules) {
-            if (!names.add(module.module().moduleName())) {
+            if (!moduleNames.add(module.module().moduleName())) {
                 throw new IllegalArgumentException(
                         "Duplicate VM module: " + module.module().moduleName());
             }
         }
-        return names;
+        return moduleNames;
     }
 }

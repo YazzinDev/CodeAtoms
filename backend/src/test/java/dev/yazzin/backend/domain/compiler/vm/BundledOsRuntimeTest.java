@@ -92,7 +92,7 @@ class BundledOsRuntimeTest {
         CompiledTestProgram compilation = CompilerTestFactory.compileVm(sources);
         CompiledTestProgram success = compilation;
         VmProgramAssemblyService assembly = new VmProgramAssemblyService(new OsVmModuleLoader().loadModules());
-        return assembly.assemble(success.vmModules());
+        return assembly.assembleVmProgram(success.vmModules());
     }
 
     /** Observes fixed result cells written by Main after the real OS initialization. */

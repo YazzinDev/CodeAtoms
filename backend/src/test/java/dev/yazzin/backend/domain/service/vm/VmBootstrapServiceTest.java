@@ -23,11 +23,11 @@ class VmBootstrapServiceTest {
         CompilationTraceObserver observer = new CompilationTraceObserver();
 
         //Act
-        VmBootstrap bootstrap = service.create(program, observer);
+        VmBootstrap bootstrap = service.createVmBootstrap(program, observer);
         CollectedCompilation collected = observer.collectedCompilation();
 
         //Assert
-        assertThat(bootstrap.initialStackPointer()).isEqualTo(256);
+        assertThat(VmBootstrap.INITIAL_STACK_POINTER).isEqualTo(256);
         assertThat(bootstrap.module().text()).isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
         assertThat(collected.vmBootstrap()).containsSame(bootstrap);
         assertThat(collected.astFragments()).isEmpty();
@@ -59,8 +59,8 @@ class VmBootstrapServiceTest {
         VmProgram program = new VmProgram(List.of(rendered), List.of());
 
         //Act
-        VmBootstrap first = service.create(program, CompilationObserver.NONE);
-        VmBootstrap second = service.create(program, CompilationObserver.NONE);
+        VmBootstrap first = service.createVmBootstrap(program, CompilationObserver.NONE);
+        VmBootstrap second = service.createVmBootstrap(program, CompilationObserver.NONE);
 
         //Assert
         assertThat(first.module().module().moduleName()).isEqualTo("Bootstrap_1");

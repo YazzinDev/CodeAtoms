@@ -23,9 +23,9 @@ class VmProgramAssemblyServiceTest {
         List<RenderedVmModule> project = new ArrayList<>(List.of(projectMath));
 
         //Act
-        VmProgram program = assembly.assemble(project);
+        VmProgram program = assembly.assembleVmProgram(project);
         project.clear();
-        VmProgram otherRun = assembly.assemble(List.of());
+        VmProgram otherRun = assembly.assembleVmProgram(List.of());
 
         //Assert
         assertThat(program.projectModules()).containsExactly(projectMath);
@@ -44,7 +44,7 @@ class VmProgramAssemblyServiceTest {
 
         //Act
         //Assert
-        assertThatThrownBy(() -> assembly.assemble(List.of(module, module)))
+        assertThatThrownBy(() -> assembly.assembleVmProgram(List.of(module, module)))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Math");
         assertThatThrownBy(() -> new VmProgramAssemblyService(List.of(module, module)))

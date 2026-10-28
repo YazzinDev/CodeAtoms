@@ -35,8 +35,8 @@ public final class CompilationTraceAssemblyService {
             List<ClassNode> classes,
             List<RenderedVmModule> vmModules,
             CollectedCompilation collected) {
-        if (sources.size() != classes.size() || sources.size() != vmModules.size()) {
-            throw new IllegalStateException("Compilation must contain one class and VM module per source");
+        if (sources.size() != classes.size()) {
+            throw new IllegalStateException("Compilation must contain one class per source");
         }
         TraceRelationBuilder relations = new TraceRelationBuilder(collected.relations());
         List<Representation> representations = new ArrayList<>();
@@ -46,7 +46,7 @@ public final class CompilationTraceAssemblyService {
                     projectFile(source, sourceIndex, classes, vmModules, collected, relations);
             representations.addAll(fileRepresentations);
         }
-        appendSharedRepresentations(vmModules, collected, representations);
+        appendSharedRepresentations(classes, collected, representations);
         if (collected.binaryProgram().isPresent()) {
             Representation binary = binaryProjection.project(collected);
             representations.add(binary);
@@ -56,10 +56,9 @@ public final class CompilationTraceAssemblyService {
 
     /** Appends OS and startup VM without file ownership, followed by shared assembly. */
     private void appendSharedRepresentations(
-            List<RenderedVmModule> vmModules, CollectedCompilation collected, List<Representation> representations) {
+            List<ClassNode> classes, CollectedCompilation collected, List<Representation> representations) {
         if (collected.hackProgram().isEmpty()) return;
-        List<String> projectNames =
-                vmModules.stream().map(module -> module.module().moduleName()).toList();
+        List<String> projectNames = classes.stream().map(ClassNode::name).toList();
         for (RenderedVmModule module : collected.renderedModules()) {
             if (projectNames.contains(module.module().moduleName())) continue;
             Representation supportingVm = projectSupportingVm(module, collected);
@@ -88,7 +87,12 @@ public final class CompilationTraceAssemblyService {
             CollectedCompilation collected,
             TraceRelationBuilder relations) {
         ClassNode classNode = classes.get(sourceIndex);
-        RenderedVmModule vmModule = vmModules.get(sourceIndex);
+        // Class names identify project modules among bootstrap and library modules.
+        // Source order still determines the original filename and representation IDs.
+        RenderedVmModule vmModule = vmModules.stream()
+                .filter(module -> module.module().moduleName().equals(classNode.name()))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Missing VM module for class " + classNode.name()));
         // The file index keeps IDs unique. It does not change the sequence numbers 0, 1 and 2.
         RepresentationId jackId = new RepresentationId("JACK_" + sourceIndex);
         RepresentationId astId = new RepresentationId("AST_" + sourceIndex);

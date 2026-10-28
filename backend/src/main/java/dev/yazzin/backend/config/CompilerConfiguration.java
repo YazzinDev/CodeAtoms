@@ -68,8 +68,8 @@ public class CompilerConfiguration {
 
     /** Selects complete called OS functions while preserving their VM instruction objects. */
     @Bean
-    VmLibrarySelectionService vmLibrarySelectionService(VmTextRenderingService renderer) {
-        return new VmLibrarySelectionService(renderer);
+    VmLibrarySelectionService vmLibrarySelectionService() {
+        return new VmLibrarySelectionService();
     }
 
     /** Loads fixed OS files outside Domain and supplies project-class replacement. */

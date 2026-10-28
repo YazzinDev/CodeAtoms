@@ -197,15 +197,26 @@ class VmHackRuntimeTest {
         CompiledTestProgram compilation = HackTestPrograms.jack(
                 "class Main { function void main() { do Memory.poke(8000, Helper.value()); return; } }",
                 "class Helper { function int value() { return (6 * 7) + Math.sqrt(81); } }");
-        VmProgram program =
-                new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()).assemble(compilation.vmModules());
-        program = new VmLibrarySelectionService(new VmTextRenderingService()).select(program, true);
+        VmProgram program = new VmProgramAssemblyService(new OsVmModuleLoader().loadModules())
+                .assembleVmProgram(compilation.vmModules());
+        List<VmModule> selectedModules = new VmLibrarySelectionService().selectRequiredLibraryFunctions(program, true);
+        VmTextRenderingService renderer = new VmTextRenderingService();
+        List<RenderedVmModule> renderedLibraries = selectedModules.stream()
+                .map(module -> new RenderedVmModule(module, renderer.render(module)))
+                .toList();
+        program = new VmProgram(program.projectModules(), renderedLibraries);
         HackCompilerService compiler = new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.create(program, CompilationObserver.NONE);
-        PreparedVmProgram prepared = new PreparedVmProgram(program, Optional.of(bootstrap));
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
+        List<RenderedVmModule> orderedModules = new ArrayList<>();
+        orderedModules.add(bootstrap.module());
+        orderedModules.addAll(program.modules());
         RenderedHackProgram assembly = compiler.compile(
-                prepared, new ClasspathVmHackMappingSource().loadMappings(), List.of(), CompilationObserver.NONE);
+                orderedModules,
+                true,
+                new ClasspathVmHackMappingSource().loadMappings(),
+                List.of(),
+                CompilationObserver.NONE);
         long romWords = assembly.blocks().stream()
                 .flatMap(block -> block.instructions().stream())
                 .filter(instruction -> !(instruction instanceof HackInstruction.Label))
@@ -231,15 +242,19 @@ class VmHackRuntimeTest {
     private RenderedHackProgram translate(List<RenderedVmModule> modules, boolean includeBootstrap) {
         HackCompilerService compiler = new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
         VmProgram program = new VmProgram(modules, List.of());
-        Optional<VmBootstrap> bootstrap = Optional.empty();
+        List<RenderedVmModule> orderedModules = new ArrayList<>();
         if (includeBootstrap) {
             VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-            VmBootstrap startup = bootstrapService.create(program, CompilationObserver.NONE);
-            bootstrap = Optional.of(startup);
+            VmBootstrap startup = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
+            orderedModules.add(startup.module());
         }
-        PreparedVmProgram prepared = new PreparedVmProgram(program, bootstrap);
+        orderedModules.addAll(program.modules());
         return compiler.compile(
-                prepared, new ClasspathVmHackMappingSource().loadMappings(), List.of(), CompilationObserver.NONE);
+                orderedModules,
+                includeBootstrap,
+                new ClasspathVmHackMappingSource().loadMappings(),
+                List.of(),
+                CompilationObserver.NONE);
     }
 
     /** Stops standalone snippets before the emulator advances into unused ROM. */

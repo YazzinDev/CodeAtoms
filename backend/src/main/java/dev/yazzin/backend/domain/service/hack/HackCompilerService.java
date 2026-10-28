@@ -4,7 +4,7 @@ import dev.yazzin.backend.domain.compiler.hack.HackCompiler;
 import dev.yazzin.backend.domain.model.compiler.hack.HackBlock;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
-import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
+import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import lombok.NonNull;
@@ -21,12 +21,12 @@ public final class HackCompilerService {
 
     /** Uses supplied mappings without loading resources or depending on Application. */
     public RenderedHackProgram compile(
-            PreparedVmProgram preparedVmProgram,
+            List<RenderedVmModule> modules,
+            boolean initializeStack,
             List<VmHackMapping> defaults,
             List<VmHackMapping> replacements,
             CompilationObserver observer) {
-        List<HackBlock> blocks = hackCompiler.compile(preparedVmProgram, defaults, replacements, observer);
-        return hackTextRenderingService.render(
-                blocks, preparedVmProgram.bootstrap().isPresent(), observer);
+        List<HackBlock> blocks = hackCompiler.compile(modules, initializeStack, defaults, replacements, observer);
+        return hackTextRenderingService.render(blocks, initializeStack, observer);
     }
 }

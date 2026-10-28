@@ -34,10 +34,10 @@ class HackCompilerTest {
         VmProgram program = new VmProgram(List.of(first, second), List.of());
 
         //Act
-        RenderedHackProgram output = compiler.compile(
-                new PreparedVmProgram(program, Optional.empty()), defaults, List.of(), CompilationObserver.NONE);
-        RenderedHackProgram repeated = compiler.compile(
-                new PreparedVmProgram(program, Optional.empty()), defaults, List.of(), CompilationObserver.NONE);
+        RenderedHackProgram output =
+                compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
+        RenderedHackProgram repeated =
+                compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
 
         //Assert
         assertThat(output.text())
@@ -138,11 +138,7 @@ class HackCompilerTest {
         new VmTextRenderingService().render(module.module(), observer);
 
         //Act
-        RenderedHackProgram program = compiler.compile(
-                new PreparedVmProgram(new VmProgram(List.of(module), List.of()), Optional.empty()),
-                defaults,
-                List.of(),
-                observer);
+        RenderedHackProgram program = compiler.compile(List.of(module), false, defaults, List.of(), observer);
         CollectedCompilation collected = observer.collectedCompilation();
 
         //Assert
@@ -209,12 +205,9 @@ class HackCompilerTest {
 
         //Act
         Throwable missing = catchThrowable(() -> compiler.compile(
-                new PreparedVmProgram(empty, Optional.empty()),
-                defaults.subList(1, defaults.size()),
-                List.of(),
-                CompilationObserver.NONE));
-        Throwable duplicate = catchThrowable(() -> compiler.compile(
-                new PreparedVmProgram(empty, Optional.empty()), duplicated, List.of(), CompilationObserver.NONE));
+                empty.modules(), false, defaults.subList(1, defaults.size()), List.of(), CompilationObserver.NONE));
+        Throwable duplicate = catchThrowable(
+                () -> compiler.compile(empty.modules(), false, duplicated, List.of(), CompilationObserver.NONE));
         Throwable label = catchThrowable(() -> compile(List.of(), List.of(duplicateLabel)));
 
         //Assert
@@ -225,10 +218,6 @@ class HackCompilerTest {
 
     /** Uses no observer so these tests also cover the compiler's no-op observation path. */
     private RenderedHackProgram compile(List<RenderedVmModule> modules, List<VmHackMapping> replacements) {
-        return compiler.compile(
-                new PreparedVmProgram(new VmProgram(modules, List.of()), Optional.empty()),
-                defaults,
-                replacements,
-                CompilationObserver.NONE);
+        return compiler.compile(modules, false, defaults, replacements, CompilationObserver.NONE);
     }
 }

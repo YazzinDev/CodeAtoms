@@ -47,17 +47,18 @@ public class CompilationService {
     private final CompilationTraceValidationService compilationTraceValidationService;
 
     /** Publishes a trace only after all stages compile and the complete graph validates. */
-    public CompilationOutcome compile(@NonNull List<SourceDocument> sources) {
-        return compile(sources, List.of());
+    public CompilationOutcome compile(@NonNull List<SourceDocument> sourceDocuments) {
+        return compile(sourceDocuments, List.of());
     }
 
-    /** Runs each compiler stage with one observer and mapping replacements local to this run. */
+    /** Compiles the JACK documents with one observer. VM-to-Hack mapping replacements apply only to this run. */
     public CompilationOutcome compile(
-            @NonNull List<SourceDocument> sources, @NonNull List<VmHackMapping> replacements) {
+            @NonNull List<SourceDocument> sourceDocuments, @NonNull List<VmHackMapping> vmHackMappingReplacements) {
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
 
         // JACK -> AST
-        JackAstCompilationResult jackCompilation = jackCompilerService.compile(sources, compilationTraceObserver);
+        JackAstCompilationResult jackCompilation =
+                jackCompilerService.compile(sourceDocuments, compilationTraceObserver);
         if (jackCompilation instanceof JackAstCompilationResult.Failure failure) {
             return new Failure(failure.diagnostics());
         }
@@ -68,9 +69,13 @@ public class CompilationService {
         PreparedVmProgram preparedVmProgram = vmCompilerService.compile(classes, compilationTraceObserver);
 
         // VM -> Hack
-        List<VmHackMapping> defaultMappings = vmHackMappingSource.loadMappings();
-        RenderedHackProgram renderedHackProgram =
-                hackCompilerService.compile(preparedVmProgram, defaultMappings, replacements, compilationTraceObserver);
+        List<VmHackMapping> defaultVmHackMappings = vmHackMappingSource.loadMappings();
+        RenderedHackProgram renderedHackProgram = hackCompilerService.compile(
+                preparedVmProgram.modules(),
+                preparedVmProgram.initializeStack(),
+                defaultVmHackMappings,
+                vmHackMappingReplacements,
+                compilationTraceObserver);
 
         // Hack -> Binary
         binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
@@ -78,7 +83,7 @@ public class CompilationService {
         // Build and validate the complete trace.
         CollectedCompilation collectedCompilation = compilationTraceObserver.collectedCompilation();
         CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(
-                sources, classes, preparedVmProgram.program().projectModules(), collectedCompilation);
+                sourceDocuments, classes, preparedVmProgram.modules(), collectedCompilation);
         compilationTraceValidationService.validate(compilationTrace);
         return new CompilationOutcome.Success(compilationTrace);
     }

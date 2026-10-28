@@ -10,19 +10,20 @@ public final class HackCompiler {
 
     /** Creates fresh mapping and symbol state so repeated compilations cannot affect each other. */
     public List<HackBlock> compile(
-            PreparedVmProgram program,
+            List<RenderedVmModule> modules,
+            boolean initializeStack,
             List<VmHackMapping> defaults,
             List<VmHackMapping> replacements,
             CompilationObserver observer) {
         List<MappingTemplate> mappings = prepareMappings(defaults, replacements);
-        HackSymbols hackSymbols = new HackSymbols(program.modules());
+        HackSymbols hackSymbols = new HackSymbols(modules);
         List<HackBlock> blocks = new ArrayList<>();
-        if (program.bootstrap().isPresent()) {
-            HackBlock stackInitialization = initializeStack(program.bootstrap().orElseThrow());
+        if (initializeStack) {
+            HackBlock stackInitialization = initializeStack();
             blocks.add(stackInitialization);
             observer.hackStackInitializationEmitted(stackInitialization);
         }
-        for (RenderedVmModule module : program.modules()) {
+        for (RenderedVmModule module : modules) {
             translateModule(module, mappings, hackSymbols, blocks, observer);
         }
         return List.copyOf(blocks);
@@ -73,10 +74,10 @@ public final class HackCompiler {
         throw new IllegalArgumentException("Missing VM mapping: " + String.join(" ", operands));
     }
 
-    /** Encodes the supplied stack address. Standard VM commands cannot set SP directly. */
-    private HackBlock initializeStack(VmBootstrap bootstrap) {
+    /** Sets the VM stack start address. Standard VM commands cannot set SP directly. */
+    private HackBlock initializeStack() {
         HackInstruction.Address stackStart =
-                new HackInstruction.Address(Integer.toString(bootstrap.initialStackPointer()));
+                new HackInstruction.Address(Integer.toString(VmBootstrap.INITIAL_STACK_POINTER));
         HackInstruction.Compute loadAddress = new HackInstruction.Compute("D", "A", "");
         HackInstruction.Address stackPointer = new HackInstruction.Address("SP");
         HackInstruction.Compute setPointer = new HackInstruction.Compute("M", "D", "");

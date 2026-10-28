@@ -35,6 +35,6 @@ public final class VmCompilerService {
             RenderedVmModule output = new RenderedVmModule(module, text);
             rendered.add(output);
         }
-        return vmProgramPreparationService.prepare(classes, rendered, observer);
+        return vmProgramPreparationService.prepareVmProgram(classes, rendered, observer);
     }
 }

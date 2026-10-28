@@ -3,6 +3,7 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.inOrder;
@@ -67,9 +68,10 @@ class CompilationServiceTest {
 
     @BeforeEach
     void assemblyWithoutBootstrap() {
-        when(vmCompiler.compile(any(), any())).thenReturn(new PreparedVmProgram(program, Optional.empty()));
+        when(vmCompiler.compile(any(), any())).thenReturn(new PreparedVmProgram(program.modules(), false));
         when(mappings.loadMappings()).thenReturn(List.of());
-        when(hack.compile(any(), any(), any(), any())).thenReturn(new RenderedHackProgram(List.of(), "", false));
+        when(hack.compile(any(), anyBoolean(), any(), any(), any()))
+                .thenReturn(new RenderedHackProgram(List.of(), "", false));
     }
 
     @Test
@@ -120,14 +122,15 @@ class CompilationServiceTest {
         List<RenderedVmModule> vmModules = List.of(rendered);
         VmProgram linkedProgram = new VmProgram(vmModules, List.of());
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.create(linkedProgram, CompilationObserver.NONE);
-        PreparedVmProgram prepared = new PreparedVmProgram(linkedProgram, Optional.of(bootstrap));
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(linkedProgram, CompilationObserver.NONE);
+        PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module(), rendered), true);
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
         when(compilerService.compile(same(sources), any())).thenReturn(ast);
         when(vmCompiler.compile(same(classes), any())).thenReturn(prepared);
-        when(hack.compile(same(prepared), any(), any(), any())).thenReturn(executable);
-        when(assembly.assemble(same(sources), same(classes), same(vmModules), any()))
+        when(hack.compile(same(prepared.modules()), eq(true), any(), any(), any()))
+                .thenReturn(executable);
+        when(assembly.assemble(same(sources), same(classes), same(prepared.modules()), any()))
                 .thenReturn(trace);
 
         //Act
@@ -139,9 +142,10 @@ class CompilationServiceTest {
         stages.verify(compilerService).compile(same(sources), observer.capture());
         stages.verify(vmCompiler).compile(same(classes), same(observer.getValue()));
         stages.verify(mappings).loadMappings();
-        stages.verify(hack).compile(same(prepared), eq(List.of()), eq(List.of()), same(observer.getValue()));
+        stages.verify(hack)
+                .compile(same(prepared.modules()), eq(true), eq(List.of()), eq(List.of()), same(observer.getValue()));
         stages.verify(binary).compile(same(executable), same(observer.getValue()));
-        stages.verify(assembly).assemble(same(sources), same(classes), same(vmModules), any());
+        stages.verify(assembly).assemble(same(sources), same(classes), same(prepared.modules()), any());
         stages.verify(validation).validate(same(trace));
         stages.verifyNoMoreInteractions();
         assertThat(result).isEqualTo(new CompilationOutcome.Success(trace));
@@ -175,10 +179,11 @@ class CompilationServiceTest {
         HackAssemblyException failure = new HackAssemblyException("Hack program exceeds 32768 ROM instructions.");
         when(compilerService.compile(same(sources), any())).thenReturn(compiled);
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.create(program, CompilationObserver.NONE);
-        PreparedVmProgram prepared = new PreparedVmProgram(program, Optional.of(bootstrap));
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
+        PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module()), true);
         when(vmCompiler.compile(same(compiled.classes()), any())).thenReturn(prepared);
-        when(hack.compile(same(prepared), any(), any(), any())).thenReturn(executable);
+        when(hack.compile(same(prepared.modules()), eq(true), any(), any(), any()))
+                .thenReturn(executable);
         when(binary.compile(same(executable), any())).thenThrow(failure);
 
         //Act

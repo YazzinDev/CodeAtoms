@@ -8,6 +8,7 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAn
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
 import dev.yazzin.backend.domain.compiler.vm.VmCompiler;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
@@ -27,7 +28,7 @@ public final class CompilerTestFactory {
             new VmTextRenderingService(),
             new VmProgramPreparationService(
                     new VmProgramAssemblyService(List.of()),
-                    new VmLibrarySelectionService(new VmTextRenderingService()),
+                    new VmLibrarySelectionService(),
                     new VmTextRenderingService(),
                     new VmBootstrapService(new VmTextRenderingService())));
 
@@ -49,8 +50,10 @@ public final class CompilerTestFactory {
         JackAstCompilationResult result = JACK.compile(sources, observer);
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         JackAstCompilationResult.Success ast = (JackAstCompilationResult.Success) result;
-        List<RenderedVmModule> modules =
-                VM.compile(ast.classes(), observer).program().projectModules();
+        List<String> projectNames = ast.classes().stream().map(ClassNode::name).toList();
+        List<RenderedVmModule> modules = VM.compile(ast.classes(), observer).modules().stream()
+                .filter(module -> projectNames.contains(module.module().moduleName()))
+                .toList();
         return new CompiledTestProgram(ast.classes(), modules);
     }
 }

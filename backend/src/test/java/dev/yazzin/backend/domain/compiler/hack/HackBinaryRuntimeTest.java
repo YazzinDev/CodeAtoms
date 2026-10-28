@@ -63,14 +63,18 @@ class HackBinaryRuntimeTest {
         """);
         VmProgramPreparationService preparation = new VmProgramPreparationService(
                 new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()),
-                new VmLibrarySelectionService(new VmTextRenderingService()),
+                new VmLibrarySelectionService(),
                 new VmTextRenderingService(),
                 new VmBootstrapService(new VmTextRenderingService()));
         PreparedVmProgram prepared =
-                preparation.prepare(compilation.classes(), compilation.vmModules(), CompilationObserver.NONE);
+                preparation.prepareVmProgram(compilation.classes(), compilation.vmModules(), CompilationObserver.NONE);
         HackCompilerService service = new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
         RenderedHackProgram assembly = service.compile(
-                prepared, new ClasspathVmHackMappingSource().loadMappings(), List.of(), CompilationObserver.NONE);
+                prepared.modules(),
+                prepared.initializeStack(),
+                new ClasspathVmHackMappingSource().loadMappings(),
+                List.of(),
+                CompilationObserver.NONE);
         RenderedBinaryProgram binary = assembler.compile(assembly, CompilationObserver.NONE);
 
         //Act
