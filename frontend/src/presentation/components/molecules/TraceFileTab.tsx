@@ -8,6 +8,7 @@ interface TraceFileTabProps {
   readonly tabId: string;
   readonly panelId: string;
   readonly selected: boolean;
+  readonly canClose: boolean;
   readonly onSelectTraceTab: () => void;
   readonly onCloseTraceTab: () => void;
   readonly onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
@@ -19,6 +20,7 @@ export function TraceFileTab({
   tabId,
   panelId,
   selected,
+  canClose,
   onSelectTraceTab,
   onCloseTraceTab,
   onKeyDown,
@@ -40,6 +42,7 @@ export function TraceFileTab({
       <CloseButton
         className="compiler-explorer__file-close"
         label={`Close ${label} tab`}
+        disabled={!canClose}
         onClose={onCloseTraceTab}
       />
     </div>

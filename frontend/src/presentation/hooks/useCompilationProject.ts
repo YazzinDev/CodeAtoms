@@ -23,6 +23,14 @@ export function useCompilationProject() {
     setErrorMessage(null);
   }, []);
 
+  const displayTrace = useCallback(
+    (selectedTrace: CompilationTrace): void => {
+      cancelCompilation();
+      setTrace(selectedTrace);
+    },
+    [cancelCompilation],
+  );
+
   const compileJackFiles = useCallback(
     async (sourceFiles: readonly File[]): Promise<void> => {
       cancelCompilation();
@@ -83,5 +91,13 @@ export function useCompilationProject() {
     [cancelCompilation],
   );
 
-  return { trace, diagnostics, errorMessage, busyMessage, cancelCompilation, compileJackFiles };
+  return {
+    trace,
+    diagnostics,
+    errorMessage,
+    busyMessage,
+    cancelCompilation,
+    compileJackFiles,
+    displayTrace,
+  };
 }

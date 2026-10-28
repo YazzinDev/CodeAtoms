@@ -10,7 +10,11 @@
   line-height: 1;
   color: #94a3b8;
 }
-.ui-close-button:hover {
+.ui-close-button:not(:disabled):hover {
   color: #ef4444;
   background: #fee2e2;
+}
+.ui-close-button:disabled {
+  opacity: 0.4;
+  cursor: default;
 }

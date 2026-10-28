@@ -7,6 +7,7 @@ import type { GraphIndices } from "../../../domain/services/GraphIndices.ts";
 import { compiledExampleTrace } from "../../../infrastructure/demo/compiledExampleTrace";
 import { demoTrace } from "../../../infrastructure/demo/demoTrace.ts";
 import { demoTraceFull } from "../../../infrastructure/demo/demoTraceFull.ts";
+import { useTraceTabs } from "../../hooks/useTraceTabs";
 import { useFragmentSelection } from "../../hooks/useFragmentSelection.ts";
 import type { FragmentSelection } from "../../hooks/useFragmentSelection.ts";
 import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
@@ -28,18 +29,18 @@ import {
   resolveFragmentDepths,
 } from "../../../application/services/TraceFocusService";
 
-import { buildTraceTabs, belongsToTraceTab } from "../../../application/services/TraceTabService";
+import { belongsToTraceTab } from "../../../application/services/TraceTabService";
 
 interface CompilerExplorerPageProps {
   readonly fileActions?: ReactNode;
   readonly notice?: ReactNode;
-  readonly onCancelCompilation?: () => void;
+  readonly onDisplayTrace?: (trace: CompilationTrace) => void;
   readonly trace?: CompilationTrace;
 }
 
 // Match supplied trace reference to known preset key
 function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSelectionKey {
-  // The saved backend example is also the fallback when the last file tab closes.
+  // Known examples are identified by their shared trace references.
   if (candidateTrace === compiledExampleTrace) {
     return "example";
   }
@@ -57,49 +58,32 @@ function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSe
  * within a full-height, horizontally scrolling desktop workbench.
  */
 export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
-  const [activeTrace, setActiveTrace] = useState<CompilationTrace>(
-    () => props.trace ?? compiledExampleTrace,
-  );
-  const [selectedExampleKey, setSelectedExampleKey] = useState<ExampleSelectionKey>(() =>
-    resolveExampleSelectionKey(props.trace ?? compiledExampleTrace),
-  );
-  const [focusedTabKey, setFocusedTabKey] = useState<string | null>(null);
-  const [closedTabKeys, setClosedTabKeys] = useState<ReadonlySet<string>>(new Set());
+  const activeTrace = props.trace ?? compiledExampleTrace;
+  const selectedExampleKey = resolveExampleSelectionKey(activeTrace);
   const [activePresetKey, setActivePresetKey] = useState<PresetKey>("all");
   const [hiddenRepresentationIds, setHiddenRepresentationIds] = useState<
     ReadonlySet<RepresentationId>
   >(new Set());
+  const [previousTrace, setPreviousTrace] = useState(activeTrace);
+  // View choices apply only to the trace for which they were selected.
+  if (activeTrace !== previousTrace) {
+    setPreviousTrace(activeTrace);
+    setHiddenRepresentationIds(new Set());
+    setActivePresetKey("all");
+  }
 
   const fileTabId = useId();
   const workbenchId = useId();
-
-  // Keep internal state aligned when parent component switches trace prop directly
-  const [previousTraceProp, setPreviousTraceProp] = useState<CompilationTrace | undefined>(
-    props.trace,
-  );
-  if (props.trace !== previousTraceProp) {
-    setPreviousTraceProp(props.trace);
-    setClosedTabKeys(new Set());
-    setFocusedTabKey(null);
-    if (props.trace) {
-      setActiveTrace(props.trace);
-      setSelectedExampleKey(resolveExampleSelectionKey(props.trace));
-      setHiddenRepresentationIds(new Set());
-      setActivePresetKey("all");
-    }
-  }
-
+  const {
+    openTraceTabs,
+    closedTraceTabs,
+    activeTraceTab,
+    selectTraceTab,
+    closeTraceTab,
+    reopenTraceTab,
+  } = useTraceTabs(activeTrace);
   const graphIndices: GraphIndices = useMemo(() => buildGraphIndices(activeTrace), [activeTrace]);
 
-  const traceTabs = useMemo(() => buildTraceTabs(activeTrace), [activeTrace]);
-  const openTraceTabs = useMemo(
-    () => traceTabs.filter((traceTab) => !closedTabKeys.has(traceTab.key)),
-    [traceTabs, closedTabKeys],
-  );
-  const activeTraceTab = useMemo(
-    () => openTraceTabs.find((traceTab) => traceTab.key === focusedTabKey) ?? openTraceTabs[0],
-    [openTraceTabs, focusedTabKey],
-  );
   const focusedTabFragments = useMemo(() => {
     // Muting is scoped to a tab only when that tab supplies fragments to focus.
     if (activeTraceTab === undefined) {
@@ -133,43 +117,17 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     [activeTrace.representations],
   );
 
-  // All ways of opening a trace reset view choices that belong to the old project.
-  const onCancelCompilation = props.onCancelCompilation;
-  const displayCompilationTrace = useCallback(
-    (trace: CompilationTrace): void => {
-      onCancelCompilation?.();
-      setActiveTrace(trace);
-      setSelectedExampleKey(resolveExampleSelectionKey(trace));
-      setHiddenRepresentationIds(new Set());
-      setClosedTabKeys(new Set());
-      setFocusedTabKey(null);
-      setActivePresetKey("all");
-    },
-    [onCancelCompilation],
-  );
-
-  const handleExampleSelection = useCallback(
-    (chosenKey: ExampleSelectionKey): void => {
-      const exampleTraces = {
-        example: compiledExampleTrace,
-        "demo-array": demoTrace,
-        "demo-folding": demoTraceFull,
-      };
-      // The custom option labels a compiled trace and does not open another document.
-      if (chosenKey !== "custom") {
-        displayCompilationTrace(exampleTraces[chosenKey]);
-      }
-    },
-    [displayCompilationTrace],
-  );
-
-  function closeTraceTab(tabKey: string): void {
-    // Closing the last view opens the example instead of an empty start screen.
-    if (openTraceTabs.length === 1) {
-      displayCompilationTrace(compiledExampleTrace);
+  function handleExampleSelection(exampleKey: ExampleSelectionKey): void {
+    // Custom labels an existing compiled trace and does not select an example.
+    if (exampleKey === "custom") {
       return;
     }
-    setClosedTabKeys(new Set([...closedTabKeys, tabKey]));
+    const exampleTraces: Record<Exclude<ExampleSelectionKey, "custom">, CompilationTrace> = {
+      example: compiledExampleTrace,
+      "demo-array": demoTrace,
+      "demo-folding": demoTraceFull,
+    };
+    props.onDisplayTrace?.(exampleTraces[exampleKey]);
   }
 
   const handlePipelinePresetSelection = useCallback(
@@ -240,7 +198,9 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         activeTabKey={activeTraceTab?.key}
         tabIdPrefix={fileTabId}
         panelId={workbenchId}
-        onSelectTraceTab={setFocusedTabKey}
+        closedTabs={closedTraceTabs}
+        onSelectTraceTab={selectTraceTab}
+        onReopenTraceTab={reopenTraceTab}
         onCloseTraceTab={closeTraceTab}
       />
       <div

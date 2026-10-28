@@ -9,7 +9,7 @@ export function CompilationWorkspace() {
   return (
     <CompilerExplorerPage
       trace={project.trace}
-      onCancelCompilation={project.cancelCompilation}
+      onDisplayTrace={project.displayTrace}
       fileActions={
         <SourceFileActions
           busyMessage={project.busyMessage}
