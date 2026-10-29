@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { TraversalResult } from "../../domain/model/navigation/TraversalResult";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
-import { traverseBackward, traverseForward } from "../../domain/services/GraphTraversal";
+import { traverseRepresentationsBreadthFirst } from "../../domain/services/GraphTraversal";
 
 export interface RelatedFragments {
   readonly directFragmentIds: ReadonlySet<FragmentId>;
@@ -17,34 +17,19 @@ export function resolveRelatedFragments(
   graphIndices: GraphIndices,
   startingFragmentId: FragmentId | null,
 ): RelatedFragments {
-  const directFragmentIds: Set<FragmentId> = new Set<FragmentId>();
-  const contextualFragmentIds: Set<FragmentId> = new Set<FragmentId>();
-
+  // Without a selection or preview, none of the viewers should highlight related fragments.
   if (startingFragmentId === null) {
-    return { directFragmentIds, contextualFragmentIds };
+    return { directFragmentIds: new Set(), contextualFragmentIds: new Set() };
   }
 
-  const forwardResult: TraversalResult = traverseForward(startingFragmentId, graphIndices);
-  const backwardResult: TraversalResult = traverseBackward(startingFragmentId, graphIndices);
-
-  const traversalResults: TraversalResult[] = [forwardResult, backwardResult];
-
-  for (const result of traversalResults) {
-    for (const fragmentId of result.fragments) {
-      directFragmentIds.add(fragmentId);
-    }
-
-    for (const fragmentId of result.contextualFragments) {
-      contextualFragmentIds.add(fragmentId);
-    }
-  }
-
-  // Direct reachability takes precedence over contextual reachability.
-  for (const fragmentId of directFragmentIds) {
-    contextualFragmentIds.delete(fragmentId);
-  }
-
-  return { directFragmentIds, contextualFragmentIds };
+  const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
+    startingFragmentId,
+    graphIndices,
+  );
+  return {
+    directFragmentIds: traversalResult.fragments,
+    contextualFragmentIds: traversalResult.contextualFragments,
+  };
 }
 
 /**

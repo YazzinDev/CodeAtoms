@@ -4,7 +4,7 @@ import { RelationType } from "../../src/domain/model/relation/RelationType";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
 import { Stage } from "../../src/domain/model/representation/Stage";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import { traverseBackward, traverseForward } from "../../src/domain/services/GraphTraversal";
+import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
 import { demoTrace } from "../../src/infrastructure/demo/demoTrace";
 
 const indices = buildGraphIndices(demoTrace);
@@ -96,10 +96,14 @@ describe("array assignment demoTrace", () => {
 
   it("preserves direct and contextual provenance through binary", () => {
     for (const part of ["LET", "TARGET", "INDEX", "VALUE"]) {
-      expect(traverseForward(`J_${part}`, indices).fragments.has(`B_${part}`)).toBe(true);
-      expect(traverseBackward(`B_${part}`, indices).fragments.has(`J_${part}`)).toBe(true);
+      expect(
+        traverseRepresentationsBreadthFirst(`J_${part}`, indices).fragments.has(`B_${part}`),
+      ).toBe(true);
+      expect(
+        traverseRepresentationsBreadthFirst(`B_${part}`, indices).fragments.has(`J_${part}`),
+      ).toBe(true);
     }
-    const address = traverseBackward("B_10_ADDRESS", indices);
+    const address = traverseRepresentationsBreadthFirst("B_10_ADDRESS", indices);
     expect(address.fragments.has("H_10_ADDRESS")).toBe(true);
     expect(address.contextualFragments.has("J_INDEX")).toBe(true);
     for (const stage of [Stage.HACK, Stage.BINARY]) {

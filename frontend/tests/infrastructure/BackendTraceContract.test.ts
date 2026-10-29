@@ -8,7 +8,7 @@ import { Stage } from "../../src/domain/model/representation/Stage";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
 import type { FragmentTextMapping } from "../../src/domain/model/representation/content/FragmentTextMapping";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import { traverseBackward, traverseForward } from "../../src/domain/services/GraphTraversal";
+import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
 import { CompilationTraceDtoSchema } from "../../src/infrastructure/dto/CompilationTraceDto";
 import type { CompilationTraceDto } from "../../src/infrastructure/dto/CompilationTraceDto";
 import {
@@ -113,8 +113,8 @@ describe("Java backend trace contract", () => {
 
   it("supports bidirectional navigation through transformation relations", () => {
     const graphIndices = buildGraphIndices(trace);
-    const leftOperandTraversal = traverseForward("J_LEFT", graphIndices);
-    const assignmentTargetTraversal = traverseBackward("V_TARGET", graphIndices);
+    const leftOperandTraversal = traverseRepresentationsBreadthFirst("J_LEFT", graphIndices);
+    const assignmentTargetTraversal = traverseRepresentationsBreadthFirst("V_TARGET", graphIndices);
 
     expect(leftOperandTraversal.fragments).toEqual(new Set(["J_LEFT", "A_LEFT", "V_LEFT"]));
     expect(leftOperandTraversal.contextualFragments.size).toBe(0);
@@ -138,9 +138,9 @@ describe("Java backend trace contract", () => {
     expect(optimizationRelation?.targets).toEqual(new Set(["NEW_LEFT", "NEW_RIGHT"]));
     expect(eliminationRelation?.type).toBe(RelationType.OPTIMIZED_TO);
     expect(eliminationRelation?.targets).toEqual(new Set());
-    expect(traverseForward("REMOVED", buildGraphIndices(edgeCaseTrace)).fragments).toEqual(
-      new Set(["REMOVED"]),
-    );
+    expect(
+      traverseRepresentationsBreadthFirst("REMOVED", buildGraphIndices(edgeCaseTrace)).fragments,
+    ).toEqual(new Set(["REMOVED"]));
     expect(JSON.parse(serializeCompilationTrace(edgeCaseTrace))).toEqual(
       JSON.parse(traceEdgeCasesJson),
     );

@@ -5,7 +5,7 @@ import type { TextContent } from "../../src/domain/model/representation/content/
 import type { TreeNode } from "../../src/domain/model/representation/content/TreeNode";
 import { Stage } from "../../src/domain/model/representation/Stage";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import { traverseBackward, traverseForward } from "../../src/domain/services/GraphTraversal";
+import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
 import { demoTraceFull } from "../../src/infrastructure/demo/demoTraceFull";
 
 const indices = buildGraphIndices(demoTraceFull);
@@ -122,7 +122,7 @@ describe("demoTraceFull", () => {
   });
 
   it("preserves direct and contextual provenance from Jack through binary", () => {
-    const expression = traverseForward("J_EXPRESSION", indices);
+    const expression = traverseRepresentationsBreadthFirst("J_EXPRESSION", indices);
     expect(expression.fragments).toEqual(
       new Set([
         "J_EXPRESSION",
@@ -134,12 +134,18 @@ describe("demoTraceFull", () => {
         "B_VALUE",
       ]),
     );
-    const operand = traverseForward("J_LEFT", indices);
+    const operand = traverseRepresentationsBreadthFirst("J_LEFT", indices);
     expect(operand.fragments).toEqual(new Set(["J_LEFT", "A_LEFT"]));
     expect(operand.contextualFragments.has("B_VALUE")).toBe(true);
-    expect(traverseForward("J_TARGET", indices).fragments.has("B_TARGET")).toBe(true);
-    expect(traverseBackward("B_14_DEST", indices).fragments.has("H_14_DEST")).toBe(true);
-    expect(traverseBackward("B_14_DEST", indices).contextualFragments.has("J_TARGET")).toBe(true);
+    expect(traverseRepresentationsBreadthFirst("J_TARGET", indices).fragments.has("B_TARGET")).toBe(
+      true,
+    );
+    expect(
+      traverseRepresentationsBreadthFirst("B_14_DEST", indices).fragments.has("H_14_DEST"),
+    ).toBe(true);
+    expect(
+      traverseRepresentationsBreadthFirst("B_14_DEST", indices).contextualFragments.has("J_TARGET"),
+    ).toBe(true);
     const optimizations = demoTraceFull.relations.filter(
       (rel) => rel.type === RelationType.OPTIMIZED_TO,
     );

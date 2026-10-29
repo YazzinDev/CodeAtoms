@@ -1,288 +1,337 @@
 import type { FragmentId } from "../model/fragment/FragmentId";
 import { TraversalDirection } from "../model/navigation/TraversalDirection";
 import type { TraversalResult } from "../model/navigation/TraversalResult";
+import type { TraversalState } from "../model/navigation/TraversalState";
 import type { Relation } from "../model/relation/Relation";
-import type { RelationId } from "../model/relation/RelationId";
+import type { RepresentationId } from "../model/representation/RepresentationId";
 import type { GraphIndices } from "./GraphIndices";
 import {
-  findIncomingTransformingRelations,
-  findOutgoingTransformingRelations,
-  findParentFragmentId,
   findDirectionalTransformingRelations,
+  findDescendantsWithOutgoingMappings,
+  findNearestTransformingParent,
 } from "./GraphNavigation";
-import type { TraversalState } from "../model/navigation/TraversalState.ts";
+
+interface FragmentVisit {
+  readonly fragmentId: FragmentId;
+  readonly isContextual: boolean;
+}
+
+interface DirectAndContextualFragments {
+  readonly fragments: Set<FragmentId>;
+  readonly contextualFragments: Set<FragmentId>;
+}
+
+interface TransformationSearchResult {
+  readonly traversalResult: TraversalState;
+  readonly foundDirectAndContextualFragmentsByRepresentation: Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >;
+}
 
 /**
- * Follows transformations without parent fallback. A block continues forward through
- * its mapped children when the block itself has no outgoing transformation.
+ * Uses breadth-first search (BFS) across representations to find fragments for selection and preview.
+ * Each queue entry holds one representation's matching fragments. Visiting it once prevents return paths from selecting siblings.
  */
-export function traverseDirectTransformations(
-  fragmentId: FragmentId,
-  direction: TraversalDirection,
-  indices: GraphIndices,
+export function traverseRepresentationsBreadthFirst(
+  startingFragmentId: FragmentId,
+  graphIndices: GraphIndices,
 ): TraversalResult {
-  const state = createTraversalState();
-  const pending = [fragmentId];
-
-  while (pending.length > 0) {
-    const id = pending.pop()!;
-    if (state.fragments.has(id) || !indices.fragmentById.has(id)) {
-      continue;
-    }
-    state.fragments.add(id);
-    enqueueDirectTransformationTargets(id, direction, indices, state, pending);
-  }
-
-  return {
-    fragments: state.fragments,
-    contextualFragments: state.contextualFragments,
-    relations: state.relations,
+  const traversalResult: TraversalState = {
+    fragments: new Set(),
+    contextualFragments: new Set(),
+    relations: new Set(),
   };
-}
-
-function enqueueDirectTransformationTargets(
-  id: FragmentId,
-  direction: TraversalDirection,
-  indices: GraphIndices,
-  state: TraversalState,
-  pending: FragmentId[],
-): void {
-  const relations = findDirectionalTransformingRelations(id, direction, indices);
-  // A complete block includes its instructions' outputs, but a child never inherits a direct source.
-  if (direction === TraversalDirection.FORWARD && relations.length === 0) {
-    enqueueUnvisitedFragments(findForwardMappedDescendants(id, indices), state.fragments, pending);
-  }
-  for (const relation of relations) {
-    if (relation.sources.size === 0 || relation.targets.size === 0) {
-      continue;
-    }
-    state.relations.add(relation.id);
-    const targets = direction === TraversalDirection.FORWARD ? relation.targets : relation.sources;
-    enqueueUnvisitedFragments(targets, state.fragments, pending);
-  }
-}
-
-function enqueueUnvisitedFragments(
-  fragmentIds: Iterable<FragmentId>,
-  visited: ReadonlySet<FragmentId>,
-  pending: FragmentId[],
-): void {
-  for (const id of fragmentIds) {
-    if (!visited.has(id)) {
-      pending.push(id);
-    }
-  }
-}
-
-/**
- * Traverses transformation relations forward through the compiler pipeline.
- */
-export function traverseForward(fragmentId: FragmentId, indices: GraphIndices): TraversalResult {
-  const state: TraversalState = createTraversalState();
-
-  visitForward(fragmentId, indices, state, false);
-
-  return {
-    fragments: state.fragments,
-    contextualFragments: state.contextualFragments,
-    relations: state.relations,
-  };
-}
-
-/**
- * Traverses transformation relations backward through the compiler pipeline.
- */
-export function traverseBackward(fragmentId: FragmentId, indices: GraphIndices): TraversalResult {
-  const state: TraversalState = createTraversalState();
-
-  visitBackward(fragmentId, indices, state, false);
-
-  return {
-    fragments: state.fragments,
-    contextualFragments: state.contextualFragments,
-    relations: state.relations,
-  };
-}
-
-/**
- * Recursively visits forward transformations, preserving contextual paths.
- */
-function visitForward(
-  fragmentId: FragmentId,
-  indices: GraphIndices,
-  state: TraversalState,
-  isContextual: boolean,
-): void {
-  // Skips previously processed paths, except when a contextual fragment is reached directly.
-  if (!registerVisitedFragment(fragmentId, state, isContextual)) {
-    return;
+  const startingRepresentationId: RepresentationId | undefined =
+    graphIndices.representationByFragmentId.get(startingFragmentId)?.id;
+  // A missing fragment cannot contribute a selection or a route to another representation.
+  if (startingRepresentationId === undefined) {
+    return traversalResult;
   }
 
-  const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
-    fragmentId,
-    indices,
-  );
-
-  // Without a whole-fragment mapping, check its parts before falling back to surrounding context.
-  if (outgoingRelations.length === 0) {
-    continueForwardFromUnmappedFragment(fragmentId, indices, state, isContextual);
-    return;
-  }
-
-  for (const relation of outgoingRelations) {
-    state.relations.add(relation.id);
-
-    for (const targetId of relation.targets) {
-      visitForward(targetId, indices, state, isContextual);
-    }
-  }
-}
-
-/** A block continues through mapped children. Only a move to a parent becomes contextual. */
-function continueForwardFromUnmappedFragment(
-  fragmentId: FragmentId,
-  indices: GraphIndices,
-  state: TraversalState,
-  isContextual: boolean,
-): void {
-  const mappedDescendants = findForwardMappedDescendants(fragmentId, indices);
-  // A whole Hack block includes the binary outputs of its individual instructions.
-  if (mappedDescendants.length > 0) {
-    for (const descendantId of mappedDescendants) {
-      visitForward(descendantId, indices, state, isContextual);
-    }
-    return;
-  }
-  const parentId = findNearestTransformingParent(fragmentId, indices, TraversalDirection.FORWARD);
-  // An unmapped part can only show its surrounding mapping as context.
-  if (parentId !== undefined) {
-    visitForward(parentId, indices, state, true);
-  }
-}
-
-/** Uses the nearest mapped children only when a whole fragment has no forward mapping. */
-function findForwardMappedDescendants(
-  fragmentId: FragmentId,
-  indices: GraphIndices,
-): readonly FragmentId[] {
-  const pendingDescendants: FragmentId[] = [
-    ...(indices.childrenByFragmentId.get(fragmentId) ?? []),
+  // Mark representations when they enter the queue so only the first route can reach them.
+  const discoveredRepresentationIds = new Set<RepresentationId>();
+  discoveredRepresentationIds.add(startingRepresentationId);
+  // Start the queue with the selected fragment in its own representation.
+  const representationFragmentsQueue: DirectAndContextualFragments[] = [
+    {
+      fragments: new Set([startingFragmentId]),
+      contextualFragments: new Set(),
+    },
   ];
-  const mappedDescendants: FragmentId[] = [];
-  while (pendingDescendants.length > 0) {
-    const descendantId = pendingDescendants.pop()!;
-    // A mapped child owns this branch. Do not also follow narrower children of that mapping.
-    if (findOutgoingTransformingRelations(descendantId, indices).length > 0) {
-      mappedDescendants.push(descendantId);
+  // The array iterator also visits appended neighbors, preserving breadth-first order.
+  for (const fragmentsOfRepresentationToVisit of representationFragmentsQueue) {
+    // Collect matches in both directions before scheduling neighboring representations.
+    const transformationSearchResult = searchTransformationMappings(
+      fragmentsOfRepresentationToVisit,
+      graphIndices,
+      discoveredRepresentationIds,
+    );
+    mergeTraversalResult(traversalResult, transformationSearchResult.traversalResult);
+    const foundFragmentsByRepresentation =
+      transformationSearchResult.foundDirectAndContextualFragmentsByRepresentation;
+    // Sort IDs so equally short routes choose the same path regardless of relation order.
+    for (const representationId of [...foundFragmentsByRepresentation.keys()].sort()) {
+      discoveredRepresentationIds.add(representationId);
+      representationFragmentsQueue.push(foundFragmentsByRepresentation.get(representationId)!);
+    }
+  }
+  return traversalResult;
+}
+
+/** Searches outgoing and incoming mappings of one representation's fragments to reach both branches in the BFS. */
+function searchTransformationMappings(
+  fragmentsOfRepresentationToVisit: DirectAndContextualFragments,
+  graphIndices: GraphIndices,
+  discoveredRepresentationIds: ReadonlySet<RepresentationId>,
+): TransformationSearchResult {
+  const foundDirectAndContextualFragmentsByRepresentation = new Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >();
+  const traversalResult: TraversalState = {
+    fragments: new Set(),
+    contextualFragments: new Set(),
+    relations: new Set(),
+  };
+  // Keep parent context local to its direction so it cannot also select the parent's other outputs.
+  for (const direction of [TraversalDirection.FORWARD, TraversalDirection.BACKWARD]) {
+    const directionSearchResult = searchFragmentMappingsInDirection(
+      fragmentsOfRepresentationToVisit,
+      direction,
+      graphIndices,
+      discoveredRepresentationIds,
+    );
+    mergeDirectionalFragments(
+      foundDirectAndContextualFragmentsByRepresentation,
+      directionSearchResult.foundDirectAndContextualFragmentsByRepresentation,
+    );
+    mergeTraversalResult(traversalResult, directionSearchResult.traversalResult);
+  }
+  return { traversalResult, foundDirectAndContextualFragmentsByRepresentation };
+}
+
+/** Resolves each fragment's mappings in one direction before collecting matches in neighboring representations. */
+function searchFragmentMappingsInDirection(
+  directAndContextualFragments: DirectAndContextualFragments,
+  direction: TraversalDirection,
+  graphIndices: GraphIndices,
+  discoveredRepresentationIds: ReadonlySet<RepresentationId>,
+): TransformationSearchResult {
+  const foundDirectAndContextualFragmentsByRepresentation = new Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >();
+  const traversalResult: TraversalState = {
+    fragments: new Set(),
+    contextualFragments: new Set(),
+    relations: new Set(),
+  };
+  const fragmentsToSearch: readonly FragmentVisit[] = [
+    ...Array.from(directAndContextualFragments.fragments, (fragmentId) => ({
+      fragmentId,
+      isContextual: false,
+    })),
+    ...Array.from(directAndContextualFragments.contextualFragments, (fragmentId) => ({
+      fragmentId,
+      isContextual: true,
+    })),
+  ];
+  for (const fragmentVisit of fragmentsToSearch) {
+    addDirectOrContextualFragment(traversalResult, fragmentVisit);
+    const mappedFragments: readonly FragmentVisit[] = resolveMappedFragments(
+      fragmentVisit,
+      direction,
+      graphIndices,
+    );
+    for (const mappedFragment of mappedFragments) {
+      followFragmentMappings(
+        mappedFragment,
+        direction,
+        graphIndices,
+        discoveredRepresentationIds,
+        foundDirectAndContextualFragmentsByRepresentation,
+        traversalResult,
+      );
+    }
+  }
+  return { traversalResult, foundDirectAndContextualFragmentsByRepresentation };
+}
+
+/** Combines traversal results while preserving direct matches and all recorded relations. */
+function mergeTraversalResult(
+  combinedTraversalResult: TraversalState,
+  additionalTraversalResult: TraversalState,
+): void {
+  for (const fragmentId of additionalTraversalResult.fragments) {
+    addDirectOrContextualFragment(combinedTraversalResult, { fragmentId, isContextual: false });
+  }
+  for (const fragmentId of additionalTraversalResult.contextualFragments) {
+    addDirectOrContextualFragment(combinedTraversalResult, { fragmentId, isContextual: true });
+  }
+  for (const relationId of additionalTraversalResult.relations) {
+    combinedTraversalResult.relations.add(relationId);
+  }
+}
+
+/** Combines both directions while keeping direct matches ahead of contextual matches. */
+function mergeDirectionalFragments(
+  foundDirectAndContextualFragmentsByRepresentation: Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >,
+  fragmentsFoundInDirectionByRepresentation: ReadonlyMap<
+    RepresentationId,
+    DirectAndContextualFragments
+  >,
+): void {
+  for (const [
+    representationId,
+    fragmentsFoundInDirection,
+  ] of fragmentsFoundInDirectionByRepresentation) {
+    const combinedFragments = foundDirectAndContextualFragmentsByRepresentation.get(
+      representationId,
+    ) ?? {
+      fragments: new Set<FragmentId>(),
+      contextualFragments: new Set<FragmentId>(),
+    };
+    for (const fragmentId of fragmentsFoundInDirection.fragments) {
+      addDirectOrContextualFragment(combinedFragments, { fragmentId, isContextual: false });
+    }
+    for (const fragmentId of fragmentsFoundInDirection.contextualFragments) {
+      addDirectOrContextualFragment(combinedFragments, { fragmentId, isContextual: true });
+    }
+    foundDirectAndContextualFragmentsByRepresentation.set(representationId, combinedFragments);
+  }
+}
+
+/** Records the mapped fragment and follows its relations while preserving direct or contextual matching. */
+function followFragmentMappings(
+  fragmentVisit: FragmentVisit,
+  direction: TraversalDirection,
+  graphIndices: GraphIndices,
+  discoveredRepresentationIds: ReadonlySet<RepresentationId>,
+  foundDirectAndContextualFragmentsByRepresentation: Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >,
+  traversalResult: TraversalState,
+): void {
+  addDirectOrContextualFragment(traversalResult, fragmentVisit);
+  const transformingRelations: readonly Relation[] = findDirectionalTransformingRelations(
+    fragmentVisit.fragmentId,
+    direction,
+    graphIndices,
+  );
+  for (const relation of transformingRelations) {
+    collectMappedFragments(
+      relation,
+      fragmentVisit.isContextual,
+      direction,
+      graphIndices,
+      discoveredRepresentationIds,
+      foundDirectAndContextualFragmentsByRepresentation,
+      traversalResult,
+    );
+  }
+}
+
+/** Reads the opposite side of one mapping and groups its fragments by representation for the next BFS visits. */
+function collectMappedFragments(
+  relation: Relation,
+  isContextual: boolean,
+  direction: TraversalDirection,
+  graphIndices: GraphIndices,
+  discoveredRepresentationIds: ReadonlySet<RepresentationId>,
+  foundDirectAndContextualFragmentsByRepresentation: Map<
+    RepresentationId,
+    DirectAndContextualFragments
+  >,
+  traversalResult: TraversalState,
+): void {
+  const mappedFragmentIds =
+    direction === TraversalDirection.FORWARD ? relation.targets : relation.sources;
+  // Keep removal facts in the result even though there is no representation to visit beyond them.
+  if (mappedFragmentIds.size === 0) {
+    traversalResult.relations.add(relation.id);
+  }
+  for (const mappedFragmentId of mappedFragmentIds) {
+    const mappedRepresentationId: RepresentationId =
+      graphIndices.representationByFragmentId.get(mappedFragmentId)!.id;
+    // A representation already in the BFS queue keeps its first route so a return path cannot add sibling fragments.
+    if (discoveredRepresentationIds.has(mappedRepresentationId)) {
       continue;
     }
-    pendingDescendants.push(...(indices.childrenByFragmentId.get(descendantId) ?? []));
-  }
-  return mappedDescendants;
-}
-
-/**
- * Recursively visits backward transformations, preserving contextual paths.
- */
-function visitBackward(
-  fragmentId: FragmentId,
-  indices: GraphIndices,
-  state: TraversalState,
-  isContextual: boolean,
-): void {
-  // Skips previously processed paths, except when a contextual fragment is reached directly.
-  if (!registerVisitedFragment(fragmentId, state, isContextual)) {
-    return;
-  }
-
-  const incomingRelations: readonly Relation[] = findIncomingTransformingRelations(
-    fragmentId,
-    indices,
-  );
-
-  if (incomingRelations.length === 0) {
-    const parentId: FragmentId | undefined = findNearestTransformingParent(
-      fragmentId,
-      indices,
-      TraversalDirection.BACKWARD,
+    const mappedDirectAndContextualFragments: DirectAndContextualFragments =
+      foundDirectAndContextualFragmentsByRepresentation.get(mappedRepresentationId) ?? {
+        fragments: new Set(),
+        contextualFragments: new Set(),
+      };
+    addDirectOrContextualFragment(mappedDirectAndContextualFragments, {
+      fragmentId: mappedFragmentId,
+      isContextual,
+    });
+    foundDirectAndContextualFragmentsByRepresentation.set(
+      mappedRepresentationId,
+      mappedDirectAndContextualFragments,
     );
+    traversalResult.relations.add(relation.id);
+  }
+}
 
-    if (parentId !== undefined) {
-      visitBackward(parentId, indices, state, true);
-    }
+/** Uses the fragment's own mapping, mapped descendants, or its closest mapped ancestor as context. */
+function resolveMappedFragments(
+  fragmentVisit: FragmentVisit,
+  direction: TraversalDirection,
+  graphIndices: GraphIndices,
+): readonly FragmentVisit[] {
+  const transformingRelations: readonly Relation[] = findDirectionalTransformingRelations(
+    fragmentVisit.fragmentId,
+    direction,
+    graphIndices,
+  );
+  // Existing mappings take priority over surrounding code, including removals with no target.
+  if (transformingRelations.length > 0) {
+    return [fragmentVisit];
+  }
+  const mappedDescendants: readonly FragmentId[] =
+    direction === TraversalDirection.FORWARD
+      ? findDescendantsWithOutgoingMappings(fragmentVisit.fragmentId, graphIndices)
+      : [];
+  // Prefer the selected block's own outputs over a broader mapping from one of its parents.
+  if (mappedDescendants.length > 0) {
+    return mappedDescendants.map((fragmentId) => ({
+      fragmentId,
+      isContextual: fragmentVisit.isContextual,
+    }));
+  }
+  const parentFragmentId: FragmentId | undefined = findNearestTransformingParent(
+    fragmentVisit.fragmentId,
+    graphIndices,
+    direction,
+  );
+  // Without a mapped ancestor, there is no surrounding context to follow in this direction.
+  if (parentFragmentId === undefined) {
+    return [];
+  }
+  return [{ fragmentId: parentFragmentId, isContextual: true }];
+}
 
+/** Keeps direct matches separate from context, with direct matches taking precedence. */
+function addDirectOrContextualFragment(
+  directAndContextualFragments: DirectAndContextualFragments,
+  fragmentVisit: FragmentVisit,
+): void {
+  const { fragmentId, isContextual } = fragmentVisit;
+  // A direct match must not be weakened by another route that reaches the same fragment as context.
+  if (directAndContextualFragments.fragments.has(fragmentId)) {
     return;
   }
-
-  for (const relation of incomingRelations) {
-    state.relations.add(relation.id);
-
-    for (const sourceId of relation.sources) {
-      visitBackward(sourceId, indices, state, isContextual);
-    }
-  }
-}
-
-/**
- * Finds the nearest parent with a transformation in the specified direction.
- */
-function findNearestTransformingParent(
-  fragmentId: FragmentId,
-  indices: GraphIndices,
-  direction: TraversalDirection,
-): FragmentId | undefined {
-  let parentId: FragmentId | undefined = findParentFragmentId(fragmentId, indices);
-
-  while (parentId !== undefined) {
-    const transformingRelations: readonly Relation[] =
-      direction === TraversalDirection.FORWARD
-        ? findOutgoingTransformingRelations(parentId, indices)
-        : findIncomingTransformingRelations(parentId, indices);
-
-    if (transformingRelations.length > 0) {
-      return parentId;
-    }
-
-    parentId = findParentFragmentId(parentId, indices);
-  }
-
-  return undefined;
-}
-
-/**
- * Registers a fragment while keeping direct and contextual results separate.
- */
-function registerVisitedFragment(
-  fragmentId: FragmentId,
-  state: TraversalState,
-  isContextual: boolean,
-): boolean {
-  if (state.fragments.has(fragmentId)) {
-    return false;
-  }
-
+  // Keep surrounding code separate so the viewers can distinguish it from direct matches.
   if (isContextual) {
-    if (state.contextualFragments.has(fragmentId)) {
-      return false;
-    }
-
-    state.contextualFragments.add(fragmentId);
-    return true;
+    directAndContextualFragments.contextualFragments.add(fragmentId);
+  } else {
+    directAndContextualFragments.contextualFragments.delete(fragmentId);
+    directAndContextualFragments.fragments.add(fragmentId);
   }
-
-  state.contextualFragments.delete(fragmentId);
-  state.fragments.add(fragmentId);
-
-  return true;
-}
-
-/**
- * Creates the mutable state used during traversal.
- */
-function createTraversalState(): TraversalState {
-  return {
-    fragments: new Set<FragmentId>(),
-    contextualFragments: new Set<FragmentId>(),
-    relations: new Set<RelationId>(),
-  };
 }

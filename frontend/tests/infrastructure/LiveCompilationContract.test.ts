@@ -4,8 +4,7 @@ import bootstrapResponse from "../fixtures/live-compilation/bootstrap/response.j
 import osResponse from "../fixtures/live-compilation/os-standalone/response.json";
 import { deserializeCompilationTrace } from "../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import { traverseDirectTransformations } from "../../src/domain/services/GraphTraversal";
-import { TraversalDirection } from "../../src/domain/model/navigation/TraversalDirection";
+import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
 import {
   resolveRepresentationFragments,
   resolveFragmentDepths,
@@ -155,11 +154,7 @@ describe("Live Spring traces through binary", () => {
       resolveFragmentDepths(graphIndices),
     ).findMostSpecificFragmentIdAt(literalOffset)!;
     expect(graphIndices.fragmentById.get(fragmentId)?.type).toBe("INTEGER_CONSTANT");
-    const related = traverseDirectTransformations(
-      fragmentId,
-      TraversalDirection.FORWARD,
-      graphIndices,
-    ).fragments;
+    const related = traverseRepresentationsBreadthFirst(fragmentId, graphIndices).fragments;
     const binary = trace.representations.find(
       (representation) => representation.stage === "BINARY",
     )!.content as TextContent;
@@ -173,6 +168,67 @@ describe("Live Spring traces through binary", () => {
     expect(words).toContain("0000000000000010");
     expect(words).not.toContain("0000000000000011");
   });
+
+  it.each(["OPTIMIZED_JACK", "VM"])(
+    "selecting literal 2 in %s reaches both branches through binary without selecting literal 3",
+    (startingStage) => {
+      const startingRepresentation = trace.representations.find(
+        (representation) =>
+          representation.stage === startingStage && representation.sourceFile === "Helper.jack",
+      )!;
+      const startingContent = startingRepresentation.content as TextContent;
+      const selectedOffset = startingContent.text.indexOf(
+        startingStage === "VM" ? "push constant 2" : "2 + 3",
+      );
+      const selectedFragmentId = new FragmentRangeIndex(
+        startingContent,
+        resolveFragmentDepths(graphIndices),
+      ).findMostSpecificFragmentIdAt(selectedOffset)!;
+      const relatedFragments = resolveRelatedFragments(graphIndices, selectedFragmentId);
+      const reachedRepresentationIds = new Set(
+        [...relatedFragments.directFragmentIds].map(
+          (fragmentId) => graphIndices.representationByFragmentId.get(fragmentId)!.id,
+        ),
+      );
+      const expectedRepresentationIds = new Set(
+        trace.representations
+          .filter(
+            (representation) =>
+              representation.sourceFile === "Helper.jack" ||
+              representation.stage === "HACK" ||
+              representation.stage === "BINARY",
+          )
+          .map((representation) => representation.id),
+      );
+      expect(reachedRepresentationIds).toEqual(expectedRepresentationIds);
+
+      for (const helperRepresentation of trace.representations.filter(
+        (representation) =>
+          representation.sourceFile === "Helper.jack" && "text" in representation.content,
+      )) {
+        const textContent = helperRepresentation.content as TextContent;
+        const siblingOffset = textContent.text.indexOf(
+          helperRepresentation.stage === "VM" ? "push constant 3" : "3",
+        );
+        expect(siblingOffset).toBeGreaterThanOrEqual(0);
+        const siblingFragmentId = new FragmentRangeIndex(
+          textContent,
+          resolveFragmentDepths(graphIndices),
+        ).findMostSpecificFragmentIdAt(siblingOffset)!;
+        expect(siblingFragmentId).toBeDefined();
+        expect(relatedFragments.directFragmentIds.has(siblingFragmentId)).toBe(false);
+        expect(relatedFragments.contextualFragmentIds.has(siblingFragmentId)).toBe(false);
+      }
+      for (const fragmentId of [
+        ...relatedFragments.directFragmentIds,
+        ...relatedFragments.contextualFragmentIds,
+      ]) {
+        expect(graphIndices.representationByFragmentId.get(fragmentId)!.sourceFile).not.toBe(
+          "Main.jack",
+        );
+      }
+    },
+  );
 
   it("file focus follows the call sequence without claiming the called function body", () => {
     const mainFragments = resolveRepresentationFragments(
