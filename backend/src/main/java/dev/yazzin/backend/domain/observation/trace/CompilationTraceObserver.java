@@ -157,25 +157,25 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
     /** A VM instruction translates to the whole Hack block, not each line on its own. */
     @Override
-    public void hackMappingEmitted(VmInstruction cause, HackBlock block) {
-        Fragment blockFragment = collectHackBlock(block);
+    public void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {
+        Fragment blockFragment = collectHackBlock(instructions);
         relate(RelationType.MAPS_TO, vmIds.get(cause), blockFragment.id());
     }
 
     /** Collects stack initialization without inventing a standard VM instruction for it. */
     @Override
-    public void hackStackInitializationEmitted(HackBlock block) {
-        Fragment stackInitializationFragment = collectHackBlock(block);
+    public void hackStackInitializationEmitted(List<HackInstruction> instructions) {
+        Fragment stackInitializationFragment = collectHackBlock(instructions);
         vmBootstrapRootFragment.ifPresent(
                 bootstrapRoot -> relate(RelationType.MAPS_TO, bootstrapRoot.id(), stackInitializationFragment.id()));
     }
 
     /** Adds block CONTAINS instruction so each line inherits its block's mapping as context. */
-    private Fragment collectHackBlock(HackBlock block) {
+    private Fragment collectHackBlock(List<HackInstruction> instructions) {
         Fragment parent = fragment("H_", HackFragmentType.HACK_INSTRUCTION_BLOCK);
-        HackBlockFragment observedBlock = new HackBlockFragment(parent, block);
+        HackBlockFragment observedBlock = new HackBlockFragment(parent, instructions);
         hackBlocks.add(observedBlock);
-        for (HackInstruction instruction : block.instructions()) {
+        for (HackInstruction instruction : instructions) {
             Fragment child = fragment("H_", hackType(instruction));
             PendingHackInstruction pending = new PendingHackInstruction(child, instruction);
             hackInstructions.add(pending);

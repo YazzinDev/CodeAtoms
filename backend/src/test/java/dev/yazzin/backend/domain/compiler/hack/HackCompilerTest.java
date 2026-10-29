@@ -76,8 +76,9 @@ class HackCompilerTest {
 
         //Assert
         assertThat(changed.text()).contains("@One.3", "@Two.3");
-        assertThat(changed.blocks().get(1).instructions()).hasSize(2);
-        assertThat(original.blocks().get(1).instructions()).hasSize(7);
+        assertThat(changed.text()).contains("@7\nD=A\n@SP\nAM=M-1");
+        assertThat(original.text()).contains("@7\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1");
+        assertThat(original.instructions()).hasSize(changed.instructions().size() + 5);
         assertThat(defaults).hasSize(32);
     }
 
@@ -143,6 +144,14 @@ class HackCompilerTest {
 
         //Assert
         assertThat(collected.hackBlocks()).hasSize(3);
+        List<HackInstruction> groupedInstructions = collected.hackBlocks().stream()
+                .flatMap(block -> block.instructions().stream())
+                .toList();
+        assertThat(program.instructions())
+                .zipSatisfy(
+                        groupedInstructions,
+                        (programInstruction, observedInstruction) ->
+                                assertThat(programInstruction).isSameAs(observedInstruction));
         // A line inside an expansion is part of the mapping, not an independent translation of its VM
         // command.
         assertThat(collected.relations().stream().filter(relation -> relation.type() == RelationType.MAPS_TO))
@@ -167,8 +176,7 @@ class HackCompilerTest {
                             observed.textSpan().startOffset(),
                             observed.textSpan().endOffset() + 1);
             assertThat(text).doesNotContain("\n").isNotEmpty();
-            assertThat(program.blocks().stream().flatMap(block -> block.instructions().stream()))
-                    .anyMatch(instruction -> instruction == observed.instruction());
+            assertThat(program.instructions()).anyMatch(instruction -> instruction == observed.instruction());
         });
         Set<FragmentId> hackInstructionIds = collected.hackInstructions().stream()
                 .map(instruction -> instruction.fragment().id())

@@ -9,7 +9,7 @@ import java.util.*;
 public final class HackCompiler {
 
     /** Creates fresh mapping and symbol state so repeated compilations cannot affect each other. */
-    public List<HackBlock> compile(
+    public List<HackInstruction> compile(
             List<RenderedVmModule> modules,
             boolean initializeStack,
             List<VmHackMapping> defaults,
@@ -17,16 +17,16 @@ public final class HackCompiler {
             CompilationObserver observer) {
         List<MappingTemplate> mappings = prepareMappings(defaults, replacements);
         HackSymbols hackSymbols = new HackSymbols(modules);
-        List<HackBlock> blocks = new ArrayList<>();
+        List<HackInstruction> instructions = new ArrayList<>();
         if (initializeStack) {
-            HackBlock stackInitialization = initializeStack();
-            blocks.add(stackInitialization);
+            List<HackInstruction> stackInitialization = initializeStack();
+            instructions.addAll(stackInitialization);
             observer.hackStackInitializationEmitted(stackInitialization);
         }
         for (RenderedVmModule module : modules) {
-            translateModule(module, mappings, hackSymbols, blocks, observer);
+            translateModule(module, mappings, hackSymbols, instructions, observer);
         }
-        return List.copyOf(blocks);
+        return List.copyOf(instructions);
     }
 
     /** Replaces existing variants in a run-local table without modifying the resource defaults. */
@@ -54,17 +54,18 @@ public final class HackCompiler {
             RenderedVmModule module,
             List<MappingTemplate> mappings,
             HackSymbols hackSymbols,
-            List<HackBlock> blocks,
+            List<HackInstruction> instructions,
             CompilationObserver observer) {
         for (VmInstruction instruction : module.module().instructions()) {
-            HackBlock block = expand(instruction, module.module().moduleName(), mappings, hackSymbols);
-            blocks.add(block);
-            observer.hackMappingEmitted(instruction, block);
+            List<HackInstruction> emittedInstructions =
+                    expand(instruction, module.module().moduleName(), mappings, hackSymbols);
+            instructions.addAll(emittedInstructions);
+            observer.hackMappingEmitted(instruction, emittedInstructions);
         }
     }
 
     /** Chooses the rule from typed VM operands, including the two separate pointer variants. */
-    private HackBlock expand(
+    private List<HackInstruction> expand(
             VmInstruction instruction, String moduleName, List<MappingTemplate> mappings, HackSymbols hackSymbols) {
         List<String> operands = VmCommandOperands.of(instruction);
         for (MappingTemplate mapping : mappings) {
@@ -75,12 +76,12 @@ public final class HackCompiler {
     }
 
     /** Sets the VM stack start address. Standard VM commands cannot set SP directly. */
-    private HackBlock initializeStack() {
+    private List<HackInstruction> initializeStack() {
         HackInstruction.Address stackStart =
                 new HackInstruction.Address(Integer.toString(VmBootstrap.INITIAL_STACK_POINTER));
         HackInstruction.Compute loadAddress = new HackInstruction.Compute("D", "A", "");
         HackInstruction.Address stackPointer = new HackInstruction.Address("SP");
         HackInstruction.Compute setPointer = new HackInstruction.Compute("M", "D", "");
-        return new HackBlock(List.of(stackStart, loadAddress, stackPointer, setPointer));
+        return List.of(stackStart, loadAddress, stackPointer, setPointer);
     }
 }

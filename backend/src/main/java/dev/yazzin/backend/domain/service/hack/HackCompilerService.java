@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.service.hack;
 
 import dev.yazzin.backend.domain.compiler.hack.HackCompiler;
-import dev.yazzin.backend.domain.model.compiler.hack.HackBlock;
+import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
@@ -26,7 +26,8 @@ public final class HackCompilerService {
             List<VmHackMapping> defaults,
             List<VmHackMapping> replacements,
             CompilationObserver observer) {
-        List<HackBlock> blocks = hackCompiler.compile(modules, initializeStack, defaults, replacements, observer);
-        return hackTextRenderingService.render(blocks, initializeStack, observer);
+        List<HackInstruction> instructions =
+                hackCompiler.compile(modules, initializeStack, defaults, replacements, observer);
+        return hackTextRenderingService.render(instructions, initializeStack, observer);
     }
 }

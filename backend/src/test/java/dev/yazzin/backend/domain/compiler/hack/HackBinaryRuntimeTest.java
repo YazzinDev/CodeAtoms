@@ -103,8 +103,7 @@ class HackBinaryRuntimeTest {
                 new HackInstruction.Label("HALT"),
                 new HackInstruction.Address("HALT"),
                 new HackInstruction.Compute("", "0", "JMP"));
-        HackBlock block = new HackBlock(instructions);
-        RenderedHackProgram assembly = new RenderedHackProgram(List.of(block), "", false);
+        RenderedHackProgram assembly = new RenderedHackProgram(instructions, "", false);
         RenderedBinaryProgram binary = assembler.compile(assembly, CompilationObserver.NONE);
 
         //Act

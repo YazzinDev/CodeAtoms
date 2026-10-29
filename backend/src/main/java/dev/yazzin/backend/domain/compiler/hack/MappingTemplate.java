@@ -103,7 +103,7 @@ final class MappingTemplate {
     }
 
     /** Renames literal symbols before replacing parameters so equal operand names stay untouched. */
-    HackBlock expand(String moduleName, Map<String, String> values, HackSymbols symbols) {
+    List<HackInstruction> expand(String moduleName, Map<String, String> values, HackSymbols symbols) {
         Map<String, String> renamed = symbols.allocate(localLabels);
         List<HackInstruction> instructions = new ArrayList<>();
         for (String original : lines) {
@@ -116,8 +116,7 @@ final class MappingTemplate {
             HackInstruction instruction = parser.parse(line);
             instructions.add(instruction);
         }
-        HackBlock block = new HackBlock(instructions);
-        return block;
+        return List.copyOf(instructions);
     }
 
     /** Only literal definitions and matching literal A operands belong to this expansion. */

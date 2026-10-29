@@ -297,7 +297,6 @@ class BinaryCompilerTest {
 
     /** Supplies typed assembly without parsing text produced by the same compiler. */
     private RenderedHackProgram program(List<HackInstruction> instructions) {
-        HackBlock block = new HackBlock(instructions);
-        return new RenderedHackProgram(List.of(block), "", false);
+        return new RenderedHackProgram(instructions, "", false);
     }
 }

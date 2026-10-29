@@ -217,8 +217,7 @@ class VmHackRuntimeTest {
                 new ClasspathVmHackMappingSource().loadMappings(),
                 List.of(),
                 CompilationObserver.NONE);
-        long romWords = assembly.blocks().stream()
-                .flatMap(block -> block.instructions().stream())
+        long romWords = assembly.instructions().stream()
                 .filter(instruction -> !(instruction instanceof HackInstruction.Label))
                 .count();
 

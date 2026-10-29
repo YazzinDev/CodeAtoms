@@ -27,7 +27,7 @@ public final class HackRepresentationProjectionService {
             }
         }
         for (HackBlockFragment observed : collected.hackBlocks()) {
-            List<HackInstruction> instructions = observed.block().instructions();
+            List<HackInstruction> instructions = observed.instructions();
             SourceSpan first = spans.get(instructions.getFirst());
             SourceSpan last = spans.get(instructions.getLast());
             SourceSpan span = new SourceSpan(first.startOffset(), last.endOffset());

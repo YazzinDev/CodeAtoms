@@ -8,6 +8,7 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -57,14 +58,14 @@ public interface CompilationObserver {
     /** Reports a stored OS instruction without inventing an AST source. */
     default void vmLibraryInstructionEmitted(String moduleName, VmInstruction instruction) {}
 
-    /** Reports the Hack block produced by one VM instruction. */
-    default void hackMappingEmitted(VmInstruction cause, HackBlock block) {}
+    /** Reports the ordered Hack instructions produced by one VM instruction. */
+    default void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {}
 
     /** Reports the prepared VM startup without claiming a JACK or AST source. */
     default void vmBootstrapPrepared(VmBootstrap bootstrap) {}
 
     /** Reports stack initialization, which has no equivalent standard VM instruction. */
-    default void hackStackInitializationEmitted(HackBlock block) {}
+    default void hackStackInitializationEmitted(List<HackInstruction> instructions) {}
 
     /** Stores the exact text range for the same Hack instruction object reported at emission. */
     default void hackInstructionRendered(HackInstruction instruction, SourceSpan span) {}

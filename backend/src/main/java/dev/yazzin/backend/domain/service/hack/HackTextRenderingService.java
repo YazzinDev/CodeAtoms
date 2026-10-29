@@ -7,21 +7,20 @@ import java.util.List;
 
 /** Writes canonical Hack text and reports each instruction's character range. */
 public final class HackTextRenderingService {
-    /** Keeps block order and object identity so trace ranges describe the emitted instructions. */
-    public RenderedHackProgram render(List<HackBlock> blocks, boolean includeBootstrap, CompilationObserver observer) {
+    /** Keeps instruction order and object identity so trace ranges describe the emitted instructions. */
+    public RenderedHackProgram render(
+            List<HackInstruction> instructions, boolean includeBootstrap, CompilationObserver observer) {
         StringBuilder text = new StringBuilder();
-        for (HackBlock block : blocks) {
-            for (HackInstruction instruction : block.instructions()) {
-                int start = text.length();
-                text.append(renderInstruction(instruction));
-                SourceSpan span = new SourceSpan(start, text.length() - 1);
-                observer.hackInstructionRendered(instruction, span);
-                text.append('\n');
-            }
+        for (HackInstruction instruction : instructions) {
+            int start = text.length();
+            text.append(renderInstruction(instruction));
+            SourceSpan span = new SourceSpan(start, text.length() - 1);
+            observer.hackInstructionRendered(instruction, span);
+            text.append('\n');
         }
         // The final separator has no following instruction and would create an empty line.
         if (!text.isEmpty()) text.setLength(text.length() - 1);
-        RenderedHackProgram program = new RenderedHackProgram(blocks, text.toString(), includeBootstrap);
+        RenderedHackProgram program = new RenderedHackProgram(instructions, text.toString(), includeBootstrap);
         observer.hackProgramRendered(program);
         return program;
     }

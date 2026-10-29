@@ -12,9 +12,7 @@ public final class BinaryCompiler {
 
     /** Uses typed instructions directly so each binary word retains its exact assembly source. */
     public List<BinaryInstruction> compile(RenderedHackProgram program, CompilationObserver observer) {
-        List<HackInstruction> instructions = program.blocks().stream()
-                .flatMap(block -> block.instructions().stream())
-                .toList();
+        List<HackInstruction> instructions = program.instructions();
         HackAssemblySymbols hackAssemblySymbols = new HackAssemblySymbols(instructions);
         List<BinaryInstruction> words = new ArrayList<>();
         for (HackInstruction instruction : instructions) {

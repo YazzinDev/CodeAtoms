@@ -1,7 +1,16 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.hack.HackBlock;
+import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import java.util.List;
+import lombok.NonNull;
 
-/** A Hack block created by one VM mapping or by the bootstrap. */
-public record HackBlockFragment(Fragment fragment, HackBlock block) {}
+/** Groups the instructions of one VM mapping or stack initialization in a trace fragment. */
+public record HackBlockFragment(
+        @NonNull Fragment fragment, @NonNull List<HackInstruction> instructions) {
+    /** Keeps the instruction references stable so their rendered spans define the block range. */
+    public HackBlockFragment {
+        instructions = List.copyOf(instructions);
+        if (instructions.isEmpty()) throw new IllegalArgumentException("A Hack block fragment needs instructions");
+    }
+}
