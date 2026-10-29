@@ -35,6 +35,8 @@ class AstOptimizationServiceTest {
         assertThat(optimizationResult.optimizedClassNodes()).containsExactly(mainClass, helperClass);
         assertThat(optimizationResult.optimizedClassNodes().getFirst()).isSameAs(mainClass);
         assertThat(optimizationResult.optimizedClassNodes().getLast()).isSameAs(helperClass);
+        assertThat(optimizationResult.originalClassNodes()).containsExactly(mainClass, helperClass);
+        assertThat(optimizationResult.steps()).isEmpty();
         verify(compilationObserver).astOptimizationUnchanged();
         verifyNoMoreInteractions(compilationObserver);
     }

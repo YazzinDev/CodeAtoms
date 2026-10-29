@@ -1,19 +1,56 @@
 package dev.yazzin.backend.domain.model.compiler.optimization;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
 
 /**
- * Holds the final class ASTs used to render JACK and generate VM code.
- * This temporary result does not contain the individual optimization steps.
- * TODO: Save the AST after each change, the rule that made the change, and the links between nodes before and after it.
- * Keep the steps in execution order. Each step needs its own AST and JACK representations.
- * Only the final AST is used to generate VM code.
+ * Holds the original class ASTs and ordered rule applications. The final classes feed JACK rendering and VM generation.
  */
-public record AstOptimizationResult(@NonNull List<ClassNode> optimizedClassNodes) {
-    /** Copies the class list so the caller cannot change it while rendering or VM generation uses it. */
+public record AstOptimizationResult(
+        @NonNull List<ClassNode> originalClassNodes,
+        @NonNull List<AstOptimizationStep> steps) {
+    /** Freezes the history and checks that every step starts from the current state of its module. */
     public AstOptimizationResult {
-        optimizedClassNodes = List.copyOf(optimizedClassNodes);
+        originalClassNodes = List.copyOf(originalClassNodes);
+        steps = List.copyOf(steps);
+        applySteps(originalClassNodes, steps);
+    }
+
+    /** Represents a checked program with no rule applications and preserves its node identities. */
+    public AstOptimizationResult(List<ClassNode> originalClassNodes) {
+        this(originalClassNodes, List.of());
+    }
+
+    /** Selects the last state of each module while preserving the submitted class order. */
+    public List<ClassNode> optimizedClassNodes() {
+        return applySteps(originalClassNodes, steps);
+    }
+
+    /** Returns a new history so callers can keep earlier program states for comparison. */
+    public AstOptimizationResult appendStep(@NonNull AstOptimizationStep step) {
+        List<AstOptimizationStep> extendedSteps = new ArrayList<>(steps);
+        extendedSteps.add(step);
+        return new AstOptimizationResult(originalClassNodes, extendedSteps);
+    }
+
+    /** Uses node identity to reject steps taken from a different or outdated class snapshot. */
+    private static List<ClassNode> applySteps(List<ClassNode> originalClassNodes, List<AstOptimizationStep> steps) {
+        if (steps.isEmpty()) return originalClassNodes;
+        List<ClassNode> finalClassNodes = new ArrayList<>(originalClassNodes);
+        for (AstOptimizationStep step : steps) {
+            int classIndex = findClassIndex(finalClassNodes, step.originalClassNode());
+            finalClassNodes.set(classIndex, step.optimizedClassNode());
+        }
+        return List.copyOf(finalClassNodes);
+    }
+
+    /** Finds the exact current class rather than accepting an equal-looking snapshot from another step. */
+    private static int findClassIndex(List<ClassNode> currentClassNodes, ClassNode originalClassNode) {
+        for (int index = 0; index < currentClassNodes.size(); index++) {
+            if (currentClassNodes.get(index) == originalClassNode) return index;
+        }
+        throw new IllegalArgumentException("the step must start from the current class AST");
     }
 }

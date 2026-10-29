@@ -1,0 +1,39 @@
+class RewriteExample {
+    static int total;
+    field int value;
+
+    constructor RewriteExample new(int initial) {
+        let value = initial;
+        return this;
+    }
+
+    method int read() {
+        return value;
+    }
+
+    function int calculate(int input) {
+        var int first, second;
+        var Array values;
+        var RewriteExample receiver, other;
+
+        let first = 2 + 3;
+        let second = 2 + 3;
+        if (true) {
+            let first = 7;
+            let second = 8;
+        } else {
+            let first = 9;
+        }
+        while (false) {
+            let first = 10;
+        }
+        let values = Array.new(2);
+        let values[1 + 0] = -(first + 1);
+        let second = values[0 + 1];
+        let receiver = RewriteExample.new(4);
+        let other = RewriteExample.new(5);
+        let second = receiver.read();
+        do Output.printInt(second + 1);
+        return first + second;
+    }
+}
