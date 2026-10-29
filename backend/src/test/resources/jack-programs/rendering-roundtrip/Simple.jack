@@ -1,0 +1,8 @@
+class Simple {
+
+    function int calculate() {
+        var int result;
+        let result = (2 + 3);
+        return result;
+    }
+}

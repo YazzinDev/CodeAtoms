@@ -140,7 +140,7 @@ class HackCompilerTest {
 
         //Act
         RenderedHackProgram program = compiler.compile(List.of(module), false, defaults, List.of(), observer);
-        CollectedCompilation collected = observer.collectedCompilation();
+        CompilationObservations collected = observer.collectedObservations();
 
         //Assert
         assertThat(collected.hackBlocks()).hasSize(3);

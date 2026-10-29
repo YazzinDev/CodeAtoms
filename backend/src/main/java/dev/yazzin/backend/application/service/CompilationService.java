@@ -4,9 +4,11 @@ import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.application.port.VmHackMappingSource;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
+import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -15,6 +17,8 @@ import dev.yazzin.backend.domain.observation.trace.CompilationTraceObserver;
 import dev.yazzin.backend.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.domain.service.jack.JackCompilerService;
+import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceAssemblyService;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.domain.service.vm.VmCompilerService;
@@ -22,7 +26,7 @@ import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-/** Coordinates program compilation for the trace use case. */
+/** Compiles submitted JACK files through binary and returns a validated CompilationTrace or source diagnostics. */
 @RequiredArgsConstructor
 public class CompilationService {
     @NonNull
@@ -30,6 +34,12 @@ public class CompilationService {
 
     @NonNull
     private final VmCompilerService vmCompilerService;
+
+    @NonNull
+    private final AstOptimizationService astOptimizationService;
+
+    @NonNull
+    private final JackTextRenderingService jackTextRenderingService;
 
     @NonNull
     private final VmHackMappingSource vmHackMappingSource;
@@ -46,27 +56,36 @@ public class CompilationService {
     @NonNull
     private final CompilationTraceValidationService compilationTraceValidationService;
 
-    /** Publishes a trace only after all stages compile and the complete graph validates. */
+    /** Compiles the submitted JACK files with the default VM-to-Hack mappings and returns the checked trace. */
     public CompilationOutcome compile(@NonNull List<SourceDocument> sourceDocuments) {
         return compile(sourceDocuments, List.of());
     }
 
-    /** Compiles the JACK documents with one observer. VM-to-Hack mapping replacements apply only to this run. */
+    /** Compiles the submitted JACK files with the given mapping replacements. Returns the complete trace after validation. */
     public CompilationOutcome compile(
             @NonNull List<SourceDocument> sourceDocuments, @NonNull List<VmHackMapping> vmHackMappingReplacements) {
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
 
         // JACK -> AST
-        JackAstCompilationResult jackCompilation =
+        JackAstCompilationResult jackAstCompilationResult =
                 jackCompilerService.compile(sourceDocuments, compilationTraceObserver);
-        if (jackCompilation instanceof JackAstCompilationResult.Failure failure) {
-            return new Failure(failure.diagnostics());
+        if (jackAstCompilationResult instanceof JackAstCompilationResult.Failure jackAnalysisFailure) {
+            return new Failure(jackAnalysisFailure.diagnostics());
         }
-        JackAstCompilationResult.Success astCompilation = (JackAstCompilationResult.Success) jackCompilation;
-        List<ClassNode> classes = astCompilation.classes();
+        JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success) jackAstCompilationResult;
 
-        // AST -> VM
-        PreparedVmProgram preparedVmProgram = vmCompilerService.compile(classes, compilationTraceObserver);
+        // AST -> OPTIMIZED_AST
+        AstOptimizationResult astOptimizationResult =
+                astOptimizationService.optimize(checkedJackAst.classes(), compilationTraceObserver);
+
+        // OPTIMIZED_AST -> OPTIMIZED_JACK
+        // TODO: Render a separate JACK representation for the AST saved after each optimization step.
+        List<RenderedJackClass> renderedOptimizedJackClasses = jackTextRenderingService.renderClasses(
+                astOptimizationResult.optimizedClassNodes(), compilationTraceObserver);
+
+        // OPTIMIZED_AST -> VM
+        PreparedVmProgram preparedVmProgram =
+                vmCompilerService.compile(astOptimizationResult.optimizedClassNodes(), compilationTraceObserver);
 
         // VM -> Hack
         List<VmHackMapping> defaultVmHackMappings = vmHackMappingSource.loadMappings();
@@ -78,12 +97,20 @@ public class CompilationService {
                 compilationTraceObserver);
 
         // Hack -> Binary
-        binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
+        RenderedBinaryProgram renderedBinaryProgram =
+                binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
 
         // Build and validate the complete trace.
-        CollectedCompilation collectedCompilation = compilationTraceObserver.collectedCompilation();
-        CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(
-                sourceDocuments, classes, preparedVmProgram.modules(), collectedCompilation);
+        CollectedCompilation collectedCompilation = new CollectedCompilation(
+                sourceDocuments,
+                checkedJackAst,
+                astOptimizationResult,
+                renderedOptimizedJackClasses,
+                preparedVmProgram,
+                renderedHackProgram,
+                renderedBinaryProgram,
+                compilationTraceObserver.collectedObservations());
+        CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(collectedCompilation);
         compilationTraceValidationService.validate(compilationTrace);
         return new CompilationOutcome.Success(compilationTrace);
     }

@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import static dev.yazzin.backend.assertions.CollectedCompilationAssert.assertThatCollection;
+import static dev.yazzin.backend.assertions.CompilationObservationsAssert.assertThatObservations;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
@@ -44,10 +44,10 @@ class CompilationObservationTest {
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
-        assertThatCollection(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
+        assertThatObservations(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
         JackSourceFragment left = jackSourceFragment(collected, JackFragmentType.INTEGER_CONSTANT, "2");
         JackSourceFragment right = jackSourceFragment(collected, JackFragmentType.INTEGER_CONSTANT, "3");
         JackSourceFragment operator = jackSourceFragment(collected, JackFragmentType.OPERATOR, "+");
@@ -58,7 +58,7 @@ class CompilationObservationTest {
         assertSourceToInstruction(collected, target, 4);
         JackSourceFragment returned = jackSourceFragment(collected, JackFragmentType.RETURN_STATEMENT, "return;");
         FragmentId returnAst = mappedAstId(collected, returned);
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.MAPS_TO,
                         returnAst,
@@ -70,7 +70,7 @@ class CompilationObservationTest {
                 .filter(block -> block.instructions().equals(new VmInstructionRange("Main", 1, 4)))
                 .findFirst()
                 .orElseThrow();
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.MAPS_TO,
                         mappedAstId(collected, expression),
@@ -98,7 +98,7 @@ class CompilationObservationTest {
         SourceDocument source = new SourceDocument("Main.jack", sourceCode);
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
         JackSourceFragment outer = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, expressionText);
@@ -123,7 +123,7 @@ class CompilationObservationTest {
         JackSourceFragment nextStatement = jackSourceFragment(collected, JackFragmentType.LET_STATEMENT, "let x = 9;");
         JackSourceFragment block = jackSourceFragment(
                 collected, JackFragmentType.STATEMENT_BLOCK, "let x = " + expressionText + "; let x = 9; return;");
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.CONTAINS,
                         outer.fragment().id(),
@@ -144,7 +144,7 @@ class CompilationObservationTest {
         SourceDocument source = occurrenceSource(crlf);
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
         JackSourceFragment expression = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, "2 + (2)");
@@ -157,7 +157,7 @@ class CompilationObservationTest {
                 .isEqualTo(new SourceSpan(
                         source.sourceCode().indexOf("2 +"), source.sourceCode().indexOf("2 +")));
         assertThat(literals.get(1).occurrence().span()).isEqualTo(new SourceSpan(groupingStart + 1, groupingStart + 1));
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.CONTAINS,
                         expression.fragment().id(),
@@ -177,7 +177,7 @@ class CompilationObservationTest {
         SourceDocument source = occurrenceSource(false);
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
         List<JackSourceFragment> literals = collected.jackSourceFragments().stream()
@@ -201,7 +201,7 @@ class CompilationObservationTest {
                 .isEqualTo(astLiterals.get(1).node())
                 .isNotSameAs(astLiterals.get(1).node());
         for (int literalIndex = 0; literalIndex < literals.size(); literalIndex++) {
-            assertThatCollection(collected)
+            assertThatObservations(collected)
                     .hasRelation(
                             RelationType.MAPS_TO,
                             literals.get(literalIndex).fragment().id(),
@@ -211,7 +211,7 @@ class CompilationObservationTest {
                             astLiterals.get(literalIndex).fragment().id(),
                             pushes.get(literalIndex).fragment().id());
         }
-        assertThatCollection(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
+        assertThatObservations(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
     }
 
     @Test
@@ -222,7 +222,7 @@ class CompilationObservationTest {
         SourceDocument source = new SourceDocument("Main.jack", sourceCode);
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
         JackSourceFragment block = jackSourceFragment(collected, JackFragmentType.STATEMENT_BLOCK, "return;");
@@ -231,7 +231,7 @@ class CompilationObservationTest {
         assertThat(block.occurrence()).isNotEqualTo(returned.occurrence());
         assertThat(block.fragment().id()).isNotEqualTo(returned.fragment().id());
         assertThat(mappedAstId(collected, block)).isNotEqualTo(mappedAstId(collected, returned));
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.CONTAINS,
                         block.fragment().id(),
@@ -249,10 +249,10 @@ class CompilationObservationTest {
         List<SourceDocument> sources = reversed ? program.reversed() : program;
 
         //Act
-        CollectedCompilation collected = collect(sources);
+        CompilationObservations collected = collect(sources);
 
         //Assert
-        assertThatCollection(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
+        assertThatObservations(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
         List<JackSourceFragment> classes = collected.jackSourceFragments().stream()
                 .filter(fragment -> fragment.occurrence().type() == JackFragmentType.CLASS)
                 .toList();
@@ -287,7 +287,7 @@ class CompilationObservationTest {
 
         //Assert
         assertThat(observed).isEqualTo(standalone);
-        assertThatCollection(observer.collectedCompilation())
+        assertThatObservations(observer.collectedObservations())
                 .hasConsistentOccurrences()
                 .hasCompleteRenderedInstructions();
     }
@@ -318,7 +318,7 @@ class CompilationObservationTest {
 
         //Assert
         assertThat(observed).isEqualTo(standalone);
-        assertThatCollection(observer.collectedCompilation())
+        assertThatObservations(observer.collectedObservations())
                 .hasConsistentOccurrences()
                 .hasCompleteRenderedInstructions();
     }
@@ -363,7 +363,7 @@ class CompilationObservationTest {
         SourceDocument source = new SourceDocument("Empty.jack", "class Empty {}");
 
         //Act
-        CollectedCompilation collected = collect(List.of(source));
+        CompilationObservations collected = collect(List.of(source));
 
         //Assert
         assertThat(collected.jackSourceFragments()).hasSize(1);
@@ -373,7 +373,7 @@ class CompilationObservationTest {
         assertThat(collected.renderedModules())
                 .singleElement()
                 .satisfies(module -> assertThat(module.text()).isEmpty());
-        assertThatCollection(collected).hasCompleteRenderedInstructions();
+        assertThatObservations(collected).hasCompleteRenderedInstructions();
     }
 
     @Test
@@ -381,13 +381,13 @@ class CompilationObservationTest {
     void isolatesObserverData() {
         //Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
-        CollectedCompilation expected = collect(sources);
+        CompilationObservations expected = collect(sources);
 
         //Act
-        List<CompletableFuture<CollectedCompilation>> runs = IntStream.range(0, 8)
+        List<CompletableFuture<CompilationObservations>> runs = IntStream.range(0, 8)
                 .mapToObj(index -> CompletableFuture.supplyAsync(() -> collect(sources)))
                 .toList();
-        List<CollectedCompilation> results =
+        List<CompilationObservations> results =
                 runs.stream().map(CompletableFuture::join).toList();
 
         //Assert
@@ -409,23 +409,24 @@ class CompilationObservationTest {
         CompiledTestProgram result = CompilerTestFactory.compileVm(sources, observer);
 
         //Act
-        CollectedCompilation first = observer.collectedCompilation();
-        CollectedCompilation second = observer.collectedCompilation();
+        CompilationObservations first = observer.collectedObservations();
+        CompilationObservations second = observer.collectedObservations();
 
         //Assert
         assertThat(second).isEqualTo(first);
-        assertThatCollection(second).hasConsistentOccurrences();
+        assertThatObservations(second).hasConsistentOccurrences();
     }
 
     /** Keeps each test's Act call on the real compiler with a fresh observer. */
-    private CollectedCompilation collect(List<SourceDocument> sources) {
+    private CompilationObservations collect(List<SourceDocument> sources) {
         CompilationTraceObserver observer = new CompilationTraceObserver();
         CompiledTestProgram result = CompilerTestFactory.compileVm(sources, observer);
-        return observer.collectedCompilation();
+        return observer.collectedObservations();
     }
 
     /** Selects source syntax by its original spelling rather than by generated fragment IDs. */
-    private JackSourceFragment jackSourceFragment(CollectedCompilation collected, JackFragmentType type, String text) {
+    private JackSourceFragment jackSourceFragment(
+            CompilationObservations collected, JackFragmentType type, String text) {
         return collected.jackSourceFragments().stream()
                 .filter(fragment -> fragment.occurrence().type() == type
                         && sourceText(fragment).equals(text))
@@ -440,7 +441,7 @@ class CompilationObservationTest {
     }
 
     /** Follows the directly recorded source association without inferring it from value equality. */
-    private AstNode mappedAstNode(CollectedCompilation collected, JackSourceFragment source) {
+    private AstNode mappedAstNode(CompilationObservations collected, JackSourceFragment source) {
         FragmentId astId = mappedAstId(collected, source);
         return collected.astFragments().stream()
                 .filter(fragment -> fragment.fragment().id().equals(astId))
@@ -450,7 +451,7 @@ class CompilationObservationTest {
     }
 
     /** Finds the AST fragment directly associated with the supplied JACK fragment. */
-    private FragmentId mappedAstId(CollectedCompilation collected, JackSourceFragment source) {
+    private FragmentId mappedAstId(CompilationObservations collected, JackSourceFragment source) {
         return collected.relations().stream()
                 .filter(relation -> relation.type() == RelationType.MAPS_TO
                         && relation.sources().contains(source.fragment().id()))
@@ -463,9 +464,9 @@ class CompilationObservationTest {
 
     /** Checks both actual transformation steps against an independently chosen VM position. */
     private void assertSourceToInstruction(
-            CollectedCompilation collected, JackSourceFragment source, int instructionIndex) {
+            CompilationObservations collected, JackSourceFragment source, int instructionIndex) {
         FragmentId astId = mappedAstId(collected, source);
-        assertThatCollection(collected)
+        assertThatObservations(collected)
                 .hasRelation(
                         RelationType.MAPS_TO,
                         astId,

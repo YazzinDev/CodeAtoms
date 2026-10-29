@@ -38,7 +38,7 @@ class BinaryTraceProjectionTest {
                 .filter(fragment -> fragment.type() == HackFragmentType.A_INSTRUCTION
                         || fragment.type() == HackFragmentType.C_INSTRUCTION)
                 .toList();
-        assertThat(binary.sequenceNumber()).isEqualTo(4);
+        assertThat(binary.sequenceNumber()).isEqualTo(5);
         assertThat(binary.sourceFile()).isEmpty();
         List<Fragment> words = binary.fragments().stream()
                 .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_INSTRUCTION)
@@ -138,7 +138,7 @@ class BinaryTraceProjectionTest {
                 outgoing.computeIfAbsent(source, ignored -> new HashSet<>()).addAll(relation.targets());
         }
         Set<FragmentId> mainWords = reachableWords(trace.representations().get(0), outgoing, words);
-        Set<FragmentId> helperWords = reachableWords(trace.representations().get(3), outgoing, words);
+        Set<FragmentId> helperWords = reachableWords(trace.representations().get(5), outgoing, words);
         assertThat(mainWords).isNotEmpty().doesNotContainAnyElementsOf(helperWords);
         assertThat(helperWords).isNotEmpty();
         Set<FragmentId> projectWords = new HashSet<>(mainWords);
@@ -165,19 +165,19 @@ class BinaryTraceProjectionTest {
                 .allSatisfy(trace -> assertThat(trace).isEqualTo(expected).isNotSameAs(expected));
     }
 
-    /** Uses two submitted files and one local call to separate caller and callee ownership. */
+    /** Compiles two JACK files with a function call so tests can distinguish the calling code from the called function. */
     private List<SourceDocument> program() {
         return List.of(
                 new SourceDocument("Start.jack", "class Main { function void main() { do Helper.value(); return; } }"),
                 new SourceDocument("Values.jack", "class Helper { function int value() { return 7; } }"));
     }
 
-    /** Includes the same compilation and validation used by HTTP. */
+    /** Returns the validated trace from the same compilation service used by the HTTP endpoint. */
     private CompilationTrace compile(List<SourceDocument> sources) {
         return ((CompilationOutcome.Success) service.compile(sources)).trace();
     }
 
-    /** Locates a shared stage without relying on the number of included OS modules. */
+    /** Finds the requested representation by stage because the number of OS representations can vary. */
     private Representation representation(CompilationTrace trace, Stage stage) {
         return trace.representations().stream()
                 .filter(rep -> rep.stage() == stage)
@@ -185,7 +185,7 @@ class BinaryTraceProjectionTest {
                 .orElseThrow();
     }
 
-    /** Follows real relations without assuming that calls own the called function's body. */
+    /** Finds related fragments through trace relations. A call does not contain the called function's body. */
     private Set<FragmentId> reachableWords(
             Representation source, Map<FragmentId, Set<FragmentId>> outgoing, Set<FragmentId> words) {
         Set<FragmentId> visited = new HashSet<>();

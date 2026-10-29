@@ -129,7 +129,9 @@ describe("Live Spring traces through binary", () => {
       const compiled = deserializeCompilationTrace(JSON.stringify(response.trace));
       expect(
         new Set(compiled.representations.map((representation) => representation.stage)),
-      ).toEqual(new Set(["JACK", "AST", "VM", "HACK", "BINARY"]));
+      ).toEqual(
+        new Set(["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"]),
+      );
       const binary = compiled.representations.at(-1)!;
       expect(binary.sourceFile).toBeUndefined();
       expect(

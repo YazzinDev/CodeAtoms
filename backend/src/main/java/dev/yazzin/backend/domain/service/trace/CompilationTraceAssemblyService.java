@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -8,98 +9,180 @@ import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.observation.trace.*;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-/** Combines one program's observed fragments into separate representations for each input file. */
+/**
+ * Builds a CompilationTrace from the compiler output and collected fragments and relations.
+ * Each submitted JACK file gets JACK, AST, OPTIMIZED_AST, OPTIMIZED_JACK and VM representations.
+ * The trace also includes OS and bootstrap VM when needed, plus Hack and binary for the complete program.
+ */
 @RequiredArgsConstructor
 public final class CompilationTraceAssemblyService {
     @NonNull
-    private final JackRepresentationProjectionService jackProjection;
+    private final JackRepresentationProjectionService jackRepresentationProjectionService;
 
     @NonNull
-    private final AstRepresentationProjectionService astProjection;
+    private final AstRepresentationProjectionService astRepresentationProjectionService;
 
     @NonNull
-    private final VmRepresentationProjectionService vmProjection;
+    private final OptimizedJackRepresentationProjectionService optimizedJackRepresentationProjectionService;
 
     @NonNull
-    private final HackRepresentationProjectionService hackProjection;
+    private final VmRepresentationProjectionService vmRepresentationProjectionService;
 
     @NonNull
-    private final BinaryRepresentationProjectionService binaryProjection;
+    private final HackRepresentationProjectionService hackRepresentationProjectionService;
 
-    /** Uses the compiler's input order to retain actual filenames, independently of class names. */
-    public CompilationTrace assemble(
-            List<SourceDocument> sources,
-            List<ClassNode> classes,
-            List<RenderedVmModule> vmModules,
-            CollectedCompilation collected) {
-        if (sources.size() != classes.size()) {
-            throw new IllegalStateException("Compilation must contain one class per source");
-        }
-        TraceRelationBuilder relations = new TraceRelationBuilder(collected.relations());
-        List<Representation> representations = new ArrayList<>();
-        for (int sourceIndex = 0; sourceIndex < sources.size(); sourceIndex++) {
-            SourceDocument source = sources.get(sourceIndex);
-            List<Representation> fileRepresentations =
-                    projectFile(source, sourceIndex, classes, vmModules, collected, relations);
-            representations.addAll(fileRepresentations);
-        }
-        appendSharedRepresentations(classes, collected, representations);
-        if (collected.binaryProgram().isPresent()) {
-            Representation binary = binaryProjection.project(collected);
-            representations.add(binary);
-        }
-        return new CompilationTrace(representations, relations.relations());
+    @NonNull
+    private final BinaryRepresentationProjectionService binaryRepresentationProjectionService;
+
+    /** Returns the complete CompilationTrace after compilation succeeds, including VM, Hack and binary output. */
+    public CompilationTrace assemble(CollectedCompilation collectedCompilation) {
+        // JACK, AST, OPTIMIZED_AST, OPTIMIZED_JACK and VM
+        List<Representation> representations = projectSourceRepresentations(collectedCompilation);
+        int vmSequenceNumber = findProjectVmSequenceNumber(representations);
+
+        // OS and bootstrap VM
+        representations.addAll(projectOsAndBootstrapVmRepresentations(collectedCompilation, vmSequenceNumber));
+
+        // HACK
+        representations.add(hackRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 1));
+
+        // BINARY
+        representations.add(binaryRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 2));
+
+        return new CompilationTrace(
+                representations, collectedCompilation.observations().relations());
     }
 
-    /** Appends OS and startup VM without file ownership, followed by shared assembly. */
-    private void appendSharedRepresentations(
-            List<ClassNode> classes, CollectedCompilation collected, List<Representation> representations) {
-        if (collected.hackProgram().isEmpty()) return;
-        List<String> projectNames = classes.stream().map(ClassNode::name).toList();
-        for (RenderedVmModule module : collected.renderedModules()) {
-            if (projectNames.contains(module.module().moduleName())) continue;
-            Representation supportingVm = projectSupportingVm(module, collected);
-            representations.add(supportingVm);
+    /** Returns the five representations for each submitted JACK file, grouped in input-file order. */
+    private List<Representation> projectSourceRepresentations(CollectedCompilation collectedCompilation) {
+        List<Representation> sourceRepresentations = new ArrayList<>();
+        for (int sourceIndex = 0;
+                sourceIndex < collectedCompilation.sourceDocuments().size();
+                sourceIndex++) {
+            sourceRepresentations.addAll(projectSourceModuleRepresentations(collectedCompilation, sourceIndex));
         }
-        Representation hack = hackProjection.project(collected);
-        representations.add(hack);
+        return sourceRepresentations;
     }
 
-    /** The observed bootstrap is separate from OS modules even though neither has JACK source. */
-    private Representation projectSupportingVm(RenderedVmModule module, CollectedCompilation collected) {
-        boolean isBootstrap = collected
-                .vmBootstrap()
-                .map(bootstrap -> bootstrap.module().module() == module.module())
-                .orElse(false);
-        if (isBootstrap) return hackProjection.projectBootstrap(module, collected);
-        return hackProjection.projectLibrary(module, collected);
+    /**
+     * Builds one file's representations using the original class for AST and the optimization result for OPTIMIZED_AST.
+     * Rendered JACK supplies only the text and node ranges for OPTIMIZED_JACK.
+     */
+    private List<Representation> projectSourceModuleRepresentations(
+            CollectedCompilation collectedCompilation, int sourceIndex) {
+        SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
+        ClassNode originalClassNode =
+                collectedCompilation.originalJackAst().classes().get(sourceIndex);
+        ClassNode optimizedClassNode = collectedCompilation
+                .astOptimizationResult()
+                .optimizedClassNodes()
+                .get(sourceIndex);
+        RenderedJackClass renderedOptimizedJack =
+                collectedCompilation.renderedOptimizedJackClasses().get(sourceIndex);
+        RenderedVmModule renderedVmModule = findClassVmModule(
+                optimizedClassNode, collectedCompilation.preparedVmProgram().modules());
+        CompilationObservations compilationObservations = collectedCompilation.observations();
+        Representation jackRepresentation = jackRepresentationProjectionService.project(
+                sourceDocument,
+                sourceRepresentationId(Stage.JACK, sourceIndex),
+                compilationObservations.jackSourceFragments());
+        Representation astRepresentation = astRepresentationProjectionService.project(
+                originalClassNode,
+                sourceDocument,
+                sourceRepresentationId(Stage.AST, sourceIndex),
+                Stage.AST,
+                1,
+                compilationObservations.astFragments());
+        Representation optimizedAstRepresentation = astRepresentationProjectionService.project(
+                optimizedClassNode,
+                sourceDocument,
+                sourceRepresentationId(Stage.OPTIMIZED_AST, sourceIndex),
+                Stage.OPTIMIZED_AST,
+                astRepresentation.sequenceNumber() + 1,
+                compilationObservations.optimizedAstFragments());
+        Representation optimizedJackRepresentation = optimizedJackRepresentationProjectionService.project(
+                renderedOptimizedJack,
+                sourceDocument,
+                sourceRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex),
+                optimizedAstRepresentation.sequenceNumber(),
+                compilationObservations.optimizedJackFragments());
+        Representation vmRepresentation = vmRepresentationProjectionService.project(
+                renderedVmModule,
+                sourceDocument,
+                sourceRepresentationId(Stage.VM, sourceIndex),
+                optimizedAstRepresentation.sequenceNumber() + 1,
+                compilationObservations);
+        return List.of(
+                jackRepresentation,
+                astRepresentation,
+                optimizedAstRepresentation,
+                optimizedJackRepresentation,
+                vmRepresentation);
     }
 
-    /** Builds JACK, AST and VM for one file. Each projection uses its fixed sequence number. */
-    private List<Representation> projectFile(
-            SourceDocument source,
-            int sourceIndex,
-            List<ClassNode> classes,
-            List<RenderedVmModule> vmModules,
-            CollectedCompilation collected,
-            TraceRelationBuilder relations) {
-        ClassNode classNode = classes.get(sourceIndex);
-        // Class names identify project modules among bootstrap and library modules.
-        // Source order still determines the original filename and representation IDs.
-        RenderedVmModule vmModule = vmModules.stream()
-                .filter(module -> module.module().moduleName().equals(classNode.name()))
+    /** The source index keeps representation IDs unique even when filenames differ from class names. */
+    private RepresentationId sourceRepresentationId(Stage stage, int sourceIndex) {
+        return new RepresentationId(stage.name() + "_" + sourceIndex);
+    }
+
+    /** Finds the VM output for a class by its name, which may differ from the submitted filename. */
+    private RenderedVmModule findClassVmModule(ClassNode optimizedClassNode, List<RenderedVmModule> renderedVmModules) {
+        return renderedVmModules.stream()
+                .filter(renderedVmModule ->
+                        renderedVmModule.module().moduleName().equals(optimizedClassNode.name()))
                 .findFirst()
-                .orElseThrow(() -> new IllegalStateException("Missing VM module for class " + classNode.name()));
-        // The file index keeps IDs unique. It does not change the sequence numbers 0, 1 and 2.
-        RepresentationId jackId = new RepresentationId("JACK_" + sourceIndex);
-        RepresentationId astId = new RepresentationId("AST_" + sourceIndex);
-        RepresentationId vmId = new RepresentationId("VM_" + sourceIndex);
-        Representation jack = jackProjection.project(source, jackId, collected.jackSourceFragments());
-        Representation ast = astProjection.project(classNode, source, astId, collected.astFragments(), relations);
-        Representation vm = vmProjection.project(vmModule, ast, vmId, collected, relations);
-        return List.of(jack, ast, vm);
+                .orElseThrow(
+                        () -> new IllegalStateException("Missing VM module for class " + optimizedClassNode.name()));
+    }
+
+    /** Returns the highest VM sequence number so Hack and binary can be placed after all submitted classes. */
+    private int findProjectVmSequenceNumber(List<Representation> sourceRepresentations) {
+        return sourceRepresentations.stream()
+                .filter(representation -> representation.stage() == Stage.VM)
+                .mapToInt(Representation::sequenceNumber)
+                .max()
+                .orElseThrow();
+    }
+
+    /** Returns VM representations for OS and bootstrap code, excluding VM output from submitted JACK files. */
+    private List<Representation> projectOsAndBootstrapVmRepresentations(
+            CollectedCompilation collectedCompilation, int vmSequenceNumber) {
+        Set<String> sourceModuleNames = collectSourceModuleNames(
+                collectedCompilation.astOptimizationResult().optimizedClassNodes());
+        List<Representation> supportVmRepresentations = new ArrayList<>();
+        for (RenderedVmModule renderedVmModule :
+                collectedCompilation.preparedVmProgram().modules()) {
+            // Skip VM output from submitted JACK files because their representations are already included.
+            if (sourceModuleNames.contains(renderedVmModule.module().moduleName())) continue;
+            supportVmRepresentations.add(
+                    projectOsOrBootstrapVm(renderedVmModule, collectedCompilation.observations(), vmSequenceNumber));
+        }
+        return supportVmRepresentations;
+    }
+
+    /** Returns the submitted class names so their VM output can be separated from OS and bootstrap code. */
+    private Set<String> collectSourceModuleNames(List<ClassNode> optimizedClassNodes) {
+        return optimizedClassNodes.stream().map(ClassNode::name).collect(Collectors.toSet());
+    }
+
+    /** Returns a bootstrap or OS VM representation depending on which code the module contains. */
+    private Representation projectOsOrBootstrapVm(
+            RenderedVmModule renderedVmModule, CompilationObservations compilationObservations, int vmSequenceNumber) {
+        boolean isBootstrapModule = compilationObservations
+                .vmBootstrap()
+                .map(bootstrap -> bootstrap.module().module() == renderedVmModule.module())
+                .orElse(false);
+        // Only programs with an entry point contain the separate startup module.
+        if (isBootstrapModule) {
+            return hackRepresentationProjectionService.projectBootstrap(
+                    renderedVmModule, compilationObservations, vmSequenceNumber);
+        }
+        return hackRepresentationProjectionService.projectLibrary(
+                renderedVmModule, compilationObservations, vmSequenceNumber);
     }
 }

@@ -6,29 +6,44 @@ import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
-/** Builds a JACK representation from the original source and its observed fragments. */
+/**
+ * Builds a JACK representation for one submitted file from its original text and collected source fragments.
+ * Links each fragment to its text range in that file.
+ */
 public final class JackRepresentationProjectionService {
-    /** Keeps the original text and ranges so each fragment points to the same source characters. */
+    /** Returns a JACK representation with the submitted file's unchanged text and collected fragment ranges. */
     public Representation project(
             SourceDocument source, RepresentationId representationId, List<JackSourceFragment> observedFragments) {
-        List<Fragment> fragments = new ArrayList<>();
-        List<FragmentTextMapping> mappings = new ArrayList<>();
-        for (JackSourceFragment observed : observedFragments) {
-            // Observations cover all input files. Only include fragments from this file.
-            if (!observed.occurrence().document().equals(source)) continue;
-            SourceSpan span = observed.occurrence().span();
-            TextRange range = new TextRange(span.startOffset(), span.endOffset());
-            FragmentTextMapping mapping =
-                    new FragmentTextMapping(observed.fragment().id(), List.of(range));
-            fragments.add(observed.fragment());
-            mappings.add(mapping);
-        }
-        TextContent content = new TextContent(source.sourceCode(), mappings);
+        List<JackSourceFragment> sourceFragments = selectSourceFragments(source, observedFragments);
+        List<Fragment> fragments =
+                sourceFragments.stream().map(JackSourceFragment::fragment).toList();
+        TextContent content = projectText(source, sourceFragments);
         return new Representation(
                 representationId, Stage.JACK, 0, content, fragments, Optional.of(source.sourceFileName()));
+    }
+
+    /** Selects the fragments that belong to the given source document from the collected fragments of all files. */
+    private List<JackSourceFragment> selectSourceFragments(
+            SourceDocument source, List<JackSourceFragment> observedFragments) {
+        return observedFragments.stream()
+                .filter(observed -> observed.occurrence().document().equals(source))
+                .toList();
+    }
+
+    /** Returns the original JACK text with the fragment ranges recorded while parsing it. */
+    private TextContent projectText(SourceDocument source, List<JackSourceFragment> sourceFragments) {
+        List<FragmentTextMapping> mappings =
+                sourceFragments.stream().map(this::textMapping).toList();
+        return new TextContent(source.sourceCode(), mappings);
+    }
+
+    /** Links the source fragment to its recorded character range, including the final character. */
+    private FragmentTextMapping textMapping(JackSourceFragment observed) {
+        SourceSpan span = observed.occurrence().span();
+        TextRange range = new TextRange(span.startOffset(), span.endOffset());
+        return new FragmentTextMapping(observed.fragment().id(), List.of(range));
     }
 }

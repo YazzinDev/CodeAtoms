@@ -2,8 +2,9 @@ package dev.yazzin.backend.domain.observation.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
+import dev.yazzin.backend.domain.model.compiler.jack.AstNodeTextSpan;
+import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
@@ -14,6 +15,7 @@ import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.HackFragmentType;
+import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.VmFragmentType;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationId;
@@ -28,7 +30,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
-/** Creates and connects fragments from JACK through binary during one compiler run. */
+/** Collects compiler callbacks as fragments, relations and generated text for building a CompilationTrace. */
 public final class CompilationTraceObserver implements CompilationObserver {
     private int nextFragmentIndex;
     private Optional<VmBootstrap> vmBootstrap = Optional.empty();
@@ -37,22 +39,24 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final List<HackBlockFragment> hackBlocks = new ArrayList<>();
     private final List<PendingHackInstruction> hackInstructions = new ArrayList<>();
     private final Map<HackInstruction, SourceSpan> hackSpans = new IdentityHashMap<>();
-    private Optional<RenderedHackProgram> hackProgram = Optional.empty();
     private final Map<HackInstruction, FragmentId> hackIds = new IdentityHashMap<>();
     private final Map<HackInstruction, Map<HackFragmentType, FragmentId>> hackFieldIds = new IdentityHashMap<>();
     private final List<PendingHackField> hackFields = new ArrayList<>();
     private final List<PendingBinaryField> binaryFields = new ArrayList<>();
     private final List<PendingBinaryInstruction> binaryInstructions = new ArrayList<>();
     private final Map<BinaryInstruction, SourceSpan> binarySpans = new IdentityHashMap<>();
-    private Optional<RenderedBinaryProgram> binaryProgram = Optional.empty();
     private final List<JackSourceFragment> jackSourceFragments = new ArrayList<>();
     private final List<AstFragment> astFragments = new ArrayList<>();
+    private final List<AstFragment> optimizedAstFragments = new ArrayList<>();
+    private final List<OptimizedJackFragment> optimizedJackFragments = new ArrayList<>();
     private final List<PendingVmInstruction> vmInstructions = new ArrayList<>();
     private final List<VmBlock> vmBlocks = new ArrayList<>();
     private final List<RenderedVmModule> renderedModules = new ArrayList<>();
     private final List<Relation> relations = new ArrayList<>();
     private final Map<SourceOccurrence, FragmentId> sourceIds = new HashMap<>();
     private final Map<AstNode, FragmentId> astIds = new IdentityHashMap<>();
+    private final Map<AstNode, AstNode> astParentNodes = new IdentityHashMap<>();
+    private Map<AstNode, FragmentId> astFragmentIdsForGeneratedCode = astIds;
     // Different instruction objects can have equal record values and still need separate ranges.
     private final Map<VmInstruction, SourceSpan> renderedSpans = new IdentityHashMap<>();
 
@@ -67,7 +71,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         parent.ifPresent(sourceParent -> relate(RelationType.CONTAINS, sourceIds.get(sourceParent), fragment.id()));
     }
 
-    /** Creates an AST fragment and remembers the node object for later mappings. */
+    /** Creates an AST fragment and connects it to its children, which have already been reported. */
     @Override
     public void astNodeCreated(AstNode node) {
         AstFragmentType type = astType(node);
@@ -75,6 +79,15 @@ public final class CompilationTraceObserver implements CompilationObserver {
         AstFragment astFragment = new AstFragment(fragment, node);
         astFragments.add(astFragment);
         astIds.put(node, fragment.id());
+        connectAstChildren(node, astIds);
+    }
+
+    /** Records direct AST containment and remembers parents for nesting the generated VM blocks. */
+    private void connectAstChildren(AstNode parentNode, Map<AstNode, FragmentId> fragmentIdsByNode) {
+        for (AstNode childNode : parentNode.children()) {
+            astParentNodes.put(childNode, parentNode);
+            relate(RelationType.CONTAINS, fragmentIdsByNode.get(parentNode), fragmentIdsByNode.get(childNode));
+        }
     }
 
     /** Connects the JACK fragment to the AST fragment built from that source construct. */
@@ -83,13 +96,69 @@ public final class CompilationTraceObserver implements CompilationObserver {
         relate(RelationType.MAPS_TO, sourceIds.get(occurrence), astIds.get(node));
     }
 
+    /** Creates separate fragments for OPTIMIZED_AST and connects them to the original AST fragments. */
+    @Override
+    public void astOptimizationUnchanged() {
+        Map<AstNode, FragmentId> finalAstIds = new IdentityHashMap<>();
+        for (AstFragment original : astFragments) {
+            Fragment optimized = fragment("OA_", original.fragment().type());
+            AstFragment optimizedAstFragment = new AstFragment(optimized, original.node());
+            optimizedAstFragments.add(optimizedAstFragment);
+            finalAstIds.put(original.node(), optimized.id());
+            relate(RelationType.MAPS_TO, original.fragment().id(), optimized.id());
+        }
+        for (AstFragment original : astFragments) {
+            connectAstChildren(original.node(), finalAstIds);
+        }
+        astFragmentIdsForGeneratedCode = finalAstIds;
+    }
+
+    /** Creates and connects all OPTIMIZED_JACK fragments using the renderer's node ranges and parents. */
+    @Override
+    public void jackClassRendered(RenderedJackClass renderedJackClass) {
+        Map<AstNode, FragmentId> jackFragmentIdsByNode = collectOptimizedJackFragments(renderedJackClass);
+        connectOptimizedJackFragments(renderedJackClass, jackFragmentIdsByNode);
+    }
+
+    /** Collects every fragment before connecting parents because the renderer reports children before their parent. */
+    private Map<AstNode, FragmentId> collectOptimizedJackFragments(RenderedJackClass renderedJackClass) {
+        Map<AstNode, FragmentId> jackFragmentIdsByNode = new IdentityHashMap<>();
+        for (AstNodeTextSpan nodeSpan : renderedJackClass.nodeSpans()) {
+            FragmentId jackFragmentId = collectOptimizedJackFragment(renderedJackClass, nodeSpan);
+            jackFragmentIdsByNode.put(nodeSpan.node(), jackFragmentId);
+        }
+        return jackFragmentIdsByNode;
+    }
+
+    /** Connects each rendered child to its parent within the same JACK document. The class root has no parent. */
+    private void connectOptimizedJackFragments(
+            RenderedJackClass renderedJackClass, Map<AstNode, FragmentId> jackFragmentIdsByNode) {
+        for (AstNodeTextSpan nodeSpan : renderedJackClass.nodeSpans()) {
+            nodeSpan.parentNode()
+                    .ifPresent(parentNode -> relate(
+                            RelationType.CONTAINS,
+                            jackFragmentIdsByNode.get(parentNode),
+                            jackFragmentIdsByNode.get(nodeSpan.node())));
+        }
+    }
+
+    /** Keeps the rendered document with each fragment so different classes and optimization steps stay separate. */
+    private FragmentId collectOptimizedJackFragment(RenderedJackClass renderedJackClass, AstNodeTextSpan nodeSpan) {
+        FragmentId optimizedAstFragmentId = Objects.requireNonNull(astFragmentIdsForGeneratedCode.get(nodeSpan.node()));
+        Fragment optimizedJackFragment = fragment("OJ_", jackType(nodeSpan.node()));
+        optimizedJackFragments.add(new OptimizedJackFragment(
+                optimizedJackFragment, renderedJackClass, optimizedAstFragmentId, nodeSpan.span()));
+        relate(RelationType.MAPS_TO, optimizedAstFragmentId, optimizedJackFragment.id());
+        return optimizedJackFragment.id();
+    }
+
     /** Connects the AST fragment to the VM instruction it produces. */
     @Override
     public void vmInstructionEmitted(String moduleName, VmInstruction instruction, AstNode cause) {
         collectInstruction(moduleName, instruction, cause);
     }
 
-    /** Structural instructions inherit their source context through the containing VM block. */
+    /** Stores a VM instruction without a direct AST mapping. Its containing VM block provides the AST connection. */
     @Override
     public void vmInstructionEmittedWithoutAstMapping(String moduleName, VmInstruction instruction) {
         collectUnmappedVmInstruction(moduleName, instruction);
@@ -102,16 +171,16 @@ public final class CompilationTraceObserver implements CompilationObserver {
         PendingVmInstruction pendingInstruction = new PendingVmInstruction(fragment, moduleName, instruction);
         vmInstructions.add(pendingInstruction);
         vmIds.put(instruction, fragment.id());
-        relate(RelationType.MAPS_TO, astIds.get(cause), fragment.id());
+        relate(RelationType.MAPS_TO, astFragmentIdsForGeneratedCode.get(cause), fragment.id());
     }
 
     /** Creates a VM block fragment for an AST node and stores its instruction range. */
     @Override
     public void vmBlockEmitted(AstNode cause, VmInstructionRange instructions) {
         Fragment fragment = fragment("V_", VmFragmentType.VM_INSTRUCTION_BLOCK);
-        VmBlock block = new VmBlock(fragment, instructions);
+        VmBlock block = new VmBlock(fragment, cause, instructions);
         vmBlocks.add(block);
-        relate(RelationType.MAPS_TO, astIds.get(cause), fragment.id());
+        relate(RelationType.MAPS_TO, astFragmentIdsForGeneratedCode.get(cause), fragment.id());
     }
 
     /** Stores the text range by instruction object so equal instructions keep separate ranges. */
@@ -120,10 +189,111 @@ public final class CompilationTraceObserver implements CompilationObserver {
         renderedSpans.put(instruction, span);
     }
 
-    /** Stores the complete VM output for later trace assembly. */
+    /** Stores the complete VM output and connects its project blocks and instructions before trace projection. */
     @Override
     public void vmModuleRendered(RenderedVmModule module) {
         renderedModules.add(module);
+        collectVmModuleRelations(module);
+    }
+
+    /** Completes project VM relations once the module has all block ranges and rendered instructions. */
+    private void collectVmModuleRelations(RenderedVmModule renderedVmModule) {
+        List<VmBlock> moduleBlocks =
+                selectVmModuleBlocks(renderedVmModule.module().moduleName());
+        // OS and bootstrap modules have no AST blocks. Bootstrap containment is recorded when its code is prepared.
+        if (moduleBlocks.isEmpty()) return;
+        Map<FragmentId, FragmentId> blockParents = resolveVmBlockParents(moduleBlocks);
+        connectVmBlocks(moduleBlocks, blockParents);
+        connectVmInstructions(renderedVmModule, moduleBlocks, blockParents);
+    }
+
+    /** Selects only blocks whose instruction indexes refer to the completed module. */
+    private List<VmBlock> selectVmModuleBlocks(String moduleName) {
+        return vmBlocks.stream()
+                .filter(block -> block.instructions().moduleName().equals(moduleName))
+                .toList();
+    }
+
+    /** Uses AST ancestry to distinguish nested VM blocks, including blocks with identical instruction ranges. */
+    private Map<FragmentId, FragmentId> resolveVmBlockParents(List<VmBlock> moduleBlocks) {
+        Map<AstNode, FragmentId> blockIdsByAstNode = new IdentityHashMap<>();
+        for (VmBlock block : moduleBlocks) {
+            blockIdsByAstNode.put(block.sourceAstNode(), block.fragment().id());
+        }
+        Map<FragmentId, FragmentId> blockParents = new HashMap<>();
+        for (VmBlock block : moduleBlocks) {
+            AstNode ancestor = astParentNodes.get(block.sourceAstNode());
+            while (ancestor != null && !blockIdsByAstNode.containsKey(ancestor)) {
+                ancestor = astParentNodes.get(ancestor);
+            }
+            // A subroutine's outer block has no containing VM block.
+            if (ancestor != null) blockParents.put(block.fragment().id(), blockIdsByAstNode.get(ancestor));
+        }
+        return blockParents;
+    }
+
+    /** Connects nested blocks to their immediate parent and maps class AST fragments to the outer blocks. */
+    private void connectVmBlocks(List<VmBlock> moduleBlocks, Map<FragmentId, FragmentId> blockParents) {
+        for (VmBlock block : moduleBlocks) {
+            FragmentId parentBlockId = blockParents.get(block.fragment().id());
+            // Outer blocks need a class mapping so selecting the class reaches every subroutine's VM output.
+            if (parentBlockId == null) {
+                relate(
+                        RelationType.MAPS_TO,
+                        findClassAstFragmentId(block.sourceAstNode()),
+                        block.fragment().id());
+            } else {
+                relate(RelationType.CONTAINS, parentBlockId, block.fragment().id());
+            }
+        }
+    }
+
+    /** Finds the class containing a block's source node and uses the AST state selected for code generation. */
+    private FragmentId findClassAstFragmentId(AstNode sourceAstNode) {
+        AstNode ancestor = sourceAstNode;
+        while (!(ancestor instanceof ClassNode)) {
+            ancestor = Objects.requireNonNull(astParentNodes.get(ancestor), "VM block has no containing class AST");
+        }
+        return astFragmentIdsForGeneratedCode.get(ancestor);
+    }
+
+    /** Gives each VM instruction exactly one parent: the deepest block containing its instruction index. */
+    private void connectVmInstructions(
+            RenderedVmModule renderedVmModule, List<VmBlock> moduleBlocks, Map<FragmentId, FragmentId> blockParents) {
+        List<VmInstruction> instructions = renderedVmModule.module().instructions();
+        for (int instructionIndex = 0; instructionIndex < instructions.size(); instructionIndex++) {
+            FragmentId parentBlockId = findVmInstructionParent(instructionIndex, moduleBlocks, blockParents);
+            relate(RelationType.CONTAINS, parentBlockId, vmIds.get(instructions.get(instructionIndex)));
+        }
+    }
+
+    /** Returns the most deeply nested block containing the instruction. Parent links distinguish blocks with equal ranges. */
+    private FragmentId findVmInstructionParent(
+            int instructionIndex, List<VmBlock> blocks, Map<FragmentId, FragmentId> parents) {
+        FragmentId deepest = null;
+        int deepestDepth = -1;
+        for (VmBlock block : blocks) {
+            if (instructionIndex < block.instructions().startIndex()
+                    || instructionIndex >= block.instructions().endIndexExclusive()) continue;
+            int depth = vmBlockDepth(block.fragment().id(), parents);
+            if (depth == deepestDepth) throw new IllegalStateException("Overlapping sibling VM blocks");
+            if (depth > deepestDepth) {
+                deepest = block.fragment().id();
+                deepestDepth = depth;
+            }
+        }
+        return Objects.requireNonNull(deepest, "VM instruction has no containing block");
+    }
+
+    /** Counts how many parent blocks surround this block so instructions can be assigned to the innermost block. */
+    private int vmBlockDepth(FragmentId blockId, Map<FragmentId, FragmentId> parents) {
+        int depth = 0;
+        FragmentId ancestor = parents.get(blockId);
+        while (ancestor != null) {
+            depth++;
+            ancestor = parents.get(ancestor);
+        }
+        return depth;
     }
 
     /** Creates an OS VM fragment without claiming that it came from a submitted JACK file. */
@@ -147,7 +317,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         }
     }
 
-    /** Stores an instruction whose AST context comes from a containing VM block or no AST exists. */
+    /** Stores a VM instruction without an AST mapping, for example an OS instruction or generated jump. */
     private void collectUnmappedVmInstruction(String moduleName, VmInstruction instruction) {
         Fragment fragment = fragment("V_", vmType(instruction));
         PendingVmInstruction pending = new PendingVmInstruction(fragment, moduleName, instruction);
@@ -155,14 +325,14 @@ public final class CompilationTraceObserver implements CompilationObserver {
         vmIds.put(instruction, fragment.id());
     }
 
-    /** A VM instruction translates to the whole Hack block, not each line on its own. */
+    /** Connects the VM instruction to one Hack block containing all Hack instructions generated for it. */
     @Override
     public void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {
         Fragment blockFragment = collectHackBlock(instructions);
         relate(RelationType.MAPS_TO, vmIds.get(cause), blockFragment.id());
     }
 
-    /** Collects stack initialization without inventing a standard VM instruction for it. */
+    /** Collects the Hack code that sets the initial stack pointer and connects it to the bootstrap VM block. */
     @Override
     public void hackStackInitializationEmitted(List<HackInstruction> instructions) {
         Fragment stackInitializationFragment = collectHackBlock(instructions);
@@ -170,7 +340,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 bootstrapRoot -> relate(RelationType.MAPS_TO, bootstrapRoot.id(), stackInitializationFragment.id()));
     }
 
-    /** Adds block CONTAINS instruction so each line inherits its block's mapping as context. */
+    /** Creates a Hack block and its instruction fragments, then connects the block to its instructions with CONTAINS. */
     private Fragment collectHackBlock(List<HackInstruction> instructions) {
         Fragment parent = fragment("H_", HackFragmentType.HACK_INSTRUCTION_BLOCK);
         HackBlockFragment observedBlock = new HackBlockFragment(parent, instructions);
@@ -229,7 +399,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         // Labels have no address, computation, destination or jump field.
     }
 
-    /** Keeps field offsets relative to the renderer's instruction range. */
+    /** Creates a Hack field fragment and records its start and end positions within the instruction text. */
     private void addHackField(
             HackInstruction instruction,
             FragmentId parent,
@@ -243,7 +413,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         relate(RelationType.CONTAINS, parent, field.id());
     }
 
-    /** Connects each machine field to its instruction and any matching assembly field. */
+    /** Creates a binary field fragment and connects it to its instruction and the matching Hack field, if present. */
     private void addBinaryField(
             HackInstruction cause,
             BinaryInstruction instruction,
@@ -274,12 +444,6 @@ public final class CompilationTraceObserver implements CompilationObserver {
     @Override
     public void hackInstructionRendered(HackInstruction instruction, SourceSpan span) {
         hackSpans.put(instruction, span);
-    }
-
-    /** Keeps the shared output for the Hack representation. */
-    @Override
-    public void hackProgramRendered(RenderedHackProgram program) {
-        hackProgram = Optional.of(program);
     }
 
     /** Connects each machine word to the exact A or C instruction with MAPS_TO. */
@@ -337,13 +501,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         binarySpans.put(instruction, span);
     }
 
-    /** Stores the shared machine-code document for trace projection. */
-    @Override
-    public void binaryProgramRendered(RenderedBinaryProgram program) {
-        binaryProgram = Optional.of(program);
-    }
-
-    /** Joins binary fragments with the ranges measured by their renderer. */
+    /** Returns binary instruction and field fragments with their ranges in the generated binary text. */
     private List<BinaryInstructionFragment> renderedBinaryInstructions() {
         List<BinaryInstructionFragment> result = new ArrayList<>();
         for (PendingBinaryInstruction pending : binaryInstructions) {
@@ -361,7 +519,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         return result;
     }
 
-    /** Joins each Hack fragment with its rendered character range. */
+    /** Returns Hack instruction and field fragments with their ranges in the generated Hack text. */
     private List<HackInstructionFragment> renderedHackInstructions() {
         List<HackInstructionFragment> result = new ArrayList<>();
         for (PendingHackInstruction pending : hackInstructions) {
@@ -379,8 +537,8 @@ public final class CompilationTraceObserver implements CompilationObserver {
         return result;
     }
 
-    /** Returns a snapshot with the rendered text range for each emitted instruction. */
-    public CollectedCompilation collectedCompilation() {
+    /** Returns the observations recorded so far, with rendered ranges for the instructions and fields. */
+    public CompilationObservations collectedObservations() {
         List<VmInstructionFragment> renderedInstructions = new ArrayList<>();
         for (PendingVmInstruction pending : vmInstructions) {
             SourceSpan textSpan = Objects.requireNonNull(renderedSpans.get(pending.instruction()));
@@ -388,9 +546,11 @@ public final class CompilationTraceObserver implements CompilationObserver {
                     pending.fragment(), pending.moduleName(), pending.instruction(), textSpan);
             renderedInstructions.add(instructionFragment);
         }
-        return new CollectedCompilation(
+        return new CompilationObservations(
                 jackSourceFragments,
                 astFragments,
+                optimizedAstFragments,
+                optimizedJackFragments,
                 renderedInstructions,
                 vmBlocks,
                 renderedModules,
@@ -399,9 +559,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 relations,
                 hackBlocks,
                 renderedHackInstructions(),
-                hackProgram,
-                renderedBinaryInstructions(),
-                binaryProgram);
+                renderedBinaryInstructions());
     }
 
     /** Selects the fragment type for each AST node. */
@@ -434,6 +592,37 @@ public final class CompilationTraceObserver implements CompilationObserver {
         };
     }
 
+    /** Returns the JACK fragment type for the AST node, such as a declaration, statement or literal. */
+    private JackFragmentType jackType(AstNode node) {
+        return switch (node) {
+            case ClassNode ignored -> JackFragmentType.CLASS;
+            case SubroutineNode ignored -> JackFragmentType.SUBROUTINE;
+            case VariableDeclarationNode declaration ->
+                switch (declaration.variableSymbol().kind()) {
+                    case FIELD -> JackFragmentType.FIELD_VARIABLE;
+                    case STATIC -> JackFragmentType.STATIC_VARIABLE;
+                    case ARGUMENT -> JackFragmentType.PARAMETER;
+                    case LOCAL -> JackFragmentType.LOCAL_VARIABLE;
+                };
+            case StatementBlockNode ignored -> JackFragmentType.STATEMENT_BLOCK;
+            case LetStatementNode ignored -> JackFragmentType.LET_STATEMENT;
+            case IfStatementNode ignored -> JackFragmentType.IF_STATEMENT;
+            case WhileStatementNode ignored -> JackFragmentType.WHILE_STATEMENT;
+            case DoStatementNode ignored -> JackFragmentType.DO_STATEMENT;
+            case ReturnStatementNode ignored -> JackFragmentType.RETURN_STATEMENT;
+            case AssignmentTargetNode ignored -> JackFragmentType.ASSIGNMENT_TARGET;
+            case BinaryExpressionNode ignored -> JackFragmentType.BINARY_EXPRESSION;
+            case UnaryExpressionNode ignored -> JackFragmentType.UNARY_EXPRESSION;
+            case ArrayAccessNode ignored -> JackFragmentType.ARRAY_ACCESS;
+            case SubroutineCallNode ignored -> JackFragmentType.SUBROUTINE_CALL;
+            case OperatorNode ignored -> JackFragmentType.OPERATOR;
+            case VariableReferenceNode ignored -> JackFragmentType.VARIABLE_REFERENCE;
+            case IntegerLiteralNode ignored -> JackFragmentType.INTEGER_CONSTANT;
+            case StringLiteralNode ignored -> JackFragmentType.STRING_CONSTANT;
+            case KeywordConstantNode ignored -> JackFragmentType.KEYWORD_CONSTANT;
+        };
+    }
+
     /** Selects the fragment type for each VM instruction. */
     private VmFragmentType vmType(VmInstruction instruction) {
         return switch (instruction) {
@@ -455,7 +644,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         return new Fragment(fragmentId, type);
     }
 
-    /** Adds a structural or transformation relation between two fragment IDs. */
+    /** Adds a relation linking two fragments, such as CONTAINS for a parent and child or MAPS_TO for generated code. */
     private void relate(RelationType type, FragmentId source, FragmentId target) {
         RelationId relationId = new RelationId("R_" + relations.size());
         Relation relation = new Relation(relationId, type, Set.of(source), Set.of(target));

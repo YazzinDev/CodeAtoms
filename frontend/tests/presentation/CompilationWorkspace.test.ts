@@ -23,12 +23,14 @@ describe("Live trace workbench", () => {
     expect(markup).toContain("Math (OS)");
     expect(markup.match(/<h2>VM<\/h2>/g)).toHaveLength(1);
   });
-  it("shows one file's three representations and the two shared outputs", () => {
+  it("shows one file's five representations and the two shared outputs", () => {
     const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
     const markup = renderToStaticMarkup(createElement(CompilerExplorerPage, { trace }));
     expect(markup.match(/<h2>(.*?)<\/h2>/g)).toEqual([
       "<h2>JACK</h2>",
       "<h2>AST</h2>",
+      "<h2>OPTIMIZED_AST</h2>",
+      "<h2>OPTIMIZED_JACK</h2>",
       "<h2>VM</h2>",
       "<h2>HACK</h2>",
       "<h2>BINARY</h2>",

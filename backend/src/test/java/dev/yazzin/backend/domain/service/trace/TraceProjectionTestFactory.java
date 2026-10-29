@@ -13,6 +13,8 @@ import dev.yazzin.backend.domain.service.binary.BinaryTextRenderingService;
 import dev.yazzin.backend.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.domain.service.hack.HackTextRenderingService;
 import dev.yazzin.backend.domain.service.jack.JackCompilerService;
+import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmBootstrapService;
 import dev.yazzin.backend.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.domain.service.vm.VmLibrarySelectionService;
@@ -22,11 +24,11 @@ import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 
-/** Builds the real trace pipeline without Spring or mocked compiler phases. */
+/** Creates a CompilationService with real compiler and trace services for tests, without starting Spring. */
 final class TraceProjectionTestFactory {
     private TraceProjectionTestFactory() {}
 
-    /** Each request still creates its own observer through the shared stateless use case. */
+    /** Returns the configured compilation service. Each compile call creates its own trace observer. */
     static CompilationService service() {
         JackCompiler astCompiler =
                 new JackCompiler(new JackSourceParser(), new JackSemanticAnalyzer(), new JackAstBuilder());
@@ -34,6 +36,7 @@ final class TraceProjectionTestFactory {
         CompilationTraceAssemblyService assembly = new CompilationTraceAssemblyService(
                 new JackRepresentationProjectionService(),
                 new AstRepresentationProjectionService(),
+                new OptimizedJackRepresentationProjectionService(),
                 new VmRepresentationProjectionService(),
                 new HackRepresentationProjectionService(),
                 new BinaryRepresentationProjectionService());
@@ -48,6 +51,8 @@ final class TraceProjectionTestFactory {
         return new CompilationService(
                 compiler,
                 new VmCompilerService(new VmCompiler(), new VmTextRenderingService(), preparation),
+                new AstOptimizationService(),
+                new JackTextRenderingService(),
                 new ClasspathVmHackMappingSource(),
                 hack,
                 binary,

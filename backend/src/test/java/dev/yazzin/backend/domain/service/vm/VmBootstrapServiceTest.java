@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.domain.model.compiler.vm.*;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
-import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import dev.yazzin.backend.domain.observation.trace.CompilationTraceObserver;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
@@ -24,7 +24,7 @@ class VmBootstrapServiceTest {
 
         //Act
         VmBootstrap bootstrap = service.createVmBootstrap(program, observer);
-        CollectedCompilation collected = observer.collectedCompilation();
+        CompilationObservations collected = observer.collectedObservations();
 
         //Assert
         assertThat(VmBootstrap.INITIAL_STACK_POINTER).isEqualTo(256);

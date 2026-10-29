@@ -3,12 +3,10 @@ package dev.yazzin.backend.domain.service.trace;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeNode;
 import dev.yazzin.backend.domain.observation.trace.AstFragment;
-import dev.yazzin.backend.domain.observation.trace.TraceRelationBuilder;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -16,86 +14,47 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 
-/** Projects actual AST children using the fragment IDs already assigned by the observer. */
+/**
+ * Builds an AST or OPTIMIZED_AST tree representation for one class in the trace.
+ * Uses the collected AST fragments and labels each node for display.
+ */
 public final class AstRepresentationProjectionService {
-    /** Builds one class tree and its identical CONTAINS hierarchy without recreating fragments. */
+    /** Returns the class as a tree representation using its collected fragments. */
     public Representation project(
-            ClassNode classNode,
+            ClassNode classNodeToProject,
             SourceDocument source,
             RepresentationId representationId,
-            List<AstFragment> observedFragments,
-            TraceRelationBuilder relations) {
-        Map<AstNode, Fragment> fragmentsByNode = new IdentityHashMap<>();
-        observedFragments.forEach(observed -> fragmentsByNode.put(observed.node(), observed.fragment()));
+            Stage stage,
+            int sequenceNumber,
+            List<AstFragment> observedFragments) {
+        Map<AstNode, Fragment> fragmentsByNode = indexAstFragments(observedFragments);
         List<Fragment> fragments = new ArrayList<>();
-        TreeNode root = projectNode(classNode, fragmentsByNode, fragments, relations);
+        TreeNode root = projectNode(classNodeToProject, fragmentsByNode, fragments);
         TreeContent content = new TreeContent(List.of(root));
         return new Representation(
-                representationId, Stage.AST, 1, content, fragments, Optional.of(source.sourceFileName()));
+                representationId, stage, sequenceNumber, content, fragments, Optional.of(source.sourceFileName()));
     }
 
-    /** Uses object identity so equal literal values still keep their own fragments. */
-    private TreeNode projectNode(
-            AstNode node,
-            Map<AstNode, Fragment> fragmentsByNode,
-            List<Fragment> fragments,
-            TraceRelationBuilder relations) {
+    /** Maps each AST node object to its fragment so nodes with equal values remain separate. */
+    private Map<AstNode, Fragment> indexAstFragments(List<AstFragment> observedFragments) {
+        Map<AstNode, Fragment> fragmentsByNode = new IdentityHashMap<>();
+        observedFragments.forEach(observed -> fragmentsByNode.put(observed.node(), observed.fragment()));
+        return fragmentsByNode;
+    }
+
+    /** Builds a display tree node and its children from the AST, reusing their collected fragments. */
+    private TreeNode projectNode(AstNode node, Map<AstNode, Fragment> fragmentsByNode, List<Fragment> fragments) {
         Fragment fragment = Objects.requireNonNull(fragmentsByNode.get(node), "AST node was not observed");
         fragments.add(fragment);
         List<TreeNode> children = new ArrayList<>();
-        for (AstNode child : children(node)) {
-            TreeNode childTree = projectNode(child, fragmentsByNode, fragments, relations);
+        for (AstNode child : node.children()) {
+            TreeNode childTree = projectNode(child, fragmentsByNode, fragments);
             children.add(childTree);
-            relations.add(RelationType.CONTAINS, fragment.id(), childTree.fragmentId());
         }
         return new TreeNode(fragment.id(), label(node), children);
     }
 
-    /** Visits only owned AST children, never declaration symbols referenced by a use or call. */
-    private List<? extends AstNode> children(AstNode node) {
-        return switch (node) {
-            case ClassNode root -> {
-                List<AstNode> children = new ArrayList<>(root.classDeclarations());
-                children.addAll(root.subroutines());
-                yield children;
-            }
-            case SubroutineNode subroutine -> {
-                List<AstNode> children = new ArrayList<>(subroutine.parameters());
-                children.addAll(subroutine.localDeclarations());
-                children.add(subroutine.body());
-                yield children;
-            }
-            case StatementBlockNode block -> block.statements();
-            case LetStatementNode assignment -> List.of(assignment.target(), assignment.assignedExpression());
-            case IfStatementNode conditional -> {
-                List<AstNode> children = new ArrayList<>(List.of(conditional.condition(), conditional.thenBlock()));
-                conditional.elseBlock().ifPresent(children::add);
-                yield children;
-            }
-            case WhileStatementNode loop -> List.of(loop.condition(), loop.body());
-            case DoStatementNode discarded -> List.of(discarded.call());
-            case ReturnStatementNode returned ->
-                returned.returnExpression().stream().toList();
-            case AssignmentTargetNode target -> target.arrayIndex().stream().toList();
-            case BinaryExpressionNode binary -> List.of(binary.left(), binary.operator(), binary.right());
-            case UnaryExpressionNode unary -> List.of(unary.operator(), unary.operand());
-            case ArrayAccessNode array -> List.of(array.indexExpression());
-            case SubroutineCallNode call -> {
-                List<AstNode> children = new ArrayList<>();
-                call.receiver().ifPresent(children::add);
-                children.addAll(call.arguments());
-                yield children;
-            }
-            case VariableDeclarationNode ignored -> List.of();
-            case VariableReferenceNode ignored -> List.of();
-            case OperatorNode ignored -> List.of();
-            case IntegerLiteralNode ignored -> List.of();
-            case StringLiteralNode ignored -> List.of();
-            case KeywordConstantNode ignored -> List.of();
-        };
-    }
-
-    /** Shows each node's meaning without exposing compiler implementation class names. */
+    /** Returns the label shown for an AST node, such as its class name, operator or literal value. */
     private String label(AstNode node) {
         return switch (node) {
             case ClassNode root -> "Class " + root.name();

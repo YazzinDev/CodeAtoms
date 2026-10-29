@@ -1,0 +1,20 @@
+class Occurrences {
+
+    function int first() {
+        var int value;
+        let value = (2 + 2);
+        return value;
+    }
+
+    function int second() {
+        var int value;
+        let value = 2;
+        return value;
+    }
+
+    function void emptyBranch() {
+        if (true) {
+        }
+        return;
+    }
+}

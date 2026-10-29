@@ -30,6 +30,7 @@ import dev.yazzin.backend.domain.compiler.vm.VmCompiler;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
 import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
+import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -413,6 +414,7 @@ class OnionArchitectureTest {
                         ROOT_PACKAGE + ".domain.service.jack..",
                         ROOT_PACKAGE + ".domain.service.hack..",
                         ROOT_PACKAGE + ".domain.service.binary..",
+                        ROOT_PACKAGE + ".domain.service.optimization..",
                         ROOT_PACKAGE + ".domain.compiler..",
                         ROOT_PACKAGE + ".domain.service.vm..",
                         ROOT_PACKAGE + ".domain.observation.compiler..")
@@ -810,6 +812,28 @@ class OnionArchitectureTest {
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage(ROOT_PACKAGE + ".domain.compiler..");
+
+        //Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        //Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Application does not invoke compiler observation callbacks")
+    void applicationDoesNotEmitCompilerObservations() {
+        //Arrange
+        ArchRule architectureRule = noClasses()
+                .that()
+                .resideInAPackage(APPLICATION_PACKAGE)
+                .should()
+                .callMethodWhere(DescribedPredicate.describe(
+                        "invoke a compiler observation callback",
+                        methodCall -> methodCall.getTargetOwner().isAssignableTo(CompilationObserver.class)
+                                && !methodCall.getTarget().getName().equals("collectedObservations")));
 
         //Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);

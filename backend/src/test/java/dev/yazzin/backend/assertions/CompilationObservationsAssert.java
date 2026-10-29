@@ -8,7 +8,7 @@ import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
 import dev.yazzin.backend.domain.observation.trace.VmInstructionFragment;
 import java.util.ArrayList;
@@ -19,18 +19,19 @@ import java.util.stream.Collectors;
 import org.assertj.core.api.AbstractAssert;
 
 /** Checks observed provenance against original texts and independently addressable occurrences. */
-public final class CollectedCompilationAssert extends AbstractAssert<CollectedCompilationAssert, CollectedCompilation> {
-    private CollectedCompilationAssert(CollectedCompilation actual) {
-        super(actual, CollectedCompilationAssert.class);
+public final class CompilationObservationsAssert
+        extends AbstractAssert<CompilationObservationsAssert, CompilationObservations> {
+    private CompilationObservationsAssert(CompilationObservations actual) {
+        super(actual, CompilationObservationsAssert.class);
     }
 
     /** Starts assertions for the compiler's successfully collected observation result. */
-    public static CollectedCompilationAssert assertThatCollection(CollectedCompilation actual) {
-        return new CollectedCompilationAssert(actual);
+    public static CompilationObservationsAssert assertThatObservations(CompilationObservations actual) {
+        return new CompilationObservationsAssert(actual);
     }
 
     /** Requires an exact direct relation rather than a transitive or context-based match. */
-    public CollectedCompilationAssert hasRelation(RelationType type, FragmentId source, FragmentId target) {
+    public CompilationObservationsAssert hasRelation(RelationType type, FragmentId source, FragmentId target) {
         assertThat(actual.relations()).anySatisfy(relation -> {
             assertThat(relation.type()).isEqualTo(type);
             assertThat(relation.sources()).containsExactly(source);
@@ -40,7 +41,7 @@ public final class CollectedCompilationAssert extends AbstractAssert<CollectedCo
     }
 
     /** Checks that every source fragment and relation retains its original document identity. */
-    public CollectedCompilationAssert hasConsistentOccurrences() {
+    public CompilationObservationsAssert hasConsistentOccurrences() {
         assertThat(actual.jackSourceFragments())
                 .extracting(JackSourceFragment::occurrence)
                 .as("document, syntax category and range distinguish source occurrences")
@@ -80,7 +81,7 @@ public final class CollectedCompilationAssert extends AbstractAssert<CollectedCo
     }
 
     /** Compares every observed instruction with its module's ordered instructions and text lines. */
-    public CollectedCompilationAssert hasCompleteRenderedInstructions() {
+    public CompilationObservationsAssert hasCompleteRenderedInstructions() {
         Map<String, RenderedVmModule> modules = actual.renderedModules().stream()
                 .collect(Collectors.toMap(module -> module.module().moduleName(), module -> module));
         int instructionCount = modules.values().stream()

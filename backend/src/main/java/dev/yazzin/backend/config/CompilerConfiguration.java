@@ -14,6 +14,8 @@ import dev.yazzin.backend.domain.service.binary.BinaryTextRenderingService;
 import dev.yazzin.backend.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.domain.service.hack.HackTextRenderingService;
 import dev.yazzin.backend.domain.service.jack.JackCompilerService;
+import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.trace.*;
 import dev.yazzin.backend.domain.service.vm.*;
 import dev.yazzin.backend.domain.service.vm.VmCompilerService;
@@ -22,35 +24,35 @@ import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Configures the services and dependencies used for compilation. */
+/** Creates and connects the Spring beans used to compile JACK files and build the compilation trace. */
 @Configuration(proxyBeanMethods = false)
 public class CompilerConfiguration {
-    /** Supplies binary encoding and rendering as one Domain operation. */
+    /** Creates the service that encodes Hack instructions as binary and renders the binary text. */
     @Bean
     BinaryCompilerService binaryCompilerService() {
         return new BinaryCompilerService(new BinaryCompiler(), new BinaryTextRenderingService());
     }
 
-    /** Supplies Hack translation and rendering without resource access in Domain. */
+    /** Creates the service that translates VM instructions to Hack and renders the Hack text. */
     @Bean
     HackCompilerService hackCompilerService() {
         return new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
     }
 
-    /** Supplies VM generation and rendering independently of Jack source analysis. */
+    /** Creates the service that generates VM code from class ASTs and prepares OS and bootstrap code. */
     @Bean
     VmCompilerService vmCompilerService(
             VmTextRenderingService vmTextRenderingService, VmProgramPreparationService vmProgramPreparationService) {
         return new VmCompilerService(new VmCompiler(), vmTextRenderingService, vmProgramPreparationService);
     }
 
-    /** Loads the mapping resource through the Application port on each compilation. */
+    /** Creates the loader for the default VM-to-Hack mapping file used by the compilation service. */
     @Bean
     VmHackMappingSource vmHackMappingSource() {
         return new ClasspathVmHackMappingSource();
     }
 
-    /** Selects OS modules and startup mode before Hack translation. */
+    /** Connects the services that prepare generated VM, required OS code and optional bootstrap code. */
     @Bean
     VmProgramPreparationService vmProgramPreparationService(
             VmProgramAssemblyService assembly,
@@ -60,118 +62,147 @@ public class CompilerConfiguration {
         return new VmProgramPreparationService(assembly, selection, renderer, vmBootstrapService);
     }
 
-    /** Builds the VM startup instructions before Hack translation begins. */
+    /** Creates the service that generates and renders the VM code for program startup. */
     @Bean
     VmBootstrapService vmBootstrapService(VmTextRenderingService vmTextRenderingService) {
         return new VmBootstrapService(vmTextRenderingService);
     }
 
-    /** Selects complete called OS functions while preserving their VM instruction objects. */
+    /** Creates the service that selects the OS functions called by the program or by other required OS functions. */
     @Bean
     VmLibrarySelectionService vmLibrarySelectionService() {
         return new VmLibrarySelectionService();
     }
 
-    /** Loads fixed OS files outside Domain and supplies project-class replacement. */
+    /** Loads the bundled OS modules and passes them to the service that combines OS and submitted-class VM code. */
     @Bean
     VmProgramAssemblyService vmProgramAssemblyService() {
         OsVmModuleLoader loader = new OsVmModuleLoader();
         return new VmProgramAssemblyService(loader.loadModules());
     }
 
-    /** Supplies the shared Hack representation without assigning it to a source file. */
+    /** Creates the service that builds Hack and OS/bootstrap VM representations for the trace. */
     @Bean
     HackRepresentationProjectionService hackRepresentationProjectionService() {
         return new HackRepresentationProjectionService();
     }
 
-    /** Supplies the shared binary representation with observed word ranges. */
+    /** Creates the service that builds the BINARY representation from generated binary text and fragments. */
     @Bean
     BinaryRepresentationProjectionService binaryRepresentationProjectionService() {
         return new BinaryRepresentationProjectionService();
     }
 
-    /** Shares the parser while each call owns its recognizers and diagnostics. */
+    /** Creates the reusable JACK parser. Each parse call keeps its own parsing state and diagnostics. */
     @Bean
     JackSourceParser jackSourceParser() {
         return new JackSourceParser();
     }
 
-    /** Shares the analyzer while each call owns its symbols and visitors. */
+    /** Creates the reusable semantic checker. Each analysis keeps its own symbols and tree visitors. */
     @Bean
     JackSemanticAnalyzer jackSemanticAnalyzer() {
         return new JackSemanticAnalyzer();
     }
 
-    /** Shares the AST builder while each build creates its own visitor. */
+    /** Creates the AST builder, which uses a separate tree visitor for each build. */
     @Bean
     JackAstBuilder jackAstBuilder() {
         return new JackAstBuilder();
     }
 
-    /** Connects the three source-analysis phases to the Jack compiler. */
+    /** Connects JACK parsing, semantic checks and AST construction to the Jack compiler. */
     @Bean
     JackCompiler jackCompiler(JackSourceParser parser, JackSemanticAnalyzer analyzer, JackAstBuilder builder) {
         return new JackCompiler(parser, analyzer, builder);
     }
 
-    /** Keeps source analysis available independently of all later compiler stages. */
+    /** Creates the service that checks JACK source and returns class ASTs or diagnostics. */
     @Bean
     JackCompilerService jackCompilerService(JackCompiler compiler) {
         return new JackCompilerService(compiler);
     }
 
-    /** Makes VM rendering available to generated project modules and selected OS modules. */
+    /** Creates the renderer that turns class ASTs into JACK text and records each node's text range. */
+    @Bean
+    JackTextRenderingService jackTextRenderingService() {
+        return new JackTextRenderingService();
+    }
+
+    /** Creates the optimization service that returns class ASTs for JACK rendering and VM generation. */
+    @Bean
+    AstOptimizationService astOptimizationService() {
+        return new AstOptimizationService();
+    }
+
+    /** Creates the service that builds OPTIMIZED_JACK from rendered JACK and the corresponding AST fragments. */
+    @Bean
+    OptimizedJackRepresentationProjectionService optimizedJackRepresentationProjectionService() {
+        return new OptimizedJackRepresentationProjectionService();
+    }
+
+    /** Creates the text renderer used for generated VM code, OS code and bootstrap code. */
     @Bean
     VmTextRenderingService vmTextRenderingService() {
         return new VmTextRenderingService();
     }
 
-    /** Connects the compilation service to Domain services and the resource-loading port. */
+    /** Connects the compiler stages, mapping loader and trace services to the application's compilation service. */
     @Bean
     CompilationService compilationService(
             JackCompilerService jackCompiler,
             VmCompilerService vmCompiler,
+            AstOptimizationService astOptimizationService,
+            JackTextRenderingService jackTextRenderingService,
             VmHackMappingSource mappings,
             HackCompilerService hackCompiler,
             BinaryCompilerService binaryCompiler,
             CompilationTraceAssemblyService traceAssembly,
             CompilationTraceValidationService validation) {
         return new CompilationService(
-                jackCompiler, vmCompiler, mappings, hackCompiler, binaryCompiler, traceAssembly, validation);
+                jackCompiler,
+                vmCompiler,
+                astOptimizationService,
+                jackTextRenderingService,
+                mappings,
+                hackCompiler,
+                binaryCompiler,
+                traceAssembly,
+                validation);
     }
 
-    /** Projects original JACK text and its observed source ranges. */
+    /** Creates the service that builds a JACK representation from a submitted file and its collected fragments. */
     @Bean
     JackRepresentationProjectionService jackRepresentationProjectionService() {
         return new JackRepresentationProjectionService();
     }
 
-    /** Projects the existing AST nodes into the exported tree. */
+    /** Creates the service that builds AST tree representations from class nodes and collected fragments. */
     @Bean
     AstRepresentationProjectionService astRepresentationProjectionService() {
         return new AstRepresentationProjectionService();
     }
 
-    /** Projects observed VM instructions and their enclosing blocks. */
+    /** Creates the service that builds a VM representation from a class's VM instructions and blocks. */
     @Bean
     VmRepresentationProjectionService vmRepresentationProjectionService() {
         return new VmRepresentationProjectionService();
     }
 
-    /** Combines per-file representations without merging their texts. */
+    /** Connects the projection services that build the complete CompilationTrace. */
     @Bean
     CompilationTraceAssemblyService compilationTraceAssemblyService(
             JackRepresentationProjectionService jackProjection,
             AstRepresentationProjectionService astProjection,
+            OptimizedJackRepresentationProjectionService optimizedJackProjection,
             VmRepresentationProjectionService vmProjection,
             HackRepresentationProjectionService hackProjection,
             BinaryRepresentationProjectionService binaryProjection) {
         return new CompilationTraceAssemblyService(
-                jackProjection, astProjection, vmProjection, hackProjection, binaryProjection);
+                jackProjection, astProjection, optimizedJackProjection, vmProjection, hackProjection, binaryProjection);
     }
 
-    /** Checks complete trace graphs before compilation reports success. */
+    /** Creates the validator that checks representations and their relations before a trace is returned. */
     @Bean
     CompilationTraceValidationService compilationTraceValidationService() {
         return new CompilationTraceValidationService();

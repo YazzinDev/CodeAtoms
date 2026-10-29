@@ -424,14 +424,14 @@ class BackendApplicationTests {
                 });
     }
 
-    /** Checks independent file and stage expectations as well as the direct Application result. */
+    /** Checks the expected filenames and stages, then compares the HTTP trace with the compilation service result. */
     private void assertSuccessfulTrace(CompilationRequest request, MockHttpServletResponse response) throws Exception {
         JsonNode responseJson = objectMapper.readTree(response.getContentAsString());
         assertThat(responseJson.propertyNames()).containsExactly("trace");
         List<JsonNode> representations =
                 responseJson.path("trace").path("representations").valueStream().toList();
         assertThat(representations.stream().filter(rep -> rep.hasNonNull("sourceFile")))
-                .hasSize(request.sources().size() * 3);
+                .hasSize(request.sources().size() * 5);
         assertThat(representations).anySatisfy(representation -> {
             assertThat(representation.path("stage").asString()).isEqualTo("HACK");
             assertThat(representation.hasNonNull("sourceFile")).isFalse();
@@ -439,10 +439,10 @@ class BackendApplicationTests {
         assertThat(representations.getLast().hasNonNull("sourceFile")).isFalse();
         for (int sourceIndex = 0; sourceIndex < request.sources().size(); sourceIndex++) {
             CompilationSourceDto source = request.sources().get(sourceIndex);
-            List<JsonNode> fileRepresentations = representations.subList(sourceIndex * 3, sourceIndex * 3 + 3);
+            List<JsonNode> fileRepresentations = representations.subList(sourceIndex * 5, sourceIndex * 5 + 5);
             assertThat(fileRepresentations)
                     .extracting(representation -> representation.path("stage").asString())
-                    .containsExactly("JACK", "AST", "VM");
+                    .containsExactly("JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM");
             assertThat(fileRepresentations)
                     .allSatisfy(representation -> assertThat(
                                     representation.path("sourceFile").asString())
@@ -463,7 +463,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("HTTP exports shared binary words with sequence 4 and exact text ranges")
+    @DisplayName("HTTP exports shared binary words with sequence 5 and exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(
@@ -480,7 +480,7 @@ class BackendApplicationTests {
                 .filter(rep -> rep.path("stage").asString().equals("BINARY"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(4);
+        assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(5);
         assertThat(binary.has("sourceFile")).isFalse();
         String text = binary.path("content").path("text").asString();
         assertThat(text).startsWith("0000000100000000\n");
@@ -518,7 +518,7 @@ class BackendApplicationTests {
     }
 
     /**
-     * Exercises production wiring, validation and JSON mapping without replacing any collaborator.
+     * Submits a compilation request through Spring MVC using the real services, validation and JSON mapping.
      */
     private MockHttpServletResponse submit(CompilationRequest request) throws Exception {
         return mockMvc.perform(post(ENDPOINT)
