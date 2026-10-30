@@ -8,6 +8,7 @@ import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstNodeCorrespondence;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstRewrite;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
@@ -26,6 +27,7 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.observation.compiler.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
@@ -156,15 +158,42 @@ public final class CompilationTraceObserver implements CompilationObserver {
                             previousIds.get(correspondence.originalNode()),
                             nextIds.get(correspondence.resultingNode()));
                 }
-                relate(
-                        RelationType.OPTIMIZED_TO,
-                        previousIds.get(step.rewrite().originalNode()),
-                        nextIds.get(step.rewrite().replacementNodes().getFirst()));
+                relateOptimization(step.rewrite(), previousIds, nextIds);
                 previousIds = nextIds;
             }
             finalIds.putAll(previousIds);
         }
         astFragmentIdsForGeneratedCode = finalIds;
+    }
+
+    /** Records every replacement root together, including an empty target set for removed statements. */
+    private void relateOptimization(
+            AstRewrite rewrite,
+            Map<AstNode, FragmentId> previousAstFragmentIds,
+            Map<AstNode, FragmentId> resultingAstFragmentIds) {
+        AstNode originalNode = rewrite.originalNode();
+        FragmentId originalFragmentId = previousAstFragmentIds.get(originalNode);
+        if (originalFragmentId == null) {
+            throw new IllegalStateException("Original optimization node has no AST fragment");
+        }
+
+        List<? extends AstNode> replacementNodes = rewrite.replacementNodes();
+        Set<FragmentId> replacementFragmentIds = findReplacementFragmentIds(replacementNodes, resultingAstFragmentIds);
+        relate(RelationType.OPTIMIZED_TO, Set.of(originalFragmentId), replacementFragmentIds);
+    }
+
+    /** Requires a fragment for every replacement so an optimization cannot lose a target in the trace. */
+    private Set<FragmentId> findReplacementFragmentIds(
+            List<? extends AstNode> replacementNodes, Map<AstNode, FragmentId> resultingAstFragmentIds) {
+        Set<FragmentId> replacementFragmentIds = new HashSet<>();
+        for (AstNode replacementNode : replacementNodes) {
+            FragmentId replacementFragmentId = resultingAstFragmentIds.get(replacementNode);
+            if (replacementFragmentId == null) {
+                throw new IllegalStateException("Replacement node has no AST fragment");
+            }
+            replacementFragmentIds.add(replacementFragmentId);
+        }
+        return replacementFragmentIds;
     }
 
     /** Creates all fragments before connecting children so every edge has both endpoints. */
@@ -763,9 +792,13 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
     /** Adds a relation linking two fragments, such as CONTAINS for a parent and child or MAPS_TO for generated code. */
     private void relate(RelationType type, FragmentId source, FragmentId target) {
+        relate(type, Set.of(source), Set.of(target));
+    }
+
+    /** Stores all endpoints in one relation so one optimization remains one trace event. */
+    private void relate(RelationType type, Set<FragmentId> sources, Set<FragmentId> targets) {
         RelationId relationId = new RelationId("R_" + relations.size());
-        Relation relation = new Relation(relationId, type, Set.of(source), Set.of(target));
-        relations.add(relation);
+        relations.add(new Relation(relationId, type, sources, targets));
     }
 
     private record PendingHackField(Fragment fragment, HackInstruction instruction, int start, int end) {}
