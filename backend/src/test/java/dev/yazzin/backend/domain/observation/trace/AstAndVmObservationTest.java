@@ -30,8 +30,8 @@ class AstAndVmObservationTest {
         //Arrange
         SourceDocument sourceDocument = new SourceDocument("Example.jack", """
                 class Example {
-                    function int first() { return 32767 + 32767; }
-                    function int second() { return 32767 + 32767; }
+                    function int first() { return 0 / 0; }
+                    function int second() { return 0 / 0; }
                 }
                 """);
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();

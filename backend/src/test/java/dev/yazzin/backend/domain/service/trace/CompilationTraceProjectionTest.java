@@ -35,7 +35,7 @@ class CompilationTraceProjectionTest {
     void projectsUnchangedFinalState() {
         //Arrange
         SourceDocument source =
-                new SourceDocument("Renamed.jack", "class Example { function int value() { return 32767 + 32767; } }");
+                new SourceDocument("Renamed.jack", "class Example { function int value() { return 0 / 0; } }");
 
         //Act
         CompilationTrace trace = compile(List.of(source));
@@ -65,7 +65,7 @@ class CompilationTraceProjectionTest {
                 class Example {
 
                     function int value() {
-                        return (32767 + 32767);
+                        return (0 / 0);
                     }
                 }""");
         List<FragmentId> literals = optimizedAst.fragments().stream()
@@ -79,14 +79,14 @@ class CompilationTraceProjectionTest {
         assertThat(jackLiterals).doesNotHaveDuplicates();
         assertThat(jackLiterals)
                 .allSatisfy(fragmentId ->
-                        assertThat(selectedText(optimizedJack, fragmentId)).isEqualTo("32767"));
+                        assertThat(selectedText(optimizedJack, fragmentId)).isEqualTo("0"));
         List<FragmentId> vmLiterals = literals.stream()
                 .map(fragmentId -> mappedTarget(trace, fragmentId, vm, VmFragmentType.MEMORY_ACCESS_INSTRUCTION))
                 .toList();
         assertThat(vmLiterals).doesNotHaveDuplicates();
         assertThat(vmLiterals)
                 .allSatisfy(
-                        fragmentId -> assertThat(selectedText(vm, fragmentId)).isEqualTo("push constant 32767"));
+                        fragmentId -> assertThat(selectedText(vm, fragmentId)).isEqualTo("push constant 0"));
         List<FragmentId> vmIds = vm.fragments().stream().map(Fragment::id).toList();
         List<FragmentId> precedingIds = Stream.concat(
                         originalAst.fragments().stream(), optimizedJack.fragments().stream())
@@ -129,7 +129,7 @@ class CompilationTraceProjectionTest {
     @DisplayName("Nested expressions keep exact VM blocks and equal-range blocks keep their AST order")
     void projectsNestedExpressionBlocks() {
         //Arrange
-        String code = "class Main {\r\n function int compute() { return 32767 + 32767 - 1; }\r\n}";
+        String code = "class Main {\r\n function int compute() { return 0 / 0 - 1; }\r\n}";
         SourceDocument source = new SourceDocument("Renamed.jack", code);
 
         //Act
@@ -145,9 +145,9 @@ class CompilationTraceProjectionTest {
         assertThat(((TextContent) jack.content()).text()).isEqualTo(code);
         assertThat(((TextContent) vm.content()).text())
                 .isEqualTo(
-                        "function Main.compute 0\npush constant 32767\npush constant 32767\nadd\npush constant 1\nsub\nreturn");
-        FragmentId inner = findSource(jack, JackFragmentType.BINARY_EXPRESSION, "32767 + 32767");
-        FragmentId outer = findSource(jack, JackFragmentType.BINARY_EXPRESSION, "32767 + 32767 - 1");
+                        "function Main.compute 0\npush constant 0\npush constant 0\ncall Math.divide 2\npush constant 1\nsub\nreturn");
+        FragmentId inner = findSource(jack, JackFragmentType.BINARY_EXPRESSION, "0 / 0");
+        FragmentId outer = findSource(jack, JackFragmentType.BINARY_EXPRESSION, "0 / 0 - 1");
         FragmentId innerAst = mappedTarget(trace, inner, ast, AstFragmentType.BINARY_EXPRESSION_NODE);
         FragmentId outerAst = mappedTarget(trace, outer, ast, AstFragmentType.BINARY_EXPRESSION_NODE);
         Representation optimizedAst = trace.representations().get(2);
@@ -155,13 +155,13 @@ class CompilationTraceProjectionTest {
         FragmentId outerFinal = mappedTarget(trace, outerAst, optimizedAst, AstFragmentType.BINARY_EXPRESSION_NODE);
         FragmentId innerVm = mappedTarget(trace, innerFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
         FragmentId outerVm = mappedTarget(trace, outerFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
-        assertThat(selectedText(vm, innerVm)).isEqualTo("push constant 32767\npush constant 32767\nadd");
+        assertThat(selectedText(vm, innerVm)).isEqualTo("push constant 0\npush constant 0\ncall Math.divide 2");
         assertThat(selectedText(vm, outerVm))
-                .isEqualTo("push constant 32767\npush constant 32767\nadd\npush constant 1\nsub");
+                .isEqualTo("push constant 0\npush constant 0\ncall Math.divide 2\npush constant 1\nsub");
         assertContains(trace, outerAst, innerAst);
         assertContains(trace, outerVm, innerVm);
-        FragmentId blockSource = findSource(jack, JackFragmentType.STATEMENT_BLOCK, "return 32767 + 32767 - 1;");
-        FragmentId returnSource = findSource(jack, JackFragmentType.RETURN_STATEMENT, "return 32767 + 32767 - 1;");
+        FragmentId blockSource = findSource(jack, JackFragmentType.STATEMENT_BLOCK, "return 0 / 0 - 1;");
+        FragmentId returnSource = findSource(jack, JackFragmentType.RETURN_STATEMENT, "return 0 / 0 - 1;");
         FragmentId blockAst = mappedTarget(trace, blockSource, ast, AstFragmentType.STATEMENT_BLOCK_NODE);
         FragmentId returnAst = mappedTarget(trace, returnSource, ast, AstFragmentType.RETURN_STATEMENT_NODE);
         FragmentId blockFinal = mappedTarget(trace, blockAst, optimizedAst, AstFragmentType.STATEMENT_BLOCK_NODE);

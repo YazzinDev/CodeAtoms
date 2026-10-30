@@ -9,6 +9,7 @@ import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.OptionalInt;
 
 /** Finds one constant expression and replaces it while retaining the path to its class. */
 public final class ConstantFolding {
@@ -41,6 +42,8 @@ public final class ConstantFolding {
         if (replacement.isEmpty()) {
             return Optional.empty();
         }
+        // Equal replacements create no step, so for example folding (~32767) cannot repeat forever.
+        // See: (~32676) is -32768 evaluated, and would be replaced by (-32676), which is unchanged.
         return astRewriter.rewrite(
                 path,
                 OptimizationRule.CONSTANT_FOLDING,
@@ -53,30 +56,66 @@ public final class ConstantFolding {
         if (expression instanceof BinaryExpressionNode binary) {
             return evaluateBinaryExpression(binary);
         }
-        if (expression instanceof UnaryExpressionNode unary
-                && unary.operator().operator() == Operator.NOT
-                && unary.operand() instanceof KeywordConstantNode keyword) {
-            return booleanValue(keyword).flatMap(value -> booleanResult(!value));
+        if (expression instanceof UnaryExpressionNode unary) {
+            return evaluateUnaryExpression(unary);
         }
         return Optional.empty();
     }
 
-    /** Keeps boolean keywords separate from integers because their bit patterns differ in JACK. */
-    private Optional<ExpressionNode> evaluateBinaryExpression(BinaryExpressionNode binary) {
-        if (binary.left() instanceof IntegerLiteralNode left && binary.right() instanceof IntegerLiteralNode right) {
-            return evaluate(binary, left.literalValue(), right.literalValue());
+    /** Evaluates integer negation and bitwise complement without changing boolean keyword results. */
+    private Optional<ExpressionNode> evaluateUnaryExpression(UnaryExpressionNode unary) {
+        Operator operator = unary.operator().operator();
+        if (operator == Operator.NOT && unary.operand() instanceof KeywordConstantNode keyword) {
+            return booleanValue(keyword).flatMap(value -> booleanResult(!value));
         }
-        if (binary.left() instanceof KeywordConstantNode left && binary.right() instanceof KeywordConstantNode right) {
-            return booleanValue(left)
-                    .flatMap(leftValue -> booleanValue(right)
-                            .flatMap(rightValue ->
-                                    evaluateBooleanOperands(binary.operator().operator(), leftValue, rightValue)));
+        OptionalInt operandValue = integerConstantValue(unary.operand());
+        if (operandValue.isEmpty()) {
+            return Optional.empty();
+        }
+        int value = operandValue.getAsInt();
+        return switch (operator) {
+            case NEGATE -> integerResult(-value);
+            case NOT -> integerResult(~value);
+            default -> Optional.empty();
+        };
+    }
+
+    /** Evaluates integer words and boolean keywords separately so their rendered forms retain their meaning. */
+    private Optional<ExpressionNode> evaluateBinaryExpression(BinaryExpressionNode binary) {
+        OptionalInt leftValue = integerConstantValue(binary.left());
+        OptionalInt rightValue = integerConstantValue(binary.right());
+        if (leftValue.isPresent() && rightValue.isPresent()) {
+            return evaluate(binary, leftValue.getAsInt(), rightValue.getAsInt());
+        }
+        Optional<Boolean> leftBooleanValue = booleanValue(binary.left());
+        Optional<Boolean> rightBooleanValue = booleanValue(binary.right());
+        if (leftBooleanValue.isPresent() && rightBooleanValue.isPresent()) {
+            return evaluateBooleanOperands(
+                    binary.operator().operator(), leftBooleanValue.orElseThrow(), rightBooleanValue.orElseThrow());
         }
         return Optional.empty();
+    }
+
+    /** Reads literal and unary literal expressions as signed 16-bit values without evaluating other subtrees. */
+    private OptionalInt integerConstantValue(ExpressionNode expression) {
+        if (expression instanceof IntegerLiteralNode literal) {
+            return OptionalInt.of(literal.literalValue());
+        }
+        if (expression instanceof UnaryExpressionNode unary && unary.operand() instanceof IntegerLiteralNode literal) {
+            return switch (unary.operator().operator()) {
+                case NEGATE -> OptionalInt.of((short) -literal.literalValue());
+                case NOT -> OptionalInt.of((short) ~literal.literalValue());
+                default -> OptionalInt.empty();
+            };
+        }
+        return OptionalInt.empty();
     }
 
     /** Excludes null and this because they are references rather than boolean values. */
-    private Optional<Boolean> booleanValue(KeywordConstantNode keyword) {
+    private Optional<Boolean> booleanValue(ExpressionNode expression) {
+        if (!(expression instanceof KeywordConstantNode keyword)) {
+            return Optional.empty();
+        }
         return switch (keyword.constant()) {
             case TRUE -> Optional.of(true);
             case FALSE -> Optional.of(false);
@@ -94,7 +133,7 @@ public final class ConstantFolding {
         };
     }
 
-    /** Avoids folding division by zero or results that cannot be written as JACK integer literals. */
+    /** Keeps division by zero unchanged and wraps arithmetic results to a signed 16-bit word. */
     private Optional<ExpressionNode> evaluate(BinaryExpressionNode expression, int left, int right) {
         return switch (expression.operator().operator()) {
             case ADD -> integerResult(left + right);
@@ -110,9 +149,20 @@ public final class ConstantFolding {
         };
     }
 
-    /** Keeps generated JACK within the range accepted for an integer literal. */
+    /** Uses valid JACK literals and unary operators to represent every signed 16-bit result. */
     private Optional<ExpressionNode> integerResult(int value) {
-        return value >= 0 && value <= 32767 ? Optional.of(new IntegerLiteralNode(value)) : Optional.empty();
+        // Keep the low 16 bits so overflow matches the VM's word arithmetic.
+        int signedWord = (short) value;
+        if (signedWord >= 0) {
+            return Optional.of(new IntegerLiteralNode(signedWord));
+        }
+        // 32768 is not a valid JACK literal. Inverting 32767 produces the 16-bit value.
+        if (signedWord == -32768) {
+            return Optional.of(new UnaryExpressionNode(new OperatorNode(Operator.NOT), new IntegerLiteralNode(32767)));
+        }
+        // Other negative values use a valid positive literal and JACK's unary minus.
+        return Optional.of(
+                new UnaryExpressionNode(new OperatorNode(Operator.NEGATE), new IntegerLiteralNode(-signedWord)));
     }
 
     /** Uses JACK keywords because boolean true has the VM value minus one. */

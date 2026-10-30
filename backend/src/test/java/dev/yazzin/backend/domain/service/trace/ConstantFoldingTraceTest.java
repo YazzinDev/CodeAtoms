@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
@@ -82,5 +83,43 @@ class ConstantFoldingTraceTest {
         assertThat(trace.relations())
                 .filteredOn(relation -> relation.type() == RelationType.OPTIMIZED_TO)
                 .hasSize(2);
+    }
+
+    @Test
+    @DisplayName("The minimum signed word has a unary replacement in AST, JACK and VM")
+    void recordsMinimumWordReplacement() {
+        //Arrange
+        SourceDocument source =
+                new SourceDocument("Example.jack", "class Example { function int value() { return 32767 + 1; } }");
+
+        //Act
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationTrace trace = outcome.trace();
+        Representation optimizedAst = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_AST)
+                .findFirst()
+                .orElseThrow();
+        Representation optimizedJack = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
+                .findFirst()
+                .orElseThrow();
+        Representation vm = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.VM
+                        && representation.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
+
+        //Assert
+        assertThat(((TextContent) optimizedJack.content()).text()).contains("return (~32767);");
+        assertThat(((TextContent) vm.content()).text()).contains("push constant 32767\nnot\nreturn");
+        List<Relation> changes = trace.relations().stream()
+                .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .toList();
+        assertThat(changes).hasSize(1);
+        assertThat(optimizedAst.fragments())
+                .filteredOn(fragment -> fragment.type() == AstFragmentType.UNARY_EXPRESSION_NODE)
+                .extracting(Fragment::id)
+                .containsExactlyElementsOf(changes.getFirst().targets());
     }
 }

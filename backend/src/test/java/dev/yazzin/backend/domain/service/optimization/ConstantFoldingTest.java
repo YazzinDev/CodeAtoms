@@ -70,7 +70,46 @@ class ConstantFoldingTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"'32767 + 1'", "'0 - 1'", "'1 / 0'", "'true & 1'", "'null = null'"})
+    @CsvSource({
+        "'0 - 1', '(-1)'",
+        "'32767 + 1', '(~32767)'",
+        "'(~32767) - 1', '32767'",
+        "'(~32767) + 1', '(-32767)'",
+        "'32767 * 2', '(-2)'",
+        "'(-5) + 2', '(-3)'",
+        "'~0', '(-1)'",
+        "'~(-1)', '0'",
+        "'-(-5)', '5'",
+        "'-(~32767)', '(~32767)'",
+        "'(-5) / 2', '(-2)'",
+        "'(~32767) / (-1)', '(~32767)'",
+        "'(-5) < 2', 'true'",
+        "'(~32767) > 0', 'false'",
+        "'(-1) & 5', '5'"
+    })
+    @DisplayName("Signed constant operations produce valid JACK expressions with 16-bit results")
+    void foldsSignedWordOperations(String expression, String expected) {
+        //Arrange
+        ClassNode checkedClass = checkedClass(expression);
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        ClassNode optimizedClassNode = result.optimizedClassNodes().getFirst();
+        String rendered =
+                new JackTextRenderingService().render(optimizedClassNode).text();
+
+        //Assert
+        assertThat(result.steps()).hasSize(1);
+        assertThat(rendered).contains("return " + expected + ";");
+        JackAstCompilationResult.Success reparsed =
+                (JackAstCompilationResult.Success) CompilerTestFactory.jackCompiler()
+                        .compile(List.of(new SourceDocument("Example.jack", rendered)), CompilationObserver.NONE);
+        assertThat(reparsed.classes().getFirst()).isEqualTo(optimizedClassNode);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'1 / 0'", "'true & 1'", "'null = null'", "'(-5)'", "'(~32767)'"})
     @DisplayName("Expressions outside the supported folding rules keep their original AST")
     void keepsUnsafeExpressions(String expression) {
         //Arrange
