@@ -102,7 +102,8 @@ class CompilationTraceProjectionTest {
     void projectsOnlyWrittenJackNodes() {
         //Arrange
         SourceDocument source = new SourceDocument(
-                "Example.jack", "class Example { method void run() { if (true) {} do run(); return; } }");
+                "Example.jack",
+                "class Example { method void run(boolean active) { if (active) {} do run(true); return; } }");
 
         //Act
         CompilationTrace trace = compile(List.of(source));
@@ -122,7 +123,7 @@ class CompilationTraceProjectionTest {
         assertThat(optimizedJack.fragments())
                 .filteredOn(fragment -> fragment.type() == JackFragmentType.KEYWORD_CONSTANT)
                 .hasSize(1);
-        assertThat(((TextContent) optimizedJack.content()).text()).contains("do run();");
+        assertThat(((TextContent) optimizedJack.content()).text()).contains("do run(true);");
     }
 
     @Test

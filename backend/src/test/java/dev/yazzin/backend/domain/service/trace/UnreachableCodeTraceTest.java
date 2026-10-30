@@ -1,0 +1,105 @@
+package dev.yazzin.backend.domain.service.trace;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
+import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.Stage;
+import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Trace for unreachable control flow elimination")
+class UnreachableCodeTraceTest {
+    @Test
+    @DisplayName("Folding, retained branch and removed loop produce consecutive complete trace states")
+    void tracesFoldedConditionAndControlFlowChanges() {
+        //Arrange
+        SourceDocument source = new SourceDocument("Example.jack", """
+                class Example {
+                    function int value() {
+                        var int x;
+                        if ((2 + 1) = 3) { let x = 7; let x = x + 1; } else { let x = 9; }
+                        while (false) { let x = 10; }
+                        return x;
+                    }
+                }
+                """);
+
+        //Act
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationTrace trace = outcome.trace();
+        List<Representation> astStates = trace.representations().stream()
+                .filter(representation ->
+                        representation.stage() == Stage.AST || representation.stage() == Stage.OPTIMIZED_AST)
+                .toList();
+        List<Representation> jackStates = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
+                .toList();
+        List<Relation> optimizations = trace.relations().stream()
+                .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .toList();
+
+        //Assert
+        assertThat(optimizations).hasSize(4);
+        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5);
+        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5);
+        assertThat(((TextContent) jackStates.get(1).content()).text()).contains("if (true)");
+        assertThat(((TextContent) jackStates.get(2).content()).text())
+                .contains("let x = 7;", "let x = (x + 1);", "while (false)")
+                .doesNotContain("if (", "let x = 9;");
+        assertThat(((TextContent) jackStates.getLast().content()).text()).doesNotContain("while (");
+        assertThat(optimizations.get(2).sources())
+                .containsExactly(fragmentId(astStates.get(2), AstFragmentType.IF_STATEMENT_NODE));
+        assertThat(optimizations.get(2).targets())
+                .hasSize(2)
+                .allMatch(id -> fragmentIds(astStates.get(3), AstFragmentType.LET_STATEMENT_NODE)
+                        .contains(id));
+        assertThat(optimizations.get(3).sources())
+                .containsExactly(fragmentId(astStates.get(3), AstFragmentType.WHILE_STATEMENT_NODE));
+        assertThat(optimizations.get(3).targets()).isEmpty();
+        for (FragmentId retainedTarget : optimizations.get(2).targets()) {
+            assertThat(trace.relations()).anySatisfy(relation -> {
+                assertThat(relation.type()).isEqualTo(RelationType.MAPS_TO);
+                assertThat(relation.targets()).contains(retainedTarget);
+                assertThat(relation.sources())
+                        .allMatch(fragmentIds(astStates.get(2), AstFragmentType.LET_STATEMENT_NODE)::contains);
+            });
+        }
+        Representation vm = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.VM
+                        && representation.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
+        assertThat(vm.sequenceNumber()).isEqualTo(6);
+        assertThat(((TextContent) vm.content()).text()).doesNotContain("IF_TRUE", "WHILE_TEST");
+    }
+
+    /** Selects the only fragment of a type when the scenario contains one matching statement. */
+    private FragmentId fragmentId(Representation representation, AstFragmentType type) {
+        return representation.fragments().stream()
+                .filter(fragment -> fragment.type() == type)
+                .findFirst()
+                .orElseThrow()
+                .id();
+    }
+
+    /** Keeps only statement IDs from one AST state for checking cross-state mappings. */
+    private Set<FragmentId> fragmentIds(Representation representation, AstFragmentType type) {
+        return representation.fragments().stream()
+                .filter(fragment -> fragment.type() == type)
+                .map(Fragment::id)
+                .collect(Collectors.toSet());
+    }
+}

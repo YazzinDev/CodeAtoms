@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.optimization;
 
 import dev.yazzin.backend.domain.compiler.optimization.ConstantFolding;
+import dev.yazzin.backend.domain.compiler.optimization.DeadCodeElimination;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
@@ -11,16 +12,17 @@ import java.util.function.Function;
 import lombok.NonNull;
 
 /**
- * Folds constant expressions in checked class ASTs and records each transformation for tracing.
+ * Optimizes checked class ASTs and records each transformation for tracing.
  */
 public final class AstOptimizationService {
-    /** Applies one fold at a time so each resulting class remains available as a trace state. */
+    /** Applies one rule at a time so each resulting class remains available as a trace state. */
     public AstOptimizationResult optimize(
             @NonNull List<ClassNode> checkedClassNodes, @NonNull CompilationObserver compilationObserver) {
         AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
         ConstantFolding constantFolding = new ConstantFolding();
+        DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
         List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules =
-                List.of(constantFolding::foldFirst);
+                List.of(constantFolding::foldFirst, deadCodeElimination::eliminateFirst);
         // For each class...
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
             while (true) {
