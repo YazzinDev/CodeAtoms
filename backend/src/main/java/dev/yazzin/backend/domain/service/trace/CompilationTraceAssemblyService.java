@@ -2,6 +2,7 @@ package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -58,7 +59,7 @@ public final class CompilationTraceAssemblyService {
                 representations, collectedCompilation.observations().relations());
     }
 
-    /** Returns the five representations for each submitted JACK file, grouped in input-file order. */
+    /** Groups each file's source, optimization states and VM representations in input-file order. */
     private List<Representation> projectSourceRepresentations(CollectedCompilation collectedCompilation) {
         List<Representation> sourceRepresentations = new ArrayList<>();
         for (int sourceIndex = 0;
@@ -82,47 +83,60 @@ public final class CompilationTraceAssemblyService {
                 .astOptimizationResult()
                 .optimizedClassNodes()
                 .get(sourceIndex);
-        RenderedJackClass renderedOptimizedJack =
-                collectedCompilation.renderedOptimizedJackClasses().get(sourceIndex);
         RenderedVmModule renderedVmModule = findClassVmModule(
                 optimizedClassNode, collectedCompilation.preparedVmProgram().modules());
-        CompilationObservations compilationObservations = collectedCompilation.observations();
-        Representation jackRepresentation = jackRepresentationProjectionService.project(
-                sourceDocument,
-                sourceRepresentationId(Stage.JACK, sourceIndex),
-                compilationObservations.jackSourceFragments());
-        Representation astRepresentation = astRepresentationProjectionService.project(
+        CompilationObservations observations = collectedCompilation.observations();
+        List<Representation> representations = new ArrayList<>();
+        representations.add(jackRepresentationProjectionService.project(
+                sourceDocument, sourceRepresentationId(Stage.JACK, sourceIndex), observations.jackSourceFragments()));
+        representations.add(astRepresentationProjectionService.project(
                 originalClassNode,
                 sourceDocument,
                 sourceRepresentationId(Stage.AST, sourceIndex),
                 Stage.AST,
                 1,
-                compilationObservations.astFragments());
-        Representation optimizedAstRepresentation = astRepresentationProjectionService.project(
-                optimizedClassNode,
-                sourceDocument,
-                sourceRepresentationId(Stage.OPTIMIZED_AST, sourceIndex),
-                Stage.OPTIMIZED_AST,
-                astRepresentation.sequenceNumber() + 1,
-                compilationObservations.optimizedAstFragments());
-        Representation optimizedJackRepresentation = optimizedJackRepresentationProjectionService.project(
-                renderedOptimizedJack,
-                sourceDocument,
-                sourceRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex),
-                optimizedAstRepresentation.sequenceNumber(),
-                compilationObservations.optimizedJackFragments());
-        Representation vmRepresentation = vmRepresentationProjectionService.project(
+                observations.astFragments()));
+        List<ClassNode> states = collectedCompilation.astOptimizationResult().steps().stream()
+                .filter(step -> step.originalClassNode().name().equals(originalClassNode.name()))
+                .map(AstOptimizationStep::optimizedClassNode)
+                .toList();
+        if (states.isEmpty()) {
+            states = List.of(optimizedClassNode);
+        }
+        for (int stateIndex = 0; stateIndex < states.size(); stateIndex++) {
+            ClassNode state = states.get(stateIndex);
+            int sequence = stateIndex + 2;
+            RenderedJackClass rendered = collectedCompilation.renderedOptimizedJackClasses().stream()
+                    .filter(document -> document.renderedClassNode() == state)
+                    .findFirst()
+                    .orElseThrow();
+            representations.add(astRepresentationProjectionService.project(
+                    state,
+                    sourceDocument,
+                    optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
+                    Stage.OPTIMIZED_AST,
+                    sequence,
+                    observations.optimizedAstFragmentsFor(state)));
+            representations.add(optimizedJackRepresentationProjectionService.project(
+                    rendered,
+                    sourceDocument,
+                    optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                    sequence,
+                    observations.optimizedJackFragments()));
+        }
+        representations.add(vmRepresentationProjectionService.project(
                 renderedVmModule,
                 sourceDocument,
                 sourceRepresentationId(Stage.VM, sourceIndex),
-                optimizedAstRepresentation.sequenceNumber() + 1,
-                compilationObservations);
-        return List.of(
-                jackRepresentation,
-                astRepresentation,
-                optimizedAstRepresentation,
-                optimizedJackRepresentation,
-                vmRepresentation);
+                states.size() + 2,
+                observations));
+        return representations;
+    }
+
+    /** Distinguishes each state while preserving the existing identifier for the first state. */
+    private RepresentationId optimizationRepresentationId(Stage stage, int sourceIndex, int stateIndex) {
+        String suffix = stateIndex == 0 ? "" : "_" + stateIndex;
+        return new RepresentationId(stage.name() + "_" + sourceIndex + suffix);
     }
 
     /** The source index keeps representation IDs unique even when filenames differ from class names. */
@@ -158,7 +172,9 @@ public final class CompilationTraceAssemblyService {
         for (RenderedVmModule renderedVmModule :
                 collectedCompilation.preparedVmProgram().modules()) {
             // Skip VM output from submitted JACK files because their representations are already included.
-            if (sourceModuleNames.contains(renderedVmModule.module().moduleName())) continue;
+            if (sourceModuleNames.contains(renderedVmModule.module().moduleName())) {
+                continue;
+            }
             supportVmRepresentations.add(
                     projectOsOrBootstrapVm(renderedVmModule, collectedCompilation.observations(), vmSequenceNumber));
         }

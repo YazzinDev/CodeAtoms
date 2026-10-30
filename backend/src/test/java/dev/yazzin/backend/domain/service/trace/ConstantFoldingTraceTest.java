@@ -1,0 +1,86 @@
+package dev.yazzin.backend.domain.service.trace;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.Stage;
+import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Constant folding trace states")
+class ConstantFoldingTraceTest {
+    @Test
+    @DisplayName("Nested constant expressions produce ordered states and final VM code")
+    void recordsEachFoldAndUsesTheFinalAstForVm() {
+        //Arrange
+        SourceDocument source =
+                new SourceDocument("Example.jack", "class Example { function int value() { return (2 + 3) + 4; } }");
+
+        //Act
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationTrace trace = outcome.trace();
+        List<Representation> jackStates = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.OPTIMIZED_JACK)
+                .toList();
+        Representation vm = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
+
+        //Assert
+        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3);
+        assertThat(((TextContent) jackStates.getFirst().content()).text()).contains("return (5 + 4);");
+        assertThat(((TextContent) jackStates.getLast().content()).text()).contains("return 9;");
+        assertThat(((TextContent) vm.content()).text())
+                .contains("push constant 9")
+                .doesNotContain("add");
+        List<Relation> changes = trace.relations().stream()
+                .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .toList();
+        List<Representation> astStates = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.AST || rep.stage() == Stage.OPTIMIZED_AST)
+                .toList();
+        assertThat(changes).hasSize(2);
+        for (int stepIndex = 0; stepIndex < changes.size(); stepIndex++) {
+            assertThat(astStates.get(stepIndex).fragments())
+                    .extracting(Fragment::id)
+                    .containsAll(changes.get(stepIndex).sources());
+            assertThat(astStates.get(stepIndex + 1).fragments())
+                    .extracting(Fragment::id)
+                    .containsAll(changes.get(stepIndex).targets());
+        }
+    }
+
+    @Test
+    @DisplayName("A comparison and boolean operation produce separate linked optimization states")
+    void recordsBooleanFoldingAfterIntegerComparison() {
+        //Arrange
+        SourceDocument source = new SourceDocument(
+                "Example.jack", "class Example { function boolean value() { return (2 < 3) & true; } }");
+
+        //Act
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationTrace trace = outcome.trace();
+        List<Representation> jackStates = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
+                .toList();
+
+        //Assert
+        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3);
+        assertThat(((TextContent) jackStates.getFirst().content()).text()).contains("return (true & true);");
+        assertThat(((TextContent) jackStates.getLast().content()).text()).contains("return true;");
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .hasSize(2);
+    }
+}

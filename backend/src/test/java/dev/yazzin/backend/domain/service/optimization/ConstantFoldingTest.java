@@ -1,0 +1,117 @@
+package dev.yazzin.backend.domain.service.optimization;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+@DisplayName("Constant folding of JACK expressions")
+class ConstantFoldingTest {
+    @ParameterizedTest
+    @CsvSource({
+        "'2 + 3', '5'",
+        "'7 - 3', '4'",
+        "'3 * 4', '12'",
+        "'7 / 2', '3'",
+        "'6 & 3', '2'",
+        "'4 | 1', '5'",
+        "'2 < 3', 'true'",
+        "'2 > 3', 'false'",
+        "'2 = 2', 'true'"
+    })
+    @DisplayName("Integer operations with representable results become constants")
+    void foldsIntegerOperations(String expression, String expected) {
+        //Arrange
+        ClassNode checkedClass = checkedClass(expression);
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        String rendered = new JackTextRenderingService()
+                .render(result.optimizedClassNodes().getFirst())
+                .text();
+
+        //Assert
+        assertThat(result.steps()).hasSize(1);
+        assertThat(rendered).contains("return " + expected + ";");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "'true & true', 'true'", "'true & false', 'false'", "'false & true', 'false'", "'false & false', 'false'",
+        "'true | true', 'true'", "'true | false', 'true'", "'false | true', 'true'", "'false | false', 'false'",
+        "'true = true', 'true'", "'true = false', 'false'", "'false = true', 'false'", "'false = false', 'true'",
+        "'~true', 'false'", "'~false', 'true'"
+    })
+    @DisplayName("Boolean keywords fold using JACK bitwise and equality semantics")
+    void foldsBooleanOperations(String expression, String expected) {
+        //Arrange
+        ClassNode checkedClass = checkedClass(expression);
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        String rendered = new JackTextRenderingService()
+                .render(result.optimizedClassNodes().getFirst())
+                .text();
+
+        //Assert
+        assertThat(result.steps()).hasSize(1);
+        assertThat(rendered).contains("return " + expected + ";");
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'32767 + 1'", "'0 - 1'", "'1 / 0'", "'true & 1'", "'null = null'"})
+    @DisplayName("Expressions outside the supported folding rules keep their original AST")
+    void keepsUnsafeExpressions(String expression) {
+        //Arrange
+        ClassNode checkedClass = checkedClass(expression);
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+
+        //Assert
+        assertThat(result.steps()).isEmpty();
+        assertThat(result.optimizedClassNodes().getFirst()).isSameAs(checkedClass);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"'2 * 3', '6', 1", "'6 / 3', '2', 1", "'1 / 0', '(1 / 0)', 0"})
+    @DisplayName("A supplied Math class follows the same constant folding rules")
+    void foldsWithCustomMath(String expression, String expected, int expectedSteps) {
+        //Arrange
+        ClassNode checkedClass = checkedClass(expression);
+        ClassNode customMath = new ClassNode("Math", List.of(), List.of());
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass, customMath), CompilationObserver.NONE);
+        String rendered = new JackTextRenderingService()
+                .render(result.optimizedClassNodes().getFirst())
+                .text();
+
+        //Assert
+        assertThat(result.steps()).hasSize(expectedSteps);
+        assertThat(rendered).contains("return " + expected + ";");
+        assertThat(result.optimizedClassNodes().getLast()).isSameAs(customMath);
+    }
+
+    /** Parses a checked expression in a function so tests exercise the same AST shape as compilation. */
+    private ClassNode checkedClass(String expression) {
+        SourceDocument source = new SourceDocument(
+                "Example.jack", "class Example { function int value() { return " + expression + "; } }");
+        JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
+                CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);
+        return result.classes().getFirst();
+    }
+}

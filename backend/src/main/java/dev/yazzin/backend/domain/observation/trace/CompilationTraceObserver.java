@@ -5,6 +5,9 @@ import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
 import dev.yazzin.backend.domain.model.compiler.jack.AstNodeTextSpan;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstNodeCorrespondence;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
@@ -48,6 +51,8 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final List<JackSourceFragment> jackSourceFragments = new ArrayList<>();
     private final List<AstFragment> astFragments = new ArrayList<>();
     private final List<AstFragment> optimizedAstFragments = new ArrayList<>();
+    private final Map<ClassNode, List<AstFragment>> optimizedAstFragmentsByState = new IdentityHashMap<>();
+    private final List<ClassNode> optimizedAstStateRoots = new ArrayList<>();
     private final List<OptimizedJackFragment> optimizedJackFragments = new ArrayList<>();
     private final List<PendingVmInstruction> vmInstructions = new ArrayList<>();
     private final List<VmBlock> vmBlocks = new ArrayList<>();
@@ -57,6 +62,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final Map<AstNode, FragmentId> astIds = new IdentityHashMap<>();
     private final Map<AstNode, AstNode> astParentNodes = new IdentityHashMap<>();
     private Map<AstNode, FragmentId> astFragmentIdsForGeneratedCode = astIds;
+    private final Map<ClassNode, Map<AstNode, FragmentId>> optimizedStateIds = new IdentityHashMap<>();
     // Different instruction objects can have equal record values and still need separate ranges.
     private final Map<VmInstruction, SourceSpan> renderedSpans = new IdentityHashMap<>();
 
@@ -98,12 +104,12 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
     /** Creates separate fragments for OPTIMIZED_AST and connects them to the original AST fragments. */
     @Override
-    public void astOptimizationUnchanged() {
+    public void unchangedAstOptimizationObserved() {
         Map<AstNode, FragmentId> finalAstIds = new IdentityHashMap<>();
         for (AstFragment original : astFragments) {
             Fragment optimized = fragment("OA_", original.fragment().type());
             AstFragment optimizedAstFragment = new AstFragment(optimized, original.node());
-            optimizedAstFragments.add(optimizedAstFragment);
+            collectOptimizedAstFragment(containingClass(original.node()), optimizedAstFragment);
             finalAstIds.put(original.node(), optimized.id());
             relate(RelationType.MAPS_TO, original.fragment().id(), optimized.id());
         }
@@ -111,13 +117,113 @@ public final class CompilationTraceObserver implements CompilationObserver {
             connectAstChildren(original.node(), finalAstIds);
         }
         astFragmentIdsForGeneratedCode = finalAstIds;
+        for (AstFragment original : astFragments) {
+            if (original.node() instanceof ClassNode root) {
+                optimizedStateIds.put(root, finalAstIds);
+            }
+        }
+    }
+
+    /** Finds the original class for an observed node using the AST containment recorded during construction. */
+    private ClassNode containingClass(AstNode node) {
+        AstNode ancestor = node;
+        while (!(ancestor instanceof ClassNode)) {
+            ancestor = Objects.requireNonNull(astParentNodes.get(ancestor));
+        }
+        return (ClassNode) ancestor;
+    }
+
+    /** Builds a separate fragment tree for every changed class state and for unchanged classes. */
+    @Override
+    public void astOptimizationsApplied(AstOptimizationResult optimizationResult) {
+        Map<AstNode, FragmentId> finalIds = new IdentityHashMap<>();
+        for (ClassNode originalClass : optimizationResult.originalClassNodes()) {
+            List<AstOptimizationStep> classSteps = optimizationResult.steps().stream()
+                    .filter(step -> step.originalClassNode().name().equals(originalClass.name()))
+                    .toList();
+            Map<AstNode, FragmentId> previousIds = astIds;
+            if (classSteps.isEmpty()) {
+                Map<AstNode, FragmentId> unchangedIds = collectOptimizedState(originalClass);
+                connectUnchangedState(originalClass, previousIds, unchangedIds);
+                finalIds.putAll(unchangedIds);
+                continue;
+            }
+            for (AstOptimizationStep step : classSteps) {
+                Map<AstNode, FragmentId> nextIds = collectOptimizedState(step.optimizedClassNode());
+                for (AstNodeCorrespondence correspondence : step.nodeCorrespondences()) {
+                    relate(
+                            RelationType.MAPS_TO,
+                            previousIds.get(correspondence.originalNode()),
+                            nextIds.get(correspondence.resultingNode()));
+                }
+                relate(
+                        RelationType.OPTIMIZED_TO,
+                        previousIds.get(step.rewrite().originalNode()),
+                        nextIds.get(step.rewrite().replacementNodes().getFirst()));
+                previousIds = nextIds;
+            }
+            finalIds.putAll(previousIds);
+        }
+        astFragmentIdsForGeneratedCode = finalIds;
+    }
+
+    /** Creates all fragments before connecting children so every edge has both endpoints. */
+    private Map<AstNode, FragmentId> collectOptimizedState(ClassNode stateRoot) {
+        Map<AstNode, FragmentId> ids = new IdentityHashMap<>();
+        collectOptimizedStateNodes(stateRoot, stateRoot, ids);
+        for (AstFragment optimizedAstFragment : optimizedAstFragmentsByState.get(stateRoot)) {
+            connectAstChildren(optimizedAstFragment.node(), ids);
+        }
+        optimizedStateIds.put(stateRoot, ids);
+        return ids;
+    }
+
+    /** Gives each occurrence a fresh fragment even when the AST object survives another state. */
+    private void collectOptimizedStateNodes(AstNode node, ClassNode stateRoot, Map<AstNode, FragmentId> ids) {
+        Fragment fragment = fragment("OA_", astType(node));
+        AstFragment optimizedAstFragment = new AstFragment(fragment, node);
+        collectOptimizedAstFragment(stateRoot, optimizedAstFragment);
+        ids.put(node, fragment.id());
+        for (AstNode child : node.children()) {
+            collectOptimizedStateNodes(child, stateRoot, ids);
+        }
+    }
+
+    /** Groups fragments by snapshot while preserving their original observation order. */
+    private void collectOptimizedAstFragment(ClassNode stateRoot, AstFragment optimizedAstFragment) {
+        optimizedAstFragments.add(optimizedAstFragment);
+        if (!optimizedAstFragmentsByState.containsKey(stateRoot)) {
+            optimizedAstStateRoots.add(stateRoot);
+            optimizedAstFragmentsByState.put(stateRoot, new ArrayList<>());
+        }
+        optimizedAstFragmentsByState.get(stateRoot).add(optimizedAstFragment);
+    }
+
+    /** Copies state groups in observation order for a stable trace snapshot. */
+    private List<OptimizedAstState> collectedOptimizedAstStates() {
+        return optimizedAstStateRoots.stream()
+                .map(root -> new OptimizedAstState(root, optimizedAstFragmentsByState.get(root)))
+                .toList();
+    }
+
+    /** Connects an unchanged class to the corresponding original AST fragments. */
+    private void connectUnchangedState(
+            AstNode node, Map<AstNode, FragmentId> previousIds, Map<AstNode, FragmentId> nextIds) {
+        relate(RelationType.MAPS_TO, previousIds.get(node), nextIds.get(node));
+        for (AstNode child : node.children()) {
+            connectUnchangedState(child, previousIds, nextIds);
+        }
     }
 
     /** Creates and connects all OPTIMIZED_JACK fragments using the renderer's node ranges and parents. */
     @Override
     public void jackClassRendered(RenderedJackClass renderedJackClass) {
+        Map<AstNode, FragmentId> finalIds = astFragmentIdsForGeneratedCode;
+        astFragmentIdsForGeneratedCode =
+                Objects.requireNonNull(optimizedStateIds.get(renderedJackClass.renderedClassNode()));
         Map<AstNode, FragmentId> jackFragmentIdsByNode = collectOptimizedJackFragments(renderedJackClass);
         connectOptimizedJackFragments(renderedJackClass, jackFragmentIdsByNode);
+        astFragmentIdsForGeneratedCode = finalIds;
     }
 
     /** Collects every fragment before connecting parents because the renderer reports children before their parent. */
@@ -201,7 +307,9 @@ public final class CompilationTraceObserver implements CompilationObserver {
         List<VmBlock> moduleBlocks =
                 selectVmModuleBlocks(renderedVmModule.module().moduleName());
         // OS and bootstrap modules have no AST blocks. Bootstrap containment is recorded when its code is prepared.
-        if (moduleBlocks.isEmpty()) return;
+        if (moduleBlocks.isEmpty()) {
+            return;
+        }
         Map<FragmentId, FragmentId> blockParents = resolveVmBlockParents(moduleBlocks);
         connectVmBlocks(moduleBlocks, blockParents);
         connectVmInstructions(renderedVmModule, moduleBlocks, blockParents);
@@ -227,7 +335,9 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 ancestor = astParentNodes.get(ancestor);
             }
             // A subroutine's outer block has no containing VM block.
-            if (ancestor != null) blockParents.put(block.fragment().id(), blockIdsByAstNode.get(ancestor));
+            if (ancestor != null) {
+                blockParents.put(block.fragment().id(), blockIdsByAstNode.get(ancestor));
+            }
         }
         return blockParents;
     }
@@ -274,9 +384,13 @@ public final class CompilationTraceObserver implements CompilationObserver {
         int deepestDepth = -1;
         for (VmBlock block : blocks) {
             if (instructionIndex < block.instructions().startIndex()
-                    || instructionIndex >= block.instructions().endIndexExclusive()) continue;
+                    || instructionIndex >= block.instructions().endIndexExclusive()) {
+                continue;
+            }
             int depth = vmBlockDepth(block.fragment().id(), parents);
-            if (depth == deepestDepth) throw new IllegalStateException("Overlapping sibling VM blocks");
+            if (depth == deepestDepth) {
+                throw new IllegalStateException("Overlapping sibling VM blocks");
+            }
             if (depth > deepestDepth) {
                 deepest = block.fragment().id();
                 deepestDepth = depth;
@@ -428,7 +542,9 @@ public final class CompilationTraceObserver implements CompilationObserver {
         // The instruction object and field type identify the matching Hack fragment.
         FragmentId source = hackFieldIds.get(cause).get(sourceType);
         // Opcode bits and absent Hack fields have no source fragment to connect.
-        if (source != null) relate(RelationType.MAPS_TO, source, field.id());
+        if (source != null) {
+            relate(RelationType.MAPS_TO, source, field.id());
+        }
     }
 
     /** Uses the instruction variant to choose the text fragment type. */
@@ -550,6 +666,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 jackSourceFragments,
                 astFragments,
                 optimizedAstFragments,
+                collectedOptimizedAstStates(),
                 optimizedJackFragments,
                 renderedInstructions,
                 vmBlocks,

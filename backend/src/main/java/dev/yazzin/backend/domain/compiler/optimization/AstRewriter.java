@@ -25,12 +25,14 @@ public final class AstRewriter {
             @NonNull AstRewrite rewrite) {
         nodePath = List.copyOf(nodePath);
         ClassNode originalClassNode = validateNodePath(nodePath, rewrite.originalNode());
-        if (isUnchanged(rewrite)) return Optional.empty();
+        if (isUnchanged(rewrite)) {
+            return Optional.empty();
+        }
 
         Map<AstNode, AstNode> rebuiltAncestors = new IdentityHashMap<>();
         ClassNode optimizedClassNode = rebuildClass(nodePath, rewrite, rebuiltAncestors);
-        List<AstNodeCorrespondence> nodeCorrespondences =
-                collectCorrespondences(originalClassNode, optimizedClassNode, rebuiltAncestors, rewrite.originalNode());
+        List<AstNodeCorrespondence> nodeCorrespondences = buildRetainedAndRebuiltNodeMappings(
+                originalClassNode, optimizedClassNode, rebuiltAncestors, rewrite.originalNode());
         AstOptimizationStep step = new AstOptimizationStep(
                 rule, explanation, originalClassNode, optimizedClassNode, rewrite, nodeCorrespondences);
         return Optional.of(step);
@@ -38,15 +40,18 @@ public final class AstRewriter {
 
     /** Checks only the supplied path's endpoints and direct child links so an invalid path cannot rebuild another tree. */
     private ClassNode validateNodePath(List<AstNode> nodePath, AstNode selectedNode) {
-        if (nodePath.size() < 2 || !(nodePath.getFirst() instanceof ClassNode originalClassNode))
+        if (nodePath.size() < 2 || !(nodePath.getFirst() instanceof ClassNode originalClassNode)) {
             throw new IllegalArgumentException("the node path must start with a class and include the selected node");
-        if (nodePath.getLast() != selectedNode)
+        }
+        if (nodePath.getLast() != selectedNode) {
             throw new IllegalArgumentException("the node path must end with the selected node object");
+        }
         for (int index = 0; index < nodePath.size() - 1; index++) {
             AstNode parentNode = nodePath.get(index);
             AstNode childNode = nodePath.get(index + 1);
-            if (parentNode.children().stream().noneMatch(child -> child == childNode))
+            if (parentNode.children().stream().noneMatch(child -> child == childNode)) {
                 throw new IllegalArgumentException("each node in the path must be a direct child of the previous node");
+            }
         }
         return originalClassNode;
     }
@@ -77,8 +82,8 @@ public final class AstRewriter {
         return (ClassNode) childrenToInsert.getFirst();
     }
 
-    /** Links rebuilt parents and unchanged nodes between the old and new class. */
-    private List<AstNodeCorrespondence> collectCorrespondences(
+    /** Builds mappings for retained nodes and rebuilt ancestors so the trace can link class states. */
+    private List<AstNodeCorrespondence> buildRetainedAndRebuiltNodeMappings(
             ClassNode originalClassNode,
             ClassNode optimizedClassNode,
             Map<AstNode, AstNode> rebuiltAncestors,
@@ -89,7 +94,7 @@ public final class AstRewriter {
 
         // Walk the old class in order and keep the replaced root separate in the rewrite.
         List<AstNodeCorrespondence> nodeCorrespondences = new ArrayList<>();
-        collectOriginalCorrespondences(
+        appendOriginalSubtreeMappings(
                 originalClassNode, replacedNode, resultingNodes, rebuiltAncestors, nodeCorrespondences);
         return List.copyOf(nodeCorrespondences);
     }
@@ -97,22 +102,27 @@ public final class AstRewriter {
     /** Records the objects present in this result so shared immutable nodes retain their correspondence. */
     private void collectNodes(AstNode currentNode, Set<AstNode> resultingNodes) {
         resultingNodes.add(currentNode);
-        for (AstNode childNode : currentNode.children()) collectNodes(childNode, resultingNodes);
+        for (AstNode childNode : currentNode.children()) {
+            collectNodes(childNode, resultingNodes);
+        }
     }
 
-    /** Emits correspondences in source tree order, keeping the transformed root in the separate rewrite record. */
-    private void collectOriginalCorrespondences(
+    /** Appends mappings in original tree order while leaving the transformed root to the rewrite. */
+    private void appendOriginalSubtreeMappings(
             AstNode originalNode,
             AstNode transformedRoot,
             Set<AstNode> resultingNodes,
             Map<AstNode, AstNode> rebuiltAncestors,
             List<AstNodeCorrespondence> nodeCorrespondences) {
         AstNode resultingNode = rebuiltAncestors.get(originalNode);
-        if (resultingNode == null && resultingNodes.contains(originalNode)) resultingNode = originalNode;
-        if (resultingNode != null && originalNode != transformedRoot)
+        if (resultingNode == null && resultingNodes.contains(originalNode)) {
+            resultingNode = originalNode;
+        }
+        if (resultingNode != null && originalNode != transformedRoot) {
             nodeCorrespondences.add(new AstNodeCorrespondence(originalNode, resultingNode));
+        }
         for (AstNode childNode : originalNode.children()) {
-            collectOriginalCorrespondences(
+            appendOriginalSubtreeMappings(
                     childNode, transformedRoot, resultingNodes, rebuiltAncestors, nodeCorrespondences);
         }
     }

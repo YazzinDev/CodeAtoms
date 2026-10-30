@@ -1,5 +1,6 @@
 package dev.yazzin.backend.domain.observation.trace;
 
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -15,6 +16,7 @@ public record CompilationObservations(
         List<JackSourceFragment> jackSourceFragments,
         List<AstFragment> astFragments,
         List<AstFragment> optimizedAstFragments,
+        List<OptimizedAstState> optimizedAstStates,
         List<OptimizedJackFragment> optimizedJackFragments,
         List<VmInstructionFragment> vmInstructions,
         List<VmBlock> vmBlocks,
@@ -30,6 +32,7 @@ public record CompilationObservations(
         jackSourceFragments = List.copyOf(jackSourceFragments);
         astFragments = List.copyOf(astFragments);
         optimizedAstFragments = List.copyOf(optimizedAstFragments);
+        optimizedAstStates = List.copyOf(optimizedAstStates);
         optimizedJackFragments = List.copyOf(optimizedJackFragments);
         vmInstructions = List.copyOf(vmInstructions);
         vmBlocks = List.copyOf(vmBlocks);
@@ -38,5 +41,13 @@ public record CompilationObservations(
         hackBlocks = List.copyOf(hackBlocks);
         hackInstructions = List.copyOf(hackInstructions);
         binaryInstructions = List.copyOf(binaryInstructions);
+    }
+    /** Selects a class snapshot by identity because unchanged AST nodes can appear in several states. */
+    public List<AstFragment> optimizedAstFragmentsFor(ClassNode classNodeToProject) {
+        return optimizedAstStates.stream()
+                .filter(state -> state.classNode() == classNodeToProject)
+                .findFirst()
+                .orElseThrow()
+                .fragments();
     }
 }

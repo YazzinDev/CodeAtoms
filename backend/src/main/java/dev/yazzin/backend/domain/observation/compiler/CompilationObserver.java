@@ -5,6 +5,7 @@ import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
@@ -36,7 +37,10 @@ public interface CompilationObserver {
     default void jackSourceAssociatedWithAstNode(SourceOccurrence occurrence, AstNode node) {}
 
     /** Reports that optimization kept all input AST nodes unchanged. */
-    default void astOptimizationUnchanged() {}
+    default void unchangedAstOptimizationObserved() {}
+
+    /** Reports the ordered AST changes so each state can be traced. */
+    default void astOptimizationsApplied(AstOptimizationResult optimizationResult) {}
 
     /** Reports generated JACK text, node ranges and parents so the trace observer can create and connect fragments. */
     default void jackClassRendered(RenderedJackClass renderedJackClass) {}

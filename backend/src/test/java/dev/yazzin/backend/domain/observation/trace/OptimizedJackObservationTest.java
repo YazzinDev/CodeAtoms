@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Generated JACK fragments collected during rendering")
 class OptimizedJackObservationTest {
     private final SourceDocument sourceDocument =
-            new SourceDocument("Example.jack", "class Example { function int value() { return 2 + 2; } }");
+            new SourceDocument("Example.jack", "class Example { function int value() { return 32767 + 32767; } }");
     private final JackTextRenderingService jackTextRenderingService = new JackTextRenderingService();
 
     @Test
@@ -64,7 +64,7 @@ class OptimizedJackObservationTest {
                             .substring(
                                     jackLiteral.textSpan().startOffset(),
                                     jackLiteral.textSpan().endOffset() + 1))
-                    .isEqualTo("2");
+                    .isEqualTo("32767");
             assertThatObservations(observations)
                     .hasRelation(
                             RelationType.MAPS_TO,

@@ -55,7 +55,7 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTraceObserver optimizedObserver = new CompilationTraceObserver();
         JackAstCompilationResult.Success originalAst = compileSource(originalSource, originalObserver);
         JackAstCompilationResult.Success optimizedAst = compileSource(optimizedSource, optimizedObserver);
-        optimizedObserver.astOptimizationUnchanged();
+        optimizedObserver.unchangedAstOptimizationObserved();
         AstOptimizationResult optimizationResult = new AstOptimizationResult(optimizedAst.classes());
         List<RenderedJackClass> renderedOptimizedJack =
                 new JackTextRenderingService().renderClasses(optimizedAst.classes(), optimizedObserver);
@@ -64,7 +64,8 @@ class CompilationTraceAssemblyServiceTest {
         CompilationObservations compilationObservations = mock(CompilationObservations.class);
         when(compilationObservations.jackSourceFragments()).thenReturn(originalCollected.jackSourceFragments());
         when(compilationObservations.astFragments()).thenReturn(originalCollected.astFragments());
-        when(compilationObservations.optimizedAstFragments()).thenReturn(optimizedCollected.optimizedAstFragments());
+        when(compilationObservations.optimizedAstFragmentsFor(any()))
+                .thenReturn(optimizedCollected.optimizedAstFragments());
         when(compilationObservations.optimizedJackFragments()).thenReturn(optimizedCollected.optimizedJackFragments());
         when(compilationObservations.relations()).thenReturn(originalCollected.relations());
         RenderedVmModule renderedVmModule = new RenderedVmModule(new VmModule("Example", List.of()), "");

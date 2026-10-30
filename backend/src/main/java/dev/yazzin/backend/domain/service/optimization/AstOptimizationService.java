@@ -1,21 +1,55 @@
 package dev.yazzin.backend.domain.service.optimization;
 
+import dev.yazzin.backend.domain.compiler.optimization.ConstantFolding;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
+import java.util.Optional;
+import java.util.function.Function;
 import lombok.NonNull;
 
 /**
- * Returns checked class ASTs with an empty rule history for JACK rendering and VM generation.
- * No automatic optimization rules are configured.
+ * Folds constant expressions in checked class ASTs and records each transformation for tracing.
  */
 public final class AstOptimizationService {
-    /** Keeps the same AST node objects and tells the observer that no nodes changed. */
+    /** Applies one fold at a time so each resulting class remains available as a trace state. */
     public AstOptimizationResult optimize(
             @NonNull List<ClassNode> checkedClassNodes, @NonNull CompilationObserver compilationObserver) {
-        List<ClassNode> optimizedClassNodes = List.copyOf(checkedClassNodes);
-        compilationObserver.astOptimizationUnchanged();
-        return new AstOptimizationResult(optimizedClassNodes);
+        AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
+        ConstantFolding constantFolding = new ConstantFolding();
+        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules =
+                List.of(constantFolding::foldFirst);
+        // For each class...
+        for (ClassNode classNodeToOptimize : checkedClassNodes) {
+            while (true) {
+                Optional<AstOptimizationStep> nextStep = findNextOptimization(classNodeToOptimize, optimizationRules);
+                if (nextStep.isEmpty()) {
+                    break;
+                }
+                AstOptimizationStep optimizationStep = nextStep.orElseThrow();
+                optimizationResult = optimizationResult.appendStep(optimizationStep);
+                classNodeToOptimize = optimizationStep.optimizedClassNode();
+            }
+        }
+        if (optimizationResult.steps().isEmpty()) {
+            compilationObserver.unchangedAstOptimizationObserved();
+        } else {
+            compilationObserver.astOptimizationsApplied(optimizationResult);
+        }
+        return optimizationResult;
+    }
+
+    /** Uses the first applicable rule so every change gets its own ordered history step. */
+    private Optional<AstOptimizationStep> findNextOptimization(
+            ClassNode classNodeToOptimize, List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules) {
+        for (Function<ClassNode, Optional<AstOptimizationStep>> optimizationRule : optimizationRules) {
+            Optional<AstOptimizationStep> optimizationStep = optimizationRule.apply(classNodeToOptimize);
+            if (optimizationStep.isPresent()) {
+                return optimizationStep;
+            }
+        }
+        return Optional.empty();
     }
 }

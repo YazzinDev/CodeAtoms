@@ -79,9 +79,8 @@ public class CompilationService {
                 astOptimizationService.optimize(checkedJackAst.classes(), compilationTraceObserver);
 
         // OPTIMIZED_AST -> OPTIMIZED_JACK
-        // TODO: Render a separate JACK representation for the AST saved after each optimization step.
         List<RenderedJackClass> renderedOptimizedJackClasses = jackTextRenderingService.renderClasses(
-                astOptimizationResult.optimizedClassNodes(), compilationTraceObserver);
+                astOptimizationResult.classNodesForJackRendering(), compilationTraceObserver);
 
         // OPTIMIZED_AST -> VM
         PreparedVmProgram preparedVmProgram =
