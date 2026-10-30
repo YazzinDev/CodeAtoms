@@ -42,21 +42,40 @@ public final class CompilationTraceAssemblyService {
 
     /** Returns the complete CompilationTrace after compilation succeeds, including VM, Hack and binary output. */
     public CompilationTrace assemble(CollectedCompilation collectedCompilation) {
-        // JACK, AST, OPTIMIZED_AST, OPTIMIZED_JACK and VM
-        List<Representation> representations = projectSourceRepresentations(collectedCompilation);
-        int vmSequenceNumber = findProjectVmSequenceNumber(representations);
+        // JACK, AST, optimized states and project VM
+        List<Representation> sourceRepresentations = projectSourceRepresentations(collectedCompilation);
+        int vmSequenceNumber = findProjectVmSequenceNumber(sourceRepresentations);
 
         // OS and bootstrap VM
-        representations.addAll(projectOsAndBootstrapVmRepresentations(collectedCompilation, vmSequenceNumber));
+        List<Representation> supportVmRepresentations =
+                projectOsAndBootstrapVmRepresentations(collectedCompilation, vmSequenceNumber);
 
         // HACK
-        representations.add(hackRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 1));
+        Representation hackRepresentation =
+                hackRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 1);
 
         // BINARY
-        representations.add(binaryRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 2));
+        Representation binaryRepresentation = binaryRepresentationProjectionService.project(
+                collectedCompilation, hackRepresentation.sequenceNumber() + 1);
 
+        // Complete trace
+        List<Representation> representations = assembleRepresentations(
+                sourceRepresentations, supportVmRepresentations, hackRepresentation, binaryRepresentation);
         return new CompilationTrace(
                 representations, collectedCompilation.observations().relations());
+    }
+
+    /** Keeps source, support VM and machine representations in their established trace order. */
+    private List<Representation> assembleRepresentations(
+            List<Representation> sourceRepresentations,
+            List<Representation> supportVmRepresentations,
+            Representation hackRepresentation,
+            Representation binaryRepresentation) {
+        List<Representation> representations = new ArrayList<>(sourceRepresentations);
+        representations.addAll(supportVmRepresentations);
+        representations.add(hackRepresentation);
+        representations.add(binaryRepresentation);
+        return List.copyOf(representations);
     }
 
     /** Groups each file's source, optimization states and VM representations in input-file order. */
@@ -86,51 +105,98 @@ public final class CompilationTraceAssemblyService {
         RenderedVmModule renderedVmModule = findClassVmModule(
                 optimizedClassNode, collectedCompilation.preparedVmProgram().modules());
         CompilationObservations observations = collectedCompilation.observations();
-        List<Representation> representations = new ArrayList<>();
-        representations.add(jackRepresentationProjectionService.project(
-                sourceDocument, sourceRepresentationId(Stage.JACK, sourceIndex), observations.jackSourceFragments()));
-        representations.add(astRepresentationProjectionService.project(
+
+        // JACK
+        Representation jackRepresentation = jackRepresentationProjectionService.project(
+                sourceDocument, sourceRepresentationId(Stage.JACK, sourceIndex), observations.jackSourceFragments());
+
+        // AST
+        Representation astRepresentation = astRepresentationProjectionService.project(
                 originalClassNode,
                 sourceDocument,
                 sourceRepresentationId(Stage.AST, sourceIndex),
                 Stage.AST,
                 1,
-                observations.astFragments()));
-        List<ClassNode> states = collectedCompilation.astOptimizationResult().steps().stream()
-                .filter(step -> step.originalClassNode().name().equals(originalClassNode.name()))
-                .map(AstOptimizationStep::optimizedClassNode)
-                .toList();
-        if (states.isEmpty()) {
-            states = List.of(optimizedClassNode);
-        }
-        for (int stateIndex = 0; stateIndex < states.size(); stateIndex++) {
-            ClassNode state = states.get(stateIndex);
-            int sequence = stateIndex + 2;
-            RenderedJackClass rendered = collectedCompilation.renderedOptimizedJackClasses().stream()
-                    .filter(document -> document.renderedClassNode() == state)
-                    .findFirst()
-                    .orElseThrow();
-            representations.add(astRepresentationProjectionService.project(
-                    state,
-                    sourceDocument,
-                    optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
-                    Stage.OPTIMIZED_AST,
-                    sequence,
-                    observations.optimizedAstFragmentsFor(state)));
-            representations.add(optimizedJackRepresentationProjectionService.project(
-                    rendered,
-                    sourceDocument,
-                    optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
-                    sequence,
-                    observations.optimizedJackFragments()));
-        }
-        representations.add(vmRepresentationProjectionService.project(
+                observations.astFragments());
+
+        // OPTIMIZED_AST and OPTIMIZED_JACK
+        List<Representation> optimizedRepresentations = projectOptimizedRepresentations(
+                collectedCompilation, sourceIndex, originalClassNode, optimizedClassNode);
+
+        // VM
+        int vmSequenceNumber = optimizedRepresentations.getLast().sequenceNumber() + 1;
+        Representation vmRepresentation = vmRepresentationProjectionService.project(
                 renderedVmModule,
                 sourceDocument,
                 sourceRepresentationId(Stage.VM, sourceIndex),
-                states.size() + 2,
-                observations));
-        return representations;
+                vmSequenceNumber,
+                observations);
+
+        List<Representation> sourceRepresentations = new ArrayList<>(List.of(jackRepresentation, astRepresentation));
+        sourceRepresentations.addAll(optimizedRepresentations);
+        sourceRepresentations.add(vmRepresentation);
+        return List.copyOf(sourceRepresentations);
+    }
+
+    /** Projects each class state as a matching AST and JACK pair before the final state feeds VM. */
+    private List<Representation> projectOptimizedRepresentations(
+            CollectedCompilation collectedCompilation,
+            int sourceIndex,
+            ClassNode originalClassNode,
+            ClassNode optimizedClassNode) {
+        SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
+        CompilationObservations observations = collectedCompilation.observations();
+        List<ClassNode> optimizedStates =
+                selectOptimizedClassStates(collectedCompilation, originalClassNode, optimizedClassNode);
+        List<Representation> optimizedRepresentations = new ArrayList<>();
+        for (int stateIndex = 0; stateIndex < optimizedStates.size(); stateIndex++) {
+            ClassNode classNodeToProject = optimizedStates.get(stateIndex);
+            int sequenceNumber = stateIndex + 2;
+            RenderedJackClass renderedOptimizedJack =
+                    findRenderedOptimizedJack(classNodeToProject, collectedCompilation.renderedOptimizedJackClasses());
+            // OPTIMIZED_AST
+            Representation optimizedAstRepresentation = astRepresentationProjectionService.project(
+                    classNodeToProject,
+                    sourceDocument,
+                    optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
+                    Stage.OPTIMIZED_AST,
+                    sequenceNumber,
+                    observations.optimizedAstFragmentsFor(classNodeToProject));
+
+            // OPTIMIZED_JACK
+            Representation optimizedJackRepresentation = optimizedJackRepresentationProjectionService.project(
+                    renderedOptimizedJack,
+                    sourceDocument,
+                    optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                    sequenceNumber,
+                    observations.optimizedJackFragments());
+
+            optimizedRepresentations.add(optimizedAstRepresentation);
+            optimizedRepresentations.add(optimizedJackRepresentation);
+        }
+        return List.copyOf(optimizedRepresentations);
+    }
+
+    /** Uses each changed class state or the unchanged final class when no rule applied. */
+    private List<ClassNode> selectOptimizedClassStates(
+            CollectedCompilation collectedCompilation, ClassNode originalClassNode, ClassNode optimizedClassNode) {
+        List<ClassNode> optimizedStates = collectedCompilation.astOptimizationResult().steps().stream()
+                .filter(step -> step.originalClassNode().name().equals(originalClassNode.name()))
+                .map(AstOptimizationStep::optimizedClassNode)
+                .toList();
+        if (optimizedStates.isEmpty()) {
+            return List.of(optimizedClassNode);
+        }
+        return optimizedStates;
+    }
+
+    /** Matches the exact AST snapshot so equal nodes in different states use the correct JACK ranges. */
+    private RenderedJackClass findRenderedOptimizedJack(
+            ClassNode classNodeToProject, List<RenderedJackClass> renderedOptimizedJackClasses) {
+        return renderedOptimizedJackClasses.stream()
+                .filter(renderedJackClass -> renderedJackClass.renderedClassNode() == classNodeToProject)
+                .findFirst()
+                .orElseThrow();
     }
 
     /** Distinguishes each state while preserving the existing identifier for the first state. */

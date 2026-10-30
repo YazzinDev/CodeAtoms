@@ -99,6 +99,19 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTrace trace = assembly.assemble(collectedCompilation);
 
         //Assert
+        assertThat(trace.representations())
+                .extracting(Representation::stage)
+                .containsExactly(
+                        Stage.JACK,
+                        Stage.AST,
+                        Stage.OPTIMIZED_AST,
+                        Stage.OPTIMIZED_JACK,
+                        Stage.VM,
+                        Stage.HACK,
+                        Stage.BINARY);
+        assertThat(trace.representations())
+                .extracting(Representation::sequenceNumber)
+                .containsExactly(0, 1, 2, 2, 3, 4, 5);
         Representation originalAstRepresentation = trace.representations().get(1);
         Representation optimizedAstRepresentation = trace.representations().get(2);
         assertThat(treeLabels(originalAstRepresentation))
