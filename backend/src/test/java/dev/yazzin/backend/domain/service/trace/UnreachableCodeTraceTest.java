@@ -52,9 +52,9 @@ class UnreachableCodeTraceTest {
                 .toList();
 
         //Assert
-        assertThat(optimizations).hasSize(4);
-        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5);
-        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5);
+        assertThat(optimizations).hasSize(7);
+        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
+        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5, 6, 7, 8);
         assertThat(((TextContent) jackStates.get(1).content()).text()).contains("if (true)");
         assertThat(((TextContent) jackStates.get(2).content()).text())
                 .contains("let x = 7;", "let x = (x + 1);", "while (false)")
@@ -82,7 +82,7 @@ class UnreachableCodeTraceTest {
                         && representation.sourceFile().isPresent())
                 .findFirst()
                 .orElseThrow();
-        assertThat(vm.sequenceNumber()).isEqualTo(6);
+        assertThat(vm.sequenceNumber()).isEqualTo(9);
         assertThat(((TextContent) vm.content()).text()).doesNotContain("IF_TRUE", "WHILE_TEST");
     }
 

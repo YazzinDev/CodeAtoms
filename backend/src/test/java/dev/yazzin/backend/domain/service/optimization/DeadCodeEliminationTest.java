@@ -53,8 +53,8 @@ class DeadCodeEliminationTest {
     @DisplayName("Conditions with calls or variables and true loops remain in the AST")
     void preservesUnknownConditionsAndTrueLoops() {
         //Arrange
-        ClassNode checkedClass = checkedClass(
-                "if (x) { let x = 1; } " + "if (Example.condition()) { let x = 2; } while (true) { let x = 3; }");
+        ClassNode checkedClass = checkedClass("let x = Example.condition(); if (x) { let x = 1; } "
+                + "if (Example.condition()) { let x = 2; } while (true) { let x = 3; }");
 
         //Act
         AstOptimizationResult result =

@@ -1,0 +1,64 @@
+package dev.yazzin.backend.domain.service.trace;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
+import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.Stage;
+import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Tracing constant propagation")
+class ConstantPropagationTraceTest {
+    @Test
+    @DisplayName("A local read maps to its replacement in the next AST and JACK state")
+    void tracesLocalReadReplacement() {
+        //Arrange
+        SourceDocument source = new SourceDocument("Example.jack", """
+                class Example { function int value() { var int x; let x = 5; return x; } }
+                """);
+
+        //Act
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationTrace trace = outcome.trace();
+        Representation originalAst = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.AST)
+                .findFirst()
+                .orElseThrow();
+        Representation optimizedAst = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_AST)
+                .findFirst()
+                .orElseThrow();
+        Representation optimizedJack = trace.representations().stream()
+                .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
+                .findFirst()
+                .orElseThrow();
+        FragmentId originalRead = originalAst.fragments().stream()
+                .filter(fragment -> fragment.type() == AstFragmentType.VARIABLE_REFERENCE_NODE)
+                .findFirst()
+                .orElseThrow()
+                .id();
+
+        //Assert
+        assertThat(((TextContent) optimizedJack.content()).text()).contains("return 5;");
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .singleElement()
+                .satisfies(relation -> {
+                    assertThat(relation.sources()).containsExactly(originalRead);
+                    assertThat(relation.targets()).hasSize(1);
+                    assertThat(optimizedAst.fragments()).anySatisfy(fragment -> {
+                        assertThat(fragment.id()).isIn(relation.targets());
+                        assertThat(fragment.type()).isEqualTo(AstFragmentType.INTEGER_CONSTANT_NODE);
+                    });
+                });
+    }
+}

@@ -1,0 +1,180 @@
+package dev.yazzin.backend.domain.service.optimization;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantPropagation;
+import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.util.List;
+import java.util.Optional;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Propagating known local constants")
+class ConstantPropagationTest {
+    @Test
+    @DisplayName("Propagation and folding create separate ordered steps")
+    void propagatesBeforeFolding() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = 5; let y = x + 3; return y;");
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        List<String> states = result.steps().stream()
+                .map(step -> render(step.optimizedClassNode()))
+                .toList();
+
+        //Assert
+        assertThat(result.steps())
+                .extracting(AstOptimizationStep::rule)
+                .containsExactly(
+                        OptimizationRule.CONSTANT_PROPAGATION,
+                        OptimizationRule.CONSTANT_FOLDING,
+                        OptimizationRule.CONSTANT_PROPAGATION);
+        assertThat(states.get(0)).contains("let y = (5 + 3);");
+        assertThat(states.get(1)).contains("let y = 8;");
+        assertThat(states.get(2)).contains("return 8;");
+    }
+
+    @Test
+    @DisplayName("Unassigned locals start at zero and overwritten values replace earlier constants")
+    void handlesZeroInitializationAndOverwrites() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let y = x; let x = 2; let x = 7; return x;");
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        String rendered = render(result.optimizedClassNodes().getFirst());
+
+        //Assert
+        assertThat(rendered).contains("let y = 0;", "return 7;");
+    }
+
+    @Test
+    @DisplayName("Equal branch values propagate and conflicting branch values remain unknown")
+    void mergesBranchValues() {
+        //Arrange
+        ClassNode equal = checkedClass("if (flag) { let x = 4; } else { let x = 4; } return x;");
+        ClassNode conflicting = checkedClass("if (flag) { let x = 4; } else { let x = 5; } return x;");
+
+        //Act
+        Optional<AstOptimizationStep> equalStep = new ConstantPropagation().propagateFirst(equal);
+        Optional<AstOptimizationStep> conflictingStep = new ConstantPropagation().propagateFirst(conflicting);
+
+        //Assert
+        assertThat(equalStep).isPresent();
+        assertThat(render(equalStep.orElseThrow().optimizedClassNode())).contains("return 4;");
+        assertThat(conflictingStep).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Loop-carried values become unknown at the condition and after the loop")
+    void handlesLoopCarriedValues() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = 1; while (flag) { let x = x + 1; } return x;");
+
+        //Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        //Assert
+        assertThat(step).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Returning branches do not contribute values at the join")
+    void ignoresPathsAfterReturn() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("if (flag) { return 4; } else { let x = 3; } return x;");
+
+        //Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        //Assert
+        assertThat(step).isPresent();
+        assertThat(render(step.orElseThrow().optimizedClassNode())).contains("return 3;");
+    }
+
+    @Test
+    @DisplayName("Known local indexes are replaced without propagating array contents")
+    void propagatesArrayIndexOnly() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = 2; let y = data[x]; return y;");
+
+        //Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        //Assert
+        assertThat(step).isPresent();
+        assertThat(render(step.orElseThrow().optimizedClassNode())).contains("let y = data[2];", "return y;");
+    }
+
+    @Test
+    @DisplayName("Call and array results remain unknown while later constants are propagated")
+    void keepsCallsAndMemoryValuesUnknown() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = Example.value(); let y = data[0]; let x = 6; return x + y;");
+
+        //Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        //Assert
+        assertThat(step).isPresent();
+        assertThat(render(step.orElseThrow().optimizedClassNode()))
+                .contains("let x = Example.value();", "let y = data[0];", "return (6 + y);");
+    }
+
+    @Test
+    @DisplayName("Signed minimum and boolean words use valid JACK constants")
+    void preservesSignedAndBooleanValues() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = 32767 + 1; let b = true; if (b) { let y = x; } return y;");
+
+        //Act
+        AstOptimizationResult result =
+                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        String rendered = render(result.optimizedClassNodes().getFirst());
+
+        //Assert
+        assertThat(rendered)
+                .contains("let x = (~32767);", "let y = (~32767);", "return (~32767);")
+                .doesNotContain("if (");
+    }
+
+    @Test
+    @DisplayName("A zero divisor and a call-derived assignment do not become constants")
+    void leavesUnsupportedValuesUnknown() {
+        //Arrange
+        ClassNode checkedClass = checkedClass("let x = 1 / 0; let y = Example.value(); return x + y;");
+
+        //Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        //Assert
+        assertThat(step).isEmpty();
+    }
+
+    /** Compiles source through semantic analysis to share declaration symbols with reads. */
+    private ClassNode checkedClass(String statements) {
+        String sourceCode = "class Example { function int run(boolean flag, Array data) { "
+                + "var int x, y; var boolean b; " + statements + " } "
+                + "function int value() { return 1; } }";
+        SourceDocument source = new SourceDocument("Example.jack", sourceCode);
+        JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
+                CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);
+        return result.classes().getFirst();
+    }
+
+    /** Renders the actual optimized AST for readable assertions. */
+    private String render(ClassNode classNodeToRender) {
+        return new JackTextRenderingService().render(classNodeToRender).text();
+    }
+}

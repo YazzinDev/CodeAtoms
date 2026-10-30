@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.optimization;
 
 import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantFolding;
+import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantPropagation;
 import dev.yazzin.backend.domain.compiler.optimization.methods.DeadCodeElimination;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
@@ -21,8 +22,9 @@ public final class AstOptimizationService {
         AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
         ConstantFolding constantFolding = new ConstantFolding();
         DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
-        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules =
-                List.of(constantFolding::foldFirst, deadCodeElimination::eliminateFirst);
+        ConstantPropagation constantPropagation = new ConstantPropagation();
+        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules = List.of(
+                constantFolding::foldFirst, deadCodeElimination::eliminateFirst, constantPropagation::propagateFirst);
         // For each class...
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
             while (true) {
