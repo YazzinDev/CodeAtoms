@@ -1,5 +1,6 @@
-package dev.yazzin.backend.domain.compiler.optimization;
+package dev.yazzin.backend.domain.compiler.optimization.methods;
 
+import dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriter;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
 import dev.yazzin.backend.domain.model.compiler.ast.types.KeywordConstant;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;

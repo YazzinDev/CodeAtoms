@@ -1,4 +1,4 @@
-package dev.yazzin.backend.domain.compiler.optimization;
+package dev.yazzin.backend.domain.compiler.optimization.helper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 

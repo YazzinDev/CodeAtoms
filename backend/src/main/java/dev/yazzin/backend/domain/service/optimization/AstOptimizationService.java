@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.service.optimization;
 
-import dev.yazzin.backend.domain.compiler.optimization.ConstantFolding;
-import dev.yazzin.backend.domain.compiler.optimization.DeadCodeElimination;
+import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantFolding;
+import dev.yazzin.backend.domain.compiler.optimization.methods.DeadCodeElimination;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;

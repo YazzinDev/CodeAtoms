@@ -2,7 +2,7 @@ package dev.yazzin.backend.domain.observation.trace;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.compiler.optimization.AstRewriter;
+import dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriter;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;

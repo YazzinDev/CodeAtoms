@@ -1,6 +1,6 @@
-package dev.yazzin.backend.domain.compiler.optimization;
+package dev.yazzin.backend.domain.compiler.optimization.helper;
 
-import static dev.yazzin.backend.domain.compiler.optimization.AstRewriteTestFactory.*;
+import static dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriteTestFactory.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
