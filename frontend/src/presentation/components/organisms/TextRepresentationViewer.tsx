@@ -14,8 +14,8 @@ import {
   setFragmentHighlights,
 } from "../../codemirror/fragmentHighlightExtension.ts";
 import { calculateTextScrollTarget } from "../../../application/services/RepresentationScrollService";
-import { fragmentDecorationExtension } from "../../codemirror/fragmentDecorationExtension";
-import type { FragmentDecoration } from "../../model/FragmentDecoration";
+import { optimizationChangeHighlightExtension } from "../../codemirror/optimizationChangeHighlightExtension";
+import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 
 // Keep CodeMirror's setup stable across hover-driven React renders.
 const editorBasicSetup = {
@@ -30,7 +30,7 @@ const editorBasicSetup = {
 interface TextRepresentationViewerProps {
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
-  readonly fragmentDecoration?: FragmentDecoration;
+  readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly content: TextContent;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
@@ -148,23 +148,23 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, props.sourceFileFragments],
   );
 
-  // Optional marks belong to the active view and follow this text's fragment ranges.
-  const decorationExtension: Extension = useMemo(
+  // Optimization changes stay fixed for this step while selection and hover update separately.
+  const optimizationChangeExtension: Extension = useMemo(
     () =>
-      props.fragmentDecoration
-        ? fragmentDecorationExtension(content, props.fragmentDecoration)
+      props.optimizationChangeHighlight
+        ? optimizationChangeHighlightExtension(content, props.optimizationChangeHighlight)
         : [],
-    [content, props.fragmentDecoration],
+    [content, props.optimizationChangeHighlight],
   );
   const extensions: Extension[] = useMemo(
     () => [
       interactionExtension,
       highlightExtension,
       sourceFocusExtension,
-      decorationExtension,
+      optimizationChangeExtension,
       preventTextSelection,
     ],
-    [interactionExtension, highlightExtension, sourceFocusExtension, decorationExtension],
+    [interactionExtension, highlightExtension, sourceFocusExtension, optimizationChangeExtension],
   );
 
   return (

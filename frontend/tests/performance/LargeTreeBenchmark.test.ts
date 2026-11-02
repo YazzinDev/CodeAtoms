@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { TreeNode } from "../../src/domain/model/representation/content/TreeNode";
 import { projectTreeRows } from "../../src/application/services/TreeRowProjectionService";
-import { resolveTreeNodeHighlight } from "../../src/presentation/components/organisms/TreeRepresentationViewer";
+import {
+  collectTreeHighlightRowRanges,
+  indexTreeSubtreeRowRanges,
+} from "../../src/presentation/model/TreeHighlightRowRanges";
 
 describe("Large Datasets & Tree Performance Benchmarks", () => {
   it("projects a 10,000-node wide tree within the performance budget", () => {
@@ -86,19 +89,15 @@ describe("Large Datasets & Tree Performance Benchmarks", () => {
     expect(flattenedRows).toHaveLength(chainDepth + 1);
     expect(durationMs).toBeLessThan(600);
 
-    const deepestRow = flattenedRows[chainDepth];
+    const subtreeRowRangesByFragmentId = indexTreeSubtreeRowRanges(flattenedRows);
     const highlightStartTimeMs = performance.now();
-    const highlightResolution = resolveTreeNodeHighlight(
-      deepestRow.node.fragmentId,
-      deepestRow.ancestorFragmentIds,
+    const highlightedRowRanges = collectTreeHighlightRowRanges(
+      subtreeRowRangesByFragmentId,
       new Set(["node_0"]),
-      new Set(),
-      new Set(),
-      new Set(),
     );
     const highlightDurationMs = performance.now() - highlightStartTimeMs;
 
-    expect(highlightResolution.labelClassName).toContain("representation-tree__label--highlighted");
+    expect(highlightedRowRanges).toEqual([{ startRowIndex: 0, endRowIndex: chainDepth + 1 }]);
     expect(highlightDurationMs).toBeLessThan(5);
   });
 });

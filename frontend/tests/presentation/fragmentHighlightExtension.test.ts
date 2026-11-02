@@ -315,7 +315,7 @@ describe("fragmentHighlightExtension", () => {
     expect(contextualRanges[0].to).toBe(47);
   });
 
-  it("extends direct markers across the whole line when covering the line alone", () => {
+  it("keeps direct markers on the fragment text even when it occupies the whole line", () => {
     const layerSpy = vi.mocked(codemirrorView.layer);
     vi.spyOn(codemirrorView.RectangleMarker, "forRange").mockImplementation((_view, className) => [
       new codemirrorView.RectangleMarker(className, 20, 0, 80, 20),
@@ -343,8 +343,6 @@ describe("fragmentHighlightExtension", () => {
 
     const mockView = {
       state,
-      scrollDOM: { clientWidth: 400 },
-      contentDOM: { scrollWidth: 400, clientWidth: 400 },
     } as unknown as EditorView;
 
     const directLayerConfig = layerSpy.mock.calls
@@ -354,8 +352,9 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).toContain("fragment-full-line");
-    expect(markers[0].width).toBe(380);
+    expect(markers[0].className).toBe("fragment-highlight");
+    expect(markers[0].left).toBe(20);
+    expect(markers[0].width).toBe(80);
   });
 
   it("does not extend direct markers across line when covering only partial inline expressions", () => {
@@ -386,8 +385,6 @@ describe("fragmentHighlightExtension", () => {
 
     const mockView = {
       state,
-      scrollDOM: { clientWidth: 400 },
-      contentDOM: { scrollWidth: 400, clientWidth: 400 },
     } as unknown as EditorView;
 
     const directLayerConfig = layerSpy.mock.calls
@@ -397,11 +394,12 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).not.toContain("fragment-full-line");
+    expect(markers[0].className).toBe("fragment-highlight");
+    expect(markers[0].left).toBe(50);
     expect(markers[0].width).toBe(10);
   });
 
-  it("maintains direct marker and full line extension when hovering over an already selected fragment", () => {
+  it("preserves text bounds when hovering over an already selected fragment", () => {
     const layerSpy = vi.mocked(codemirrorView.layer);
     vi.spyOn(codemirrorView.RectangleMarker, "forRange").mockImplementation((_view, className) => [
       new codemirrorView.RectangleMarker(className, 20, 0, 80, 20),
@@ -429,8 +427,6 @@ describe("fragmentHighlightExtension", () => {
 
     const mockView = {
       state,
-      scrollDOM: { clientWidth: 400 },
-      contentDOM: { scrollWidth: 400, clientWidth: 400 },
     } as unknown as EditorView;
 
     const directLayerConfig = layerSpy.mock.calls
@@ -440,9 +436,9 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).toBe("fragment-highlight fragment-full-line");
-    expect(markers[0].className).not.toContain("fragment-highlight--hovered");
-    expect(markers[0].width).toBe(380);
+    expect(markers[0].className).toBe("fragment-highlight");
+    expect(markers[0].left).toBe(20);
+    expect(markers[0].width).toBe(80);
   });
 
   it("provides hover link underline decorations for the hovered fragment", () => {

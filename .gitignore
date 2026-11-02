@@ -5,7 +5,7 @@
 # Build output and dependency caches
 .gradle/
 **/build/
-frontend/node_modules/
+**/node_modules/
 frontend/dist/
 frontend/dist-ssr/
 __pycache__/

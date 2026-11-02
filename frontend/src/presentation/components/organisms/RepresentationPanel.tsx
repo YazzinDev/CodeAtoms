@@ -4,7 +4,7 @@ import type { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import type { Representation } from "../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../domain/model/representation/content/RepresentationContent";
-import type { FragmentDecoration } from "../../model/FragmentDecoration";
+import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import { TextRepresentationViewer } from "./TextRepresentationViewer";
 import { TreeRepresentationViewer } from "./TreeRepresentationViewer";
 import { RepresentationPanelHeader } from "../molecules/RepresentationPanelHeader";
@@ -23,7 +23,7 @@ interface RepresentationPanelProps {
   readonly onHideRepresentation?: () => void;
   readonly headerAction?: ReactNode;
   readonly title?: string;
-  readonly fragmentDecoration?: FragmentDecoration;
+  readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly onFragmentClick: (
     targetFragmentId: FragmentId,
     sourceRepresentationId?: RepresentationId,
@@ -73,7 +73,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             content={content}
             fragmentDepths={props.fragmentDepths}
             sourceFileFragments={props.sourceFileFragments}
-            fragmentDecoration={props.fragmentDecoration}
+            optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
@@ -86,7 +86,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
         ) : (
           <TreeRepresentationViewer
             content={content}
-            fragmentDecoration={props.fragmentDecoration}
+            optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
             previewDirectFragmentIds={props.previewDirectFragmentIds}

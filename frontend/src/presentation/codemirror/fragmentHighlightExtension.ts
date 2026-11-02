@@ -239,46 +239,6 @@ export function mergeConsecutiveRanges(
 
 // --- Layer Rendering ---
 
-/**
- * Checks whether a direct highlight range covers the full substantive text of its lines.
- */
-function shouldExtendHighlightAcrossLines(
-  highlightedRange: SelectionRange,
-  editorView: EditorView,
-): boolean {
-  const document = editorView.state.doc;
-  const lastIndex =
-    highlightedRange.to > highlightedRange.from ? highlightedRange.to - 1 : highlightedRange.to;
-
-  if (highlightedRange.from < 0 || lastIndex > document.length) {
-    return false;
-  }
-
-  const startingLine = document.lineAt(highlightedRange.from);
-  const endingLine = document.lineAt(lastIndex);
-
-  for (let lineNumber = startingLine.number; lineNumber <= endingLine.number; lineNumber++) {
-    const editorLine = document.line(lineNumber);
-    const lineText = editorLine.text;
-    const firstNonSpaceOffset = lineText.search(/\S/);
-
-    // Empty lines with no text do not count as substantive content.
-    if (firstNonSpaceOffset === -1) {
-      continue;
-    }
-
-    const substantiveStart = editorLine.from + firstNonSpaceOffset;
-    const substantiveEnd = editorLine.from + lineText.trimEnd().length;
-
-    // The highlight must cover the entire written content of this line.
-    if (highlightedRange.from > substantiveStart || highlightedRange.to < substantiveEnd) {
-      return false;
-    }
-  }
-
-  return true;
-}
-
 /** Creates a behind-text layer that draws rectangles for one set of highlight ranges. */
 function createHighlightLayer(
   highlightState: StateField<HighlightState>,
@@ -295,8 +255,6 @@ function createHighlightLayer(
       update.startState.field(highlightState) !== update.state.field(highlightState),
     markers: (view: EditorView): readonly RectangleMarker[] => {
       const activeHighlights: HighlightState = view.state.field(highlightState);
-      const isDirectHighlight =
-        rangeKey === "selectedDirectRanges" || rangeKey === "previewDirectRanges";
 
       return activeHighlights[rangeKey].flatMap(
         (targetRange: SelectionRange): readonly RectangleMarker[] => {
@@ -308,32 +266,6 @@ function createHighlightLayer(
 
           if (generatedMarkers.length === 0) {
             return generatedMarkers;
-          }
-
-          const isFullLine =
-            isDirectHighlight && shouldExtendHighlightAcrossLines(targetRange, view);
-
-          if (isFullLine) {
-            const availableEditorWidth = Math.max(
-              view.scrollDOM?.clientWidth ?? 0,
-              view.contentDOM?.scrollWidth ?? 0,
-              view.contentDOM?.clientWidth ?? 0,
-            );
-
-            return generatedMarkers.map((marker) => {
-              const fullLineWidth =
-                availableEditorWidth > 0
-                  ? Math.max(marker.width ?? 0, availableEditorWidth - marker.left)
-                  : marker.width;
-
-              return new RectangleMarker(
-                `${className} fragment-full-line`,
-                marker.left,
-                marker.top,
-                fullLineWidth,
-                marker.height,
-              );
-            });
           }
 
           if (!isContextual || generatedMarkers.length <= 1) {

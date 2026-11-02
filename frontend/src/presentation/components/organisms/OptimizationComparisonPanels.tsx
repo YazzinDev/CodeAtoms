@@ -23,15 +23,15 @@ export function OptimizationComparisonPanels({
   readonly graphIndices: GraphIndices;
 }) {
   // Resolve the four states and changed fragments recorded for this step.
-  const comparison = useMemo(
+  const optimizationComparison = useMemo(
     () => resolveOptimizationComparison(trace, optimizationStep, graphIndices),
     [trace, optimizationStep, graphIndices],
   );
 
   // Keep fragment navigation inside the four displayed representations.
   const scopedComparisonGraphIndices = useMemo(
-    () => scopeOptimizationGraph(graphIndices, comparison),
-    [graphIndices, comparison],
+    () => scopeOptimizationGraph(graphIndices, optimizationComparison),
+    [graphIndices, optimizationComparison],
   );
   const fragmentDepths = useMemo(
     () => resolveFragmentDepths(scopedComparisonGraphIndices),
@@ -48,51 +48,51 @@ export function OptimizationComparisonPanels({
   );
 
   // Before and after panels share their side's changed fragments.
-  const panels = useMemo(
+  const comparisonPanels = useMemo(
     () => [
       {
-        representation: comparison.beforeJack,
+        representation: optimizationComparison.beforeJack,
         title: "JACK before",
-        decoration: {
-          fragmentIds: comparison.beforeFragments,
+        optimizationChangeHighlight: {
+          changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
         },
       },
       {
-        representation: comparison.beforeAst,
+        representation: optimizationComparison.beforeAst,
         title: "AST before",
-        decoration: {
-          fragmentIds: comparison.beforeFragments,
+        optimizationChangeHighlight: {
+          changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
         },
       },
       {
-        representation: comparison.afterAst,
+        representation: optimizationComparison.afterAst,
         title: "AST after",
-        decoration: {
-          fragmentIds: comparison.afterFragments,
+        optimizationChangeHighlight: {
+          changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
         },
       },
       {
-        representation: comparison.afterJack,
+        representation: optimizationComparison.afterJack,
         title: "JACK after",
-        decoration: {
-          fragmentIds: comparison.afterFragments,
+        optimizationChangeHighlight: {
+          changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
         },
       },
     ],
-    [comparison],
+    [optimizationComparison],
   );
   return (
     <div className="optimization-comparison__panels" aria-label="Before and after comparison">
-      {panels.map((panel) => (
+      {comparisonPanels.map((comparisonPanel) => (
         <RepresentationPanel
-          key={panel.representation.id}
-          representation={panel.representation}
-          title={panel.title}
-          fragmentDecoration={panel.decoration}
+          key={comparisonPanel.representation.id}
+          representation={comparisonPanel.representation}
+          title={comparisonPanel.title}
+          optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
           fragmentDepths={fragmentDepths}
           selectedDirectFragmentIds={scopedComparisonRelatedFragments.directFragmentIds}
           selectedContextualFragmentIds={scopedComparisonRelatedFragments.contextualFragmentIds}

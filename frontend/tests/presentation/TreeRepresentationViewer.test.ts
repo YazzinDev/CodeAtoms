@@ -1,7 +1,7 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { createElement, type ComponentProps } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
 import { TreeRepresentationViewer } from "../../src/presentation/components/organisms/TreeRepresentationViewer";
 
 const treeContentFixture = {
@@ -17,81 +17,116 @@ const treeContentFixture = {
   ],
 };
 
-describe("TreeRepresentationViewer previews", () => {
-  it("combines direct preview with inherited contextual selection", () => {
-    const markup = renderToStaticMarkup(
-      createElement(TreeRepresentationViewer, {
-        content: treeContentFixture,
-        selectedDirectFragmentIds: new Set<FragmentId>(),
-        selectedContextualFragmentIds: new Set(["parent"]),
-        previewDirectFragmentIds: new Set(["child"]),
-        previewContextualFragmentIds: new Set<FragmentId>(),
-      }),
-    );
-    expect(markup).toContain('representation-tree__label--contextual">Parent</span>');
-    expect(markup).toContain(
-      'representation-tree__label--preview representation-tree__label--contextual">Child</span>',
-    );
-    expect(markup).toContain('representation-tree__label--contextual">Sibling</span>');
+function renderTree(
+  highlightProps: Partial<ComponentProps<typeof TreeRepresentationViewer>> = {},
+): HTMLElement {
+  const container = document.createElement("div");
+  container.innerHTML = renderToStaticMarkup(
+    createElement(TreeRepresentationViewer, {
+      content: treeContentFixture,
+      selectedDirectFragmentIds: new Set(),
+      selectedContextualFragmentIds: new Set(),
+      previewDirectFragmentIds: new Set(),
+      previewContextualFragmentIds: new Set(),
+      ...highlightProps,
+    }),
+  );
+  return container;
+}
+
+function findTreeHighlightRegions(container: HTMLElement, highlightKind: string): HTMLElement[] {
+  return [
+    ...container.querySelectorAll<HTMLElement>(
+      `.tree-highlight-layer--${highlightKind} .tree-highlight-layer__region`,
+    ),
+  ];
+}
+
+describe("TreeRepresentationViewer highlights", () => {
+  it("draws one context box around a parent and all its selected descendants", () => {
+    const container = renderTree({
+      selectedContextualFragmentIds: new Set(["parent", "child", "sibling"]),
+    });
+    const contextualHighlightRegions = findTreeHighlightRegions(container, "contextual");
+    expect(contextualHighlightRegions).toHaveLength(1);
+    expect(contextualHighlightRegions[0].style.top).toBe("0px");
+    expect(contextualHighlightRegions[0].style.height).toBe("72px");
+    expect(contextualHighlightRegions[0].parentElement?.getAttribute("aria-hidden")).toBe("true");
   });
 
-  it("inherits a parent preview while preserving a confirmed child selection", () => {
-    const markup = renderToStaticMarkup(
-      createElement(TreeRepresentationViewer, {
-        content: treeContentFixture,
-        selectedDirectFragmentIds: new Set(["child"]),
-        selectedContextualFragmentIds: new Set<FragmentId>(),
-        previewDirectFragmentIds: new Set(["parent"]),
-        previewContextualFragmentIds: new Set<FragmentId>(),
-      }),
+  it("keeps a complete context box around a directly selected child", () => {
+    const container = renderTree({
+      selectedContextualFragmentIds: new Set(["parent"]),
+      selectedDirectFragmentIds: new Set(["child"]),
+      optimizationChangeHighlight: {
+        changedFragmentIds: new Set(["parent", "child"]),
+        className: "optimization-change--before",
+      },
+    });
+    const optimizationChangeRegions = findTreeHighlightRegions(container, "optimization-change");
+    expect(optimizationChangeRegions).toHaveLength(1);
+    expect(optimizationChangeRegions[0].classList.contains("optimization-change--before")).toBe(
+      true,
     );
-    expect(markup).toContain('representation-tree__label--preview">Parent</span>');
-    expect(markup).toContain('representation-tree__label--highlighted">Child</span>');
-    expect(markup).toContain('representation-tree__label--preview">Sibling</span>');
+    expect(optimizationChangeRegions[0].style.height).toBe("72px");
+    expect(findTreeHighlightRegions(container, "contextual")[0].style.height).toBe("72px");
+    expect(findTreeHighlightRegions(container, "direct")[0].style.top).toBe("24px");
+    expect(findTreeHighlightRegions(container, "direct")[0].style.height).toBe("24px");
   });
 
-  it("inherits contextual previews while allowing directly related children to use a background", () => {
-    const markup = renderToStaticMarkup(
-      createElement(TreeRepresentationViewer, {
-        content: treeContentFixture,
-        selectedDirectFragmentIds: new Set<FragmentId>(),
-        selectedContextualFragmentIds: new Set<FragmentId>(),
-        previewDirectFragmentIds: new Set(["child"]),
-        previewContextualFragmentIds: new Set(["parent"]),
-      }),
+  it("retains context while previewing a child and retains a parent preview around selection", () => {
+    const contextContainer = renderTree({
+      selectedContextualFragmentIds: new Set(["parent"]),
+      previewDirectFragmentIds: new Set(["child"]),
+    });
+    expect(findTreeHighlightRegions(contextContainer, "contextual")[0].style.height).toBe("72px");
+    expect(findTreeHighlightRegions(contextContainer, "preview-direct")[0].style.top).toBe("24px");
+    const previewContainer = renderTree({
+      selectedDirectFragmentIds: new Set(["child"]),
+      previewContextualFragmentIds: new Set(["parent"]),
+      previewDirectFragmentIds: new Set(["parent", "child"]),
+    });
+    expect(findTreeHighlightRegions(previewContainer, "preview-contextual")[0].style.height).toBe(
+      "72px",
     );
-    expect(markup).toContain('representation-tree__label--preview-contextual">Parent</span>');
-    expect(markup).toContain('representation-tree__label--preview">Child</span>');
-    expect(markup).toContain('representation-tree__label--preview-contextual">Sibling</span>');
+    expect(findTreeHighlightRegions(previewContainer, "preview-direct")).toHaveLength(1);
+    expect(findTreeHighlightRegions(previewContainer, "preview-direct")[0].style.height).toBe(
+      "72px",
+    );
+    expect(findTreeHighlightRegions(previewContainer, "direct")[0].style.height).toBe("24px");
   });
 
-  it("renders indentation guide elements corresponding to nesting depth", () => {
-    const markup = renderToStaticMarkup(
-      createElement(TreeRepresentationViewer, {
-        content: treeContentFixture,
-        selectedDirectFragmentIds: new Set(),
-        selectedContextualFragmentIds: new Set(),
-        previewDirectFragmentIds: new Set(),
-        previewContextualFragmentIds: new Set(),
-      }),
-    );
-    expect(markup).toContain("representation-tree__indent-spacer");
-    expect(markup).toContain("representation-tree__indent-guide");
+  it("keeps the subtree's full box height when only its first rows are rendered", () => {
+    const container = renderTree({
+      content: {
+        roots: [
+          {
+            fragmentId: "parent",
+            label: "Parent",
+            children: Array.from({ length: 100 }, (_, childIndex) => ({
+              fragmentId: `child-${childIndex}`,
+              label: `Child ${childIndex}`,
+              children: [],
+            })),
+          },
+        ],
+      },
+      selectedContextualFragmentIds: new Set(["parent"]),
+    });
+    expect(findTreeHighlightRegions(container, "contextual")[0].style.height).toBe("2424px");
+    expect(container.querySelectorAll('[role="treeitem"]').length).toBeLessThan(101);
   });
 
-  it("renders all hierarchical tree nodes in flattened order with node icons", () => {
-    const markup = renderToStaticMarkup(
-      createElement(TreeRepresentationViewer, {
-        content: treeContentFixture,
-        selectedDirectFragmentIds: new Set(),
-        selectedContextualFragmentIds: new Set(),
-        previewDirectFragmentIds: new Set(),
-        previewContextualFragmentIds: new Set(),
-      }),
-    );
-    expect(markup).toContain("Parent</span>");
-    expect(markup).toContain("Child</span>");
-    expect(markup).toContain("Sibling</span>");
-    expect(markup).toContain("representation-tree__icon");
+  it("renders flattened nodes with indentation guides and icons", () => {
+    const container = renderTree();
+    expect(
+      [...container.querySelectorAll(".representation-tree__label")].map(
+        (label) => label.textContent,
+      ),
+    ).toEqual(["Parent", "Child", "Sibling"]);
+    expect(container.querySelectorAll(".representation-tree__icon")).toHaveLength(3);
+    expect(container.querySelector(".representation-tree__indent-spacer")).not.toBeNull();
+    expect(container.querySelector(".representation-tree__indent-guide")).not.toBeNull();
+    expect(container.querySelectorAll(".tree-highlight-layer__region")).toHaveLength(0);
   });
 });

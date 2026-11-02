@@ -12,7 +12,7 @@
   min-width: 200px;
 }
 
-/* Optimization marks appear above the selection background. */
+/* Changed fragments use the same before/after colors in text and AST views. */
 .optimization-comparison__panels .optimization-change--before {
   background-color: #fecaca;
 }

@@ -8,6 +8,7 @@ import { deserializeCompilationTrace } from "../../src/infrastructure/serializat
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
 import { OptimizationComparisonView } from "../../src/presentation/components/organisms/OptimizationComparisonView";
 import { CompilerExplorerPage } from "../../src/presentation/components/pages/CompilerExplorerPage";
+import { TREE_ROW_HEIGHT_PX } from "../../src/application/services/RepresentationScrollService";
 import type { CompilationTrace } from "../../src/domain/model/compilation/CompilationTrace";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
@@ -24,6 +25,32 @@ function ComparisonHarness({ trace }: { readonly trace: CompilationTrace }) {
     selectedRelationId,
     onSelectOptimizationStep: setSelectedRelationId,
   });
+}
+
+function collectOptimizationChangedAstLabels(
+  treeContainer: Element,
+  optimizationChangeClassName: string,
+): string[] {
+  const optimizationChangeRegions = [
+    ...treeContainer.querySelectorAll<HTMLElement>(
+      `.tree-highlight-layer--optimization-change .${optimizationChangeClassName}`,
+    ),
+  ];
+  const renderedAstLabels = [...treeContainer.querySelectorAll(".representation-tree__label")];
+  return renderedAstLabels
+    .filter((_, renderedTreeRowIndex) =>
+      optimizationChangeRegions.some((optimizationChangeRegion) => {
+        const firstChangedRowIndex =
+          Number.parseFloat(optimizationChangeRegion.style.top) / TREE_ROW_HEIGHT_PX;
+        const changedRowCount =
+          Number.parseFloat(optimizationChangeRegion.style.height) / TREE_ROW_HEIGHT_PX;
+        return (
+          renderedTreeRowIndex >= firstChangedRowIndex &&
+          renderedTreeRowIndex < firstChangedRowIndex + changedRowCount
+        );
+      }),
+    )
+    .map((astLabel) => astLabel.textContent ?? "");
 }
 
 describe("Optimization comparison view", () => {
@@ -66,26 +93,24 @@ describe("Optimization comparison view", () => {
     await act(async () => root.unmount());
   });
 
-  it("marks all descendants of changed AST subtrees", () => {
+  it("covers all descendants of changed AST subtrees with row regions", () => {
     const trace = deserializeCompilationTrace(JSON.stringify(response.trace));
     const container = document.createElement("div");
     container.innerHTML = renderToStaticMarkup(createElement(ComparisonHarness, { trace }));
     const [beforeAst, afterAst] = container.querySelectorAll('[role="tree"]');
-    const beforeLabels = [...beforeAst.querySelectorAll(".representation-tree__label")];
-    const afterLabels = [...afterAst.querySelectorAll(".representation-tree__label")];
-    for (const label of ["If", "Keyword TRUE", "Integer 1", "Integer 2", "Integer 3"]) {
-      expect(beforeLabels.find((node) => node.textContent === label)?.className).toContain(
-        "optimization-change--before",
-      );
-    }
-    for (const label of ["Integer 1", "Integer 2"]) {
-      expect(afterLabels.find((node) => node.textContent === label)?.className).toContain(
-        "optimization-change--after",
-      );
-    }
-    expect(beforeLabels.find((node) => node.textContent === "Return")?.className).not.toContain(
+    const beforeChangedLabels = collectOptimizationChangedAstLabels(
+      beforeAst,
       "optimization-change--before",
     );
+    const afterChangedLabels = collectOptimizationChangedAstLabels(
+      afterAst,
+      "optimization-change--after",
+    );
+    expect(beforeChangedLabels).toEqual(
+      expect.arrayContaining(["If", "Keyword TRUE", "Integer 1", "Integer 2", "Integer 3"]),
+    );
+    expect(afterChangedLabels).toEqual(expect.arrayContaining(["Integer 1", "Integer 2"]));
+    expect(beforeChangedLabels).not.toContain("Return");
   });
 
   it("reuses the class tab and keeps its selected step when switching views", async () => {
