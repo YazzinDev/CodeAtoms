@@ -1,0 +1,12 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "Main.jack",
+      "sourceCode": "class Main { function int value() { return (1 + 2) + 3; } }"
+    },
+    {
+      "sourceFileName": "Helper.jack",
+      "sourceCode": "class Helper { function int value() { return 7; } }"
+    }
+  ]
+}

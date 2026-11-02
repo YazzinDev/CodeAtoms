@@ -1,4 +1,5 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
+import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { Representation } from "../../domain/model/representation/Representation";
 import { Stage } from "../../domain/model/representation/Stage";
 
@@ -52,4 +53,37 @@ export function belongsToTraceTab(representation: Representation, traceTab: Trac
     representation.stage === Stage.BINARY ||
     traceTab.representations.includes(representation)
   );
+}
+
+/** Keeps intermediate states in the trace while showing only the final pair in the main view. */
+export function selectMainViewRepresentations(
+  trace: CompilationTrace,
+  traceTab?: TraceTab,
+): readonly Representation[] {
+  const finalOptimizationBySource = new Map<string, OptimizationStep>();
+  for (const optimizationStep of trace.optimizationSteps) {
+    finalOptimizationBySource.set(optimizationStep.sourceFile, optimizationStep);
+  }
+
+  return trace.representations.filter((representation) => {
+    // A file tab shows its own stages and the shared machine output.
+    if (traceTab && !belongsToTraceTab(representation, traceTab)) {
+      return false;
+    }
+    // Source, VM and machine stages do not have intermediate optimization states.
+    if (
+      representation.stage !== Stage.OPTIMIZED_AST &&
+      representation.stage !== Stage.OPTIMIZED_JACK
+    ) {
+      return true;
+    }
+    const finalOptimization =
+      representation.sourceFile === undefined
+        ? undefined
+        : finalOptimizationBySource.get(representation.sourceFile);
+    return (
+      representation.id === finalOptimization?.afterAst ||
+      representation.id === finalOptimization?.afterJack
+    );
+  });
 }

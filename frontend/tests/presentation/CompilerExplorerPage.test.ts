@@ -6,6 +6,8 @@ import { demoTraceFull } from "../../src/infrastructure/demo/demoTraceFull.ts";
 import { CompilerExplorerPage } from "../../src/presentation/components/pages/CompilerExplorerPage.tsx";
 import { Stage } from "../../src/domain/model/representation/Stage";
 import type { Representation } from "../../src/domain/model/representation/Representation";
+import optimizationResponse from "../fixtures/live-compilation/optimization-states/response.json";
+import { deserializeCompilationTrace } from "../../src/infrastructure/serialization/CompilationTraceSerializer";
 
 describe("CompilerExplorerPage", () => {
   it.each([demoTrace, demoTraceFull])("renders every supplied stage in trace order", (trace) => {
@@ -124,5 +126,19 @@ describe("CompilerExplorerPage", () => {
     expect(optimizedMarkup).toContain("<h2>OPTIMIZED_AST</h2>");
     expect(optimizedMarkup).toContain("<h2>OPTIMIZED_JACK</h2>");
     expect(optimizedMarkup).toContain("Optimization Comparison");
+  });
+
+  it("renders one optimized pair when a class has multiple optimization steps", () => {
+    const trace = deserializeCompilationTrace(JSON.stringify(optimizationResponse.trace));
+    const markup = renderToStaticMarkup(createElement(CompilerExplorerPage, { trace }));
+    expect(markup.match(/<h2>(.*?)<\/h2>/g)).toEqual([
+      "<h2>JACK</h2>",
+      "<h2>AST</h2>",
+      "<h2>OPTIMIZED_AST</h2>",
+      "<h2>OPTIMIZED_JACK</h2>",
+      "<h2>VM</h2>",
+      "<h2>HACK</h2>",
+      "<h2>BINARY</h2>",
+    ]);
   });
 });

@@ -29,7 +29,7 @@ import {
   resolveFragmentDepths,
 } from "../../../application/services/TraceFocusService";
 
-import { belongsToTraceTab } from "../../../application/services/TraceTabService";
+import { selectMainViewRepresentations } from "../../../application/services/TraceTabService";
 
 interface CompilerExplorerPageProps {
   readonly fileActions?: ReactNode;
@@ -107,17 +107,10 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     fragmentSelection.previewFragmentId,
   );
 
-  const representations: readonly Representation[] = activeTrace.representations;
-
-  // Presets describe the stages available in the selected file and shared output.
+  // Presets and panels use the final views while graph navigation keeps the full trace.
   const tabRepresentations = useMemo(
-    () =>
-      activeTraceTab === undefined
-        ? representations
-        : representations.filter((representation) =>
-            belongsToTraceTab(representation, activeTraceTab),
-          ),
-    [representations, activeTraceTab],
+    () => selectMainViewRepresentations(activeTrace, activeTraceTab),
+    [activeTrace, activeTraceTab],
   );
   const applicablePresets: readonly PipelinePreset[] = useMemo(
     () =>
@@ -150,11 +143,11 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         (candidatePreset) => candidatePreset.key === chosenPresetKey,
       );
       if (targetPreset) {
-        const nextHiddenIds = targetPreset.getHiddenRepresentationIds(activeTrace.representations);
+        const nextHiddenIds = targetPreset.getHiddenRepresentationIds(tabRepresentations);
         setHiddenRepresentationIds(nextHiddenIds);
       }
     },
-    [activeTrace.representations],
+    [tabRepresentations],
   );
 
   const handleToggleRepresentationVisibility = useCallback(
@@ -200,18 +193,14 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   const visibleRepresentations: readonly Representation[] = useMemo(
     () =>
-      representations.filter((representation) => {
+      tabRepresentations.filter((representation) => {
         // Closed panels stay hidden independently of which source file is focused.
         if (hiddenRepresentationIds.has(representation.id)) {
           return false;
         }
-        // Older demo traces have no file grouping and show their complete pipeline.
-        if (activeTraceTab === undefined) {
-          return true;
-        }
-        return belongsToTraceTab(representation, activeTraceTab);
+        return true;
       }),
-    [representations, hiddenRepresentationIds, activeTraceTab],
+    [tabRepresentations, hiddenRepresentationIds],
   );
 
   return (
