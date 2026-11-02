@@ -157,7 +157,7 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(traversalResult.fragments.has("B_OP")).toBe(false);
   });
 
-  it("preserves elimination relations without nonexistent targets", () => {
+  it("does not follow elimination relations without targets", () => {
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "J_EXPR",
       eliminationIndices,
@@ -165,7 +165,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_EXPR", "A_EXPR"]));
 
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR", "R_ELIM"]));
+    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR"]));
 
     expect(traversalResult.contextualFragments.size).toBe(0);
   });
@@ -215,7 +215,7 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_VM_ADD_H_BLOCK"]));
   });
 
-  it("finds an ancestor's removal and original source as context", () => {
+  it("finds an ancestor's original source as context", () => {
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "A_LEFT",
       eliminationIndices,
@@ -225,7 +225,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     expect(traversalResult.contextualFragments).toEqual(new Set<FragmentId>(["A_EXPR", "J_EXPR"]));
 
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_ELIM", "R_EXPR"]));
+    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR"]));
   });
 
   it("promotes contextual fragments when directly reached later", () => {

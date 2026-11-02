@@ -1,9 +1,10 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, type ReactNode } from "react";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import type { Representation } from "../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../domain/model/representation/content/RepresentationContent";
+import type { FragmentDecoration } from "../../model/FragmentDecoration";
 import { TextRepresentationViewer } from "./TextRepresentationViewer";
 import { TreeRepresentationViewer } from "./TreeRepresentationViewer";
 import { RepresentationPanelHeader } from "../molecules/RepresentationPanelHeader";
@@ -20,6 +21,9 @@ interface RepresentationPanelProps {
   readonly hoveredFragmentId?: FragmentId | null;
   readonly originRepresentationId?: RepresentationId | null;
   readonly onHideRepresentation?: () => void;
+  readonly headerAction?: ReactNode;
+  readonly title?: string;
+  readonly fragmentDecoration?: FragmentDecoration;
   readonly onFragmentClick: (
     targetFragmentId: FragmentId,
     sourceRepresentationId?: RepresentationId,
@@ -57,6 +61,8 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
       <RepresentationPanelHeader
         stage={representation.stage}
         onHideRepresentation={props.onHideRepresentation}
+        headerAction={props.headerAction}
+        title={props.title}
       />
 
       <div className="representation-panel__content">
@@ -67,6 +73,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             content={content}
             fragmentDepths={props.fragmentDepths}
             sourceFileFragments={props.sourceFileFragments}
+            fragmentDecoration={props.fragmentDecoration}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
@@ -79,6 +86,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
         ) : (
           <TreeRepresentationViewer
             content={content}
+            fragmentDecoration={props.fragmentDecoration}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
             previewDirectFragmentIds={props.previewDirectFragmentIds}

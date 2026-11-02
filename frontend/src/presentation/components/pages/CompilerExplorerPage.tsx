@@ -18,9 +18,11 @@ import {
   type PresetKey,
 } from "../../../application/services/PipelinePresetService.ts";
 import { RepresentationPanel } from "../organisms/RepresentationPanel.tsx";
+import { Button } from "../atoms/Button";
 import { ExplorerHeader, type ExampleSelectionKey } from "../organisms/ExplorerHeader";
 import { TraceTabBar } from "../organisms/TraceTabBar";
 import { ExplorerFooter } from "../organisms/ExplorerFooter";
+import { OptimizationComparisonView } from "../organisms/OptimizationComparisonView";
 import "./CompilerExplorerPage.css";
 
 import { Stage } from "../../../domain/model/representation/Stage";
@@ -65,11 +67,15 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     ReadonlySet<RepresentationId>
   >(new Set());
   const [previousTrace, setPreviousTrace] = useState(activeTrace);
+  const [selectedOptimizationStepBySource, setSelectedOptimizationStepBySource] = useState<
+    ReadonlyMap<string, string>
+  >(new Map());
   // View choices apply only to the trace for which they were selected.
   if (activeTrace !== previousTrace) {
     setPreviousTrace(activeTrace);
     setHiddenRepresentationIds(new Set());
     setActivePresetKey("all");
+    setSelectedOptimizationStepBySource(new Map());
   }
 
   const fileTabId = useId();
@@ -81,6 +87,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     selectTraceTab,
     closeTraceTab,
     reopenTraceTab,
+    openOptimizationTab,
   } = useTraceTabs(activeTrace);
   const graphIndices: GraphIndices = useMemo(() => buildGraphIndices(activeTrace), [activeTrace]);
 
@@ -191,6 +198,18 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     reopenTraceTab(traceTabKey);
   }
 
+  function handleOpenOptimizations(sourceFile: string): void {
+    handleRestoreAllRepresentations();
+    openOptimizationTab(sourceFile);
+  }
+
+  function handleSelectOptimizationStep(sourceFile: string, relationId: string): void {
+    // Keep each file's selected step when switching between tabs.
+    setSelectedOptimizationStepBySource((previousSelection) =>
+      new Map(previousSelection).set(sourceFile, relationId),
+    );
+  }
+
   const visibleRepresentations: readonly Representation[] = useMemo(
     () =>
       tabRepresentations.filter((representation) => {
@@ -211,6 +230,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         activePresetKey={displayedPresetKey}
         applicablePresets={applicablePresets}
         hiddenRepresentationCount={hiddenRepresentationIds.size}
+        showPipelineControls={!activeTraceTab?.optimizationSourceFile}
         onSelectExample={handleExampleSelection}
         onSelectPipelinePreset={handlePipelinePresetSelection}
         onRestoreAllRepresentations={handleRestoreAllRepresentations}
@@ -236,39 +256,62 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
             : `${fileTabId}-${openTraceTabs.indexOf(activeTraceTab)}`
         }
       >
-        <div
-          className="compiler-explorer__workbench"
-          role="region"
-          aria-label="Compiler Pipeline Workbench"
-        >
-          {visibleRepresentations.map((representation) => (
-            <RepresentationPanel
-              key={representation.id}
-              representation={representation}
-              fragmentDepths={fragmentDepths}
-              sourceFileFragments={
-                representation.stage === Stage.HACK || representation.stage === Stage.BINARY
-                  ? focusedTabFragments
-                  : undefined
-              }
-              selectedDirectFragmentIds={relatedFragments.directFragmentIds}
-              selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
-              previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
-              previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
-              hoveredFragmentId={fragmentSelection.hoveredFragmentId}
-              originRepresentationId={fragmentSelection.originRepresentationId}
-              onHideRepresentation={() => handleToggleRepresentationVisibility(representation.id)}
-              onFragmentClick={fragmentSelection.onFragmentClick}
-              onFragmentHover={fragmentSelection.onFragmentHover}
-            />
-          ))}
-        </div>
+        {activeTraceTab?.optimizationSourceFile ? (
+          <OptimizationComparisonView
+            key={activeTraceTab.key}
+            trace={activeTrace}
+            sourceFile={activeTraceTab.optimizationSourceFile}
+            graphIndices={graphIndices}
+            selectedRelationId={selectedOptimizationStepBySource.get(
+              activeTraceTab.optimizationSourceFile,
+            )}
+            onSelectOptimizationStep={(relationId) =>
+              handleSelectOptimizationStep(activeTraceTab.optimizationSourceFile!, relationId)
+            }
+          />
+        ) : (
+          <div
+            className="compiler-explorer__workbench"
+            role="region"
+            aria-label="Compiler Pipeline Workbench"
+          >
+            {visibleRepresentations.map((representation) => (
+              <RepresentationPanel
+                key={representation.id}
+                representation={representation}
+                fragmentDepths={fragmentDepths}
+                sourceFileFragments={
+                  representation.stage === Stage.HACK || representation.stage === Stage.BINARY
+                    ? focusedTabFragments
+                    : undefined
+                }
+                selectedDirectFragmentIds={relatedFragments.directFragmentIds}
+                selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
+                previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
+                previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
+                hoveredFragmentId={fragmentSelection.hoveredFragmentId}
+                originRepresentationId={fragmentSelection.originRepresentationId}
+                onHideRepresentation={() => handleToggleRepresentationVisibility(representation.id)}
+                headerAction={
+                  (representation.stage === Stage.OPTIMIZED_AST ||
+                    representation.stage === Stage.OPTIMIZED_JACK) &&
+                  representation.sourceFile &&
+                  activeTrace.optimizationSteps.some(
+                    (step) => step.sourceFile === representation.sourceFile,
+                  ) ? (
+                    <Button onClick={() => handleOpenOptimizations(representation.sourceFile!)}>
+                      Optimizations
+                    </Button>
+                  ) : undefined
+                }
+                onFragmentClick={fragmentSelection.onFragmentClick}
+                onFragmentHover={fragmentSelection.onFragmentHover}
+              />
+            ))}
+          </div>
+        )}
       </div>
-      <ExplorerFooter
-        selectedFragmentId={fragmentSelection.selectedFragmentId}
-        previewFragmentId={fragmentSelection.previewFragmentId}
-        graphIndices={graphIndices}
-      />
+      <ExplorerFooter showOptimizationChanges={Boolean(activeTraceTab?.optimizationSourceFile)} />
     </main>
   );
 }

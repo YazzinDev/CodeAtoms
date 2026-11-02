@@ -1,5 +1,6 @@
 import type { FragmentId } from "../model/fragment/FragmentId";
 import type { Relation } from "../model/relation/Relation";
+import type { RepresentationId } from "../model/representation/RepresentationId";
 import { RelationType } from "../model/relation/RelationType";
 import { TraversalDirection } from "../model/navigation/TraversalDirection";
 import type { GraphIndices } from "./GraphIndices";
@@ -85,10 +86,14 @@ export function findChildFragmentIds(
 }
 
 /**
- * Checks whether a relation represents a compiler transformation.
+ * A navigable transformation connects fragments on both sides.
  */
 function isTransformingRelation(relation: Relation): boolean {
-  return relation.type === RelationType.MAPS_TO || relation.type === RelationType.OPTIMIZED_TO;
+  return (
+    (relation.type === RelationType.MAPS_TO || relation.type === RelationType.OPTIMIZED_TO) &&
+    relation.sources.size > 0 &&
+    relation.targets.size > 0
+  );
 }
 
 /**
@@ -116,12 +121,13 @@ export function findDescendantsWithOutgoingMappings(
 }
 
 /**
- * Finds the nearest parent with a transformation in the specified direction.
+ * Finds the nearest parent that maps to a representation outside the excluded set.
  */
 export function findNearestTransformingParent(
   fragmentId: FragmentId,
   indices: GraphIndices,
   direction: TraversalDirection,
+  excludedRepresentationIds: ReadonlySet<RepresentationId>,
 ): FragmentId | undefined {
   let parentId: FragmentId | undefined = findParentFragmentId(fragmentId, indices);
 
@@ -131,8 +137,19 @@ export function findNearestTransformingParent(
         ? findOutgoingTransformingRelations(parentId, indices)
         : findIncomingTransformingRelations(parentId, indices);
 
-    // The closest mapped parent supplies context without including a larger surrounding block.
-    if (transformingRelations.length > 0) {
+    // Prefer the closest parent that can add context in another representation.
+    const reachesNewRepresentation = transformingRelations.some((relation) => {
+      const mappedFragmentIds =
+        direction === TraversalDirection.FORWARD ? relation.targets : relation.sources;
+      return [...mappedFragmentIds].some((mappedFragmentId) => {
+        const mappedRepresentation = indices.representationByFragmentId.get(mappedFragmentId);
+        return (
+          mappedRepresentation !== undefined &&
+          !excludedRepresentationIds.has(mappedRepresentation.id)
+        );
+      });
+    });
+    if (reachesNewRepresentation) {
       return parentId;
     }
 

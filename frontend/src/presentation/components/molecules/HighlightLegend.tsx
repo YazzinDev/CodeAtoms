@@ -1,16 +1,27 @@
 import "./HighlightLegend.css";
+
 const HIGHLIGHT_LABELS = [
   { appearance: "direct", label: "Direct Transformation" },
   { appearance: "contextual", label: "Contextual Relation" },
-  { appearance: "preview", label: "Hover Preview" },
-  { appearance: "eliminated", label: "Eliminated (Dead Code)" },
 ] as const;
 
-/** The same legend explains the colors used by text and tree viewers. */
-export function HighlightLegend() {
+const OPTIMIZATION_CHANGE_LABELS = [
+  { appearance: "added", label: "Added" },
+  { appearance: "removed", label: "Removed" },
+] as const;
+
+/** Explains selection highlights and the active view's optimization changes. */
+export function HighlightLegend({
+  showOptimizationChanges,
+}: {
+  readonly showOptimizationChanges: boolean;
+}) {
+  const highlights = showOptimizationChanges
+    ? [...HIGHLIGHT_LABELS, ...OPTIMIZATION_CHANGE_LABELS]
+    : HIGHLIGHT_LABELS;
   return (
     <div className="compiler-explorer__legend">
-      {HIGHLIGHT_LABELS.map((highlight) => (
+      {highlights.map((highlight) => (
         <span key={highlight.appearance} className="compiler-explorer__legend-item">
           <span
             aria-hidden="true"

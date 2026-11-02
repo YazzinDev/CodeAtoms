@@ -62,12 +62,12 @@ describe("GraphNavigation", () => {
     expect(relations).toHaveLength(0);
   });
 
-  it("finds optimization relations without targets", () => {
+  it("ignores relations without targets during transformation lookup", () => {
     const relations: readonly Relation[] = findTransformingRelations("A_EXPR", eliminationIndices);
 
-    expect(relations).toHaveLength(2);
+    expect(relations).toHaveLength(1);
     expect(relations.some((relation) => relation.id === "R_EXPR")).toBe(true);
-    expect(relations.some((relation) => relation.id === "R_ELIM")).toBe(true);
+    expect(relations.some((relation) => relation.id === "R_ELIM")).toBe(false);
   });
 
   it("finds all participants of an atomic n:m transformation", () => {

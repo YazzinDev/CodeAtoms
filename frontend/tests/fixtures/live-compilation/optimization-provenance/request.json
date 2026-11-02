@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "OptimizationDemo.jack",
+      "sourceCode": "class OptimizationDemo {\n    function int value() {\n        var int result;\n\n        let result = (1 + 2) + (3 + 4);\n\n        if (true) {\n            let result = result + 5;\n        } else {\n            let result = 0;\n        }\n\n        while (false) {\n            let result = 99;\n        }\n\n        return result;\n    }\n}\n"
+    }
+  ]
+}

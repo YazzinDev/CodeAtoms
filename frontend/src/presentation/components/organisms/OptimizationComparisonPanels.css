@@ -1,0 +1,22 @@
+.optimization-comparison__panels {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+  overflow-x: auto;
+}
+
+.optimization-comparison__panels .representation-panel {
+  flex: 1 0 200px;
+  min-width: 200px;
+}
+
+/* Optimization marks appear above the selection background. */
+.optimization-comparison__panels .optimization-change--before {
+  background-color: #fecaca;
+}
+
+.optimization-comparison__panels .optimization-change--after {
+  background-color: #bbf7d0;
+}

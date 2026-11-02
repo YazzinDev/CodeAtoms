@@ -16,6 +16,7 @@ interface ExplorerHeaderProps {
   readonly activePresetKey: PresetKey;
   readonly applicablePresets: readonly PipelinePreset[];
   readonly hiddenRepresentationCount: number;
+  readonly showPipelineControls?: boolean;
   readonly onSelectExample: (chosenExample: ExampleSelectionKey) => void;
   readonly onSelectPipelinePreset: (chosenPreset: PresetKey) => void;
   readonly onRestoreAllRepresentations: () => void;
@@ -62,19 +63,21 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
           onValueChange={props.onSelectExample}
         />
       </div>
-      <div className="compiler-explorer__toolbar-actions" role="group" aria-label="View trace">
-        <LabeledSelect
-          label="Preset:"
-          value={props.activePresetKey}
-          choices={presetChoices}
-          onValueChange={props.onSelectPipelinePreset}
-        />
-        {props.hiddenRepresentationCount > 0 && (
-          <Button appearance="restore" onClick={handleRestoreAllRepresentations}>
-            Restore Hidden Stages ({props.hiddenRepresentationCount})
-          </Button>
-        )}
-      </div>
+      {props.showPipelineControls !== false && (
+        <div className="compiler-explorer__toolbar-actions" role="group" aria-label="View trace">
+          <LabeledSelect
+            label="Preset:"
+            value={props.activePresetKey}
+            choices={presetChoices}
+            onValueChange={props.onSelectPipelinePreset}
+          />
+          {props.hiddenRepresentationCount > 0 && (
+            <Button appearance="restore" onClick={handleRestoreAllRepresentations}>
+              Restore Hidden Stages ({props.hiddenRepresentationCount})
+            </Button>
+          )}
+        </div>
+      )}
     </header>
   );
 }

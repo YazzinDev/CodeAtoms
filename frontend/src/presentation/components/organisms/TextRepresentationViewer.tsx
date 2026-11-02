@@ -14,6 +14,8 @@ import {
   setFragmentHighlights,
 } from "../../codemirror/fragmentHighlightExtension.ts";
 import { calculateTextScrollTarget } from "../../../application/services/RepresentationScrollService";
+import { fragmentDecorationExtension } from "../../codemirror/fragmentDecorationExtension";
+import type { FragmentDecoration } from "../../model/FragmentDecoration";
 
 // Keep CodeMirror's setup stable across hover-driven React renders.
 const editorBasicSetup = {
@@ -28,6 +30,7 @@ const editorBasicSetup = {
 interface TextRepresentationViewerProps {
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
+  readonly fragmentDecoration?: FragmentDecoration;
   readonly content: TextContent;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
@@ -145,9 +148,23 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, props.sourceFileFragments],
   );
 
+  // Optional marks belong to the active view and follow this text's fragment ranges.
+  const decorationExtension: Extension = useMemo(
+    () =>
+      props.fragmentDecoration
+        ? fragmentDecorationExtension(content, props.fragmentDecoration)
+        : [],
+    [content, props.fragmentDecoration],
+  );
   const extensions: Extension[] = useMemo(
-    () => [interactionExtension, highlightExtension, sourceFocusExtension, preventTextSelection],
-    [interactionExtension, highlightExtension, sourceFocusExtension],
+    () => [
+      interactionExtension,
+      highlightExtension,
+      sourceFocusExtension,
+      decorationExtension,
+      preventTextSelection,
+    ],
+    [interactionExtension, highlightExtension, sourceFocusExtension, decorationExtension],
   );
 
   return (

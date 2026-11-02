@@ -143,6 +143,7 @@ function searchFragmentMappingsInDirection(
       fragmentVisit,
       direction,
       graphIndices,
+      discoveredRepresentationIds,
     );
     for (const mappedFragment of mappedFragments) {
       followFragmentMappings(
@@ -251,10 +252,6 @@ function collectMappedFragments(
 ): void {
   const mappedFragmentIds =
     direction === TraversalDirection.FORWARD ? relation.targets : relation.sources;
-  // Keep removal facts in the result even though there is no representation to visit beyond them.
-  if (mappedFragmentIds.size === 0) {
-    traversalResult.relations.add(relation.id);
-  }
   for (const mappedFragmentId of mappedFragmentIds) {
     const mappedRepresentationId: RepresentationId =
       graphIndices.representationByFragmentId.get(mappedFragmentId)!.id;
@@ -279,20 +276,46 @@ function collectMappedFragments(
   }
 }
 
-/** Uses the fragment's own mapping, mapped descendants, or its closest mapped ancestor as context. */
+/**
+ * Resolves direct mappings and context for one search direction.
+ * A mapped parent can add context in representations not reached by the fragment itself.
+ * Without a mapping, mapped descendants take priority over the nearest mapped parent as context.
+ */
 function resolveMappedFragments(
   fragmentVisit: FragmentVisit,
   direction: TraversalDirection,
   graphIndices: GraphIndices,
+  discoveredRepresentationIds: ReadonlySet<RepresentationId>,
 ): readonly FragmentVisit[] {
   const transformingRelations: readonly Relation[] = findDirectionalTransformingRelations(
     fragmentVisit.fragmentId,
     direction,
     graphIndices,
   );
-  // Existing mappings take priority over surrounding code, including removals with no target.
+  // Keep direct mappings and look for parent context in other representations.
   if (transformingRelations.length > 0) {
-    return [fragmentVisit];
+    // Exclude representations already reached or directly mapped by this fragment.
+    const mappedRepresentationIds = new Set(discoveredRepresentationIds);
+    for (const relation of transformingRelations) {
+      const mappedFragmentIds =
+        direction === TraversalDirection.FORWARD ? relation.targets : relation.sources;
+      for (const mappedFragmentId of mappedFragmentIds) {
+        const representation = graphIndices.representationByFragmentId.get(mappedFragmentId);
+        if (representation) {
+          mappedRepresentationIds.add(representation.id);
+        }
+      }
+    }
+    const parentFragmentId = findNearestTransformingParent(
+      fragmentVisit.fragmentId,
+      graphIndices,
+      direction,
+      mappedRepresentationIds,
+    );
+    // Parent mappings describe surrounding context, not a direct replacement.
+    return parentFragmentId === undefined
+      ? [fragmentVisit]
+      : [fragmentVisit, { fragmentId: parentFragmentId, isContextual: true }];
   }
   const mappedDescendants: readonly FragmentId[] =
     direction === TraversalDirection.FORWARD
@@ -309,6 +332,7 @@ function resolveMappedFragments(
     fragmentVisit.fragmentId,
     graphIndices,
     direction,
+    new Set(),
   );
   // Without a mapped ancestor, there is no surrounding context to follow in this direction.
   if (parentFragmentId === undefined) {

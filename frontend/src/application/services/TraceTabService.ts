@@ -7,6 +7,7 @@ export interface TraceTab {
   readonly key: string;
   readonly label: string;
   readonly representations: readonly Representation[];
+  readonly optimizationSourceFile?: string;
 }
 
 /** Project files and stored OS modules get separate views without inventing source documents. */

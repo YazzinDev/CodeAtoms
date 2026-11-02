@@ -8,6 +8,7 @@ import {
   projectTreeRows,
   type ProjectedTreeNode,
 } from "../../../application/services/TreeRowProjectionService";
+import type { FragmentDecoration } from "../../model/FragmentDecoration";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import "./TreeRepresentationViewer.css";
 import { calculateTreeScrollTarget } from "../../../application/services/RepresentationScrollService";
@@ -27,6 +28,7 @@ interface TreeRepresentationViewerProps {
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly fragmentTypeById?: ReadonlyMap<FragmentId, FragmentType>;
+  readonly fragmentDecoration?: FragmentDecoration;
   readonly isSelectionOrigin?: boolean;
   readonly onFragmentClick?: (targetFragmentId: FragmentId) => void;
   readonly onFragmentHover?: (targetFragmentId: FragmentId | null) => void;
@@ -147,6 +149,16 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
             props.previewContextualFragmentIds,
           );
 
+          // Descendants share their marked ancestor's appearance in the tree.
+          const isDecoratedFragment =
+            props.fragmentDecoration?.fragmentIds.has(projectedRow.node.fragmentId) ||
+            projectedRow.ancestorFragmentIds.some((ancestorFragmentId) =>
+              props.fragmentDecoration?.fragmentIds.has(ancestorFragmentId),
+            );
+          const decorationClass = isDecoratedFragment
+            ? ` ${props.fragmentDecoration?.className}`
+            : "";
+
           // Semantic categorization: Lookup the AST fragment type to select the appropriate icon.
           const fragmentType: FragmentType | undefined = props.fragmentTypeById?.get(
             projectedRow.node.fragmentId,
@@ -160,7 +172,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
               projectedRow={projectedRow}
               virtualRowStart={virtualRow.start}
               isFocused={isRowFocused}
-              labelClassName={highlightResolution.labelClassName}
+              labelClassName={highlightResolution.labelClassName + decorationClass}
               fragmentType={fragmentType}
               onFragmentClick={props.onFragmentClick}
               onFragmentHover={props.onFragmentHover}

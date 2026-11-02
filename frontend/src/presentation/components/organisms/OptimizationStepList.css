@@ -1,0 +1,24 @@
+.optimization-comparison__steps {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 240px;
+  min-height: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #f8fafc;
+}
+
+.optimization-comparison__steps h2 {
+  margin: 0;
+  padding: 10px 12px 2px;
+  font-size: 14px;
+}
+
+.optimization-comparison__step-list {
+  display: grid;
+  grid-auto-rows: 1fr;
+  align-content: start;
+  gap: 8px;
+  padding: 8px;
+  overflow-y: auto;
+}

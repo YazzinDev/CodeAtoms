@@ -31,13 +31,13 @@ describe("CompilerExplorerPage", () => {
     }
   });
 
-  it("renders footer dock with highlight legend and selection status", () => {
+  it("renders the main view highlight legend", () => {
     const markup = renderToStaticMarkup(createElement(CompilerExplorerPage, { trace: demoTrace }));
     expect(markup).toContain("Direct Transformation");
     expect(markup).toContain("Contextual Relation");
-    expect(markup).toContain("Hover Preview");
-    expect(markup).toContain("Eliminated (Dead Code)");
-    expect(markup).toContain("Selected: None");
+    expect(markup).not.toContain("Hover Preview");
+    expect(markup).not.toContain("Eliminated (Dead Code)");
+    expect(markup).not.toContain("Selected: None");
   });
 
   it("renders example and preset controls", () => {
@@ -126,6 +126,8 @@ describe("CompilerExplorerPage", () => {
     expect(optimizedMarkup).toContain("<h2>OPTIMIZED_AST</h2>");
     expect(optimizedMarkup).toContain("<h2>OPTIMIZED_JACK</h2>");
     expect(optimizedMarkup).toContain("Optimization Comparison");
+    expect(optimizedMarkup.match(/>Optimizations<\/button>/g)).toHaveLength(2);
+    expect(unchangedMarkup.match(/>Optimizations<\/button>/g)).toBeNull();
   });
 
   it("renders one optimized pair when a class has multiple optimization steps", () => {
