@@ -22,7 +22,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * Builds a CompilationTrace from the compiler output and collected fragments and relations.
- * Each submitted JACK file gets JACK, AST, OPTIMIZED_AST, OPTIMIZED_JACK and VM representations.
+ * Each submitted JACK file gets JACK, AST and VM representations, plus changed optimization states.
  * The trace also includes OS and bootstrap VM when needed, plus Hack and binary for the complete program.
  */
 @RequiredArgsConstructor
@@ -207,10 +207,13 @@ public final class CompilationTraceAssemblyService {
 
         // OPTIMIZED_AST and OPTIMIZED_JACK
         List<Representation> optimizedRepresentations = projectOptimizedRepresentations(
-                collectedCompilation, sourceIndex, originalClassNode, optimizedClassNode, astRepresentation.sequenceNumber());
+                collectedCompilation, sourceIndex, originalClassNode, astRepresentation.sequenceNumber());
 
         // VM
-        int vmSequenceNumber = optimizedRepresentations.getLast().sequenceNumber() + 1;
+        int lastAstSequenceNumber = optimizedRepresentations.isEmpty()
+                ? astRepresentation.sequenceNumber()
+                : optimizedRepresentations.getLast().sequenceNumber();
+        int vmSequenceNumber = lastAstSequenceNumber + 1;
         Representation vmRepresentation = vmRepresentationProjectionService.project(
                 renderedVmModule,
                 sourceDocument,
@@ -229,15 +232,13 @@ public final class CompilationTraceAssemblyService {
             CollectedCompilation collectedCompilation,
             int sourceIndex,
             ClassNode originalClassNode,
-            ClassNode optimizedClassNode,
             int originalAstSequenceNumber) {
         SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
         CompilationObservations observations = collectedCompilation.observations();
 
-        // Use the resulting AST from each optimization step.
-        // If no step applies, use the original AST to create the unchanged representations.
+        // Only actual changes produce optimized AST and JACK representations.
         List<ClassNode> optimizedStates =
-                selectOptimizedClassStates(collectedCompilation, originalClassNode, optimizedClassNode);
+                selectOptimizedClassStates(collectedCompilation, originalClassNode);
         List<Representation> optimizedRepresentations = new ArrayList<>();
         for (int stateIndex = 0; stateIndex < optimizedStates.size(); stateIndex++) {
             ClassNode classNodeToProject = optimizedStates.get(stateIndex);
@@ -273,17 +274,13 @@ public final class CompilationTraceAssemblyService {
         return List.copyOf(optimizedRepresentations);
     }
 
-    /** Uses each changed class state or the unchanged final class when no rule applied. */
+    /** Selects the states produced by optimization steps for this class. */
     private List<ClassNode> selectOptimizedClassStates(
-            CollectedCompilation collectedCompilation, ClassNode originalClassNode, ClassNode optimizedClassNode) {
-        List<ClassNode> optimizedStates = collectedCompilation.astOptimizationResult().steps().stream()
+            CollectedCompilation collectedCompilation, ClassNode originalClassNode) {
+        return collectedCompilation.astOptimizationResult().steps().stream()
                 .filter(step -> step.originalClassNode().name().equals(originalClassNode.name()))
                 .map(AstOptimizationStep::optimizedClassNode)
                 .toList();
-        if (optimizedStates.isEmpty()) {
-            return List.of(optimizedClassNode);
-        }
-        return optimizedStates;
     }
 
     /** Matches the exact AST snapshot so equal nodes in different states use the correct JACK ranges. */

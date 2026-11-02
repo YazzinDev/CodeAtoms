@@ -53,11 +53,14 @@ public final class CompilationTraceValidationService {
 
         // Relations are unique to a step and histories advance independently per source.
         Set<RelationId> usedRelations = new HashSet<>();
-        Map<String, OptimizationStep> previousBySource = new HashMap<>();
+        Set<RepresentationId> optimizationResultRepresentations = new HashSet<>();
+        Map<String, OptimizationStep> lastOptimizationStepBySource = new HashMap<>();
         for (OptimizationStep step : trace.optimizationSteps()) {
             validateOptimizationStep(step, representations, relations, owners);
             require(usedRelations.add(step.relationId()), "Optimization relation is reused: " + step.relationId());
-            OptimizationStep previous = previousBySource.put(step.sourceFile(), step);
+            optimizationResultRepresentations.add(step.afterAst());
+            optimizationResultRepresentations.add(step.afterJack());
+            OptimizationStep previous = lastOptimizationStepBySource.put(step.sourceFile(), step);
 
             // The first step starts at the original AST. Later steps follow the previous state.
             if (previous != null) {
@@ -79,25 +82,13 @@ public final class CompilationTraceValidationService {
             }
         }
 
-        // Optimized states must not extend beyond the recorded history.
+        // Every optimized representation must be the result of an actual step.
         for (Representation representation : trace.representations()) {
             if (representation.stage() != Stage.OPTIMIZED_AST && representation.stage() != Stage.OPTIMIZED_JACK) {
                 continue;
             }
-            OptimizationStep lastStep = representation.sourceFile().map(previousBySource::get).orElse(null);
-            if (lastStep != null) {
-                int lastSequence = representations.get(lastStep.afterAst()).sequenceNumber();
-                require(representation.sequenceNumber() <= lastSequence, "Optimization history ends before its final state");
-            } else if (representation.sourceFile().isPresent()) {
-                // A source without steps can still have one unchanged optimized state.
-                String sourceFile = representation.sourceFile().orElseThrow();
-                trace.representations().stream()
-                        .filter(candidate -> candidate.stage() == Stage.AST
-                                && candidate.sourceFile().filter(sourceFile::equals).isPresent())
-                        .findFirst()
-                        .ifPresent(original -> require(representation.sequenceNumber() <= original.sequenceNumber() + 1,
-                                "Optimization history ends before its final state"));
-            }
+            require(optimizationResultRepresentations.contains(representation.id()),
+                    "Optimized representation has no optimization step: " + representation.id());
         }
     }
 

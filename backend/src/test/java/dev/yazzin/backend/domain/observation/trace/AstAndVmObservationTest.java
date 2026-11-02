@@ -58,7 +58,7 @@ class AstAndVmObservationTest {
         //Assert
         ClassNode generatedClassNode = generatedClassNodes.getFirst();
         List<AstFragment> generatedAstFragments =
-                optimizeAst ? astObservations.optimizedAstFragments() : astObservations.astFragments();
+                astObservations.astFragments();
         for (SubroutineNode subroutine : generatedClassNode.subroutines()) {
             ReturnStatementNode returned =
                     (ReturnStatementNode) subroutine.body().statements().getFirst();

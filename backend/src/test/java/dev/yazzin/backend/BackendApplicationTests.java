@@ -486,7 +486,7 @@ class BackendApplicationTests {
                     .map(representation -> representation.path("stage").asString())
                     .toList();
             assertThat(stages).startsWith("JACK", "AST").endsWith("VM");
-            assertThat(stages.size()).isGreaterThanOrEqualTo(5);
+            assertThat(stages.size()).isGreaterThanOrEqualTo(3);
             assertThat((stages.size() - 3) % 2).isZero();
             for (int index = 2; index < stages.size() - 1; index += 2) {
                 assertThat(stages.get(index)).isEqualTo("OPTIMIZED_AST");
@@ -512,7 +512,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("HTTP exports shared binary words with sequence 5 and exact text ranges")
+    @DisplayName("HTTP exports shared binary words with sequence 4 and exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
@@ -529,7 +529,7 @@ class BackendApplicationTests {
                 .filter(rep -> rep.path("stage").asString().equals("BINARY"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(5);
+        assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(4);
         assertThat(binary.has("sourceFile")).isFalse();
         String text = binary.path("content").path("text").asString();
         assertThat(text).startsWith("0000000100000000\n");

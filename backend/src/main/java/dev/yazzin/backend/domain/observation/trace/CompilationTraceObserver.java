@@ -105,50 +105,17 @@ public final class CompilationTraceObserver implements CompilationObserver {
         relate(RelationType.MAPS_TO, sourceIds.get(occurrence), astIds.get(node));
     }
 
-    /** Creates separate fragments for OPTIMIZED_AST and connects them to the original AST fragments. */
-    @Override
-    public void unchangedAstOptimizationObserved() {
-        Map<AstNode, FragmentId> finalAstIds = new IdentityHashMap<>();
-        for (AstFragment original : astFragments) {
-            Fragment optimized = fragment("OA_", original.fragment().type());
-            AstFragment optimizedAstFragment = new AstFragment(optimized, original.node());
-            collectOptimizedAstFragment(containingClass(original.node()), optimizedAstFragment);
-            finalAstIds.put(original.node(), optimized.id());
-            relate(RelationType.MAPS_TO, original.fragment().id(), optimized.id());
-        }
-        for (AstFragment original : astFragments) {
-            connectAstChildren(original.node(), finalAstIds);
-        }
-        astFragmentIdsForGeneratedCode = finalAstIds;
-        for (AstFragment original : astFragments) {
-            if (original.node() instanceof ClassNode root) {
-                optimizedStateIds.put(root, finalAstIds);
-            }
-        }
-    }
-
-    /** Finds the original class for an observed node using the AST containment recorded during construction. */
-    private ClassNode containingClass(AstNode node) {
-        AstNode ancestor = node;
-        while (!(ancestor instanceof ClassNode)) {
-            ancestor = Objects.requireNonNull(astParentNodes.get(ancestor));
-        }
-        return (ClassNode) ancestor;
-    }
-
-    /** Builds a separate fragment tree for every changed class state and for unchanged classes. */
+    /** Builds a fragment tree for each changed state and keeps original fragments for unchanged classes. */
     @Override
     public void astOptimizationsApplied(AstOptimizationResult optimizationResult) {
         Map<AstNode, FragmentId> finalIds = new IdentityHashMap<>();
+        finalIds.putAll(astIds);
         for (ClassNode originalClass : optimizationResult.originalClassNodes()) {
             List<AstOptimizationStep> classSteps = optimizationResult.steps().stream()
                     .filter(step -> step.originalClassNode().name().equals(originalClass.name()))
                     .toList();
             Map<AstNode, FragmentId> previousIds = astIds;
             if (classSteps.isEmpty()) {
-                Map<AstNode, FragmentId> unchangedIds = collectOptimizedState(originalClass);
-                connectUnchangedState(originalClass, previousIds, unchangedIds);
-                finalIds.putAll(unchangedIds);
                 continue;
             }
             for (AstOptimizationStep step : classSteps) {
@@ -235,15 +202,6 @@ public final class CompilationTraceObserver implements CompilationObserver {
         return optimizedAstStateRoots.stream()
                 .map(root -> new OptimizedAstState(root, optimizedAstFragmentsByState.get(root)))
                 .toList();
-    }
-
-    /** Connects an unchanged class to the corresponding original AST fragments. */
-    private void connectUnchangedState(
-            AstNode node, Map<AstNode, FragmentId> previousIds, Map<AstNode, FragmentId> nextIds) {
-        relate(RelationType.MAPS_TO, previousIds.get(node), nextIds.get(node));
-        for (AstNode child : node.children()) {
-            connectUnchangedState(child, previousIds, nextIds);
-        }
     }
 
     /** Creates and connects all OPTIMIZED_JACK fragments using the renderer's node ranges and parents. */

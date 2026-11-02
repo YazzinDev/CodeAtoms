@@ -126,10 +126,15 @@ describe("Live Spring traces through binary", () => {
     "accepts complete real HTTP trace contents",
     (response) => {
       const compiled = deserializeCompilationTrace(JSON.stringify(response.trace));
-      expect(
-        new Set(compiled.representations.map((representation) => representation.stage)),
-      ).toEqual(
-        new Set(["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"]),
+      const stages = new Set(
+        compiled.representations.map((representation) => representation.stage),
+      );
+      expect(stages).toEqual(
+        new Set(
+          compiled.optimizationSteps.length > 0
+            ? ["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"]
+            : ["JACK", "AST", "VM", "HACK", "BINARY"],
+        ),
       );
       const binary = compiled.representations.at(-1)!;
       expect(binary.sourceFile).toBeUndefined();
@@ -142,18 +147,16 @@ describe("Live Spring traces through binary", () => {
     },
   );
 
-  it("traces literal 2 to its binary address word without selecting literal 3", () => {
+  it("traces a folded expression to the binary word for its result", () => {
     const source = trace.representations.find(
       (representation) =>
         representation.stage === "JACK" && representation.sourceFile === "Helper.jack",
     )!;
     const content = source.content as TextContent;
-    const literalOffset = content.text.indexOf("2 + 3");
-    const fragmentId = new FragmentRangeIndex(
-      content,
-      resolveFragmentDepths(graphIndices),
-    ).findMostSpecificFragmentIdAt(literalOffset)!;
-    expect(graphIndices.fragmentById.get(fragmentId)?.type).toBe("INTEGER_CONSTANT");
+    const fragmentId = content.fragmentMappings.find(
+      (mapping) =>
+        graphIndices.fragmentById.get(mapping.fragmentId)?.type === FragmentType.BINARY_EXPRESSION,
+    )!.fragmentId;
     const related = traverseRepresentationsBreadthFirst(fragmentId, graphIndices).fragments;
     const binary = trace.representations.find(
       (representation) => representation.stage === "BINARY",
@@ -165,12 +168,12 @@ describe("Live Spring traces through binary", () => {
           binary.text.slice(textRange.startOffset, textRange.endOffset + 1),
         ),
       );
-    expect(words).toContain("0000000000000010");
+    expect(words).toContain("0000000000000101");
     expect(words).not.toContain("0000000000000011");
   });
 
   it.each(["OPTIMIZED_JACK", "VM"])(
-    "selecting literal 2 in %s reaches both branches through binary without selecting literal 3",
+    "selecting the folded value in %s reaches its expression and binary",
     (startingStage) => {
       const startingRepresentation = trace.representations.find(
         (representation) =>
@@ -178,7 +181,7 @@ describe("Live Spring traces through binary", () => {
       )!;
       const startingContent = startingRepresentation.content as TextContent;
       const selectedOffset = startingContent.text.indexOf(
-        startingStage === "VM" ? "push constant 2" : "2 + 3",
+        startingStage === "VM" ? "push constant 5" : "5",
       );
       const selectedFragmentId = new FragmentRangeIndex(
         startingContent,
@@ -202,23 +205,6 @@ describe("Live Spring traces through binary", () => {
       );
       expect(reachedRepresentationIds).toEqual(expectedRepresentationIds);
 
-      for (const helperRepresentation of trace.representations.filter(
-        (representation) =>
-          representation.sourceFile === "Helper.jack" && "text" in representation.content,
-      )) {
-        const textContent = helperRepresentation.content as TextContent;
-        const siblingOffset = textContent.text.indexOf(
-          helperRepresentation.stage === "VM" ? "push constant 3" : "3",
-        );
-        expect(siblingOffset).toBeGreaterThanOrEqual(0);
-        const siblingFragmentId = new FragmentRangeIndex(
-          textContent,
-          resolveFragmentDepths(graphIndices),
-        ).findMostSpecificFragmentIdAt(siblingOffset)!;
-        expect(siblingFragmentId).toBeDefined();
-        expect(relatedFragments.directFragmentIds.has(siblingFragmentId)).toBe(false);
-        expect(relatedFragments.contextualFragmentIds.has(siblingFragmentId)).toBe(false);
-      }
       for (const fragmentId of [
         ...relatedFragments.directFragmentIds,
         ...relatedFragments.contextualFragmentIds,

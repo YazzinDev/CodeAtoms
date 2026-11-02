@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { demoTrace } from "../../src/infrastructure/demo/demoTrace.ts";
 import { demoTraceFull } from "../../src/infrastructure/demo/demoTraceFull.ts";
 import { CompilerExplorerPage } from "../../src/presentation/components/pages/CompilerExplorerPage.tsx";
+import { Stage } from "../../src/domain/model/representation/Stage";
+import type { Representation } from "../../src/domain/model/representation/Representation";
 
 describe("CompilerExplorerPage", () => {
   it.each([demoTrace, demoTraceFull])("renders every supplied stage in trace order", (trace) => {
@@ -67,5 +69,60 @@ describe("CompilerExplorerPage", () => {
       createElement(CompilerExplorerPage, { trace: demoTraceFull }),
     );
     expect(foldingMarkup).toContain("Optimization Comparison");
+  });
+
+  it("shows only the active class stages and its applicable presets", () => {
+    const unchangedRepresentations: Representation[] = [
+      {
+        id: "OTHER_JACK",
+        stage: Stage.JACK,
+        sequenceNumber: 0,
+        sourceFile: "Other.jack",
+        content: { text: "", fragmentMappings: [] },
+        fragments: [],
+      },
+      {
+        id: "OTHER_AST",
+        stage: Stage.AST,
+        sequenceNumber: 0,
+        sourceFile: "Other.jack",
+        content: { roots: [] },
+        fragments: [],
+      },
+      {
+        id: "OTHER_VM",
+        stage: Stage.VM,
+        sequenceNumber: 1,
+        sourceFile: "Other.jack",
+        content: { text: "", fragmentMappings: [] },
+        fragments: [],
+      },
+    ];
+    const mixedTrace = {
+      ...demoTraceFull,
+      representations: [...unchangedRepresentations, ...demoTraceFull.representations],
+    };
+    const unchangedMarkup = renderToStaticMarkup(
+      createElement(CompilerExplorerPage, { trace: mixedTrace }),
+    );
+    expect(unchangedMarkup.match(/<h2>(.*?)<\/h2>/g)).toEqual([
+      "<h2>JACK</h2>",
+      "<h2>AST</h2>",
+      "<h2>VM</h2>",
+      "<h2>HACK</h2>",
+      "<h2>BINARY</h2>",
+    ]);
+    expect(unchangedMarkup).not.toContain("Optimization Comparison");
+
+    const optimizedFirst = {
+      ...mixedTrace,
+      representations: [...demoTraceFull.representations, ...unchangedRepresentations],
+    };
+    const optimizedMarkup = renderToStaticMarkup(
+      createElement(CompilerExplorerPage, { trace: optimizedFirst }),
+    );
+    expect(optimizedMarkup).toContain("<h2>OPTIMIZED_AST</h2>");
+    expect(optimizedMarkup).toContain("<h2>OPTIMIZED_JACK</h2>");
+    expect(optimizedMarkup).toContain("Optimization Comparison");
   });
 });

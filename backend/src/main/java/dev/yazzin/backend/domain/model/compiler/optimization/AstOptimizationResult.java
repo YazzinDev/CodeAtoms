@@ -28,20 +28,9 @@ public record AstOptimizationResult(
         return applySteps(originalClassNodes, steps);
     }
 
-    /** Returns each class state needed for JACK rendering, keeping final classes first. */
+    /** Returns the changed class states that need optimized JACK representations. */
     public List<ClassNode> classNodesForJackRendering() {
-        List<ClassNode> finalClassNodes = optimizedClassNodes();
-        if (steps.isEmpty()) {
-            return finalClassNodes;
-        }
-        List<ClassNode> classStates = new ArrayList<>(finalClassNodes);
-        for (AstOptimizationStep step : steps) {
-            ClassNode state = step.optimizedClassNode();
-            if (finalClassNodes.stream().noneMatch(finalClass -> finalClass == state)) {
-                classStates.add(state);
-            }
-        }
-        return List.copyOf(classStates);
+        return steps.stream().map(AstOptimizationStep::optimizedClassNode).toList();
     }
 
     /** Returns a new history so callers can keep earlier program states for comparison. */

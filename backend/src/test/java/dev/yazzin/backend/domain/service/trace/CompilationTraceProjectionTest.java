@@ -31,70 +31,28 @@ class CompilationTraceProjectionTest {
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
-    @DisplayName("An unchanged final AST has distinct fragments and owns both generated JACK and VM mappings")
+    @DisplayName("An unchanged class maps original AST fragments directly to VM")
     void projectsUnchangedFinalState() {
-        //Arrange
         SourceDocument source =
                 new SourceDocument("Renamed.jack", "class Example { function int value() { return 0 / 0; } }");
-
-        //Act
         CompilationTrace trace = compile(List.of(source));
 
-        //Assert
+        assertThat(trace.optimizationSteps()).isEmpty();
+        assertThat(trace.representations().stream().filter(rep -> rep.sourceFile().isPresent()))
+                .extracting(Representation::stage).containsExactly(Stage.JACK, Stage.AST, Stage.VM);
         Representation originalAst = trace.representations().get(1);
-        Representation optimizedAst = trace.representations().get(2);
-        Representation optimizedJack = trace.representations().get(3);
-        Representation vm = trace.representations().get(4);
-        assertThat(optimizedAst.stage()).isEqualTo(Stage.OPTIMIZED_AST);
-        assertThat(optimizedJack.stage()).isEqualTo(Stage.OPTIMIZED_JACK);
-        assertThat(optimizedJack.sequenceNumber()).isEqualTo(optimizedAst.sequenceNumber());
-        assertThat(optimizedJack.sourceFile()).contains("Renamed.jack");
-        assertThat(optimizedAst.fragments()).hasSameSizeAs(originalAst.fragments());
-        List<FragmentId> finalIds = originalAst.fragments().stream()
-                .map(fragment -> mappedTarget(trace, fragment.id(), optimizedAst, fragment.type()))
-                .toList();
-        assertThat(finalIds)
-                .doesNotHaveDuplicates()
-                .containsExactlyElementsOf(
-                        optimizedAst.fragments().stream().map(Fragment::id).toList());
-        assertThat(finalIds)
-                .doesNotContainAnyElementsOf(
-                        originalAst.fragments().stream().map(Fragment::id).toList());
-        assertThat(trace.relations()).noneMatch(relation -> relation.type() == RelationType.OPTIMIZED_TO);
-        assertThat(((TextContent) optimizedJack.content()).text()).isEqualTo("""
-                class Example {
-
-                    function int value() {
-                        return (0 / 0);
-                    }
-                }""");
-        List<FragmentId> literals = optimizedAst.fragments().stream()
+        Representation vm = trace.representations().get(2);
+        assertThat(vm.sequenceNumber()).isEqualTo(originalAst.sequenceNumber() + 1);
+        List<FragmentId> literals = originalAst.fragments().stream()
                 .filter(fragment -> fragment.type() == AstFragmentType.INTEGER_CONSTANT_NODE)
-                .map(Fragment::id)
-                .toList();
+                .map(Fragment::id).toList();
         assertThat(literals).hasSize(2);
-        List<FragmentId> jackLiterals = literals.stream()
-                .map(fragmentId -> mappedTarget(trace, fragmentId, optimizedJack, JackFragmentType.INTEGER_CONSTANT))
-                .toList();
-        assertThat(jackLiterals).doesNotHaveDuplicates();
-        assertThat(jackLiterals)
-                .allSatisfy(fragmentId ->
-                        assertThat(selectedText(optimizedJack, fragmentId)).isEqualTo("0"));
         List<FragmentId> vmLiterals = literals.stream()
-                .map(fragmentId -> mappedTarget(trace, fragmentId, vm, VmFragmentType.MEMORY_ACCESS_INSTRUCTION))
+                .map(fragment -> mappedTarget(trace, fragment, vm, VmFragmentType.MEMORY_ACCESS_INSTRUCTION))
                 .toList();
         assertThat(vmLiterals).doesNotHaveDuplicates();
-        assertThat(vmLiterals)
-                .allSatisfy(
-                        fragmentId -> assertThat(selectedText(vm, fragmentId)).isEqualTo("push constant 0"));
-        List<FragmentId> vmIds = vm.fragments().stream().map(Fragment::id).toList();
-        List<FragmentId> precedingIds = Stream.concat(
-                        originalAst.fragments().stream(), optimizedJack.fragments().stream())
-                .map(Fragment::id)
-                .toList();
-        assertThat(trace.relations())
-                .noneMatch(relation -> relation.sources().stream().anyMatch(precedingIds::contains)
-                        && relation.targets().stream().anyMatch(vmIds::contains));
+        assertThat(vmLiterals).allSatisfy(fragment -> assertThat(selectedText(vm, fragment)).isEqualTo("push constant 0"));
+        assertThat(trace.relations()).noneMatch(relation -> relation.type() == RelationType.OPTIMIZED_TO);
     }
 
     @Test
@@ -103,14 +61,16 @@ class CompilationTraceProjectionTest {
         //Arrange
         SourceDocument source = new SourceDocument(
                 "Example.jack",
-                "class Example { method void run(boolean active) { if (active) {} do run(true); return; } }");
+                "class Example { method void run(boolean active) { if (active) {} do run((1 + 1) = 2); return; } }");
 
         //Act
         CompilationTrace trace = compile(List.of(source));
 
         //Assert
-        Representation optimizedAst = trace.representations().get(2);
-        Representation optimizedJack = trace.representations().get(3);
+        Representation optimizedAst = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.OPTIMIZED_AST).toList().getLast();
+        Representation optimizedJack = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.OPTIMIZED_JACK).toList().getLast();
         assertThat(optimizedAst.fragments())
                 .filteredOn(fragment -> fragment.type() == AstFragmentType.STATEMENT_BLOCK_NODE)
                 .hasSize(2);
@@ -139,8 +99,8 @@ class CompilationTraceProjectionTest {
         //Assert
         Representation jack = trace.representations().get(0);
         Representation ast = trace.representations().get(1);
-        Representation vm = trace.representations().get(4);
-        assertThat(trace.representations().subList(0, 5))
+        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
+        assertThat(trace.representations().subList(0, 3))
                 .extracting(Representation::sourceFile)
                 .containsOnly(Optional.of("Renamed.jack"));
         assertThat(((TextContent) jack.content()).text()).isEqualTo(code);
@@ -151,11 +111,8 @@ class CompilationTraceProjectionTest {
         FragmentId outer = findSource(jack, JackFragmentType.BINARY_EXPRESSION, "0 / 0 - 1");
         FragmentId innerAst = mappedTarget(trace, inner, ast, AstFragmentType.BINARY_EXPRESSION_NODE);
         FragmentId outerAst = mappedTarget(trace, outer, ast, AstFragmentType.BINARY_EXPRESSION_NODE);
-        Representation optimizedAst = trace.representations().get(2);
-        FragmentId innerFinal = mappedTarget(trace, innerAst, optimizedAst, AstFragmentType.BINARY_EXPRESSION_NODE);
-        FragmentId outerFinal = mappedTarget(trace, outerAst, optimizedAst, AstFragmentType.BINARY_EXPRESSION_NODE);
-        FragmentId innerVm = mappedTarget(trace, innerFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
-        FragmentId outerVm = mappedTarget(trace, outerFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
+        FragmentId innerVm = mappedTarget(trace, innerAst, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
+        FragmentId outerVm = mappedTarget(trace, outerAst, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
         assertThat(selectedText(vm, innerVm)).isEqualTo("push constant 0\npush constant 0\ncall Math.divide 2");
         assertThat(selectedText(vm, outerVm))
                 .isEqualTo("push constant 0\npush constant 0\ncall Math.divide 2\npush constant 1\nsub");
@@ -165,10 +122,8 @@ class CompilationTraceProjectionTest {
         FragmentId returnSource = findSource(jack, JackFragmentType.RETURN_STATEMENT, "return 0 / 0 - 1;");
         FragmentId blockAst = mappedTarget(trace, blockSource, ast, AstFragmentType.STATEMENT_BLOCK_NODE);
         FragmentId returnAst = mappedTarget(trace, returnSource, ast, AstFragmentType.RETURN_STATEMENT_NODE);
-        FragmentId blockFinal = mappedTarget(trace, blockAst, optimizedAst, AstFragmentType.STATEMENT_BLOCK_NODE);
-        FragmentId returnFinal = mappedTarget(trace, returnAst, optimizedAst, AstFragmentType.RETURN_STATEMENT_NODE);
-        FragmentId blockVm = mappedTarget(trace, blockFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
-        FragmentId returnVm = mappedTarget(trace, returnFinal, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
+        FragmentId blockVm = mappedTarget(trace, blockAst, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
+        FragmentId returnVm = mappedTarget(trace, returnAst, vm, VmFragmentType.VM_INSTRUCTION_BLOCK);
         assertThat(selectedText(vm, blockVm)).isEqualTo(selectedText(vm, returnVm));
         assertContains(trace, blockVm, returnVm);
         assertContains(trace, returnVm, outerVm);
@@ -188,17 +143,22 @@ class CompilationTraceProjectionTest {
         //Assert
         assertThat(trace.representations().stream()
                         .filter(rep -> rep.sourceFile().isPresent()))
-                .hasSize(10);
+                .hasSize(8);
         for (int sourceIndex = 0; sourceIndex < sources.size(); sourceIndex++) {
             SourceDocument source = sources.get(sourceIndex);
             List<Representation> fileRepresentations =
-                    trace.representations().subList(sourceIndex * 5, sourceIndex * 5 + 5);
-            assertThat(fileRepresentations)
-                    .extracting(Representation::stage)
-                    .containsExactly(Stage.JACK, Stage.AST, Stage.OPTIMIZED_AST, Stage.OPTIMIZED_JACK, Stage.VM);
-            assertThat(fileRepresentations)
-                    .extracting(Representation::sequenceNumber)
-                    .containsExactly(0, 1, 2, 2, 3);
+                    trace.representations().stream().filter(rep -> rep.sourceFile().equals(Optional.of(source.sourceFileName()))).toList();
+            if (source.sourceFileName().equals("Helper.jack")) {
+                assertThat(fileRepresentations).extracting(Representation::stage)
+                        .containsExactly(Stage.JACK, Stage.AST, Stage.OPTIMIZED_AST, Stage.OPTIMIZED_JACK, Stage.VM);
+                assertThat(fileRepresentations).extracting(Representation::sequenceNumber)
+                        .containsExactly(0, 1, 2, 2, 3);
+            } else {
+                assertThat(fileRepresentations).extracting(Representation::stage)
+                        .containsExactly(Stage.JACK, Stage.AST, Stage.VM);
+                assertThat(fileRepresentations).extracting(Representation::sequenceNumber)
+                        .containsExactly(0, 1, 2);
+            }
             assertThat(fileRepresentations)
                     .extracting(Representation::sourceFile)
                     .containsOnly(Optional.of(source.sourceFileName()));
@@ -225,7 +185,7 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = compile(List.of(source));
 
         //Assert
-        Representation vm = trace.representations().get(4);
+        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
         assertThat(vm.fragments()).isEmpty();
         assertThat(vm.content()).isEqualTo(new TextContent("", List.of()));
         assertThat(trace.representations().get(1).fragments()).hasSize(3);
@@ -244,7 +204,7 @@ class CompilationTraceProjectionTest {
         //Assert
         assertThat(trace.representations().stream()
                         .filter(rep -> rep.sourceFile().isPresent()))
-                .hasSizeGreaterThanOrEqualTo(sources.size() * 5);
+                .hasSizeGreaterThanOrEqualTo(sources.size() * 3);
         assertThat(trace.representations().getLast().stage()).isEqualTo(Stage.BINARY);
         assertThat(trace.relations()).isNotEmpty();
     }
@@ -288,7 +248,7 @@ class CompilationTraceProjectionTest {
         //Assert
         assertThat(trace.representations().stream()
                         .filter(rep -> rep.sourceFile().isPresent()))
-                .hasSizeGreaterThanOrEqualTo(sources.size() * 5);
+                .hasSizeGreaterThanOrEqualTo(sources.size() * 3);
         assertThat(trace.representations().getLast().stage()).isEqualTo(Stage.BINARY);
     }
 
@@ -326,7 +286,7 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = outcome.trace();
 
         //Assert
-        Representation vm = trace.representations().get(4);
+        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
         Representation hack = trace.representations().stream()
                 .filter(rep -> rep.stage() == Stage.HACK)
                 .findFirst()
@@ -340,7 +300,7 @@ class CompilationTraceProjectionTest {
         FragmentId block = mappedTarget(trace, push, hack, HackFragmentType.HACK_INSTRUCTION_BLOCK);
         assertThat(selectedText(hack, block)).isEqualTo("@7\nD=A\n@SP\nM=M+1\nA=M-1\nM=D");
         assertThat(hack.sourceFile()).isEmpty();
-        assertThat(hack.sequenceNumber()).isEqualTo(4);
+        assertThat(hack.sequenceNumber()).isEqualTo(3);
         assertThat(trace.relations().stream()
                         .filter(relation -> relation.type() == RelationType.CONTAINS)
                         .filter(relation -> relation.sources().contains(block)))
@@ -382,7 +342,7 @@ class CompilationTraceProjectionTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(startupVm.sourceFile()).isEmpty();
-        assertThat(startupVm.sequenceNumber()).isEqualTo(3);
+        assertThat(startupVm.sequenceNumber()).isEqualTo(2);
         assertThat(((TextContent) startupVm.content()).text())
                 .isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
         assertThat(startupVm.fragments()).hasSize(4);

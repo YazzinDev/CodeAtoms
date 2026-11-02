@@ -162,7 +162,7 @@ class CompilationServiceTest {
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
         when(compilerService.compile(same(sources), any())).thenReturn(ast);
         doReturn(optimizationResult).when(astOptimizationService).optimize(same(classes), any());
-        when(jackTextRenderingService.renderClasses(same(optimizationResult.optimizedClassNodes()), any()))
+        when(jackTextRenderingService.renderClasses(eq(List.of()), any()))
                 .thenReturn(renderedOptimizedJackClasses);
         when(vmCompiler.compile(same(optimizationResult.optimizedClassNodes()), any()))
                 .thenReturn(prepared);
@@ -188,7 +188,7 @@ class CompilationServiceTest {
         stages.verify(compilerService).compile(same(sources), observer.capture());
         stages.verify(astOptimizationService).optimize(same(classes), same(observer.getValue()));
         stages.verify(jackTextRenderingService)
-                .renderClasses(same(optimizationResult.optimizedClassNodes()), same(observer.getValue()));
+                .renderClasses(eq(List.of()), same(observer.getValue()));
         stages.verify(vmCompiler).compile(same(optimizationResult.optimizedClassNodes()), same(observer.getValue()));
         stages.verify(mappings).loadMappings();
         stages.verify(hack)

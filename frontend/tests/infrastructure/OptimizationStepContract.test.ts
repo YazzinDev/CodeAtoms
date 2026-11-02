@@ -174,6 +174,10 @@ describe("Optimization step contract", () => {
   it("rejects omitted steps, later states and duplicate source states", () => {
     const trace = traceWithOptimization();
     expect(checkCompilationTrace({ ...trace, optimizationSteps: [] }).isValid).toBe(false);
+    const missingHistory = { ...trace, relations: [], optimizationSteps: [] };
+    expect(checkCompilationTrace(missingHistory).errors.map((error) => error.message)).toContain(
+      "Optimized representation 'OPTIMIZED_AST_0' has no optimization step.",
+    );
 
     const afterAst = trace.representations[2];
     const duplicate = { ...afterAst, id: "DUPLICATE", content: { roots: [] }, fragments: [] };
@@ -191,5 +195,14 @@ describe("Optimization step contract", () => {
         representations: [...trace.representations, later],
       }).errors.map((error) => error.code),
     ).toContain("INVALID_OPTIMIZATION_STEP");
+
+    // An earlier unreferenced state must also be rejected.
+    const earlier = { ...duplicate, id: "EARLIER", sequenceNumber: 1 };
+    expect(
+      checkCompilationTrace({
+        ...trace,
+        representations: [...trace.representations, earlier],
+      }).errors.map((error) => error.message),
+    ).toContain("Optimized representation 'EARLIER' has no optimization step.");
   });
 });

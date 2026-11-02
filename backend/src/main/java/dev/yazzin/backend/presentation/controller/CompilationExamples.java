@@ -12,23 +12,15 @@ final class CompilationExamples {
                   {"id":"AST_0","stage":"AST","sequenceNumber":1,
                    "content":{"roots":[{"fragmentId":"A_1","label":"Class Main","children":[]}]},
                    "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sourceFile":"Main.jack"},
-                  {"id":"OPTIMIZED_AST_0","stage":"OPTIMIZED_AST","sequenceNumber":2,
-                   "content":{"roots":[{"fragmentId":"OA_2","label":"Class Main","children":[]}]},
-                   "fragments":[{"id":"OA_2","type":"CLASS_NODE"}],"sourceFile":"Main.jack"},
-                  {"id":"OPTIMIZED_JACK_0","stage":"OPTIMIZED_JACK","sequenceNumber":2,
-                   "content":{"text":"class Main {\\n}","fragmentMappings":[{"fragmentId":"OJ_3","ranges":[{"startOffset":0,"endOffset":13}]}]},
-                   "fragments":[{"id":"OJ_3","type":"CLASS"}],"sourceFile":"Main.jack"},
-                  {"id":"VM_0","stage":"VM","sequenceNumber":3,
+                  {"id":"VM_0","stage":"VM","sequenceNumber":2,
                    "content":{"text":"","fragmentMappings":[]},"fragments":[],"sourceFile":"Main.jack"},
-                  {"id":"HACK","stage":"HACK","sequenceNumber":4,
+                  {"id":"HACK","stage":"HACK","sequenceNumber":3,
                    "content":{"text":"","fragmentMappings":[]},"fragments":[]},
-                  {"id":"BINARY","stage":"BINARY","sequenceNumber":5,
+                  {"id":"BINARY","stage":"BINARY","sequenceNumber":4,
                    "content":{"text":"","fragmentMappings":[]},"fragments":[]}
                 ],
                 "relations":[
-                  {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]},
-                  {"id":"R_1","type":"MAPS_TO","sources":["A_1"],"targets":["OA_2"]},
-                  {"id":"R_2","type":"MAPS_TO","sources":["OA_2"],"targets":["OJ_3"]}
+                  {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]}
                 ],
                 "optimizationSteps": []
               }

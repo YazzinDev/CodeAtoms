@@ -17,7 +17,7 @@ describe("OS and bootstrap tabs", () => {
       trace.representations
         .filter((representation) => belongsToTraceTab(representation, projectTab))
         .map((representation) => representation.stage),
-    ).toEqual(["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"]);
+    ).toEqual(["JACK", "AST", "VM", "HACK", "BINARY"]);
     expect(
       trace.representations
         .filter((representation) => belongsToTraceTab(representation, mathTab))

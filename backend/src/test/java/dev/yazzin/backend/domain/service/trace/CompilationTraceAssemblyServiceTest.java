@@ -32,6 +32,7 @@ import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
 import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import dev.yazzin.backend.domain.observation.trace.CompilationTraceObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
+import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -49,25 +50,13 @@ class CompilationTraceAssemblyServiceTest {
         //Arrange
         SourceDocument originalSource =
                 new SourceDocument("Renamed.jack", "class Example { function int value() { return 2 + 3; } }");
-        SourceDocument optimizedSource =
-                new SourceDocument("Renamed.jack", "class Example { function int value() { return 5; } }");
-        CompilationTraceObserver originalObserver = new CompilationTraceObserver();
-        CompilationTraceObserver optimizedObserver = new CompilationTraceObserver();
-        JackAstCompilationResult.Success originalAst = compileSource(originalSource, originalObserver);
-        JackAstCompilationResult.Success optimizedAst = compileSource(optimizedSource, optimizedObserver);
-        optimizedObserver.unchangedAstOptimizationObserved();
-        AstOptimizationResult optimizationResult = new AstOptimizationResult(optimizedAst.classes());
-        List<RenderedJackClass> renderedOptimizedJack =
-                new JackTextRenderingService().renderClasses(optimizedAst.classes(), optimizedObserver);
-        CompilationObservations originalCollected = originalObserver.collectedObservations();
-        CompilationObservations optimizedCollected = optimizedObserver.collectedObservations();
-        CompilationObservations compilationObservations = mock(CompilationObservations.class);
-        when(compilationObservations.jackSourceFragments()).thenReturn(originalCollected.jackSourceFragments());
-        when(compilationObservations.astFragments()).thenReturn(originalCollected.astFragments());
-        when(compilationObservations.optimizedAstFragmentsFor(any()))
-                .thenReturn(optimizedCollected.optimizedAstFragments());
-        when(compilationObservations.optimizedJackFragments()).thenReturn(optimizedCollected.optimizedJackFragments());
-        when(compilationObservations.relations()).thenReturn(originalCollected.relations());
+        CompilationTraceObserver observer = new CompilationTraceObserver();
+        JackAstCompilationResult.Success originalAst = compileSource(originalSource, observer);
+        AstOptimizationResult optimizationResult = new AstOptimizationService()
+                .optimize(originalAst.classes(), observer);
+        List<RenderedJackClass> renderedOptimizedJack = new JackTextRenderingService()
+                .renderClasses(optimizationResult.classNodesForJackRendering(), observer);
+        CompilationObservations compilationObservations = observer.collectedObservations();
         RenderedVmModule renderedVmModule = new RenderedVmModule(new VmModule("Example", List.of()), "");
         CollectedCompilation collectedCompilation = new CollectedCompilation(
                 List.of(originalSource),

@@ -23,8 +23,13 @@ export function validateOptimizationSteps(
   // Each source has its own history. Each transformation may belong to only one step.
   const previousBySource = new Map<string, OptimizationStep>();
   const usedRelations = new Set<string>();
+  const optimizationResultRepresentationIds = new Set<string>();
 
   for (const optimizationStep of trace.optimizationSteps) {
+    // Every resulting AST and JACK view must belong to a step.
+    optimizationResultRepresentationIds.add(optimizationStep.afterAst);
+    optimizationResultRepresentationIds.add(optimizationStep.afterJack);
+
     // Resolve the AST and JACK views before and after this optimization.
     const beforeAst = representationById.get(optimizationStep.beforeAst);
     const beforeJack = representationById.get(optimizationStep.beforeJack);
@@ -98,26 +103,17 @@ export function validateOptimizationSteps(
     }
   }
 
-  // A later optimized state must not remain after the recorded history ends.
+  // Every optimized representation must be the result of a step.
   for (const representation of trace.representations) {
-    // Shared and non-optimized representations are not part of a source history.
-    if (!representation.sourceFile || !isOptimizedStage(representation.stage)) {
+    // Other stages are not optimization results.
+    if (!isOptimizedStage(representation.stage)) {
       continue;
     }
-    const lastStep = previousBySource.get(representation.sourceFile);
-    const lastAst = lastStep && representationById.get(lastStep.afterAst);
-    const originalAst = trace.representations.find(
-      (candidate) =>
-        candidate.stage === Stage.AST && candidate.sourceFile === representation.sourceFile,
-    );
-    // Without steps, one optimized state can represent the unchanged source.
-    const lastSequence = lastAst?.sequenceNumber ?? (originalAst && originalAst.sequenceNumber + 1);
-
-    // A state beyond the last known sequence indicates a missing history step.
-    if (lastSequence !== undefined && representation.sequenceNumber > lastSequence) {
+    // An unreferenced view has no recorded optimization step.
+    if (!optimizationResultRepresentationIds.has(representation.id)) {
       errors.push({
         code: "INVALID_OPTIMIZATION_STEP",
-        message: `Optimization history ends before state '${representation.id}'.`,
+        message: `Optimized representation '${representation.id}' has no optimization step.`,
         representationId: representation.id,
       });
     }

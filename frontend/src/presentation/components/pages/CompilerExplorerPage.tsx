@@ -109,13 +109,26 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   const representations: readonly Representation[] = activeTrace.representations;
 
+  // Presets describe the stages available in the selected file and shared output.
+  const tabRepresentations = useMemo(
+    () =>
+      activeTraceTab === undefined
+        ? representations
+        : representations.filter((representation) =>
+            belongsToTraceTab(representation, activeTraceTab),
+          ),
+    [representations, activeTraceTab],
+  );
   const applicablePresets: readonly PipelinePreset[] = useMemo(
     () =>
       PIPELINE_PRESETS.filter((candidatePreset: PipelinePreset) =>
-        candidatePreset.isApplicableToRepresentations(activeTrace.representations),
+        candidatePreset.isApplicableToRepresentations(tabRepresentations),
       ),
-    [activeTrace.representations],
+    [tabRepresentations],
   );
+  const displayedPresetKey = applicablePresets.some((preset) => preset.key === activePresetKey)
+    ? activePresetKey
+    : "all";
 
   function handleExampleSelection(exampleKey: ExampleSelectionKey): void {
     // Custom labels an existing compiled trace and does not select an example.
@@ -164,6 +177,27 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     setActivePresetKey("all");
   }, []);
 
+  function handleSelectTraceTab(traceTabKey: string): void {
+    // A different file can have different stages and presets.
+    if (traceTabKey !== activeTraceTab?.key) {
+      handleRestoreAllRepresentations();
+    }
+    selectTraceTab(traceTabKey);
+  }
+
+  function handleCloseTraceTab(traceTabKey: string): void {
+    // Closing the active file selects another file with its own available stages.
+    if (traceTabKey === activeTraceTab?.key) {
+      handleRestoreAllRepresentations();
+    }
+    closeTraceTab(traceTabKey);
+  }
+
+  function handleReopenTraceTab(traceTabKey: string): void {
+    handleRestoreAllRepresentations();
+    reopenTraceTab(traceTabKey);
+  }
+
   const visibleRepresentations: readonly Representation[] = useMemo(
     () =>
       representations.filter((representation) => {
@@ -185,7 +219,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       <ExplorerHeader
         fileActions={props.fileActions}
         selectedExampleKey={selectedExampleKey}
-        activePresetKey={activePresetKey}
+        activePresetKey={displayedPresetKey}
         applicablePresets={applicablePresets}
         hiddenRepresentationCount={hiddenRepresentationIds.size}
         onSelectExample={handleExampleSelection}
@@ -199,9 +233,9 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         tabIdPrefix={fileTabId}
         panelId={workbenchId}
         closedTabs={closedTraceTabs}
-        onSelectTraceTab={selectTraceTab}
-        onReopenTraceTab={reopenTraceTab}
-        onCloseTraceTab={closeTraceTab}
+        onSelectTraceTab={handleSelectTraceTab}
+        onReopenTraceTab={handleReopenTraceTab}
+        onCloseTraceTab={handleCloseTraceTab}
       />
       <div
         className="compiler-explorer__file-window"

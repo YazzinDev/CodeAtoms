@@ -25,7 +25,7 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Generated JACK fragments collected during rendering")
 class OptimizedJackObservationTest {
     private final SourceDocument sourceDocument =
-            new SourceDocument("Example.jack", "class Example { function int value() { return 0 / 0; } }");
+            new SourceDocument("Example.jack", "class Example { function int value() { return (0 + 0) / 0; } }");
     private final JackTextRenderingService jackTextRenderingService = new JackTextRenderingService();
 
     @Test
