@@ -1,14 +1,14 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../src/domain/model/compilation/CompilationTrace";
-import type { Fragment } from "../../src/domain/model/fragment/Fragment";
-import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
-import { FragmentType } from "../../src/domain/model/fragment/FragmentType";
-import type { Relation } from "../../src/domain/model/relation/Relation";
-import type { Representation } from "../../src/domain/model/representation/Representation";
-import { Stage } from "../../src/domain/model/representation/Stage";
-import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../src/domain/services/GraphIndices";
-import { GraphTestData } from "./fixtures/GraphTestData";
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import type { Fragment } from "../../../src/domain/model/fragment/Fragment";
+import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import type { Relation } from "../../../src/domain/model/relation/Relation";
+import type { Representation } from "../../../src/domain/model/representation/Representation";
+import { Stage } from "../../../src/domain/model/representation/Stage";
+import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
+import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
+import { GraphTestData } from "../fixtures/GraphTestData";
 
 describe("GraphIndexBuilder", () => {
   let baseTrace: CompilationTrace;

@@ -34,6 +34,7 @@ final class TraceDtoTestFactory {
                         JACK_TARGET.value(), List.of(new TextRangeDto(NEGATIVE_OFFSET, FIRST_CHARACTER_OFFSET)))));
         return new CompilationTraceDto(
                 List.of(new RepresentationDto("JACK", "JACK", INITIAL_SEQUENCE, invalidContent, List.of(), null)),
+                List.of(),
                 List.of());
     }
 

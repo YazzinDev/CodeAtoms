@@ -49,7 +49,11 @@ describe("CompilationTraceSerializer", () => {
   it("throws descriptive error when relations or representations are not arrays", () => {
     expect(() =>
       deserializeCompilationTrace(
-        JSON.stringify({ representations: "not-an-array", relations: [] }),
+        JSON.stringify({
+          optimizationSteps: [],
+          representations: "not-an-array",
+          relations: [],
+        }),
       ),
     ).toThrowError(/Invalid CompilationTrace format/);
   });
@@ -57,6 +61,7 @@ describe("CompilationTraceSerializer", () => {
   it("enforces domain invariants through TraceValidator during deserialization", () => {
     // Duplicate fragment ID across representations breaks domain invariant
     const invalidTraceJson: string = JSON.stringify({
+      optimizationSteps: [],
       representations: [
         {
           id: "REP_1",

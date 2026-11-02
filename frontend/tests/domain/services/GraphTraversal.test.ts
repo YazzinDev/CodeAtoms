@@ -1,18 +1,18 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../src/domain/model/compilation/CompilationTrace";
-import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
-import type { RelationId } from "../../src/domain/model/relation/RelationId";
-import type { TraversalResult } from "../../src/domain/model/navigation/TraversalResult";
-import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../src/domain/services/GraphIndices";
-import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
-import { GraphTestData } from "./fixtures/GraphTestData";
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import type { RelationId } from "../../../src/domain/model/relation/RelationId";
+import type { TraversalResult } from "../../../src/domain/model/navigation/TraversalResult";
+import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
+import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
+import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
+import { GraphTestData } from "../fixtures/GraphTestData";
 
-import { FragmentType } from "../../src/domain/model/fragment/FragmentType";
-import type { Relation } from "../../src/domain/model/relation/Relation";
-import { RelationType } from "../../src/domain/model/relation/RelationType";
-import type { Representation } from "../../src/domain/model/representation/Representation";
-import { Stage } from "../../src/domain/model/representation/Stage";
+import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import type { Relation } from "../../../src/domain/model/relation/Relation";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
+import type { Representation } from "../../../src/domain/model/representation/Representation";
+import { Stage } from "../../../src/domain/model/representation/Stage";
 
 describe("GraphTraversal BFS fragment matches", () => {
   let pipelineIndices: GraphIndices;
@@ -298,6 +298,7 @@ function createMappingRelation(
 /** Two equally short routes reach different fragments in the same final representation. */
 function createCompetingRoutesTrace(): CompilationTrace {
   return {
+    optimizationSteps: [],
     representations: [
       createRepresentation("START", ["SELECTED"]),
       createRepresentation("BRANCH_B", ["B"]),
@@ -316,6 +317,7 @@ function createCompetingRoutesTrace(): CompilationTrace {
 describe("representation breadth-first traversal", () => {
   it("switches direction at a branch and uses representation IDs even when stages are equal", () => {
     const trace: CompilationTrace = {
+      optimizationSteps: [],
       representations: [
         createRepresentation("SOURCE", ["SOURCE_VALUE"]),
         createRepresentation("AST", ["AST_VALUE"]),
@@ -341,6 +343,7 @@ describe("representation breadth-first traversal", () => {
   it("collects all n:m matches before expanding their representation without returning to sibling sources", () => {
     const originalTrace = GraphTestData.createManyToManyTrace();
     const trace: CompilationTrace = {
+      optimizationSteps: originalTrace.optimizationSteps,
       representations: [
         ...originalTrace.representations,
         createRepresentation("OUTPUT", ["U1", "U2", "U3"]),
@@ -362,6 +365,7 @@ describe("representation breadth-first traversal", () => {
 
   it("finishes a cyclic representation graph without adding a sibling through a return path", () => {
     const trace: CompilationTrace = {
+      optimizationSteps: [],
       representations: [
         createRepresentation("SOURCE", ["SELECTED", "SIBLING"]),
         createRepresentation("MIDDLE", ["MAPPED"]),
@@ -382,6 +386,7 @@ describe("representation breadth-first traversal", () => {
   it("selects the same first route for equal distances regardless of relation and representation order", () => {
     const trace = createCompetingRoutesTrace();
     const reorderedTrace = {
+      optimizationSteps: [],
       representations: [...trace.representations].reverse(),
       relations: [...trace.relations].reverse(),
     };
@@ -407,6 +412,7 @@ describe("representation breadth-first traversal", () => {
 
   it("ignores synthesis edges and unknown starting fragments", () => {
     const trace: CompilationTrace = {
+      optimizationSteps: [],
       representations: [
         createRepresentation("SOURCE", ["SELECTED"]),
         createRepresentation("GENERATED", ["HELPER"]),

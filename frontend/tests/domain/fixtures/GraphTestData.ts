@@ -1,4 +1,5 @@
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import { OptimizationRule } from "../../../src/domain/model/compilation/OptimizationStep";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
 import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
@@ -23,6 +24,7 @@ export class GraphTestData {
    */
   static createBaseTrace(): CompilationTrace {
     return {
+      optimizationSteps: [],
       representations: [
         {
           id: "REP_JACK",
@@ -198,6 +200,7 @@ export class GraphTestData {
     );
 
     return {
+      optimizationSteps: [],
       representations,
       relations,
     };
@@ -215,11 +218,12 @@ export class GraphTestData {
    * The original sources must be treated as one transformation group.
    */
   static createManyToManyTrace(): CompilationTrace {
-    return {
+    return this.withOptimizationHistory({
+      optimizationSteps: [],
       representations: [
         {
           id: "REP_REWRITE_BEFORE",
-          stage: Stage.OPTIMIZED_AST,
+          stage: Stage.AST,
           sequenceNumber: 1,
           content: {
             roots: [
@@ -290,7 +294,7 @@ export class GraphTestData {
           targets: new Set<FragmentId>(["T1", "T2", "T3"]),
         },
       ],
-    };
+    });
   }
 
   /**
@@ -310,10 +314,11 @@ export class GraphTestData {
 
     const relations: Relation[] = this.createSimplificationRelations();
 
-    return {
+    return this.withOptimizationHistory({
+      optimizationSteps: [],
       representations: [originalAst, optimizedAst],
       relations,
-    };
+    });
   }
 
   /**
@@ -346,10 +351,11 @@ export class GraphTestData {
       targets: new Set<FragmentId>(),
     });
 
-    return {
+    return this.withOptimizationHistory({
+      optimizationSteps: [],
       representations,
       relations,
-    };
+    });
   }
 
   /**
@@ -398,6 +404,7 @@ export class GraphTestData {
     });
 
     return {
+      optimizationSteps: convergingTrace.optimizationSteps,
       representations,
       relations,
     };
@@ -417,6 +424,7 @@ export class GraphTestData {
    */
   static createBackwardContextTrace(): CompilationTrace {
     return {
+      optimizationSteps: [],
       representations: [
         {
           id: "REP_VM_ADD",
@@ -538,10 +546,11 @@ export class GraphTestData {
       targets: new Set<FragmentId>(["B_EXPR"]),
     });
 
-    return {
+    return this.withOptimizationHistory({
+      optimizationSteps: [],
       representations: [jackRepresentation, originalAst, optimizedAst],
       relations,
-    };
+    });
   }
 
   /**
@@ -564,8 +573,66 @@ export class GraphTestData {
     }
 
     return {
+      optimizationSteps: trace.optimizationSteps,
       representations: trace.representations,
       relations: reorderedRelations,
+    };
+  }
+
+  /** Adds source states for the single transformation used by graph fixtures. */
+  private static withOptimizationHistory(trace: CompilationTrace): CompilationTrace {
+    const relation = trace.relations.find(
+      (candidate) => candidate.type === RelationType.OPTIMIZED_TO,
+    )!;
+    const source = trace.representations.find((representation) =>
+      representation.fragments.some((fragment) => relation.sources.has(fragment.id)),
+    )!;
+    const target = trace.representations.find(
+      (representation) =>
+        representation.stage === Stage.OPTIMIZED_AST &&
+        representation.sequenceNumber === source.sequenceNumber + 1,
+    )!;
+    const sourceFile = "Graph.jack";
+    const beforeJack = "GRAPH_JACK";
+    const afterJack = "GRAPH_OPTIMIZED_JACK";
+    const representations = trace.representations.map((representation) =>
+      representation === source || representation === target
+        ? { ...representation, sourceFile }
+        : representation,
+    );
+    representations.push(
+      {
+        id: beforeJack,
+        stage: Stage.JACK,
+        sequenceNumber: 0,
+        sourceFile,
+        content: { text: "", fragmentMappings: [] },
+        fragments: [],
+      },
+      {
+        id: afterJack,
+        stage: Stage.OPTIMIZED_JACK,
+        sequenceNumber: target.sequenceNumber,
+        sourceFile,
+        content: { text: "", fragmentMappings: [] },
+        fragments: [],
+      },
+    );
+    return {
+      ...trace,
+      representations,
+      optimizationSteps: [
+        {
+          rule: OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
+          explanation: "Transform graph fragments.",
+          sourceFile,
+          beforeAst: source.id,
+          beforeJack,
+          afterAst: target.id,
+          afterJack,
+          relationId: relation.id,
+        },
+      ],
     };
   }
 

@@ -6,10 +6,15 @@ import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.OptimizationStep;
+import dev.yazzin.backend.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.observation.trace.*;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.NonNull;
@@ -62,7 +67,88 @@ public final class CompilationTraceAssemblyService {
         List<Representation> representations = assembleRepresentations(
                 sourceRepresentations, supportVmRepresentations, hackRepresentation, binaryRepresentation);
         return new CompilationTrace(
-                representations, collectedCompilation.observations().relations());
+                representations,
+                collectedCompilation.observations().relations(),
+                projectOptimizationSteps(collectedCompilation));
+    }
+
+    /** Connects optimizer history to the exact projected states and observed transformation relations. */
+    private List<OptimizationStep> projectOptimizationSteps(CollectedCompilation collectedCompilation) {
+        List<OptimizationStep> optimizationSteps = new ArrayList<>();
+
+        // Each source has its own next optimized state index, starting at zero.
+        Map<Integer, Integer> nextOptimizationStateIndexBySourceIndex = new HashMap<>();
+
+        // Match relations by the exact optimizer step observed during compilation.
+        Map<AstOptimizationStep, RelationId> relationIdByStep = indexOptimizationRelations(collectedCompilation);
+        for (AstOptimizationStep step :
+                collectedCompilation.astOptimizationResult().steps()) {
+            // Match the optimized class to its submitted source file.
+            int sourceIndex = findOptimizationSourceIndex(collectedCompilation, step);
+
+            // Use the next state index for this source to link consecutive AST and JACK views.
+            int stateIndex = nextOptimizationStateIndexBySourceIndex.getOrDefault(sourceIndex, 0);
+
+            // A missing relation would leave the step disconnected from its AST change.
+            RelationId relationId = relationIdByStep.get(step);
+            if (relationId == null) {
+                throw new IllegalStateException("Optimization step has no observed relation");
+            }
+            // Add the step with its source, before and after states, and observed relation.
+            optimizationSteps.add(projectOptimizationStep(collectedCompilation, step, sourceIndex, stateIndex, relationId));
+
+            // The next step for this source starts from the state just projected.
+            nextOptimizationStateIndexBySourceIndex.put(sourceIndex, stateIndex + 1);
+        }
+        return List.copyOf(optimizationSteps);
+    }
+
+    /** Matches each observed relation to the exact optimizer step that produced it. */
+    private Map<AstOptimizationStep, RelationId> indexOptimizationRelations(CollectedCompilation collectedCompilation) {
+        // Object identity keeps equal-looking steps from sharing a relation.
+        Map<AstOptimizationStep, RelationId> relationIdByStep = new IdentityHashMap<>();
+        for (ObservedOptimizationRelation observation : collectedCompilation.observations().optimizationRelations()) {
+            relationIdByStep.putIfAbsent(observation.optimizationStep(), observation.relationId());
+        }
+        return relationIdByStep;
+    }
+
+    /** Resolves the submitted source from the optimizer's class identity. */
+    private int findOptimizationSourceIndex(CollectedCompilation collectedCompilation, AstOptimizationStep step) {
+        List<ClassNode> originalClasses = collectedCompilation.originalJackAst().classes();
+        for (int sourceIndex = 0; sourceIndex < originalClasses.size(); sourceIndex++) {
+            if (originalClasses
+                    .get(sourceIndex)
+                    .name()
+                    .equals(step.originalClassNode().name())) {
+                return sourceIndex;
+            }
+        }
+        throw new IllegalStateException("Optimization step has no submitted source");
+    }
+
+    /** The first step starts at original JACK and AST, later steps start at the preceding state. */
+    private OptimizationStep projectOptimizationStep(
+            CollectedCompilation collectedCompilation,
+            AstOptimizationStep step,
+            int sourceIndex,
+            int stateIndex,
+            RelationId relationId) {
+        RepresentationId beforeAst = stateIndex == 0
+                ? sourceRepresentationId(Stage.AST, sourceIndex)
+                : optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex - 1);
+        RepresentationId beforeJack = stateIndex == 0
+                ? sourceRepresentationId(Stage.JACK, sourceIndex)
+                : optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex - 1);
+        return new OptimizationStep(
+                step.rule(),
+                step.explanation(),
+                collectedCompilation.sourceDocuments().get(sourceIndex).sourceFileName(),
+                beforeAst,
+                beforeJack,
+                optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
+                optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                relationId);
     }
 
     /** Keeps source, support VM and machine representations in their established trace order. */
@@ -121,7 +207,7 @@ public final class CompilationTraceAssemblyService {
 
         // OPTIMIZED_AST and OPTIMIZED_JACK
         List<Representation> optimizedRepresentations = projectOptimizedRepresentations(
-                collectedCompilation, sourceIndex, originalClassNode, optimizedClassNode);
+                collectedCompilation, sourceIndex, originalClassNode, optimizedClassNode, astRepresentation.sequenceNumber());
 
         // VM
         int vmSequenceNumber = optimizedRepresentations.getLast().sequenceNumber() + 1;
@@ -143,17 +229,26 @@ public final class CompilationTraceAssemblyService {
             CollectedCompilation collectedCompilation,
             int sourceIndex,
             ClassNode originalClassNode,
-            ClassNode optimizedClassNode) {
+            ClassNode optimizedClassNode,
+            int originalAstSequenceNumber) {
         SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
         CompilationObservations observations = collectedCompilation.observations();
+
+        // Use the resulting AST from each optimization step.
+        // If no step applies, use the original AST to create the unchanged representations.
         List<ClassNode> optimizedStates =
                 selectOptimizedClassStates(collectedCompilation, originalClassNode, optimizedClassNode);
         List<Representation> optimizedRepresentations = new ArrayList<>();
         for (int stateIndex = 0; stateIndex < optimizedStates.size(); stateIndex++) {
             ClassNode classNodeToProject = optimizedStates.get(stateIndex);
-            int sequenceNumber = stateIndex + 2;
+
+            // Optimized states follow the original AST in the source's sequence.
+            int sequenceNumber = originalAstSequenceNumber + stateIndex + 1;
+
+            // Match the rendered JACK text to this exact AST state.
             RenderedJackClass renderedOptimizedJack =
                     findRenderedOptimizedJack(classNodeToProject, collectedCompilation.renderedOptimizedJackClasses());
+
             // OPTIMIZED_AST
             Representation optimizedAstRepresentation = astRepresentationProjectionService.project(
                     classNodeToProject,
@@ -171,6 +266,7 @@ public final class CompilationTraceAssemblyService {
                     sequenceNumber,
                     observations.optimizedJackFragments());
 
+            // Both views describe the same state and therefore share a sequence number.
             optimizedRepresentations.add(optimizedAstRepresentation);
             optimizedRepresentations.add(optimizedJackRepresentation);
         }

@@ -24,6 +24,7 @@ public record CompilationObservations(
         Optional<VmBootstrap> vmBootstrap,
         Optional<Fragment> vmBootstrapRootFragment,
         List<Relation> relations,
+        List<ObservedOptimizationRelation> optimizationRelations,
         List<HackBlockFragment> hackBlocks,
         List<HackInstructionFragment> hackInstructions,
         List<BinaryInstructionFragment> binaryInstructions) {
@@ -38,6 +39,7 @@ public record CompilationObservations(
         vmBlocks = List.copyOf(vmBlocks);
         renderedModules = List.copyOf(renderedModules);
         relations = List.copyOf(relations);
+        optimizationRelations = List.copyOf(optimizationRelations);
         hackBlocks = List.copyOf(hackBlocks);
         hackInstructions = List.copyOf(hackInstructions);
         binaryInstructions = List.copyOf(binaryInstructions);

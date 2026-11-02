@@ -12,6 +12,7 @@ import dev.yazzin.backend.domain.model.compiler.optimization.AstRewrite.Statemen
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
@@ -202,7 +203,20 @@ class StatementOptimizationObservationTest {
                     sequence,
                     observations.optimizedJackFragments()));
         }
-        return new CompilationTrace(representations, observations.relations());
+        List<OptimizationStep> steps = new ArrayList<>();
+        for (int index = 0; index < result.steps().size(); index++) {
+            AstOptimizationStep step = result.steps().get(index);
+            int stateIndex = index;
+            var relation = observations.optimizationRelations().stream()
+                    .filter(observation -> observation.optimizationStep() == step)
+                    .findFirst().orElseThrow();
+            steps.add(new OptimizationStep(step.rule(), step.explanation(), source.sourceFileName(),
+                    new RepresentationId(stateIndex == 0 ? "AST" : "AST_" + (stateIndex - 1)),
+                    new RepresentationId(stateIndex == 0 ? "JACK" : "JACK_" + (stateIndex - 1)),
+                    new RepresentationId("AST_" + stateIndex), new RepresentationId("JACK_" + stateIndex),
+                    relation.relationId()));
+        }
+        return new CompilationTrace(representations, observations.relations(), steps);
     }
 
     /** Resolves the exact AST occurrence so equal-looking statements cannot share a fragment. */

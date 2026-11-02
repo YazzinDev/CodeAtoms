@@ -42,7 +42,7 @@ class RepresentationSourceFileContractTest {
                 new RepresentationId("AST_MAIN"), Stage.AST, 1, emptyTree, List.of(), Optional.of("Main.jack"));
         Representation helper = new Representation(
                 new RepresentationId("AST_HELPER"), Stage.AST, 1, emptyTree, List.of(), Optional.of("Helper.jack"));
-        CompilationTrace trace = new CompilationTrace(List.of(main, helper), List.of());
+        CompilationTrace trace = new CompilationTrace(List.of(main, helper), List.of(), List.of());
 
         //Act
         CompilationTraceDto dto = mapper.toDto(trace);

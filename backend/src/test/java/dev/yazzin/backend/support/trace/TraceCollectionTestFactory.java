@@ -37,7 +37,8 @@ public final class TraceCollectionTestFactory {
         List<Representation> representations = new ArrayList<>(List.of(representation));
         List<Relation> relations =
                 new ArrayList<>(List.of(relationWithMutableSources().relation()));
-        return new MutableTraceLists(new CompilationTrace(representations, relations), representations, relations);
+        return new MutableTraceLists(
+                new CompilationTrace(representations, relations, List.of()), representations, relations);
     }
 
     /**

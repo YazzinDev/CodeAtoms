@@ -1,0 +1,5 @@
+class Unchanged {
+    function int value(int x) {
+        return x;
+    }
+}

@@ -7,6 +7,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.yazzin.backend.application.service.CompilationService;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -70,6 +72,9 @@ class CompilationOpenApiTest {
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(schemas.path("RepresentationContentDto").path("oneOf").toString())
                 .contains("TextContentDto", "TreeContentDto");
+        assertThat(schemas.path("OptimizationStepDto").path("properties").path("rule").path("enum")
+                        .valueStream().map(JsonNode::asString).toList())
+                .containsExactlyInAnyOrderElementsOf(Arrays.stream(OptimizationRule.values()).map(Enum::name).toList());
         assertThat(schemas.path("TextRangeDto")
                         .path("properties")
                         .path("endOffset")

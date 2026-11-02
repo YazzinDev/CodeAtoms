@@ -1,9 +1,9 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../src/domain/model/compilation/CompilationTrace";
-import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
-import type { Relation } from "../../src/domain/model/relation/Relation";
-import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../src/domain/services/GraphIndices";
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import type { Relation } from "../../../src/domain/model/relation/Relation";
+import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
+import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
 import {
   findFragmentRelations,
   findTransformingRelations,
@@ -11,8 +11,8 @@ import {
   findIncomingTransformingRelations,
   findParentFragmentId,
   findChildFragmentIds,
-} from "../../src/domain/services/GraphNavigation";
-import { GraphTestData } from "./fixtures/GraphTestData";
+} from "../../../src/domain/services/GraphNavigation";
+import { GraphTestData } from "../fixtures/GraphTestData";
 
 describe("GraphNavigation", () => {
   let baseIndices: GraphIndices;

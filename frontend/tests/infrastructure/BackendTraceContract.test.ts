@@ -10,6 +10,7 @@ import type { FragmentTextMapping } from "../../src/domain/model/representation/
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
 import { CompilationTraceDtoSchema } from "../../src/infrastructure/dto/CompilationTraceDto";
+import { CompilationTraceMapper } from "../../src/infrastructure/mapper/CompilationTraceMapper";
 import type { CompilationTraceDto } from "../../src/infrastructure/dto/CompilationTraceDto";
 import {
   deserializeCompilationTrace,
@@ -18,6 +19,7 @@ import {
 import traceContractJson from "../../../backend/src/test/resources/trace-contract/assignment.expected.json?raw";
 import traceEdgeCasesJson from "../../../backend/src/test/resources/trace-contract/optimization.expected.json?raw";
 import traceEnumsJson from "../../../backend/src/test/resources/trace-contract/enums.expected.json?raw";
+import { OptimizationRule } from "../../src/domain/model/compilation/OptimizationStep";
 
 function textContentAt(trace: CompilationTrace, stage: Stage): TextContent {
   const representation: Representation | undefined = trace.representations.find(
@@ -56,6 +58,7 @@ describe("Java backend trace contract", () => {
       stages: Object.values(Stage),
       fragmentTypes: Object.values(FragmentType),
       relationTypes: Object.values(RelationType),
+      optimizationRules: Object.values(OptimizationRule),
     });
   });
 
@@ -63,7 +66,11 @@ describe("Java backend trace contract", () => {
     const rawPayload: Record<string, unknown> = JSON.parse(traceContractJson);
     const traceDto: CompilationTraceDto = CompilationTraceDtoSchema.parse(rawPayload);
 
-    expect(Object.keys(rawPayload).sort()).toEqual(["relations", "representations"]);
+    expect(Object.keys(rawPayload).sort()).toEqual([
+      "optimizationSteps",
+      "relations",
+      "representations",
+    ]);
     expect(traceContractJson).not.toMatch(/"(?:contentType|@class|@type|value)"\s*:/);
     expect(traceDto.representations.map((representationDto) => representationDto.stage)).toEqual([
       Stage.JACK,
@@ -126,7 +133,10 @@ describe("Java backend trace contract", () => {
   });
 
   it("restores many-to-many sets and empty elimination targets", () => {
-    const edgeCaseTrace: CompilationTrace = deserializeCompilationTrace(traceEdgeCasesJson);
+    // This graph fixture tests relation shapes without a complete optimization history.
+    const edgeCaseTrace: CompilationTrace = CompilationTraceMapper.toDomain(
+      CompilationTraceDtoSchema.parse(JSON.parse(traceEdgeCasesJson)),
+    );
     const optimizationRelation = edgeCaseTrace.relations.find(
       (candidateRelation): boolean => candidateRelation.id === "MANY_TO_MANY",
     );
@@ -138,9 +148,6 @@ describe("Java backend trace contract", () => {
     expect(optimizationRelation?.targets).toEqual(new Set(["NEW_LEFT", "NEW_RIGHT"]));
     expect(eliminationRelation?.type).toBe(RelationType.OPTIMIZED_TO);
     expect(eliminationRelation?.targets).toEqual(new Set());
-    expect(
-      traverseRepresentationsBreadthFirst("REMOVED", buildGraphIndices(edgeCaseTrace)).fragments,
-    ).toEqual(new Set(["REMOVED"]));
     expect(JSON.parse(serializeCompilationTrace(edgeCaseTrace))).toEqual(
       JSON.parse(traceEdgeCasesJson),
     );

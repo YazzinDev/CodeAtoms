@@ -82,5 +82,11 @@
     "CONTAINS",
     "MAPS_TO",
     "OPTIMIZED_TO"
+  ],
+  "optimizationRules": [
+    "CONSTANT_FOLDING",
+    "UNREACHABLE_CODE_ELIMINATION",
+    "CONSTANT_PROPAGATION",
+    "DEAD_ASSIGNMENT_ELIMINATION"
   ]
 }

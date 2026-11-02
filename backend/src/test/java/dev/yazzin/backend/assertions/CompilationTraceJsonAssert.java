@@ -13,7 +13,9 @@ import tools.jackson.databind.JsonNode;
 public final class CompilationTraceJsonAssert extends AbstractAssert<CompilationTraceJsonAssert, JsonNode> {
     private static final String REPRESENTATIONS = "representations";
     private static final String RELATIONS = "relations";
+    private static final String OPTIMIZATION_STEPS = "optimizationSteps";
     private static final String ID = "id";
+    private static final String TYPE = "type";
     private static final String STAGE = "stage";
     private static final String CONTENT = "content";
     private static final String FRAGMENTS = "fragments";
@@ -35,14 +37,14 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     }
 
     /**
-     * Checks that the JSON root contains only representations and relations. This rejects an extra
+     * Checks the trace root fields. This rejects an extra
      * root-level fragment registry or response wrapper.
      *
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasOnlyRepresentationsAndRelations() {
+    public CompilationTraceJsonAssert hasOnlyTraceFields() {
         isNotNull();
-        assertThat(actual.propertyNames()).containsExactlyInAnyOrder(REPRESENTATIONS, RELATIONS);
+        assertThat(actual.propertyNames()).containsExactlyInAnyOrder(REPRESENTATIONS, RELATIONS, OPTIMIZATION_STEPS);
         return this;
     }
 
@@ -50,7 +52,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     public CompilationTraceJsonAssert hasOnlyRelationFields() {
         isNotNull();
         for (JsonNode relation : actual.path(RELATIONS)) {
-            assertThat(relation.propertyNames()).containsExactlyInAnyOrder(ID, "type", SOURCES, TARGETS);
+            assertThat(relation.propertyNames()).containsExactlyInAnyOrder(ID, TYPE, SOURCES, TARGETS);
         }
         return this;
     }

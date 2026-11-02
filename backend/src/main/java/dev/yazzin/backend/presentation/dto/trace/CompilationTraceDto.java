@@ -12,9 +12,13 @@ public record CompilationTraceDto(
         List<@NotNull RepresentationDto> representations,
 
         @Schema(description = "Relations between fragments") @NotNull @Valid
-        List<@NotNull RelationDto> relations) {
+        List<@NotNull RelationDto> relations,
+
+        @Schema(description = "Ordered optimization history") @NotNull @Valid
+        List<@NotNull OptimizationStepDto> optimizationSteps) {
     public CompilationTraceDto {
         representations = List.copyOf(representations);
         relations = List.copyOf(relations);
+        optimizationSteps = List.copyOf(optimizationSteps);
     }
 }

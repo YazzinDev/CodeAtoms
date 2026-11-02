@@ -16,6 +16,7 @@ const machineTrace = createArrayAssignmentMachineTrace();
  * Offsets are inclusive, and the machine stages are illustrative translations.
  */
 export const demoTrace: CompilationTrace = {
+  optimizationSteps: [],
   representations: [
     {
       id: "REP_JACK",
@@ -499,5 +500,9 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       fragments,
     };
   });
-  return { representations, relations };
+  return {
+    optimizationSteps: [],
+    representations,
+    relations,
+  };
 }

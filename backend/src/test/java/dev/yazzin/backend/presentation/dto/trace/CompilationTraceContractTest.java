@@ -122,7 +122,7 @@ class CompilationTraceContractTest {
 
         //Assert
         assertThatTraceJson(serializedTrace)
-                .hasOnlyRepresentationsAndRelations()
+                .hasOnlyTraceFields()
                 .hasOnlyRelationFields()
                 .hasStringIds()
                 .hasTextRepresentationFields(Stage.JACK)

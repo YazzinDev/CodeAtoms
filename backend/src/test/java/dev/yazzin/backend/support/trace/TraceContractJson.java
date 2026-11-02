@@ -2,6 +2,7 @@ package dev.yazzin.backend.support.trace;
 
 import static dev.yazzin.backend.support.trace.TraceContractSamples.CONTRACT_RESOURCE_DIRECTORY;
 
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
@@ -46,6 +47,7 @@ public final class TraceContractJson {
         enumCatalog.put("stages", List.of(Stage.values()));
         enumCatalog.put("fragmentTypes", TraceContractFixtures.fragmentTypes());
         enumCatalog.put("relationTypes", List.of(RelationType.values()));
+        enumCatalog.put("optimizationRules", List.of(OptimizationRule.values()));
         documents.put(ENUMS_EXPECTED, objectMapper.valueToTree(enumCatalog));
         return documents;
     }

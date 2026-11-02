@@ -53,13 +53,39 @@ class TraceDtoImmutabilityTest {
         CompilationTraceDto mapped = traceMapper.toDto(
                 TraceCollectionTestFactory.traceWithMutableLists().trace());
         List<RepresentationDto> mutableRepresentations = new ArrayList<>(mapped.representations());
-        CompilationTraceDto traceDto = new CompilationTraceDto(mutableRepresentations, mapped.relations());
+        CompilationTraceDto traceDto = new CompilationTraceDto(mutableRepresentations, mapped.relations(), List.of());
 
         //Act
         mutableRepresentations.clear();
 
         //Assert
         assertThat(traceDto.representations()).containsExactlyElementsOf(mapped.representations());
+    }
+
+    @Test
+    @DisplayName("Optimization history is copied and cannot be modified")
+    void copiesOptimizationStepConstructorInput() {
+        //Arrange
+        OptimizationStepDto step = new OptimizationStepDto(
+                "CONSTANT_FOLDING",
+                "Evaluate constants.",
+                "Main.jack",
+                "AST_0",
+                "JACK_0",
+                "OPTIMIZED_AST_0",
+                "OPTIMIZED_JACK_0",
+                "R_0");
+        List<OptimizationStepDto> mutableSteps = new ArrayList<>(List.of(step));
+        CompilationTraceDto traceDto = new CompilationTraceDto(List.of(), List.of(), mutableSteps);
+
+        //Act
+        mutableSteps.clear();
+        Throwable mutationFailure =
+                catchThrowable(() -> traceDto.optimizationSteps().clear());
+
+        //Assert
+        assertThat(traceDto.optimizationSteps()).containsExactly(step);
+        assertThat(mutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test

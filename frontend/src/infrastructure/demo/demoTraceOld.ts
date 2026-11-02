@@ -11,6 +11,7 @@ import { Stage } from "../../domain/model/representation/Stage";
  * Assumes x is a local variable at index 0.
  */
 export const demoTraceOld: CompilationTrace = {
+  optimizationSteps: [],
   representations: [
     {
       id: "REP_JACK",

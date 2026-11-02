@@ -6,6 +6,7 @@ import type { RepresentationId } from "../model/representation/RepresentationId"
 import type { TextContent } from "../model/representation/content/TextContent";
 import type { TreeContent } from "../model/representation/content/TreeContent";
 import type { TreeNode } from "../model/representation/content/TreeNode";
+import { validateOptimizationSteps } from "./OptimizationStepValidator";
 
 export const ValidationErrorCode = {
   BLANK_SOURCE_FILE: "BLANK_SOURCE_FILE",
@@ -26,6 +27,8 @@ export const ValidationErrorCode = {
   INVALID_TEXT_RANGE: "INVALID_TEXT_RANGE",
   TREE_NODE_NOT_IN_FRAGMENTS: "TREE_NODE_NOT_IN_FRAGMENTS",
   CYCLIC_TREE_NODE_HIERARCHY: "CYCLIC_TREE_NODE_HIERARCHY",
+  INVALID_OPTIMIZATION_STEP: "INVALID_OPTIMIZATION_STEP",
+  DUPLICATE_SOURCE_STATE: "DUPLICATE_SOURCE_STATE",
 } as const;
 
 export type ValidationErrorCode = (typeof ValidationErrorCode)[keyof typeof ValidationErrorCode];
@@ -235,6 +238,9 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
 
   // Containment forest hierarchy validation (single-parent and acyclicity)
   validateContainmentHierarchy(trace, errors);
+
+  // Reuse fragment ownership to check each optimization relation against its AST states.
+  errors.push(...validateOptimizationSteps(trace, representationByFragmentId));
 
   return {
     isValid: errors.length === 0,

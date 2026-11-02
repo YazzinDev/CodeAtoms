@@ -1,18 +1,18 @@
 import { describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../src/domain/model/compilation/CompilationTrace";
-import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
-import { FragmentType } from "../../src/domain/model/fragment/FragmentType";
-import { RelationType } from "../../src/domain/model/relation/RelationType";
-import { Stage } from "../../src/domain/model/representation/Stage";
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
+import { Stage } from "../../../src/domain/model/representation/Stage";
 import {
   checkCompilationTrace,
   TraceValidationException,
   validateCompilationTrace,
   ValidationErrorCode,
-} from "../../src/domain/services/TraceValidator";
-import { demoTrace } from "../../src/infrastructure/demo/demoTrace";
-import { demoTraceFull } from "../../src/infrastructure/demo/demoTraceFull";
-import { GraphTestData } from "./fixtures/GraphTestData";
+} from "../../../src/domain/services/TraceValidator";
+import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
+import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
+import { GraphTestData } from "../fixtures/GraphTestData";
 
 describe("TraceValidator", () => {
   describe("Valid traces", () => {
@@ -41,6 +41,7 @@ describe("TraceValidator", () => {
   describe("Identity and Uniqueness rules", () => {
     it("detects duplicate representation IDs", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_DUPLICATE",
@@ -71,6 +72,7 @@ describe("TraceValidator", () => {
 
     it("detects duplicate fragment IDs across representations", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_1",
@@ -219,6 +221,7 @@ describe("TraceValidator", () => {
 
     it("detects cyclic containment hierarchies", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_CYCLE",
@@ -349,6 +352,7 @@ describe("TraceValidator", () => {
   describe("Content and Scope Integrity rules", () => {
     it("detects text mappings referencing undeclared fragments", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_TEXT",
@@ -377,6 +381,7 @@ describe("TraceValidator", () => {
 
     it("detects invalid text ranges (negative, inverted, or out-of-bounds)", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_TEXT",
@@ -410,6 +415,7 @@ describe("TraceValidator", () => {
 
     it("detects tree nodes not declared in representation fragments", () => {
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_TREE",
@@ -453,6 +459,7 @@ describe("TraceValidator", () => {
       cyclicChild.children.push(cyclicParent);
 
       const trace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [
           {
             id: "REP_TREE",
@@ -483,6 +490,7 @@ describe("TraceValidator", () => {
   describe("Exception throwing enforcement", () => {
     it("throws TraceValidationException with aggregated error messages", () => {
       const invalidTrace: CompilationTrace = {
+        optimizationSteps: [],
         representations: [],
         relations: [
           {

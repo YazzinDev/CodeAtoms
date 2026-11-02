@@ -53,6 +53,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final List<JackSourceFragment> jackSourceFragments = new ArrayList<>();
     private final List<AstFragment> astFragments = new ArrayList<>();
     private final List<AstFragment> optimizedAstFragments = new ArrayList<>();
+    private final List<ObservedOptimizationRelation> optimizationRelations = new ArrayList<>();
     private final Map<ClassNode, List<AstFragment>> optimizedAstFragmentsByState = new IdentityHashMap<>();
     private final List<ClassNode> optimizedAstStateRoots = new ArrayList<>();
     private final List<OptimizedJackFragment> optimizedJackFragments = new ArrayList<>();
@@ -158,7 +159,8 @@ public final class CompilationTraceObserver implements CompilationObserver {
                             previousIds.get(correspondence.originalNode()),
                             nextIds.get(correspondence.resultingNode()));
                 }
-                relateOptimization(step.rewrite(), previousIds, nextIds);
+                RelationId optimizationRelationId = relateOptimization(step.rewrite(), previousIds, nextIds);
+                optimizationRelations.add(new ObservedOptimizationRelation(step, optimizationRelationId));
                 previousIds = nextIds;
             }
             finalIds.putAll(previousIds);
@@ -167,7 +169,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
     }
 
     /** Records every replacement root together, including an empty target set for removed statements. */
-    private void relateOptimization(
+    private RelationId relateOptimization(
             AstRewrite rewrite,
             Map<AstNode, FragmentId> previousAstFragmentIds,
             Map<AstNode, FragmentId> resultingAstFragmentIds) {
@@ -179,7 +181,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
         List<? extends AstNode> replacementNodes = rewrite.replacementNodes();
         Set<FragmentId> replacementFragmentIds = findReplacementFragmentIds(replacementNodes, resultingAstFragmentIds);
-        relate(RelationType.OPTIMIZED_TO, Set.of(originalFragmentId), replacementFragmentIds);
+        return relate(RelationType.OPTIMIZED_TO, Set.of(originalFragmentId), replacementFragmentIds);
     }
 
     /** Requires a fragment for every replacement so an optimization cannot lose a target in the trace. */
@@ -703,6 +705,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 vmBootstrap,
                 vmBootstrapRootFragment,
                 relations,
+                optimizationRelations,
                 hackBlocks,
                 renderedHackInstructions(),
                 renderedBinaryInstructions());
@@ -796,9 +799,10 @@ public final class CompilationTraceObserver implements CompilationObserver {
     }
 
     /** Stores all endpoints in one relation so one optimization remains one trace event. */
-    private void relate(RelationType type, Set<FragmentId> sources, Set<FragmentId> targets) {
+    private RelationId relate(RelationType type, Set<FragmentId> sources, Set<FragmentId> targets) {
         RelationId relationId = new RelationId("R_" + relations.size());
         relations.add(new Relation(relationId, type, sources, targets));
+        return relationId;
     }
 
     private record PendingHackField(Fragment fragment, HackInstruction instruction, int start, int end) {}

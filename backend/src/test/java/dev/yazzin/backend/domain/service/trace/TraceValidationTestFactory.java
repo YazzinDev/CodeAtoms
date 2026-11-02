@@ -28,7 +28,7 @@ final class TraceValidationTestFactory {
         TextContent content = new TextContent("return\n", List.of(mapping));
         Representation vm = new Representation(
                 new RepresentationId("VM_MAIN"), Stage.VM, 2, content, List.of(instruction), Optional.of("Main.jack"));
-        return new CompilationTrace(List.of(jack, vm), relations);
+        return new CompilationTrace(List.of(jack, vm), relations, List.of());
     }
 
     /** Supplies independently chosen parent/child bounds and an optionally missing child mapping. */
@@ -62,7 +62,7 @@ final class TraceValidationTestFactory {
                 content,
                 List.of(parent, child),
                 Optional.of("Main.jack"));
-        return new CompilationTrace(List.of(ast), relations);
+        return new CompilationTrace(List.of(ast), relations, List.of());
     }
 
     /**

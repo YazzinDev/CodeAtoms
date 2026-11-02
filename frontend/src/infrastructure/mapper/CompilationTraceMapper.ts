@@ -13,6 +13,7 @@ export const CompilationTraceMapper = {
         RepresentationMapper.toDomain(representation),
       ),
       relations: dto.relations.map((relation) => RelationMapper.toDomain(relation)),
+      optimizationSteps: dto.optimizationSteps.map((optimizationStep) => ({ ...optimizationStep })),
     };
   },
 
@@ -22,6 +23,9 @@ export const CompilationTraceMapper = {
         RepresentationMapper.toDto(representation),
       ),
       relations: domain.relations.map((relation) => RelationMapper.toDto(relation)),
+      optimizationSteps: domain.optimizationSteps.map((optimizationStep) => ({
+        ...optimizationStep,
+      })),
     };
   },
 };

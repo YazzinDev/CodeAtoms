@@ -1,0 +1,5 @@
+class Second {
+    function int value() {
+        return 2 + 3;
+    }
+}

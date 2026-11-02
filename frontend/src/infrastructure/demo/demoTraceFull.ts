@@ -1,4 +1,5 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
+import { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import type { Fragment } from "../../domain/model/fragment/Fragment";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import { FragmentType } from "../../domain/model/fragment/FragmentType";
@@ -48,6 +49,7 @@ function createTextRepresentation(
     id,
     stage,
     sequenceNumber,
+    sourceFile: "Main.jack",
     content: {
       text,
       fragmentMappings: entries.map(([fragmentId, , startOffset, endOffset]) => ({
@@ -77,6 +79,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     id: "REP_AST",
     stage: Stage.AST,
     sequenceNumber: 0,
+    sourceFile: "Main.jack",
     content: {
       roots: [
         createTreeNode(
@@ -106,6 +109,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     id: "REP_OPTIMIZED_AST_1",
     stage: Stage.OPTIMIZED_AST,
     sequenceNumber: 1,
+    sourceFile: "Main.jack",
     content: {
       roots: [
         createTreeNode(
@@ -412,6 +416,18 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     fragmentMappings: binaryMappings,
   };
   return {
+    optimizationSteps: [
+      {
+        rule: OptimizationRule.CONSTANT_FOLDING,
+        explanation: "Evaluate constant operands.",
+        sourceFile: "Main.jack",
+        beforeAst: "REP_AST",
+        beforeJack: "REP_JACK",
+        afterAst: "REP_OPTIMIZED_AST_1",
+        afterJack: "REP_OPTIMIZED_JACK_1",
+        relationId: "R_OPTIMIZED_TO_A_EXPRESSION_O_VALUE",
+      },
+    ],
     representations: [
       jack,
       ast,

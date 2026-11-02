@@ -29,7 +29,8 @@ final class CompilationExamples {
                   {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]},
                   {"id":"R_1","type":"MAPS_TO","sources":["A_1"],"targets":["OA_2"]},
                   {"id":"R_2","type":"MAPS_TO","sources":["OA_2"],"targets":["OJ_3"]}
-                ]
+                ],
+                "optimizationSteps": []
               }
             }
             """;

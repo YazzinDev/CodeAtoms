@@ -7,9 +7,11 @@ import lombok.NonNull;
 
 public record CompilationTrace(
         @NonNull List<Representation> representations,
-        @NonNull List<Relation> relations) {
+        @NonNull List<Relation> relations,
+        @NonNull List<OptimizationStep> optimizationSteps) {
     public CompilationTrace {
         representations = List.copyOf(representations);
         relations = List.copyOf(relations);
+        optimizationSteps = List.copyOf(optimizationSteps);
     }
 }

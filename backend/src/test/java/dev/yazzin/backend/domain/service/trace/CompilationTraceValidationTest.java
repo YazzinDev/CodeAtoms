@@ -69,7 +69,7 @@ class CompilationTraceValidationTest {
         //Arrange
         CompilationTrace valid = textTrace(List.of());
         Representation repeated = valid.representations().getFirst();
-        CompilationTrace trace = new CompilationTrace(List.of(repeated, repeated), List.of());
+        CompilationTrace trace = new CompilationTrace(List.of(repeated, repeated), List.of(), List.of());
 
         //Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
@@ -139,7 +139,7 @@ class CompilationTraceValidationTest {
     void rejectsOutOfBoundsRange() {
         //Arrange
         Representation representation = textRepresentation(new TextRange(0, 3), new TextRange(1, 1), true);
-        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of());
+        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(), List.of());
 
         //Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
@@ -153,7 +153,7 @@ class CompilationTraceValidationTest {
     void rejectsMissingMapping() {
         //Arrange
         Representation representation = textRepresentation(new TextRange(0, 2), new TextRange(1, 1), false);
-        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of());
+        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(), List.of());
 
         //Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
@@ -168,7 +168,7 @@ class CompilationTraceValidationTest {
         //Arrange
         Representation representation = textRepresentation(new TextRange(0, 0), new TextRange(1, 1), true);
         Relation contains = relation("CONTAIN", RelationType.CONTAINS, PARENT, CHILD);
-        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(contains));
+        CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(contains), List.of());
 
         //Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));

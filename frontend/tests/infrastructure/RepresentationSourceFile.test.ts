@@ -32,7 +32,13 @@ describe("Representation source filenames", () => {
       "Main.jack",
       "Helper.jack",
     ]);
-    expect(checkCompilationTrace({ representations, relations: [] }).isValid).toBe(true);
+    expect(
+      checkCompilationTrace({
+        optimizationSteps: [],
+        representations,
+        relations: [],
+      }).isValid,
+    ).toBe(true);
     expect(
       representations
         .map(RepresentationMapper.toDto)
@@ -52,7 +58,11 @@ describe("Representation source filenames", () => {
     expect(() => RepresentationDtoSchema.parse({ ...sharedRepresentation, sourceFile })).toThrow();
     const representation = RepresentationMapper.toDomain({ ...sharedRepresentation, sourceFile });
     expect(
-      checkCompilationTrace({ representations: [representation], relations: [] }).isValid,
+      checkCompilationTrace({
+        optimizationSteps: [],
+        representations: [representation],
+        relations: [],
+      }).isValid,
     ).toBe(false);
   });
 

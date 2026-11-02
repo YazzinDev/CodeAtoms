@@ -183,6 +183,42 @@ class BackendApplicationTests {
     }
 
     @Test
+    @DisplayName("HTTP returns real optimization history and state references")
+    void returnsOptimizationHistory() throws Exception {
+        //Arrange
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
+        SourceDocument unchanged = JackSourceTestFactory.optimizationProgram("optimization-history", "Unchanged.jack");
+        CompilationRequest request = new CompilationRequest(List.of(
+                new CompilationSourceDto(source.sourceFileName(), source.sourceCode()),
+                new CompilationSourceDto(unchanged.sourceFileName(), unchanged.sourceCode())));
+
+        //Act
+        MockHttpServletResponse response = submit(request);
+        JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
+        List<JsonNode> steps = trace.path("optimizationSteps").valueStream().toList();
+
+        //Assert
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(steps).hasSize(2);
+        assertThat(steps)
+                .extracting(step -> step.path("rule").asString())
+                .containsExactly("CONSTANT_PROPAGATION", "DEAD_ASSIGNMENT_ELIMINATION");
+        assertThat(steps)
+                .allSatisfy(
+                        step -> assertThat(step.path("sourceFile").asString()).isEqualTo("First.jack"));
+        assertThat(steps.getFirst().path("beforeAst").asString()).isEqualTo("AST_0");
+        assertThat(steps.getFirst().path("beforeJack").asString()).isEqualTo("JACK_0");
+        assertThat(steps.getLast().path("beforeAst").asString())
+                .isEqualTo(steps.getFirst().path("afterAst").asString());
+        assertThat(trace.path("relations").valueStream().toList()).anySatisfy(relation -> {
+            assertThat(relation.path("id").asString())
+                    .isEqualTo(steps.getLast().path("relationId").asString());
+            assertThat(relation.path("targets").isEmpty()).isTrue();
+        });
+        assertSuccessfulTrace(request, response);
+    }
+
+    @Test
     @DisplayName("The real lexer reports HTTP 400 and original CRLF positions through Application")
     void returnsRealLexicalFailure() throws Exception {
         //Arrange
