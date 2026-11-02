@@ -82,9 +82,9 @@ public class CompilationService {
         List<RenderedJackClass> renderedOptimizedJackClasses = jackTextRenderingService.renderClasses(
                 astOptimizationResult.classNodesForJackRendering(), compilationTraceObserver);
 
-        // OPTIMIZED_AST -> VM
+        // AST or OPTIMIZED_AST -> VM
         PreparedVmProgram preparedVmProgram =
-                vmCompilerService.compile(astOptimizationResult.optimizedClassNodes(), compilationTraceObserver);
+                vmCompilerService.compile(astOptimizationResult.finalClassNodes(), compilationTraceObserver);
 
         // VM -> Hack
         List<VmHackMapping> defaultVmHackMappings = vmHackMappingSource.loadMappings();

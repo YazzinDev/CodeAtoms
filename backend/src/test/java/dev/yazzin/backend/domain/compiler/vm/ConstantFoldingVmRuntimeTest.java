@@ -41,7 +41,7 @@ class ConstantFoldingVmRuntimeTest {
         CompiledTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
         List<ClassNode> optimizedClassNodes = new AstOptimizationService()
                 .optimize(originalProgram.classes(), CompilationObserver.NONE)
-                .optimizedClassNodes();
+                .finalClassNodes();
         List<VmModule> optimizedModules = new VmCompiler().compile(optimizedClassNodes, CompilationObserver.NONE);
         VmTextRenderingService vmTextRenderingService = new VmTextRenderingService();
         List<RenderedVmModule> renderedOptimizedModules = optimizedModules.stream()

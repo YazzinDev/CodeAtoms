@@ -21,15 +21,7 @@ public final class AstOptimizationService {
     public AstOptimizationResult optimize(
             @NonNull List<ClassNode> checkedClassNodes, @NonNull CompilationObserver compilationObserver) {
         AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
-        ConstantFolding constantFolding = new ConstantFolding();
-        DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
-        ConstantPropagation constantPropagation = new ConstantPropagation();
-        DeadAssignmentElimination deadAssignmentElimination = new DeadAssignmentElimination();
-        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules = List.of(
-                constantFolding::foldFirst,
-                deadCodeElimination::eliminateFirst,
-                constantPropagation::propagateFirst,
-                deadAssignmentElimination::eliminateFirst);
+        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules = createOptimizationRules();
         // For each class...
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
             while (true) {
@@ -48,6 +40,19 @@ public final class AstOptimizationService {
             compilationObserver.astOptimizationsApplied(optimizationResult);
         }
         return optimizationResult;
+    }
+
+    /** Keeps rule priority stable when selection restarts after each change. */
+    private List<Function<ClassNode, Optional<AstOptimizationStep>>> createOptimizationRules() {
+        ConstantFolding constantFolding = new ConstantFolding();
+        DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
+        ConstantPropagation constantPropagation = new ConstantPropagation();
+        DeadAssignmentElimination deadAssignmentElimination = new DeadAssignmentElimination();
+        return List.of(
+                constantFolding::foldFirst,
+                deadCodeElimination::eliminateFirst,
+                constantPropagation::propagateFirst,
+                deadAssignmentElimination::eliminateFirst);
     }
 
     /** Uses the first applicable rule so every change gets its own ordered history step. */

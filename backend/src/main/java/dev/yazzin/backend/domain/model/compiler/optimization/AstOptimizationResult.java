@@ -15,7 +15,7 @@ public record AstOptimizationResult(
     public AstOptimizationResult {
         originalClassNodes = List.copyOf(originalClassNodes);
         steps = List.copyOf(steps);
-        applySteps(originalClassNodes, steps);
+        resolveFinalClassNodes(originalClassNodes, steps);
     }
 
     /** Represents a checked program with no rule applications and preserves its node identities. */
@@ -23,9 +23,9 @@ public record AstOptimizationResult(
         this(originalClassNodes, List.of());
     }
 
-    /** Selects the last state of each module while preserving the submitted class order. */
-    public List<ClassNode> optimizedClassNodes() {
-        return applySteps(originalClassNodes, steps);
+    /** Returns the final AST for each class. Unchanged classes keep their original AST. */
+    public List<ClassNode> finalClassNodes() {
+        return resolveFinalClassNodes(originalClassNodes, steps);
     }
 
     /** Returns the changed class states that need optimized JACK representations. */
@@ -40,13 +40,17 @@ public record AstOptimizationResult(
         return new AstOptimizationResult(originalClassNodes, extendedSteps);
     }
 
-    /** Uses node identity to reject steps taken from a different or outdated class snapshot. */
-    private static List<ClassNode> applySteps(List<ClassNode> originalClassNodes, List<AstOptimizationStep> steps) {
+    /** Applies steps to the original classes in order and preserves unchanged classes. */
+    private static List<ClassNode> resolveFinalClassNodes(List<ClassNode> originalClassNodes, List<AstOptimizationStep> steps) {
+        // Without steps, the original ASTs remain the final ASTs.
         if (steps.isEmpty()) {
             return originalClassNodes;
         }
+
+        // Start with every original class so classes without changes remain in the result.
         List<ClassNode> finalClassNodes = new ArrayList<>(originalClassNodes);
         for (AstOptimizationStep step : steps) {
+            // Replace the exact current AST with the result of this step.
             int classIndex = findClassIndex(finalClassNodes, step.originalClassNode());
             finalClassNodes.set(classIndex, step.optimizedClassNode());
         }

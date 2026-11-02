@@ -48,7 +48,7 @@ class ConstantPropagationVmRuntimeTest {
                 CompilerTestFactory.compileVm(List.of(new SourceDocument("Main.jack", sourceCode)));
         List<ClassNode> optimizedClasses = new AstOptimizationService()
                 .optimize(originalProgram.classes(), CompilationObserver.NONE)
-                .optimizedClassNodes();
+                .finalClassNodes();
         List<VmModule> optimizedModules = new VmCompiler().compile(optimizedClasses, CompilationObserver.NONE);
         VmTextRenderingService renderer = new VmTextRenderingService();
         List<RenderedVmModule> optimizedVm = optimizedModules.stream()

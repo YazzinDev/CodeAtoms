@@ -186,7 +186,7 @@ public final class CompilationTraceAssemblyService {
                 collectedCompilation.originalJackAst().classes().get(sourceIndex);
         ClassNode optimizedClassNode = collectedCompilation
                 .astOptimizationResult()
-                .optimizedClassNodes()
+                .finalClassNodes()
                 .get(sourceIndex);
         RenderedVmModule renderedVmModule = findClassVmModule(
                 optimizedClassNode, collectedCompilation.preparedVmProgram().modules());
@@ -326,7 +326,7 @@ public final class CompilationTraceAssemblyService {
     private List<Representation> projectOsAndBootstrapVmRepresentations(
             CollectedCompilation collectedCompilation, int vmSequenceNumber) {
         Set<String> sourceModuleNames = collectSourceModuleNames(
-                collectedCompilation.astOptimizationResult().optimizedClassNodes());
+                collectedCompilation.astOptimizationResult().finalClassNodes());
         List<Representation> supportVmRepresentations = new ArrayList<>();
         for (RenderedVmModule renderedVmModule :
                 collectedCompilation.preparedVmProgram().modules()) {

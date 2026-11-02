@@ -164,7 +164,7 @@ class CompilationServiceTest {
         doReturn(optimizationResult).when(astOptimizationService).optimize(same(classes), any());
         when(jackTextRenderingService.renderClasses(eq(List.of()), any()))
                 .thenReturn(renderedOptimizedJackClasses);
-        when(vmCompiler.compile(same(optimizationResult.optimizedClassNodes()), any()))
+        when(vmCompiler.compile(same(optimizationResult.finalClassNodes()), any()))
                 .thenReturn(prepared);
         when(hack.compile(same(prepared.modules()), eq(true), any(), any(), any()))
                 .thenReturn(executable);
@@ -189,7 +189,7 @@ class CompilationServiceTest {
         stages.verify(astOptimizationService).optimize(same(classes), same(observer.getValue()));
         stages.verify(jackTextRenderingService)
                 .renderClasses(eq(List.of()), same(observer.getValue()));
-        stages.verify(vmCompiler).compile(same(optimizationResult.optimizedClassNodes()), same(observer.getValue()));
+        stages.verify(vmCompiler).compile(same(optimizationResult.finalClassNodes()), same(observer.getValue()));
         stages.verify(mappings).loadMappings();
         stages.verify(hack)
                 .compile(same(prepared.modules()), eq(true), eq(List.of()), eq(List.of()), same(observer.getValue()));

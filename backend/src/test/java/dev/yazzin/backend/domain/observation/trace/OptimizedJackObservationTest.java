@@ -182,7 +182,7 @@ class OptimizedJackObservationTest {
         JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success) result;
         return new AstOptimizationService()
                 .optimize(checkedJackAst.classes(), compilationTraceObserver)
-                .optimizedClassNodes()
+                .finalClassNodes()
                 .getFirst();
     }
 }

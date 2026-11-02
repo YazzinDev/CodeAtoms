@@ -37,7 +37,7 @@ class ConstantFoldingTest {
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
-                .render(result.optimizedClassNodes().getFirst())
+                .render(result.finalClassNodes().getFirst())
                 .text();
 
         //Assert
@@ -61,7 +61,7 @@ class ConstantFoldingTest {
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
-                .render(result.optimizedClassNodes().getFirst())
+                .render(result.finalClassNodes().getFirst())
                 .text();
 
         //Assert
@@ -95,7 +95,7 @@ class ConstantFoldingTest {
         //Act
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
-        ClassNode optimizedClassNode = result.optimizedClassNodes().getFirst();
+        ClassNode optimizedClassNode = result.finalClassNodes().getFirst();
         String rendered =
                 new JackTextRenderingService().render(optimizedClassNode).text();
 
@@ -121,7 +121,7 @@ class ConstantFoldingTest {
 
         //Assert
         assertThat(result.steps()).isEmpty();
-        assertThat(result.optimizedClassNodes().getFirst()).isSameAs(checkedClass);
+        assertThat(result.finalClassNodes().getFirst()).isSameAs(checkedClass);
     }
 
     @ParameterizedTest
@@ -136,13 +136,13 @@ class ConstantFoldingTest {
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass, customMath), CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
-                .render(result.optimizedClassNodes().getFirst())
+                .render(result.finalClassNodes().getFirst())
                 .text();
 
         //Assert
         assertThat(result.steps()).hasSize(expectedSteps);
         assertThat(rendered).contains("return " + expected + ";");
-        assertThat(result.optimizedClassNodes().getLast()).isSameAs(customMath);
+        assertThat(result.finalClassNodes().getLast()).isSameAs(customMath);
     }
 
     /** Parses a checked expression in a function so tests exercise the same AST shape as compilation. */

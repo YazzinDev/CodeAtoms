@@ -44,7 +44,7 @@ class AstAndVmObservationTest {
         if (optimizeAst) {
             generatedClassNodes = new AstOptimizationService()
                     .optimize(checkedJackAst.classes(), compilationTraceObserver)
-                    .optimizedClassNodes();
+                    .finalClassNodes();
         }
 
         //Act

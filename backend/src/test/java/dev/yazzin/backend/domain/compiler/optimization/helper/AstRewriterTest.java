@@ -256,15 +256,15 @@ class AstRewriterTest {
 
         //Assert
         assertThat(originalResult.steps()).isEmpty();
-        assertThat(originalResult.optimizedClassNodes()).containsExactly(unchangedClassNode, originalClassNode);
+        assertThat(originalResult.finalClassNodes()).containsExactly(unchangedClassNode, originalClassNode);
         assertThat(firstResult.steps()).containsExactly(firstStep);
-        assertThat(firstResult.optimizedClassNodes().getLast()).isSameAs(firstStep.optimizedClassNode());
+        assertThat(firstResult.finalClassNodes().getLast()).isSameAs(firstStep.optimizedClassNode());
         assertThat(finalResult.steps()).containsExactly(firstStep, secondStep);
-        assertThat(finalResult.optimizedClassNodes())
+        assertThat(finalResult.finalClassNodes())
                 .containsExactly(unchangedClassNode, secondStep.optimizedClassNode());
         assertThat(finalResult.originalClassNodes()).containsExactly(unchangedClassNode, originalClassNode);
         assertThatThrownBy(() -> finalResult.steps().clear()).isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> finalResult.optimizedClassNodes().clear())
+        assertThatThrownBy(() -> finalResult.finalClassNodes().clear())
                 .isInstanceOf(UnsupportedOperationException.class);
         assertThatThrownBy(() -> finalResult.appendStep(firstStep))
                 .isInstanceOf(IllegalArgumentException.class)

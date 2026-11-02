@@ -144,7 +144,7 @@ class ConstantPropagationTest {
         //Act
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
-        String rendered = render(result.optimizedClassNodes().getFirst());
+        String rendered = render(result.finalClassNodes().getFirst());
 
         //Assert
         assertThat(rendered).contains("return (~32767);").doesNotContain("if (");

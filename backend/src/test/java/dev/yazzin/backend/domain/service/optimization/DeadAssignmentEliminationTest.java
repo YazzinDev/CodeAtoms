@@ -133,7 +133,7 @@ class DeadAssignmentEliminationTest {
         assertThat(result.steps())
                 .extracting(AstOptimizationStep::rule)
                 .containsExactly(OptimizationRule.CONSTANT_FOLDING, OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION);
-        assertThat(render(result.optimizedClassNodes().getFirst())).doesNotContain("let x =");
+        assertThat(render(result.finalClassNodes().getFirst())).doesNotContain("let x =");
     }
 
     @Test
@@ -168,7 +168,7 @@ class DeadAssignmentEliminationTest {
                 .extracting(AstOptimizationStep::rule)
                 .containsExactly(
                         OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION, OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION);
-        assertThat(render(result.optimizedClassNodes().getFirst())).doesNotContain("let x =", "let y =");
+        assertThat(render(result.finalClassNodes().getFirst())).doesNotContain("let x =", "let y =");
     }
 
     /** Compiles a subroutine with local, argument and class variables. */

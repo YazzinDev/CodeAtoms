@@ -32,9 +32,9 @@ class AstOptimizationServiceTest {
         checkedClassNodes.clear();
 
         //Assert
-        assertThat(optimizationResult.optimizedClassNodes()).containsExactly(mainClass, helperClass);
-        assertThat(optimizationResult.optimizedClassNodes().getFirst()).isSameAs(mainClass);
-        assertThat(optimizationResult.optimizedClassNodes().getLast()).isSameAs(helperClass);
+        assertThat(optimizationResult.finalClassNodes()).containsExactly(mainClass, helperClass);
+        assertThat(optimizationResult.finalClassNodes().getFirst()).isSameAs(mainClass);
+        assertThat(optimizationResult.finalClassNodes().getLast()).isSameAs(helperClass);
         assertThat(optimizationResult.originalClassNodes()).containsExactly(mainClass, helperClass);
         assertThat(optimizationResult.steps()).isEmpty();
         verify(compilationObserver).unchangedAstOptimizationObserved();

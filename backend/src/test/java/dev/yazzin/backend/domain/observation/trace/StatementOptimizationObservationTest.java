@@ -150,7 +150,7 @@ class StatementOptimizationObservationTest {
         //Act
         observer.astOptimizationsApplied(result);
         List<RenderedJackClass> renderedStates =
-                new JackTextRenderingService().renderClasses(result.optimizedClassNodes(), observer);
+                new JackTextRenderingService().renderClasses(result.finalClassNodes(), observer);
         CompilationObservations observations = observer.collectedObservations();
         CompilationTrace trace = projectTrace(source, result, renderedStates, observations);
         new CompilationTraceValidationService().validate(trace);
