@@ -2,6 +2,7 @@ package dev.yazzin.backend.domain.service.optimization;
 
 import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantFolding;
 import dev.yazzin.backend.domain.compiler.optimization.methods.ConstantPropagation;
+import dev.yazzin.backend.domain.compiler.optimization.methods.DeadAssignmentElimination;
 import dev.yazzin.backend.domain.compiler.optimization.methods.DeadCodeElimination;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
@@ -23,8 +24,12 @@ public final class AstOptimizationService {
         ConstantFolding constantFolding = new ConstantFolding();
         DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
         ConstantPropagation constantPropagation = new ConstantPropagation();
+        DeadAssignmentElimination deadAssignmentElimination = new DeadAssignmentElimination();
         List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules = List.of(
-                constantFolding::foldFirst, deadCodeElimination::eliminateFirst, constantPropagation::propagateFirst);
+                constantFolding::foldFirst,
+                deadCodeElimination::eliminateFirst,
+                constantPropagation::propagateFirst,
+                deadAssignmentElimination::eliminateFirst);
         // For each class...
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
             while (true) {

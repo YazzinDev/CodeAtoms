@@ -1,0 +1,1 @@
+class Main { function int value(boolean test) { if (test) { return 1; } } }

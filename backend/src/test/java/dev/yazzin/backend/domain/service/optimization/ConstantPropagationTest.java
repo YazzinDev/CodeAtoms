@@ -12,6 +12,7 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -35,7 +36,7 @@ class ConstantPropagationTest {
         //Assert
         assertThat(result.steps())
                 .extracting(AstOptimizationStep::rule)
-                .containsExactly(
+                .startsWith(
                         OptimizationRule.CONSTANT_PROPAGATION,
                         OptimizationRule.CONSTANT_FOLDING,
                         OptimizationRule.CONSTANT_PROPAGATION);
@@ -53,10 +54,12 @@ class ConstantPropagationTest {
         //Act
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
-        String rendered = render(result.optimizedClassNodes().getFirst());
+        List<String> states = result.steps().stream()
+                .map(step -> render(step.optimizedClassNode()))
+                .toList();
 
         //Assert
-        assertThat(rendered).contains("let y = 0;", "return 7;");
+        assertThat(states).anySatisfy(state -> assertThat(state).contains("let y = 0;", "return 7;"));
     }
 
     @Test
@@ -144,9 +147,10 @@ class ConstantPropagationTest {
         String rendered = render(result.optimizedClassNodes().getFirst());
 
         //Assert
-        assertThat(rendered)
-                .contains("let x = (~32767);", "let y = (~32767);", "return (~32767);")
-                .doesNotContain("if (");
+        assertThat(rendered).contains("return (~32767);").doesNotContain("if (");
+        assertThat(result.steps())
+                .anySatisfy(step -> assertThat(render(step.optimizedClassNode()))
+                        .contains("let x = (~32767);", "let y = (~32767);"));
     }
 
     @Test
@@ -164,9 +168,9 @@ class ConstantPropagationTest {
 
     /** Compiles source through semantic analysis to share declaration symbols with reads. */
     private ClassNode checkedClass(String statements) {
-        String sourceCode = "class Example { function int run(boolean flag, Array data) { "
-                + "var int x, y; var boolean b; " + statements + " } "
-                + "function int value() { return 1; } }";
+        String sourceCode = JackSourceTestFactory.optimizationProgram("constant-propagation", "Example.jack")
+                .sourceCode()
+                .replace("return 0; // TEST_STATEMENTS", statements);
         SourceDocument source = new SourceDocument("Example.jack", sourceCode);
         JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
                 CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);

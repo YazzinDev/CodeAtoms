@@ -1,0 +1,24 @@
+class Example {
+    static int shared;
+
+    function int run(boolean flag, Array source, Example receiver, int input) {
+        var int x, y, i;
+        var Array data;
+        var Example obj;
+        var String text;
+
+        return 0; // TEST_STATEMENTS
+    }
+
+    function int value() {
+        return 1;
+    }
+
+    function void consume(int value) {
+        return;
+    }
+
+    method void work(int value) {
+        return;
+    }
+}

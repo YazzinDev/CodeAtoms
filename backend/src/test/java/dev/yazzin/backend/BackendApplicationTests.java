@@ -73,7 +73,8 @@ class BackendApplicationTests {
     @DisplayName("Config supplies the bundled OS alongside independently compiled project modules")
     void configuredOsPackageIsAvailable() {
         //Arrange
-        SourceDocument source = new SourceDocument("Main.jack", "class Main { function void main() { return; } }");
+        SourceDocument source = new SourceDocument(
+                "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"));
         JackAstCompilationResult.Success compilation =
                 (JackAstCompilationResult.Success) compilerService.compile(List.of(source), CompilationObserver.NONE);
 
@@ -118,9 +119,7 @@ class BackendApplicationTests {
     @DisplayName("Loops, OS calls and returns in both branches reach the valid-program HTTP path")
     void acceptsControlFlowAndLibraryCalls() throws Exception {
         //Arrange
-        String source = "class Main { function void main() { var int x;"
-                + " while (x < 2) { let x = x + 1; }"
-                + " if (x = 2) { do Output.printInt(x); return; } else { return; } } }";
+        String source = JackSourceTestFactory.httpCompilationSource("general", "ControlFlow.jack");
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
 
         //Act
@@ -135,7 +134,7 @@ class BackendApplicationTests {
     @DisplayName("A missing return path produces HTTP 422 at the subroutine declaration")
     void reportsMissingReturnPath() throws Exception {
         //Arrange
-        String source = "class Main { function int value(boolean test) { if (test) { return 1; } } }";
+        String source = JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingReturn.jack");
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
         CompilationDiagnostic expected = new CompilationDiagnostic(
                 DiagnosticCode.MISSING_RETURN,
@@ -211,8 +210,8 @@ class BackendApplicationTests {
     @DisplayName("The real parser reports HTTP 400 instead of accepting its recovered syntax tree")
     void returnsRealSyntaxFailure() throws Exception {
         //Arrange
-        CompilationRequest request = new CompilationRequest(
-                List.of(new CompilationSourceDto("Syntax.jack", "class Main {\r\n  return\r\n}")));
+        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
+                "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "SyntaxMain.jack"))));
         CompilationDiagnostic expected = new CompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
@@ -278,9 +277,11 @@ class BackendApplicationTests {
     void returnsDiagnosticsAcrossAllSources() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto("Lexical.jack", "/* comment */\r\n  @\r\nclass Lexical {}"),
+                new CompilationSourceDto(
+                        "Lexical.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Lexical.jack")),
                 new CompilationSourceDto("Main.jack", JackSourceTestFactory.assignment()),
-                new CompilationSourceDto("Syntax.jack", "class Syntax {\r\n  return\r\n}"),
+                new CompilationSourceDto(
+                        "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Syntax.jack")),
                 new CompilationSourceDto("Empty.jack", "")));
         CompilationDiagnostic lexical = new CompilationDiagnostic(
                 DiagnosticCode.LEXICAL_ERROR,
@@ -321,7 +322,7 @@ class BackendApplicationTests {
     void returnsRealSemanticFailure() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Semantic.jack", "class Main {\r\n  function int compute() { return missing; }\r\n}")));
+                "Semantic.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Semantic.jack"))));
         CompilationDiagnostic expected = new CompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_VARIABLE,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -346,8 +347,11 @@ class BackendApplicationTests {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(
-                        "Main.jack", "class Main { function int compute() { return Helper.missing(); } }"),
-                new CompilationSourceDto("Helper.jack", "class Helper { function int value() { return 5; } }")));
+                        "Main.jack",
+                        JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallMain.jack")),
+                new CompilationSourceDto(
+                        "Helper.jack",
+                        JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallHelper.jack"))));
         CompilationDiagnostic expected = new CompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_FUNCTION,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -371,7 +375,7 @@ class BackendApplicationTests {
     void compilesStandaloneClassThroughBinary() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Helper.jack", "class Helper { function int twice(int value) { return value * 2; } }")));
+                "Helper.jack", JackSourceTestFactory.httpCompilationSource("linking", "Helper.jack"))));
 
         //Act
         MockHttpServletResponse response = submit(request);
@@ -406,8 +410,10 @@ class BackendApplicationTests {
     void rejectsIncompleteOsReplacement() throws Exception {
         //Arrange
         CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto("Main.jack", "class Main { function void main() { return; } }"),
-                new CompilationSourceDto("Memory.jack", "class Memory { function void init() { return; } }")));
+                new CompilationSourceDto(
+                        "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack")),
+                new CompilationSourceDto(
+                        "Memory.jack", JackSourceTestFactory.httpCompilationSource("linking", "Memory.jack"))));
 
         //Act
         MockHttpServletResponse response = submit(request);
@@ -430,19 +436,26 @@ class BackendApplicationTests {
         assertThat(responseJson.propertyNames()).containsExactly("trace");
         List<JsonNode> representations =
                 responseJson.path("trace").path("representations").valueStream().toList();
-        assertThat(representations.stream().filter(rep -> rep.hasNonNull("sourceFile")))
-                .hasSize(request.sources().size() * 5);
         assertThat(representations).anySatisfy(representation -> {
             assertThat(representation.path("stage").asString()).isEqualTo("HACK");
             assertThat(representation.hasNonNull("sourceFile")).isFalse();
         });
         assertThat(representations.getLast().hasNonNull("sourceFile")).isFalse();
-        for (int sourceIndex = 0; sourceIndex < request.sources().size(); sourceIndex++) {
-            CompilationSourceDto source = request.sources().get(sourceIndex);
-            List<JsonNode> fileRepresentations = representations.subList(sourceIndex * 5, sourceIndex * 5 + 5);
-            assertThat(fileRepresentations)
-                    .extracting(representation -> representation.path("stage").asString())
-                    .containsExactly("JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM");
+        for (CompilationSourceDto source : request.sources()) {
+            List<JsonNode> fileRepresentations = representations.stream()
+                    .filter(representation ->
+                            representation.path("sourceFile").asString().equals(source.sourceFileName()))
+                    .toList();
+            List<String> stages = fileRepresentations.stream()
+                    .map(representation -> representation.path("stage").asString())
+                    .toList();
+            assertThat(stages).startsWith("JACK", "AST").endsWith("VM");
+            assertThat(stages.size()).isGreaterThanOrEqualTo(5);
+            assertThat((stages.size() - 3) % 2).isZero();
+            for (int index = 2; index < stages.size() - 1; index += 2) {
+                assertThat(stages.get(index)).isEqualTo("OPTIMIZED_AST");
+                assertThat(stages.get(index + 1)).isEqualTo("OPTIMIZED_JACK");
+            }
             assertThat(fileRepresentations)
                     .allSatisfy(representation -> assertThat(
                                     representation.path("sourceFile").asString())
@@ -466,8 +479,8 @@ class BackendApplicationTests {
     @DisplayName("HTTP exports shared binary words with sequence 5 and exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
         //Arrange
-        CompilationRequest request = new CompilationRequest(
-                List.of(new CompilationSourceDto("Start.jack", "class Main { function void main() { return; } }")));
+        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
+                "Start.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"))));
 
         //Act
         MockHttpServletResponse response = submit(request);

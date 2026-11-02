@@ -1,0 +1,1 @@
+class Helper { function int value() { return 5; } }

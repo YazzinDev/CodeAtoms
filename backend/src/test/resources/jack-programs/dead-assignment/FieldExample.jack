@@ -1,0 +1,8 @@
+class Example {
+    field int value;
+
+    method void run() {
+        let value = 4;
+        return;
+    }
+}

@@ -13,6 +13,7 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -25,16 +26,8 @@ class UnreachableCodeTraceTest {
     @DisplayName("Folding, retained branch and removed loop produce consecutive complete trace states")
     void tracesFoldedConditionAndControlFlowChanges() {
         //Arrange
-        SourceDocument source = new SourceDocument("Example.jack", """
-                class Example {
-                    function int value() {
-                        var int x;
-                        if ((2 + 1) = 3) { let x = 7; let x = x + 1; } else { let x = 9; }
-                        while (false) { let x = 10; }
-                        return x;
-                    }
-                }
-                """);
+        SourceDocument source =
+                JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "TraceExample.jack");
 
         //Act
         CompilationOutcome.Success outcome = (CompilationOutcome.Success)
@@ -52,9 +45,9 @@ class UnreachableCodeTraceTest {
                 .toList();
 
         //Assert
-        assertThat(optimizations).hasSize(7);
-        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5, 6, 7, 8);
-        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5, 6, 7, 8);
+        assertThat(optimizations).hasSize(9);
+        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5, 6, 7, 8, 9, 10);
         assertThat(((TextContent) jackStates.get(1).content()).text()).contains("if (true)");
         assertThat(((TextContent) jackStates.get(2).content()).text())
                 .contains("let x = 7;", "let x = (x + 1);", "while (false)")
@@ -82,7 +75,7 @@ class UnreachableCodeTraceTest {
                         && representation.sourceFile().isPresent())
                 .findFirst()
                 .orElseThrow();
-        assertThat(vm.sequenceNumber()).isEqualTo(9);
+        assertThat(vm.sequenceNumber()).isEqualTo(11);
         assertThat(((TextContent) vm.content()).text()).doesNotContain("IF_TRUE", "WHILE_TEST");
     }
 

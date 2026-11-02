@@ -11,6 +11,7 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -21,9 +22,7 @@ class ConstantPropagationTraceTest {
     @DisplayName("A local read maps to its replacement in the next AST and JACK state")
     void tracesLocalReadReplacement() {
         //Arrange
-        SourceDocument source = new SourceDocument("Example.jack", """
-                class Example { function int value() { var int x; let x = 5; return x; } }
-                """);
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("constant-propagation", "TraceExample.jack");
 
         //Act
         CompilationOutcome.Success outcome = (CompilationOutcome.Success)
@@ -50,7 +49,8 @@ class ConstantPropagationTraceTest {
         //Assert
         assertThat(((TextContent) optimizedJack.content()).text()).contains("return 5;");
         assertThat(trace.relations())
-                .filteredOn(relation -> relation.type() == RelationType.OPTIMIZED_TO)
+                .filteredOn(relation -> relation.type() == RelationType.OPTIMIZED_TO
+                        && relation.sources().contains(originalRead))
                 .singleElement()
                 .satisfies(relation -> {
                     assertThat(relation.sources()).containsExactly(originalRead);

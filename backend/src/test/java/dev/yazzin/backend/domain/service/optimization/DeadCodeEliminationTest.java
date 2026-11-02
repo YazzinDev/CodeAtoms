@@ -2,15 +2,19 @@ package dev.yazzin.backend.domain.service.optimization;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.yazzin.backend.domain.compiler.optimization.methods.DeadCodeElimination;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -36,15 +40,13 @@ class DeadCodeEliminationTest {
         ClassNode checkedClass = checkedClass(statement);
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
-        String rendered = new JackTextRenderingService()
-                .render(result.optimizedClassNodes().getFirst())
-                .text();
+        AstOptimizationStep step =
+                new DeadCodeElimination().eliminateFirst(checkedClass).orElseThrow();
+        String rendered =
+                new JackTextRenderingService().render(step.optimizedClassNode()).text();
 
         //Assert
-        assertThat(result.steps()).hasSize(1);
-        assertThat(result.steps().getFirst().rule()).isEqualTo(OptimizationRule.UNREACHABLE_CODE_ELIMINATION);
+        assertThat(step.rule()).isEqualTo(OptimizationRule.UNREACHABLE_CODE_ELIMINATION);
         assertThat(rendered).contains(firstExpected, secondExpected).doesNotContain("if (", "while (");
         assertThat(rendered.indexOf(firstExpected)).isLessThan(rendered.indexOf(secondExpected));
     }
@@ -57,12 +59,10 @@ class DeadCodeEliminationTest {
                 + "if (Example.condition()) { let x = 2; } while (true) { let x = 3; }");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        Optional<AstOptimizationStep> step = new DeadCodeElimination().eliminateFirst(checkedClass);
 
         //Assert
-        assertThat(result.steps()).isEmpty();
-        assertThat(result.optimizedClassNodes().getFirst()).isSameAs(checkedClass);
+        assertThat(step).isEmpty();
     }
 
     @Test
@@ -83,7 +83,7 @@ class DeadCodeEliminationTest {
         //Assert
         assertThat(result.steps())
                 .extracting(step -> step.rule())
-                .containsExactly(
+                .startsWith(
                         OptimizationRule.CONSTANT_FOLDING,
                         OptimizationRule.CONSTANT_FOLDING,
                         OptimizationRule.UNREACHABLE_CODE_ELIMINATION);
@@ -96,9 +96,8 @@ class DeadCodeEliminationTest {
     @DisplayName("Invalid source is rejected before unreachable code can be removed")
     void rejectsInvalidUnreachableSource() {
         //Arrange
-        SourceDocument source = new SourceDocument("Example.jack", """
-                class Example { function void run() { if (false) { let missing = 1; } return; } }
-                """);
+        SourceDocument source =
+                JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "InvalidExample.jack");
 
         //Act
         JackAstCompilationResult result =
@@ -110,8 +109,9 @@ class DeadCodeEliminationTest {
 
     /** Parses a complete class so each test starts from the same checked JACK-to-AST path. */
     private ClassNode checkedClass(String statement) {
-        String sourceCode = "class Example { function void run() { var int x; " + statement
-                + " return; } function boolean condition() { return true; } }";
+        String sourceCode = JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "Example.jack")
+                .sourceCode()
+                .replace("return; // TEST_STATEMENTS", statement + " return;");
         SourceDocument source = new SourceDocument("Example.jack", sourceCode);
         JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
                 CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);

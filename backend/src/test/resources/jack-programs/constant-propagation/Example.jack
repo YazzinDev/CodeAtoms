@@ -1,0 +1,11 @@
+class Example {
+    function int run(boolean flag, Array data) {
+        var int x, y;
+        var boolean b;
+        return 0; // TEST_STATEMENTS
+    }
+
+    function int value() {
+        return 1;
+    }
+}

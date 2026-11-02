@@ -48,6 +48,23 @@ public final class JackSourceTestFactory {
         return readSource("/jack-to-vm/" + sourceFileName, sourceFileName);
     }
 
+    /** Loads JACK inputs shared by optimization and trace tests. */
+    public static SourceDocument optimizationProgram(String scenario, String sourceFileName) {
+        return readSource("/jack-programs/" + scenario + "/" + sourceFileName, sourceFileName);
+    }
+
+    /** Loads JACK inputs for configured HTTP compilation tests. */
+    public static String httpCompilationSource(String scenario, String sourceFileName) {
+        return readSource("/jack-programs/http-compilation/" + scenario + "/" + sourceFileName, sourceFileName)
+                .sourceCode();
+    }
+
+    /** Preserves CRLF diagnostic scenarios across Git checkout settings. */
+    public static String httpCompilationCrlfSource(String scenario, String sourceFileName) {
+        String source = httpCompilationSource(scenario, sourceFileName);
+        return source.replace("\r\n", "\n").replace("\n", "\r\n");
+    }
+
     /** Preserves source contents and notices while reporting missing test resources directly. */
     private static SourceDocument readSource(String resource, String fileName) {
         try (InputStream input = JackSourceTestFactory.class.getResourceAsStream(resource)) {

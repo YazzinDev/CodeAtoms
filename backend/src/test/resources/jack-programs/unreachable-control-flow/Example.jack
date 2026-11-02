@@ -1,0 +1,10 @@
+class Example {
+    function void run() {
+        var int x;
+        return; // TEST_STATEMENTS
+    }
+
+    function boolean condition() {
+        return true;
+    }
+}

@@ -1,0 +1,15 @@
+class Main {
+    static int count;
+
+    function int tick() {
+        let count = count + 1;
+        return count;
+    }
+
+    function int compute() {
+        var int x, y;
+        var Array data;
+        let count = 0;
+        return 0; // TEST_STATEMENTS
+    }
+}
