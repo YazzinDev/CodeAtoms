@@ -124,20 +124,25 @@ final class ConstantPropagationAnalysis {
     /** Updates a local scalar only for a direct assignment to that variable. */
     private Map<VariableSymbol, Integer> applyStatementToInValues(
             ControlFlowPoint point, Map<VariableSymbol, Integer> inValues) {
+        // Other statements do not change tracked local values.
         if (!(point.statement().orElse(null) instanceof LetStatementNode assignment)) {
             return inValues;
         }
         VariableSymbol target = assignment.target().variableSymbol();
+        // Track scalar locals only, not object references or array elements.
         if (target.kind() != VariableKind.LOCAL
                 || target.type().isClassType()
                 || assignment.target().arrayIndex().isPresent()) {
             return inValues;
         }
         Map<VariableSymbol, Integer> outValues = new HashMap<>(inValues);
+        // Evaluate supported constant expressions using values from before the statement.
+        // Other optimization rules for evaluation of more complex statement simplify the AST in separate steps.
         OptionalInt value = evaluateConstantExpression(assignment.assignedExpression(), inValues);
         if (value.isPresent()) {
             outValues.put(target, value.getAsInt());
         } else {
+            // An unknown assignment invalidates the previously known value.
             outValues.remove(target);
         }
         return Map.copyOf(outValues);

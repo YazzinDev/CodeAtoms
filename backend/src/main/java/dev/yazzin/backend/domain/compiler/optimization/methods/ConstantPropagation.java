@@ -26,7 +26,7 @@ public final class ConstantPropagation {
     /** Rebuilds each subroutine analysis after every AST change. */
     public Optional<AstOptimizationStep> propagateFirst(ClassNode classNodeToOptimize) {
         for (SubroutineNode subroutine : classNodeToOptimize.subroutines()) {
-            Optional<AstOptimizationStep> step = propagateFirstLocalReadInSubroutine(classNodeToOptimize, subroutine);
+            Optional<AstOptimizationStep> step = propagateFirstConstantInSubroutine(classNodeToOptimize, subroutine);
             if (step.isPresent()) {
                 return step;
             }
@@ -34,8 +34,8 @@ public final class ConstantPropagation {
         return Optional.empty();
     }
 
-    /** Uses the current subroutine's CFG values to find one replaceable local read. */
-    private Optional<AstOptimizationStep> propagateFirstLocalReadInSubroutine(
+    /** Uses the subroutine's CFG values to find one constant to propagate. */
+    private Optional<AstOptimizationStep> propagateFirstConstantInSubroutine(
             ClassNode classNodeToOptimize, SubroutineNode subroutine) {
         // Build the control flow graph for this subroutine.
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
@@ -48,9 +48,9 @@ public final class ConstantPropagation {
         Map<StatementNode, Map<VariableSymbol, Integer>> inValuesByStatement =
                 mapInValuesToStatements(graph, inValuesByPoint);
 
-        // Find and replace the first known local read in AST order.
+        // Find the first variable reference that can be replaced in AST order.
         List<AstNode> path = new ArrayList<>(List.of(classNodeToOptimize, subroutine));
-        return replaceFirstKnownRead(subroutine.body(), path, inValuesByStatement, null);
+        return propagateFirstConstantInAst(subroutine.body(), path, inValuesByStatement, null);
     }
 
     /** Matches CFG points to exact AST occurrences rather than equal statement values. */
@@ -66,8 +66,8 @@ public final class ConstantPropagation {
         return result;
     }
 
-    /** Replaces the first scalar local read with a known IN value. */
-    private Optional<AstOptimizationStep> replaceFirstKnownRead(
+    /** Replaces the first eligible variable reference with its known IN value. */
+    private Optional<AstOptimizationStep> propagateFirstConstantInAst(
             AstNode node,
             List<AstNode> path,
             Map<StatementNode, Map<VariableSymbol, Integer>> inValuesByStatement,
@@ -82,15 +82,15 @@ public final class ConstantPropagation {
             inValues = inValuesByStatement.get(statement);
         }
 
-        // Keep the AST path so the rewriter can replace the exact local read.
+        // Keep the AST path so the rewriter can replace the exact variable reference.
         path.add(node);
-        Optional<AstOptimizationStep> replacement = replaceKnownLocalRead(node, path, inValues);
+        Optional<AstOptimizationStep> replacement = propagateConstantAtNode(node, path, inValues);
         if (replacement.isPresent()) {
             return replacement;
         }
         // Nested statements select their own IN values during the search.
         for (AstNode child : node.children()) {
-            Optional<AstOptimizationStep> step = replaceFirstKnownRead(child, path, inValuesByStatement, inValues);
+            Optional<AstOptimizationStep> step = propagateFirstConstantInAst(child, path, inValuesByStatement, inValues);
             if (step.isPresent()) {
                 return step;
             }
@@ -99,9 +99,10 @@ public final class ConstantPropagation {
         return Optional.empty();
     }
 
-    /** Replaces only scalar local reads with an established constant word. */
-    private Optional<AstOptimizationStep> replaceKnownLocalRead(
+    /** Replaces a scalar local variable reference with its known constant value. */
+    private Optional<AstOptimizationStep> propagateConstantAtNode(
             AstNode node, List<AstNode> path, Map<VariableSymbol, Integer> inValues) {
+        // Only variable references with values from the enclosing statement can be replaced.
         if (!(node instanceof VariableReferenceNode reference) || inValues == null) {
             return Optional.empty();
         }
@@ -113,6 +114,7 @@ public final class ConstantPropagation {
             return Optional.empty();
         }
         ExpressionNode constant = createConstantExpression(symbol, value);
+        // Rebuild the AST along the path and record the replacement as an optimization step.
         return astRewriter.rewrite(
                 path,
                 OptimizationRule.CONSTANT_PROPAGATION,
@@ -122,15 +124,18 @@ public final class ConstantPropagation {
 
     /** Renders known words as valid JACK expressions, including the minimum signed value. */
     private ExpressionNode createConstantExpression(VariableSymbol symbol, int value) {
+        // JACK represents false as 0 and true as -1.
         if (symbol.type().equals(JackType.BOOLEAN) && (value == 0 || value == -1)) {
             return new KeywordConstantNode(value == 0 ? KeywordConstant.FALSE : KeywordConstant.TRUE);
         }
         if (value >= 0) {
             return new IntegerLiteralNode(value);
         }
+        // 32768 is not a valid JACK integer literal, so use ~32767 for -32768.
         if (value == Short.MIN_VALUE) {
             return new UnaryExpressionNode(new OperatorNode(Operator.NOT), new IntegerLiteralNode(32767));
         }
+        // Other negative values use a valid positive literal with unary negation.
         return new UnaryExpressionNode(new OperatorNode(Operator.NEGATE), new IntegerLiteralNode(-value));
     }
 }
