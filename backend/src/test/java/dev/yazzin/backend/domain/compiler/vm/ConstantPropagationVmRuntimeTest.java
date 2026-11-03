@@ -3,6 +3,7 @@ package dev.yazzin.backend.domain.compiler.vm;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
@@ -13,6 +14,7 @@ import dev.yazzin.backend.support.compiler.CompiledTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -47,7 +49,7 @@ class ConstantPropagationVmRuntimeTest {
         CompiledTestProgram originalProgram =
                 CompilerTestFactory.compileVm(List.of(new SourceDocument("Main.jack", sourceCode)));
         List<ClassNode> optimizedClasses = new AstOptimizationService()
-                .optimize(originalProgram.classes(), CompilationObserver.NONE)
+                .optimize(originalProgram.classes(), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE)
                 .finalClassNodes();
         List<VmModule> optimizedModules = new VmCompiler().compile(optimizedClasses, CompilationObserver.NONE);
         VmTextRenderingService renderer = new VmTextRenderingService();

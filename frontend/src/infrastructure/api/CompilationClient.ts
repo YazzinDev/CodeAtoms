@@ -1,3 +1,4 @@
+import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import { z } from "zod";
 import type { CompilationResult } from "../../application/model/CompilationResult";
 import type { CompilationSource } from "../../application/model/CompilationSource";
@@ -27,13 +28,14 @@ const diagnosticResponseSchema = z.object({
 export async function compileJackSources(
   sources: readonly CompilationSource[],
   signal: AbortSignal,
+  enabledOptimizationRules?: readonly OptimizationRule[],
 ): Promise<CompilationResult> {
   let compilationResponse: Response;
   try {
     compilationResponse = await fetch("/api/compilations", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ sources }),
+      body: JSON.stringify({ sources, enabledOptimizationRules }),
       signal,
     });
   } catch (connectionError) {

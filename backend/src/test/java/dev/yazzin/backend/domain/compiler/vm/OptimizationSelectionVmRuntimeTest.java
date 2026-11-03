@@ -1,0 +1,80 @@
+package dev.yazzin.backend.domain.compiler.vm;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
+import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.nio.file.Path;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+
+@Tag("vm-runtime")
+@DisplayName("Selected rules preserve VM execution")
+class OptimizationSelectionVmRuntimeTest {
+    @TempDir
+    private Path directory;
+
+    @ParameterizedTest
+    @ValueSource(
+            strings = {
+                "NONE",
+                "ALL",
+                "CONSTANT_FOLDING",
+                "CONSTANT_PROPAGATION",
+                "UNREACHABLE_CODE_ELIMINATION",
+                "DEAD_ASSIGNMENT_ELIMINATION"
+            })
+    @DisplayName("No rules, all rules and each individual rule preserve the program result and call effects")
+    void executesSelectedOptimizations(String selection) throws Exception {
+        //Arrange
+        SourceDocument source = new SourceDocument("Main.jack", """
+                class Main {
+                    static int calls;
+                    function int effect() { let calls = calls + 1; return 9; }
+                    function int compute() {
+                        var int x, unused;
+                        let calls = 0;
+                        let x = 2 + 3;
+                        let unused = Main.effect();
+                        if (false) { let x = 99; }
+                        return x + calls;
+                    }
+                }
+                """);
+        CompiledTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
+        Set<OptimizationRule> selectedRules = switch (selection) {
+            case "NONE" -> Set.of();
+            case "ALL" -> EnumSet.allOf(OptimizationRule.class);
+            default -> Set.of(OptimizationRule.valueOf(selection));
+        };
+        List<ClassNode> finalClassNodes = new AstOptimizationService()
+                .optimize(originalProgram.classes(), selectedRules, CompilationObserver.NONE)
+                .finalClassNodes();
+        VmTextRenderingService renderer = new VmTextRenderingService();
+        List<RenderedVmModule> modules = new VmCompiler()
+                .compile(finalClassNodes, CompilationObserver.NONE).stream()
+                        .map(module -> new RenderedVmModule(module, renderer.render(module)))
+                        .toList();
+
+        //Act
+        OfficialVmRuntime.VmRun result = new OfficialVmRuntime()
+                .run(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
+
+        //Assert
+        assertThat(result.returnValue()).isEqualTo(6);
+    }
+}

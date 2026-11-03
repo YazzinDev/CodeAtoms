@@ -3,6 +3,7 @@ package dev.yazzin.backend.domain.service.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
@@ -14,6 +15,7 @@ import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -30,8 +32,8 @@ class UnreachableCodeTraceTest {
                 JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "TraceExample.jack");
 
         //Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
                 .filter(representation ->

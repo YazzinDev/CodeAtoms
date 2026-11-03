@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.application.service.CompilationService;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.*;
@@ -11,6 +12,7 @@ import dev.yazzin.backend.domain.model.trace.relation.*;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import java.util.*;
+import java.util.EnumSet;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -174,7 +176,8 @@ class BinaryTraceProjectionTest {
 
     /** Returns the validated trace from the same compilation service used by the HTTP endpoint. */
     private CompilationTrace compile(List<SourceDocument> sources) {
-        return ((CompilationOutcome.Success) service.compile(sources)).trace();
+        return ((CompilationOutcome.Success) service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .trace();
     }
 
     /** Finds the requested representation by stage because the number of OS representations can vary. */

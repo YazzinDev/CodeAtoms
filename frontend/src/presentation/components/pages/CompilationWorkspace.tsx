@@ -1,5 +1,7 @@
 import { useCompilationProject } from "../../hooks/useCompilationProject";
-import { SourceFileActions } from "../molecules/SourceFileActions";
+import { OptimizationSettingsDropdown } from "../molecules/OptimizationSettingsDropdown";
+import { FilePickerButton } from "../molecules/FilePickerButton";
+import { CompilationStatus } from "../molecules/CompilationStatus";
 import { ProjectDiagnostics } from "../molecules/ProjectDiagnostics";
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 
@@ -11,11 +13,27 @@ export function CompilationWorkspace() {
       trace={project.trace}
       onDisplayTrace={project.displayTrace}
       fileActions={
-        <SourceFileActions
-          busyMessage={project.busyMessage}
-          onCompileJackFiles={project.compileJackFiles}
-          onCancelCompilation={project.cancelCompilation}
-        />
+        <>
+          <FilePickerButton
+            label="+ Open JACK files"
+            inputLabel="Open JACK files"
+            accept=".jack"
+            multiple
+            onFilesSelected={(sourceFiles) => void project.compileJackFiles(sourceFiles)}
+          />
+          <OptimizationSettingsDropdown
+            selectedOptimizationRules={project.selectedOptimizationRules}
+            onSelectOptimizationRules={project.setSelectedOptimizationRules}
+            currentSourceCount={project.currentSourceCount}
+            isCompiling={project.busyMessage !== null}
+            hasUnappliedOptimizationRules={project.hasUnappliedOptimizationRules}
+            onApplyOptimizationRules={project.applyOptimizationRules}
+          />
+          <CompilationStatus
+            busyMessage={project.busyMessage}
+            onCancelCompilation={project.cancelCompilation}
+          />
+        </>
       }
       notice={
         <ProjectDiagnostics errorMessage={project.errorMessage} diagnostics={project.diagnostics} />

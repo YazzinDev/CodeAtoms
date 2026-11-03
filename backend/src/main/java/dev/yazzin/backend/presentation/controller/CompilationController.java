@@ -5,6 +5,7 @@ import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.application.model.CompilationOutcome.Success;
 import dev.yazzin.backend.application.service.CompilationService;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
 import dev.yazzin.backend.presentation.mapper.CompilationDiagnosticDtoMapper;
@@ -19,6 +20,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.http.HttpStatus;
@@ -81,7 +84,10 @@ public class CompilationController {
         List<SourceDocument> sources = request.sources().stream()
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
-        CompilationOutcome outcome = compilationService.compile(sources);
+        Set<OptimizationRule> enabledOptimizationRules = request.enabledOptimizationRules().stream()
+                .map(rule -> OptimizationRule.valueOf(rule.name()))
+                .collect(Collectors.toUnmodifiableSet());
+        CompilationOutcome outcome = compilationService.compile(sources, List.of(), enabledOptimizationRules);
         return switch (outcome) {
             case Success success -> ResponseEntity.ok(new CompilationTraceResponse(traceMapper.toDto(success.trace())));
             case Failure failure -> compilationFailure(failure);

@@ -29,6 +29,7 @@ import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
@@ -51,6 +52,7 @@ import dev.yazzin.backend.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
@@ -86,7 +88,7 @@ class CompilationServiceTest {
     @BeforeEach
     void assemblyWithoutBootstrap() {
         when(binary.compile(any(), any())).thenReturn(renderedBinaryProgram);
-        when(astOptimizationService.optimize(any(), any())).thenAnswer(invocation -> {
+        when(astOptimizationService.optimize(any(), any(), any())).thenAnswer(invocation -> {
             List<ClassNode> checkedClassNodes = invocation.getArgument(0);
             return new AstOptimizationResult(checkedClassNodes);
         });
@@ -122,7 +124,7 @@ class CompilationServiceTest {
                 .thenReturn(new JackAstCompilationResult.Failure(diagnostics));
 
         //Act
-        CompilationOutcome outcome = service.compile(List.of(source));
+        CompilationOutcome outcome = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
         //Assert
         assertThat(outcome).isEqualTo(new Failure(diagnostics));
@@ -161,9 +163,8 @@ class CompilationServiceTest {
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
         when(compilerService.compile(same(sources), any())).thenReturn(ast);
-        doReturn(optimizationResult).when(astOptimizationService).optimize(same(classes), any());
-        when(jackTextRenderingService.renderClasses(eq(List.of()), any()))
-                .thenReturn(renderedOptimizedJackClasses);
+        doReturn(optimizationResult).when(astOptimizationService).optimize(same(classes), any(), any());
+        when(jackTextRenderingService.renderClasses(eq(List.of()), any())).thenReturn(renderedOptimizedJackClasses);
         when(vmCompiler.compile(same(optimizationResult.finalClassNodes()), any()))
                 .thenReturn(prepared);
         when(hack.compile(same(prepared.modules()), eq(true), any(), any(), any()))
@@ -171,7 +172,7 @@ class CompilationServiceTest {
         when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
 
         //Act
-        CompilationOutcome result = service.compile(sources);
+        CompilationOutcome result = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         //Assert
         ArgumentCaptor<CompilationObserver> observer = ArgumentCaptor.forClass(CompilationObserver.class);
@@ -186,9 +187,8 @@ class CompilationServiceTest {
                 assembly,
                 validation);
         stages.verify(compilerService).compile(same(sources), observer.capture());
-        stages.verify(astOptimizationService).optimize(same(classes), same(observer.getValue()));
-        stages.verify(jackTextRenderingService)
-                .renderClasses(eq(List.of()), same(observer.getValue()));
+        stages.verify(astOptimizationService).optimize(same(classes), any(), same(observer.getValue()));
+        stages.verify(jackTextRenderingService).renderClasses(eq(List.of()), same(observer.getValue()));
         stages.verify(vmCompiler).compile(same(optimizationResult.finalClassNodes()), same(observer.getValue()));
         stages.verify(mappings).loadMappings();
         stages.verify(hack)
@@ -219,10 +219,13 @@ class CompilationServiceTest {
         JackAstCompilationResult.Success checkedJackAst = new JackAstCompilationResult.Success(List.of());
         IllegalStateException optimizationFailure = new IllegalStateException("AST optimization failed");
         when(compilerService.compile(same(sourceDocuments), any())).thenReturn(checkedJackAst);
-        doThrow(optimizationFailure).when(astOptimizationService).optimize(same(checkedJackAst.classes()), any());
+        doThrow(optimizationFailure)
+                .when(astOptimizationService)
+                .optimize(same(checkedJackAst.classes()), any(), any());
 
         //Act
-        Throwable thrown = catchThrowable(() -> service.compile(sourceDocuments));
+        Throwable thrown = catchThrowable(
+                () -> service.compile(sourceDocuments, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(thrown).isSameAs(optimizationFailure);
@@ -240,7 +243,8 @@ class CompilationServiceTest {
         when(vmCompiler.compile(same(ast.classes()), any())).thenThrow(failure);
 
         //Act
-        Throwable thrown = catchThrowable(() -> service.compile(sources));
+        Throwable thrown =
+                catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(thrown).isSameAs(failure);
@@ -265,7 +269,8 @@ class CompilationServiceTest {
         when(binary.compile(same(executable), any())).thenThrow(failure);
 
         //Act
-        Throwable thrown = catchThrowable(() -> service.compile(sources));
+        Throwable thrown =
+                catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(thrown).isSameAs(failure);
@@ -284,7 +289,7 @@ class CompilationServiceTest {
         when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
 
         //Act
-        CompilationOutcome outcome = service.compile(sources);
+        CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         //Assert
         assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace));
@@ -307,7 +312,8 @@ class CompilationServiceTest {
         doThrow(invalidTrace).when(validation).validate(trace);
 
         //Act
-        Throwable failure = catchThrowable(() -> service.compile(sources));
+        Throwable failure =
+                catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(failure).isSameAs(invalidTrace);
@@ -341,7 +347,7 @@ class CompilationServiceTest {
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(syntaxError, eofError)));
 
         //Act
-        CompilationOutcome outcome = service.compile(sources);
+        CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         //Assert
         assertThat(outcome).isEqualTo(new Failure(List.of(syntaxError, eofError)));
@@ -362,7 +368,8 @@ class CompilationServiceTest {
                 .thenThrow(parserFailure);
 
         //Act
-        Throwable failure = catchThrowable(() -> service.compile(List.of(source)));
+        Throwable failure = catchThrowable(
+                () -> service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(failure).isSameAs(parserFailure);
@@ -386,7 +393,7 @@ class CompilationServiceTest {
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(diagnostic)));
 
         //Act
-        CompilationOutcome result = service.compile(List.of(source));
+        CompilationOutcome result = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
         //Assert
         assertThat(result).isEqualTo(new Failure(List.of(diagnostic)));

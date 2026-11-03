@@ -13,6 +13,7 @@ import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -72,8 +73,8 @@ class DeadCodeEliminationTest {
         ClassNode checkedClass = checkedClass("if ((2 + 1) = 3) { let x = 7; } else { let x = 9; }");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         List<String> states = result.steps().stream()
                 .map(step -> new JackTextRenderingService()
                         .render(step.optimizedClassNode())

@@ -11,11 +11,12 @@ import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
-import java.util.ArrayList;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,44 +27,72 @@ class OptimizationHistoryTraceTest {
     @DisplayName("Validation rejects missing steps and duplicate source states")
     void rejectsIncompleteHistoryAndDuplicateStates() {
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
-        CompilationTrace trace = ((CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source))).trace();
+        CompilationTrace trace = ((CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                        .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .trace();
         CompilationTrace missingSteps = new CompilationTrace(trace.representations(), trace.relations(), List.of());
-        CompilationTrace missingHistory = new CompilationTrace(trace.representations(),
-                trace.relations().stream().filter(relation -> relation.type() != RelationType.OPTIMIZED_TO).toList(),
+        CompilationTrace missingHistory = new CompilationTrace(
+                trace.representations(),
+                trace.relations().stream()
+                        .filter(relation -> relation.type() != RelationType.OPTIMIZED_TO)
+                        .toList(),
                 List.of());
-        CompilationTrace truncated = new CompilationTrace(trace.representations(), trace.relations(),
+        CompilationTrace truncated = new CompilationTrace(
+                trace.representations(),
+                trace.relations(),
                 trace.optimizationSteps().subList(0, 1));
         var lastRelationId = trace.optimizationSteps().getLast().relationId();
-        CompilationTrace truncatedWithoutRelation = new CompilationTrace(trace.representations(),
-                trace.relations().stream().filter(relation -> !relation.id().equals(lastRelationId)).toList(),
+        CompilationTrace truncatedWithoutRelation = new CompilationTrace(
+                trace.representations(),
+                trace.relations().stream()
+                        .filter(relation -> !relation.id().equals(lastRelationId))
+                        .toList(),
                 trace.optimizationSteps().subList(0, 1));
         Representation original = trace.representations().stream()
-                .filter(representation -> representation.id().equals(trace.optimizationSteps().getFirst().afterJack()))
-                .findFirst().orElseThrow();
+                .filter(representation -> representation
+                        .id()
+                        .equals(trace.optimizationSteps().getFirst().afterJack()))
+                .findFirst()
+                .orElseThrow();
         List<Representation> representations = new ArrayList<>(trace.representations());
-        representations.add(new Representation(new RepresentationId("DUPLICATE"), original.stage(),
-                original.sequenceNumber(), original.content(), List.of(), original.sourceFile()));
-        CompilationTrace duplicate = new CompilationTrace(representations, trace.relations(), trace.optimizationSteps());
+        representations.add(new Representation(
+                new RepresentationId("DUPLICATE"),
+                original.stage(),
+                original.sequenceNumber(),
+                original.content(),
+                List.of(),
+                original.sourceFile()));
+        CompilationTrace duplicate =
+                new CompilationTrace(representations, trace.relations(), trace.optimizationSteps());
         List<Representation> representationsWithUnreferencedState = new ArrayList<>(trace.representations());
-        representationsWithUnreferencedState.add(new Representation(new RepresentationId("EARLIER"), original.stage(),
-                1, original.content(), List.of(), original.sourceFile()));
+        representationsWithUnreferencedState.add(new Representation(
+                new RepresentationId("EARLIER"),
+                original.stage(),
+                1,
+                original.content(),
+                List.of(),
+                original.sourceFile()));
         CompilationTrace unreferencedState = new CompilationTrace(
                 representationsWithUnreferencedState, trace.relations(), trace.optimizationSteps());
 
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(missingSteps)))
                 .isInstanceOf(TraceValidationException.class);
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(missingHistory)))
-                .isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("no optimization step");
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(truncated)))
                 .isInstanceOf(TraceValidationException.class);
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(truncatedWithoutRelation)))
-                .isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("no optimization step");
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(duplicate)))
-                .isInstanceOf(TraceValidationException.class).hasMessageContaining("Duplicate source state");
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Duplicate source state");
         assertThat(catchThrowable(() -> new CompilationTraceValidationService().validate(unreferencedState)))
-                .isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("no optimization step");
     }
+
     @Test
     @DisplayName("Real optimization steps connect module states and transformation relations")
     void exportsOrderedModuleHistories() {
@@ -74,8 +103,8 @@ class OptimizationHistoryTraceTest {
         SourceDocument unchanged = JackSourceTestFactory.optimizationProgram("optimization-history", "Unchanged.jack");
 
         //Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(first, second, unchanged));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(List.of(first, second, unchanged), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<OptimizationStep> steps = trace.optimizationSteps();
 
@@ -102,19 +131,25 @@ class OptimizationHistoryTraceTest {
 
         // Unchanged modules use their original AST, even beside optimized modules.
         List<Representation> unchangedRepresentations = trace.representations().stream()
-                .filter(representation -> representation.sourceFile().filter("Unchanged.jack"::equals).isPresent())
+                .filter(representation -> representation
+                        .sourceFile()
+                        .filter("Unchanged.jack"::equals)
+                        .isPresent())
                 .toList();
-        assertThat(unchangedRepresentations).extracting(Representation::stage)
+        assertThat(unchangedRepresentations)
+                .extracting(Representation::stage)
                 .containsExactly(Stage.JACK, Stage.AST, Stage.VM);
         Representation unchangedAst = unchangedRepresentations.get(1);
         Representation unchangedVm = unchangedRepresentations.get(2);
         assertThat(unchangedVm.sequenceNumber()).isEqualTo(unchangedAst.sequenceNumber() + 1);
         assertThat(trace.relations()).anySatisfy(relation -> {
             assertThat(relation.type()).isEqualTo(RelationType.MAPS_TO);
-            assertThat(relation.sources()).anyMatch(id -> unchangedAst.fragments().stream()
-                    .anyMatch(fragment -> fragment.id().equals(id)));
-            assertThat(relation.targets()).anyMatch(id -> unchangedVm.fragments().stream()
-                    .anyMatch(fragment -> fragment.id().equals(id)));
+            assertThat(relation.sources())
+                    .anyMatch(id -> unchangedAst.fragments().stream()
+                            .anyMatch(fragment -> fragment.id().equals(id)));
+            assertThat(relation.targets())
+                    .anyMatch(id -> unchangedVm.fragments().stream()
+                            .anyMatch(fragment -> fragment.id().equals(id)));
         });
         assertThat(trace.relations())
                 .filteredOn(relation -> relation.id().equals(removal.relationId()))
@@ -135,8 +170,8 @@ class OptimizationHistoryTraceTest {
     void rejectsForeignOptimizationRelation() {
         //Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
-        CompilationTrace trace = ((CompilationOutcome.Success)
-                        TraceProjectionTestFactory.service().compile(List.of(source)))
+        CompilationTrace trace = ((CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                        .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class)))
                 .trace();
         OptimizationStep first = trace.optimizationSteps().getFirst();
         Relation foreignRelation = trace.relations().stream()

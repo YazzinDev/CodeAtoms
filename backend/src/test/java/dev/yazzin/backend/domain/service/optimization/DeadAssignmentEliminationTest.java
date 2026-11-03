@@ -13,6 +13,7 @@ import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -126,8 +127,8 @@ class DeadAssignmentEliminationTest {
         ClassNode checkedClass = checkedClass("let x = input / (1 + 1); return 0;");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
 
         //Assert
         assertThat(result.steps())
@@ -160,8 +161,8 @@ class DeadAssignmentEliminationTest {
         ClassNode checkedClass = checkedClass("let x = input; let y = x; return 0;");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
 
         //Assert
         assertThat(result.steps())

@@ -1,6 +1,7 @@
 package dev.yazzin.backend.presentation.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import dev.yazzin.backend.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
@@ -18,9 +19,21 @@ public record CompilationRequest(
         @Schema(description = "Jack source documents compiled together. Document names must be unique.")
         @NotEmpty(message = "sources must contain at least one source")
         @Valid
-        List<@NotNull(message = "sources must not contain null entries") CompilationSourceDto> sources) {
-    /** Copies the submitted list while preserving invalid entries for request validation. */
+        List<@NotNull(message = "sources must not contain null entries") CompilationSourceDto> sources,
+
+        @Schema(
+                description =
+                        "Enabled optimization rules. Omission enables all rules. An empty list disables optimization.")
+        List<@NotNull OptimizationRuleDto> enabledOptimizationRules) {
+    /** Creates a compilation request with all optimization rules enabled. */
+    public CompilationRequest(List<CompilationSourceDto> sources) {
+        this(sources, null);
+    }
+    /** Copies submitted lists while preserving invalid entries for validation and defaults omitted rules to all rules. */
     public CompilationRequest {
+        enabledOptimizationRules = enabledOptimizationRules == null
+                ? List.of(OptimizationRuleDto.values())
+                : Collections.unmodifiableList(new ArrayList<>(enabledOptimizationRules));
         if (sources != null) {
             sources = Collections.unmodifiableList(new ArrayList<>(sources));
         }

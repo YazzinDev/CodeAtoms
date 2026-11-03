@@ -17,6 +17,7 @@ import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
@@ -33,6 +34,7 @@ import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import dev.yazzin.backend.domain.observation.trace.CompilationTraceObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Stream;
@@ -53,9 +55,9 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTraceObserver observer = new CompilationTraceObserver();
         JackAstCompilationResult.Success originalAst = compileSource(originalSource, observer);
         AstOptimizationResult optimizationResult = new AstOptimizationService()
-                .optimize(originalAst.classes(), observer);
-        List<RenderedJackClass> renderedOptimizedJack = new JackTextRenderingService()
-                .renderClasses(optimizationResult.classNodesForJackRendering(), observer);
+                .optimize(originalAst.classes(), EnumSet.allOf(OptimizationRule.class), observer);
+        List<RenderedJackClass> renderedOptimizedJack =
+                new JackTextRenderingService().renderClasses(optimizationResult.classNodesForJackRendering(), observer);
         CompilationObservations compilationObservations = observer.collectedObservations();
         RenderedVmModule renderedVmModule = new RenderedVmModule(new VmModule("Example", List.of()), "");
         CollectedCompilation collectedCompilation = new CollectedCompilation(

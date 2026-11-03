@@ -6,9 +6,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import dev.yazzin.backend.application.service.CompilationService;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import java.util.Arrays;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -72,9 +73,25 @@ class CompilationOpenApiTest {
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(schemas.path("RepresentationContentDto").path("oneOf").toString())
                 .contains("TextContentDto", "TreeContentDto");
-        assertThat(schemas.path("OptimizationStepDto").path("properties").path("rule").path("enum")
-                        .valueStream().map(JsonNode::asString).toList())
-                .containsExactlyInAnyOrderElementsOf(Arrays.stream(OptimizationRule.values()).map(Enum::name).toList());
+        assertThat(schemas.path("OptimizationStepDto")
+                        .path("properties")
+                        .path("rule")
+                        .path("enum")
+                        .valueStream()
+                        .map(JsonNode::asString)
+                        .toList())
+                .containsExactlyInAnyOrderElementsOf(
+                        Arrays.stream(OptimizationRule.values()).map(Enum::name).toList());
+        assertThat(schemas.path("CompilationRequest")
+                        .path("properties")
+                        .path("enabledOptimizationRules")
+                        .path("items")
+                        .path("enum")
+                        .valueStream()
+                        .map(JsonNode::asString)
+                        .toList())
+                .containsExactlyInAnyOrderElementsOf(
+                        Arrays.stream(OptimizationRule.values()).map(Enum::name).toList());
         assertThat(schemas.path("TextRangeDto")
                         .path("properties")
                         .path("endOffset")
@@ -104,7 +121,10 @@ class CompilationOpenApiTest {
                 Map.of("Empty class", 200, "Syntax error", 400, "Semantic error", 422, "Unexpected failure", 500);
         doThrow(new IllegalStateException("Test failure"))
                 .when(compilationService)
-                .compile(List.of(new SourceDocument("Main.jack", "class Internal {}")));
+                .compile(
+                        List.of(new SourceDocument("Main.jack", "class Internal {}")),
+                        List.of(),
+                        EnumSet.allOf(OptimizationRule.class));
 
         //Act
         for (Map.Entry<String, String> entry : sources.entrySet()) {

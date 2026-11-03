@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -34,8 +36,8 @@ class ConstantFoldingTest {
         ClassNode checkedClass = checkedClass(expression);
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
                 .render(result.finalClassNodes().getFirst())
                 .text();
@@ -58,8 +60,8 @@ class ConstantFoldingTest {
         ClassNode checkedClass = checkedClass(expression);
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
                 .render(result.finalClassNodes().getFirst())
                 .text();
@@ -93,8 +95,8 @@ class ConstantFoldingTest {
         ClassNode checkedClass = checkedClass(expression);
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         ClassNode optimizedClassNode = result.finalClassNodes().getFirst();
         String rendered =
                 new JackTextRenderingService().render(optimizedClassNode).text();
@@ -116,8 +118,8 @@ class ConstantFoldingTest {
         ClassNode checkedClass = checkedClass(expression);
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
 
         //Assert
         assertThat(result.steps()).isEmpty();
@@ -133,8 +135,11 @@ class ConstantFoldingTest {
         ClassNode customMath = new ClassNode("Math", List.of(), List.of());
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass, customMath), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(
+                        List.of(checkedClass, customMath),
+                        EnumSet.allOf(OptimizationRule.class),
+                        CompilationObserver.NONE);
         String rendered = new JackTextRenderingService()
                 .render(result.finalClassNodes().getFirst())
                 .text();

@@ -10,6 +10,7 @@ import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
@@ -22,6 +23,7 @@ import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.presentation.request.CompilationRequest;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -68,6 +70,56 @@ class BackendApplicationTests {
 
     @Autowired
     private CompilationTraceDtoMapper traceMapper;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"[]", "[\"CONSTANT_FOLDING\"]", "[\"CONSTANT_PROPAGATION\"]"})
+    @DisplayName("HTTP rule selection produces only enabled events and still reaches binary")
+    void compilesWithSelectedRules(String ruleSelection) throws Exception {
+        //Arrange
+        String requestJson = """
+                {"sources":[{"sourceFileName":"Example.jack","sourceCode":"class Example { function int value() { var int x; let x = 2 + 3; return x; } }"}],"enabledOptimizationRules":%s}
+                """.formatted(ruleSelection);
+
+        //Act
+        MockHttpServletResponse response = mockMvc.perform(
+                        post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(requestJson))
+                .andReturn()
+                .getResponse();
+
+        //Assert
+        assertThat(response.getStatus()).isEqualTo(200);
+        JsonNode trace = objectMapper.readTree(response.getContentAsString()).get("trace");
+        assertThat(trace.get("representations"))
+                .anySatisfy(representation ->
+                        assertThat(representation.get("stage").asText()).isEqualTo("BINARY"));
+        JsonNode steps = trace.get("optimizationSteps");
+        if (ruleSelection.equals("[]")) {
+            assertThat(steps).isEmpty();
+        } else {
+            assertThat(steps)
+                    .isNotEmpty()
+                    .allSatisfy(step ->
+                            assertThat(ruleSelection).contains(step.get("rule").asText()));
+        }
+    }
+
+    @Test
+    @DisplayName("Unknown optimization rule names are rejected as invalid requests")
+    void rejectsUnknownOptimizationRule() throws Exception {
+        //Arrange
+        String requestJson = """
+                {"sources":[{"sourceFileName":"Example.jack","sourceCode":"class Example {}"}],"enabledOptimizationRules":["UNKNOWN"]}
+                """;
+
+        //Act
+        MockHttpServletResponse response = mockMvc.perform(
+                        post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(requestJson))
+                .andReturn()
+                .getResponse();
+
+        //Assert
+        assertThat(response.getStatus()).isEqualTo(400);
+    }
 
     @Test
     @DisplayName("Config supplies the bundled OS alongside independently compiled project modules")
@@ -506,7 +558,8 @@ class BackendApplicationTests {
         List<SourceDocument> sources = request.sources().stream()
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
-        CompilationOutcome.Success direct = (CompilationOutcome.Success) compilationService.compile(sources);
+        CompilationOutcome.Success direct = (CompilationOutcome.Success)
+                compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
         JsonNode expected = objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toDto(direct.trace())));
         assertThat(responseJson.path("trace")).isEqualTo(expected);
     }

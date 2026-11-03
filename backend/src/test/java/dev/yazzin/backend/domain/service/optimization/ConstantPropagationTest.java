@@ -13,6 +13,7 @@ import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
@@ -27,8 +28,8 @@ class ConstantPropagationTest {
         ClassNode checkedClass = checkedClass("let x = 5; let y = x + 3; return y;");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         List<String> states = result.steps().stream()
                 .map(step -> render(step.optimizedClassNode()))
                 .toList();
@@ -52,8 +53,8 @@ class ConstantPropagationTest {
         ClassNode checkedClass = checkedClass("let y = x; let x = 2; let x = 7; return x;");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         List<String> states = result.steps().stream()
                 .map(step -> render(step.optimizedClassNode()))
                 .toList();
@@ -142,8 +143,8 @@ class ConstantPropagationTest {
         ClassNode checkedClass = checkedClass("let x = 32767 + 1; let b = true; if (b) { let y = x; } return y;");
 
         //Act
-        AstOptimizationResult result =
-                new AstOptimizationService().optimize(List.of(checkedClass), CompilationObserver.NONE);
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
         String rendered = render(result.finalClassNodes().getFirst());
 
         //Assert

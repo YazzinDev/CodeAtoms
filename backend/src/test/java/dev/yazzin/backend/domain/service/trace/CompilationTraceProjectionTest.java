@@ -7,6 +7,7 @@ import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.application.service.CompilationService;
 import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.*;
@@ -15,11 +16,11 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
-import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -38,20 +39,24 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = compile(List.of(source));
 
         assertThat(trace.optimizationSteps()).isEmpty();
-        assertThat(trace.representations().stream().filter(rep -> rep.sourceFile().isPresent()))
-                .extracting(Representation::stage).containsExactly(Stage.JACK, Stage.AST, Stage.VM);
+        assertThat(trace.representations().stream()
+                        .filter(rep -> rep.sourceFile().isPresent()))
+                .extracting(Representation::stage)
+                .containsExactly(Stage.JACK, Stage.AST, Stage.VM);
         Representation originalAst = trace.representations().get(1);
         Representation vm = trace.representations().get(2);
         assertThat(vm.sequenceNumber()).isEqualTo(originalAst.sequenceNumber() + 1);
         List<FragmentId> literals = originalAst.fragments().stream()
                 .filter(fragment -> fragment.type() == AstFragmentType.INTEGER_CONSTANT_NODE)
-                .map(Fragment::id).toList();
+                .map(Fragment::id)
+                .toList();
         assertThat(literals).hasSize(2);
         List<FragmentId> vmLiterals = literals.stream()
                 .map(fragment -> mappedTarget(trace, fragment, vm, VmFragmentType.MEMORY_ACCESS_INSTRUCTION))
                 .toList();
         assertThat(vmLiterals).doesNotHaveDuplicates();
-        assertThat(vmLiterals).allSatisfy(fragment -> assertThat(selectedText(vm, fragment)).isEqualTo("push constant 0"));
+        assertThat(vmLiterals)
+                .allSatisfy(fragment -> assertThat(selectedText(vm, fragment)).isEqualTo("push constant 0"));
         assertThat(trace.relations()).noneMatch(relation -> relation.type() == RelationType.OPTIMIZED_TO);
     }
 
@@ -68,9 +73,13 @@ class CompilationTraceProjectionTest {
 
         //Assert
         Representation optimizedAst = trace.representations().stream()
-                .filter(rep -> rep.stage() == Stage.OPTIMIZED_AST).toList().getLast();
+                .filter(rep -> rep.stage() == Stage.OPTIMIZED_AST)
+                .toList()
+                .getLast();
         Representation optimizedJack = trace.representations().stream()
-                .filter(rep -> rep.stage() == Stage.OPTIMIZED_JACK).toList().getLast();
+                .filter(rep -> rep.stage() == Stage.OPTIMIZED_JACK)
+                .toList()
+                .getLast();
         assertThat(optimizedAst.fragments())
                 .filteredOn(fragment -> fragment.type() == AstFragmentType.STATEMENT_BLOCK_NODE)
                 .hasSize(2);
@@ -99,7 +108,10 @@ class CompilationTraceProjectionTest {
         //Assert
         Representation jack = trace.representations().get(0);
         Representation ast = trace.representations().get(1);
-        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
+        Representation vm = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
         assertThat(trace.representations().subList(0, 3))
                 .extracting(Representation::sourceFile)
                 .containsOnly(Optional.of("Renamed.jack"));
@@ -146,17 +158,22 @@ class CompilationTraceProjectionTest {
                 .hasSize(8);
         for (int sourceIndex = 0; sourceIndex < sources.size(); sourceIndex++) {
             SourceDocument source = sources.get(sourceIndex);
-            List<Representation> fileRepresentations =
-                    trace.representations().stream().filter(rep -> rep.sourceFile().equals(Optional.of(source.sourceFileName()))).toList();
+            List<Representation> fileRepresentations = trace.representations().stream()
+                    .filter(rep -> rep.sourceFile().equals(Optional.of(source.sourceFileName())))
+                    .toList();
             if (source.sourceFileName().equals("Helper.jack")) {
-                assertThat(fileRepresentations).extracting(Representation::stage)
+                assertThat(fileRepresentations)
+                        .extracting(Representation::stage)
                         .containsExactly(Stage.JACK, Stage.AST, Stage.OPTIMIZED_AST, Stage.OPTIMIZED_JACK, Stage.VM);
-                assertThat(fileRepresentations).extracting(Representation::sequenceNumber)
+                assertThat(fileRepresentations)
+                        .extracting(Representation::sequenceNumber)
                         .containsExactly(0, 1, 2, 2, 3);
             } else {
-                assertThat(fileRepresentations).extracting(Representation::stage)
+                assertThat(fileRepresentations)
+                        .extracting(Representation::stage)
                         .containsExactly(Stage.JACK, Stage.AST, Stage.VM);
-                assertThat(fileRepresentations).extracting(Representation::sequenceNumber)
+                assertThat(fileRepresentations)
+                        .extracting(Representation::sequenceNumber)
                         .containsExactly(0, 1, 2);
             }
             assertThat(fileRepresentations)
@@ -185,7 +202,10 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = compile(List.of(source));
 
         //Assert
-        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
+        Representation vm = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
         assertThat(vm.fragments()).isEmpty();
         assertThat(vm.content()).isEqualTo(new TextContent("", List.of()));
         assertThat(trace.representations().get(1).fragments()).hasSize(3);
@@ -217,7 +237,8 @@ class CompilationTraceProjectionTest {
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
 
         //Act
-        Throwable failure = catchThrowable(() -> service.compile(sources));
+        Throwable failure =
+                catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
         //Assert
         assertThat(failure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("32768 ROM");
@@ -281,12 +302,15 @@ class CompilationTraceProjectionTest {
                 "push constant {number}", List.of("@{number}", "D=A", "@SP", "M=M+1", "A=M-1", "M=D"));
 
         //Act
-        CompilationOutcome.Success outcome =
-                (CompilationOutcome.Success) service.compile(List.of(source), List.of(replacement));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                service.compile(List.of(source), List.of(replacement), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
 
         //Assert
-        Representation vm = trace.representations().stream().filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent()).findFirst().orElseThrow();
+        Representation vm = trace.representations().stream()
+                .filter(rep -> rep.stage() == Stage.VM && rep.sourceFile().isPresent())
+                .findFirst()
+                .orElseThrow();
         Representation hack = trace.representations().stream()
                 .filter(rep -> rep.stage() == Stage.HACK)
                 .findFirst()
@@ -378,7 +402,7 @@ class CompilationTraceProjectionTest {
 
     /** Compiles the source documents and returns the trace after checking all representations and relations. */
     private CompilationTrace compile(List<SourceDocument> sources) {
-        CompilationOutcome outcome = service.compile(sources);
+        CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
     }

@@ -7,8 +7,10 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -27,8 +29,8 @@ class AstOptimizationServiceTest {
         CompilationObserver compilationObserver = mock(CompilationObserver.class);
 
         //Act
-        AstOptimizationResult optimizationResult =
-                astOptimizationService.optimize(checkedClassNodes, compilationObserver);
+        AstOptimizationResult optimizationResult = astOptimizationService.optimize(
+                checkedClassNodes, EnumSet.allOf(OptimizationRule.class), compilationObserver);
         checkedClassNodes.clear();
 
         //Assert

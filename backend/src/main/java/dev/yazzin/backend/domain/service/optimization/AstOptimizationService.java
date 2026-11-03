@@ -7,9 +7,12 @@ import dev.yazzin.backend.domain.compiler.optimization.methods.DeadCodeEliminati
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import lombok.NonNull;
 
@@ -17,12 +20,23 @@ import lombok.NonNull;
  * Optimizes checked class ASTs and records each transformation for tracing.
  */
 public final class AstOptimizationService {
-    /** Applies one rule at a time so each resulting class remains available as a trace state. */
+    private static final List<Map.Entry<OptimizationRule, Function<ClassNode, Optional<AstOptimizationStep>>>>
+            ORDERED_RULES = List.of(
+                    Map.entry(OptimizationRule.CONSTANT_FOLDING, new ConstantFolding()::foldFirst),
+                    Map.entry(OptimizationRule.UNREACHABLE_CODE_ELIMINATION, new DeadCodeElimination()::eliminateFirst),
+                    Map.entry(OptimizationRule.CONSTANT_PROPAGATION, new ConstantPropagation()::propagateFirst),
+                    Map.entry(
+                            OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION,
+                            new DeadAssignmentElimination()::eliminateFirst));
+
+    /** Optimizes checked class ASTs with the selected rules and records each transformation for tracing. */
     public AstOptimizationResult optimize(
-            @NonNull List<ClassNode> checkedClassNodes, @NonNull CompilationObserver compilationObserver) {
+            @NonNull List<ClassNode> checkedClassNodes,
+            @NonNull Set<OptimizationRule> enabledOptimizationRules,
+            @NonNull CompilationObserver compilationObserver) {
         AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
-        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules = createOptimizationRules();
-        // For each class...
+        List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules =
+                selectEnabledOptimizationRules(enabledOptimizationRules);
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
             while (true) {
                 Optional<AstOptimizationStep> nextStep = findNextOptimization(classNodeToOptimize, optimizationRules);
@@ -43,16 +57,12 @@ public final class AstOptimizationService {
     }
 
     /** Keeps rule priority stable when selection restarts after each change. */
-    private List<Function<ClassNode, Optional<AstOptimizationStep>>> createOptimizationRules() {
-        ConstantFolding constantFolding = new ConstantFolding();
-        DeadCodeElimination deadCodeElimination = new DeadCodeElimination();
-        ConstantPropagation constantPropagation = new ConstantPropagation();
-        DeadAssignmentElimination deadAssignmentElimination = new DeadAssignmentElimination();
-        return List.of(
-                constantFolding::foldFirst,
-                deadCodeElimination::eliminateFirst,
-                constantPropagation::propagateFirst,
-                deadAssignmentElimination::eliminateFirst);
+    private List<Function<ClassNode, Optional<AstOptimizationStep>>> selectEnabledOptimizationRules(
+            Set<OptimizationRule> enabledOptimizationRules) {
+        return ORDERED_RULES.stream()
+                .filter(rule -> enabledOptimizationRules.contains(rule.getKey()))
+                .map(Map.Entry::getValue)
+                .toList();
     }
 
     /** Uses the first applicable rule so every change gets its own ordered history step. */

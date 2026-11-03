@@ -9,6 +9,7 @@ import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ReturnStatementNode;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
@@ -16,6 +17,7 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -43,7 +45,7 @@ class AstAndVmObservationTest {
         CompilationObservations originalAstObservations = compilationTraceObserver.collectedObservations();
         if (optimizeAst) {
             generatedClassNodes = new AstOptimizationService()
-                    .optimize(checkedJackAst.classes(), compilationTraceObserver)
+                    .optimize(checkedJackAst.classes(), EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
                     .finalClassNodes();
         }
 
@@ -57,8 +59,7 @@ class AstAndVmObservationTest {
 
         //Assert
         ClassNode generatedClassNode = generatedClassNodes.getFirst();
-        List<AstFragment> generatedAstFragments =
-                astObservations.astFragments();
+        List<AstFragment> generatedAstFragments = astObservations.astFragments();
         for (SubroutineNode subroutine : generatedClassNode.subroutines()) {
             ReturnStatementNode returned =
                     (ReturnStatementNode) subroutine.body().statements().getFirst();

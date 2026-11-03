@@ -3,6 +3,7 @@ package dev.yazzin.backend.domain.service.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
@@ -12,6 +13,7 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -26,8 +28,8 @@ class ConstantFoldingTraceTest {
                 new SourceDocument("Example.jack", "class Example { function int value() { return (2 + 3) + 4; } }");
 
         //Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(rep -> rep.stage() == Stage.OPTIMIZED_JACK)
@@ -69,8 +71,8 @@ class ConstantFoldingTraceTest {
                 "Example.jack", "class Example { function boolean value() { return (2 < 3) & true; } }");
 
         //Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
@@ -93,8 +95,8 @@ class ConstantFoldingTraceTest {
                 new SourceDocument("Example.jack", "class Example { function int value() { return 32767 + 1; } }");
 
         //Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         Representation optimizedAst = trace.representations().stream()
                 .filter(representation -> representation.stage() == Stage.OPTIMIZED_AST)

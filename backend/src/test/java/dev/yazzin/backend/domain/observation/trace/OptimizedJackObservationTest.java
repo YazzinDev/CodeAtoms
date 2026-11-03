@@ -7,6 +7,7 @@ import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.IntegerLiteralNode;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
@@ -18,6 +19,7 @@ import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.trace.OptimizedJackRepresentationProjectionService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -181,7 +183,7 @@ class OptimizedJackObservationTest {
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success) result;
         return new AstOptimizationService()
-                .optimize(checkedJackAst.classes(), compilationTraceObserver)
+                .optimize(checkedJackAst.classes(), EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
                 .finalClassNodes()
                 .getFirst();
     }
