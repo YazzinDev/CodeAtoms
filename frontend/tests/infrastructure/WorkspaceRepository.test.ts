@@ -17,6 +17,31 @@ beforeEach(() => {
 });
 
 describe("Browser workspace repository", () => {
+  it("shares concurrent loads and reads fresh data after they finish", async () => {
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const firstLoad = repository.loadWorkspace();
+    const concurrentLoad = repository.loadWorkspace();
+    expect(concurrentLoad).toBe(firstLoad);
+    expect((await firstLoad).workspace).toEqual(workspace);
+
+    const updatedWorkspace = { ...workspace, sources: [] };
+    await repository.saveWorkspace(updatedWorkspace);
+    const laterLoad = repository.loadWorkspace();
+    expect(laterLoad).not.toBe(firstLoad);
+    expect((await laterLoad).workspace).toEqual(updatedWorkspace);
+  });
+
+  it("retries loading after invalid project data has been corrected", async () => {
+    const database = await openWorkspaceDatabase();
+    await database.put("projects", { sources: "broken" }, "current");
+    const repository = new IndexedDbWorkspaceRepository();
+    await expect(repository.loadWorkspace()).rejects.toThrow();
+    await repository.saveWorkspace(workspace);
+    expect((await repository.loadWorkspace()).workspace).toEqual(workspace);
+    database.close();
+  });
+
   it("creates version one and restores complete data through a new repository", async () => {
     const repository = new IndexedDbWorkspaceRepository();
     expect((await repository.loadWorkspace()).workspace).toBeNull();

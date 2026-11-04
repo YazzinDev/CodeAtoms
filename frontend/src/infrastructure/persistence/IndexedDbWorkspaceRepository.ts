@@ -9,14 +9,23 @@ import { openWorkspaceDatabase } from "./workspaceDatabase";
 /** Keeps the project and its trace in one transaction so interrupted writes cannot mix snapshots. */
 export class IndexedDbWorkspaceRepository implements WorkspaceRepository {
   private connection: ReturnType<typeof openWorkspaceDatabase> | null = null;
+  private pendingLoad: Promise<WorkspaceRestoreResult> | null = null;
 
   /** Defers browser access until a repository operation can report an opening failure. */
   private get database(): ReturnType<typeof openWorkspaceDatabase> {
     return (this.connection ??= openWorkspaceDatabase());
   }
 
+  /** Loads and validates the saved workspace. Calls made while loading wait for the same result. */
+  loadWorkspace(): Promise<WorkspaceRestoreResult> {
+    this.pendingLoad ??= this.readWorkspace().finally(() => {
+      this.pendingLoad = null;
+    });
+    return this.pendingLoad;
+  }
+
   /** Loads both records from the same database snapshot before validating their contents. */
-  async loadWorkspace(): Promise<WorkspaceRestoreResult> {
+  private async readWorkspace(): Promise<WorkspaceRestoreResult> {
     const database = await this.database;
     const transaction = database.transaction(["projects", "traces"], "readonly");
     const [project, trace] = await Promise.all([

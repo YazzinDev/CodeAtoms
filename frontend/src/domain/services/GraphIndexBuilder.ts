@@ -8,15 +8,12 @@ import type { TreeNode } from "../model/representation/content/TreeNode";
 import { Stage } from "../model/representation/Stage";
 import type { GraphIndices } from "./GraphIndices";
 import { RelationType } from "../model/relation/RelationType.ts";
-import { validateCompilationTrace } from "./TraceValidator";
 
 /**
- * Builds fragment and relation indices without modifying the original trace.
- * Enforces metamodel integrity validation before index construction.
+ * Builds fragment and relation indices for a validated trace without modifying it.
+ * API, file and database readers validate traces before passing them to the workbench.
  */
 export function buildGraphIndices(trace: CompilationTrace): GraphIndices {
-  validateCompilationTrace(trace);
-
   // Fragment Indices
   const fragmentById = new Map<FragmentId, Fragment>();
   const representationByFragmentId = new Map<FragmentId, Representation>();
