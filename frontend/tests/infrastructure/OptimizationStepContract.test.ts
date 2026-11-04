@@ -8,8 +8,8 @@ import type { CompilationTrace } from "../../src/domain/model/compilation/Compil
 import { RelationType } from "../../src/domain/model/relation/RelationType";
 import { Stage } from "../../src/domain/model/representation/Stage";
 import { checkCompilationTrace } from "../../src/domain/services/TraceValidator";
-import { CompilationTraceDtoSchema } from "../../src/infrastructure/dto/CompilationTraceDto";
-import { CompilationTraceMapper } from "../../src/infrastructure/mapper/CompilationTraceMapper";
+import { CompilationTraceApiDtoSchema } from "../../src/infrastructure/api/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
 import {
   deserializeCompilationTrace,
   serializeCompilationTrace,
@@ -78,8 +78,8 @@ function traceWithOptimization(): CompilationTrace {
 describe("Optimization step contract", () => {
   it("round trips the rule, state references and relation through the real serializer", () => {
     const trace = traceWithOptimization();
-    const dto = CompilationTraceMapper.toDto(trace);
-    expect(CompilationTraceDtoSchema.parse(dto).optimizationSteps).toEqual([step]);
+    const dto = CompilationTraceApiMapper.toDto(trace);
+    expect(CompilationTraceApiDtoSchema.parse(dto).optimizationSteps).toEqual([step]);
     expect(deserializeCompilationTrace(serializeCompilationTrace(trace)).optimizationSteps).toEqual(
       [step],
     );
@@ -156,15 +156,15 @@ describe("Optimization step contract", () => {
   });
 
   it("rejects missing history and unknown optimization rules", () => {
-    const dto = CompilationTraceMapper.toDto(traceWithOptimization());
+    const dto = CompilationTraceApiMapper.toDto(traceWithOptimization());
     expect(
-      CompilationTraceDtoSchema.safeParse({
+      CompilationTraceApiDtoSchema.safeParse({
         representations: dto.representations,
         relations: dto.relations,
       }).success,
     ).toBe(false);
     expect(
-      CompilationTraceDtoSchema.safeParse({
+      CompilationTraceApiDtoSchema.safeParse({
         ...dto,
         optimizationSteps: [{ ...step, rule: "UNKNOWN" }],
       }).success,

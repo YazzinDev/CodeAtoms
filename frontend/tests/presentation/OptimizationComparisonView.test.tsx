@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act, createElement, useState } from "react";
+import { act, createElement, useState, forwardRef } from "react";
+import type { ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,9 @@ import type { CompilationTrace } from "../../src/domain/model/compilation/Compil
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
   ...(await importOriginal()),
-  default: ({ value }: { value: string }) => createElement("pre", null, value),
+  default: forwardRef<ReactCodeMirrorRef, { value?: string }>(({ value }, _ref) =>
+    createElement("pre", null, value),
+  ),
 }));
 
 function ComparisonHarness({ trace }: { readonly trace: CompilationTrace }) {
@@ -67,7 +70,7 @@ describe("Optimization comparison view", () => {
     document.body.append(container);
     containers.push(container);
     const root = createRoot(container);
-    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
     await act(async () => root.render(createElement(ComparisonHarness, { trace })));
     expect([...container.querySelectorAll("h2")].map((heading) => heading.textContent)).toEqual([
       "Optimizations",

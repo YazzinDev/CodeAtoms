@@ -410,19 +410,14 @@ describe("representation breadth-first traversal", () => {
     ).toEqual(new Set(["SELECTED", "A", "B", "FROM_B"]));
   });
 
-  it("ignores synthesis edges and unknown starting fragments", () => {
+  it("keeps disconnected representations separate and ignores unknown starting fragments", () => {
     const trace: CompilationTrace = {
       optimizationSteps: [],
       representations: [
         createRepresentation("SOURCE", ["SELECTED"]),
         createRepresentation("GENERATED", ["HELPER"]),
       ],
-      relations: [
-        {
-          ...createMappingRelation("SYNTHESIS", ["SELECTED"], ["HELPER"]),
-          type: RelationType.SYNTHESIZES,
-        },
-      ],
+      relations: [],
     };
     const graphIndices = buildGraphIndices(trace);
     expect(traverseRepresentationsBreadthFirst("SELECTED", graphIndices).fragments).toEqual(

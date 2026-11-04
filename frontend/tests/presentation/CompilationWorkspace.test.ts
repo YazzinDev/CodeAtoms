@@ -1,4 +1,6 @@
-import { createElement } from "react";
+// @vitest-environment jsdom
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { CompilationWorkspace } from "../../src/presentation/components/pages/CompilationWorkspace";
@@ -7,13 +9,26 @@ import { deserializeCompilationTrace } from "../../src/infrastructure/serializat
 import twoFilesResponse from "../fixtures/live-compilation/two-files/response.json";
 import osResponse from "../fixtures/live-compilation/os-standalone/response.json";
 
-it("opens the saved example in file tabs", () => {
-  const markup = renderToStaticMarkup(createElement(CompilationWorkspace));
-  expect(markup).toContain("+ Open JACK files");
-  expect(markup).toContain('role="tablist"');
-  expect(markup).toContain("Main.jack");
-  expect(markup).toContain("Helper.jack");
-  expect(markup.match(/<h1>/g)).toHaveLength(1);
+it("opens the example in file tabs when browser storage has no project", async () => {
+  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+  const container = document.createElement("div");
+  const root = createRoot(container);
+  const repository = {
+    loadWorkspace: async () => ({ workspace: null, warning: null }),
+    saveWorkspace: async () => {},
+    clearWorkspace: async () => {},
+  };
+  try {
+    await act(async () => root.render(createElement(CompilationWorkspace, { repository })));
+    const markup = container.innerHTML;
+    expect(markup).toContain("+ Open JACK files");
+    expect(markup).toContain('role="tablist"');
+    expect(markup).toContain("Main.jack");
+    expect(markup).toContain("Helper.jack");
+    expect(markup.match(/<h1>/g)).toHaveLength(1);
+  } finally {
+    await act(async () => root.unmount());
+  }
 });
 
 describe("Live trace workbench", () => {

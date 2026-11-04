@@ -2,12 +2,12 @@ import type { OptimizationRule } from "../../domain/model/compilation/Optimizati
 import { z } from "zod";
 import type { CompilationResult } from "../../application/model/CompilationResult";
 import type { CompilationSource } from "../../application/model/CompilationSource";
-import { CompilationTraceDtoSchema } from "../dto/CompilationTraceDto";
-import { TextRangeDtoSchema } from "../dto/RepresentationContentDto";
-import { CompilationTraceMapper } from "../mapper/CompilationTraceMapper";
+import { CompilationTraceApiDtoSchema } from "./dto/CompilationTraceApiDto";
+import { TextRangeApiDtoSchema } from "./dto/RepresentationContentApiDto";
+import { CompilationTraceApiMapper } from "./mapper/CompilationTraceApiMapper";
 import { validateCompilationTrace } from "../../domain/services/TraceValidator";
 
-const successResponseSchema = z.object({ trace: CompilationTraceDtoSchema });
+const successResponseSchema = z.object({ trace: CompilationTraceApiDtoSchema });
 const diagnosticResponseSchema = z.object({
   diagnostics: z
     .array(
@@ -16,7 +16,7 @@ const diagnosticResponseSchema = z.object({
         message: z.string(),
         phase: z.string().optional(),
         sourceFileName: z.string().optional(),
-        range: TextRangeDtoSchema.optional(),
+        range: TextRangeApiDtoSchema.optional(),
         line: z.number().int().positive().optional(),
         column: z.number().int().positive().optional(),
       }),
@@ -69,7 +69,7 @@ export async function compileJackSources(
   if (!successfulResponse.success) {
     throw new Error("The backend returned an invalid compilation trace.");
   }
-  const trace = CompilationTraceMapper.toDomain(successfulResponse.data.trace);
+  const trace = CompilationTraceApiMapper.toDomain(successfulResponse.data.trace);
   validateCompilationTrace(trace);
   return { kind: "success", trace };
 }

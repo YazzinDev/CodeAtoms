@@ -1,12 +1,12 @@
-import type { Relation } from "../../domain/model/relation/Relation";
-import type { RelationDto } from "../dto/RelationDto";
+import type { Relation } from "../../../domain/model/relation/Relation";
+import type { RelationApiDto } from "../dto/RelationApiDto";
 
 /**
- * Bidirectional mapper translating between Relation domain model and RelationDto wire format.
+ * Bidirectional mapper translating between Relation domain model and RelationApiDto wire format.
  * Converts between ES6 Set in domain and plain arrays in DTO.
  */
-export const RelationMapper = {
-  toDomain(dto: RelationDto): Relation {
+export const RelationApiMapper = {
+  toDomain(dto: RelationApiDto): Relation {
     return {
       id: dto.id,
       type: dto.type,
@@ -15,7 +15,7 @@ export const RelationMapper = {
     };
   },
 
-  toDto(domain: Relation): RelationDto {
+  toDto(domain: Relation): RelationApiDto {
     return {
       id: domain.id,
       type: domain.type,

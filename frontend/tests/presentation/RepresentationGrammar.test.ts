@@ -39,8 +39,9 @@ describe("Representation grammars", () => {
           : representation.stage === Stage.VM
             ? vmParser
             : jackParser;
+      const sourceText = representation.content.text;
       expect(
-        () => parser.configure({ strict: true }).parse(representation.content.text),
+        () => parser.configure({ strict: true }).parse(sourceText),
         representation.id,
       ).not.toThrow();
     }

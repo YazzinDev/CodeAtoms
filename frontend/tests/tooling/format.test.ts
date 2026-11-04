@@ -25,8 +25,12 @@ describe("project formatting", () => {
     const result = await formatSource("example.ts", source);
     expect(result).toMatch(/\.field\(field\)\[rangeKey\]\n\s+\.flatMap/);
     expect(await formatSource("example.ts", result)).toBe(result);
-    const file = ts.createSourceFile("example.ts", result, ts.ScriptTarget.Latest, true);
-    expect(file.parseDiagnostics).toEqual([]);
+    expect(
+      ts.transpileModule(result, {
+        reportDiagnostics: true,
+        compilerOptions: { jsx: ts.JsxEmit.Preserve },
+      }).diagnostics,
+    ).toEqual([]);
   });
 
   it("preserves comments and ignored chains when moving chain breaks", () => {
@@ -94,8 +98,12 @@ const optional = receiver
     expect(result).toContain('nested("x,y"), /* after */');
     expect(result).toContain("...args\n");
     expect(await formatSource("example.tsx", result, { printWidth: 80 })).toBe(result);
-    const file = ts.createSourceFile("example.tsx", result, ts.ScriptTarget.Latest, true);
-    expect(file.parseDiagnostics).toEqual([]);
+    expect(
+      ts.transpileModule(result, {
+        reportDiagnostics: true,
+        compilerOptions: { jsx: ts.JsxEmit.Preserve },
+      }).diagnostics,
+    ).toEqual([]);
   });
 
   it("formats nested groups without moving calls between containers", async () => {

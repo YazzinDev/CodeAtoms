@@ -4,10 +4,15 @@ import { FilePickerButton } from "../molecules/FilePickerButton";
 import { CompilationStatus } from "../molecules/CompilationStatus";
 import { ProjectDiagnostics } from "../molecules/ProjectDiagnostics";
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
+import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
+import { Button } from "../atoms/Button";
 
 /** Files are compiled on opening. The workbench itself only displays completed traces. */
-export function CompilationWorkspace() {
-  const project = useCompilationProject();
+export function CompilationWorkspace({ repository }: { readonly repository: WorkspaceRepository }) {
+  const project = useCompilationProject(repository);
+  if (project.isRestoring) {
+    return <p role="status">Restoring saved project…</p>;
+  }
   return (
     <CompilerExplorerPage
       trace={project.trace}
@@ -26,17 +31,23 @@ export function CompilationWorkspace() {
             onSelectOptimizationRules={project.setSelectedOptimizationRules}
             currentSourceCount={project.currentSourceCount}
             isCompiling={project.busyMessage !== null}
-            hasUnappliedOptimizationRules={project.hasUnappliedOptimizationRules}
             onApplyOptimizationRules={project.applyOptimizationRules}
           />
           <CompilationStatus
             busyMessage={project.busyMessage}
             onCancelCompilation={project.cancelCompilation}
           />
+          <Button onClick={() => void project.clearSavedWorkspace()}>Clear saved data</Button>
         </>
       }
       notice={
-        <ProjectDiagnostics errorMessage={project.errorMessage} diagnostics={project.diagnostics} />
+        <>
+          {project.storageMessage && <p role="status">{project.storageMessage}</p>}
+          <ProjectDiagnostics
+            errorMessage={project.errorMessage}
+            diagnostics={project.diagnostics}
+          />
+        </>
       }
     />
   );

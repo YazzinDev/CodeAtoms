@@ -5,15 +5,17 @@ import type { FragmentId } from "../../src/domain/model/fragment/FragmentId.ts";
 import type { Representation } from "../../src/domain/model/representation/Representation.ts";
 import { RepresentationPanel } from "../../src/presentation/components/organisms/representation-panel/RepresentationPanel.tsx";
 
+import { Stage } from "../../src/domain/model/representation/Stage";
+import { FragmentType } from "../../src/domain/model/fragment/FragmentType";
+
 const mockTextRepresentation: Representation = {
   id: "rep-text",
-  stage: "Jack Source",
+  stage: Stage.JACK,
   sequenceNumber: 1,
   fragments: [
     {
       id: "frag-1",
-      type: "STATEMENT",
-      name: "statement",
+      type: FragmentType.LET_STATEMENT,
     },
   ],
   content: {
@@ -34,13 +36,12 @@ const mockTextRepresentation: Representation = {
 
 const mockTreeRepresentation: Representation = {
   id: "rep-tree",
-  stage: "Jack AST",
+  stage: Stage.AST,
   sequenceNumber: 2,
   fragments: [
     {
       id: "frag-tree-root",
-      type: "CLASS",
-      name: "Main",
+      type: FragmentType.CLASS_NODE,
     },
   ],
   content: {
@@ -68,7 +69,7 @@ describe("RepresentationPanel", () => {
       }),
     );
 
-    expect(markup).toContain("<h2>Jack Source</h2>");
+    expect(markup).toContain("<h2>JACK</h2>");
   });
 
   it("renders close button when onClose handler is provided", () => {
@@ -86,7 +87,7 @@ describe("RepresentationPanel", () => {
     );
 
     expect(markup).toContain('type="button"');
-    expect(markup).toContain('aria-label="Hide Jack Source panel"');
+    expect(markup).toContain('aria-label="Hide JACK panel"');
   });
 
   it("omits close button when onClose handler is not provided", () => {
@@ -102,7 +103,7 @@ describe("RepresentationPanel", () => {
       }),
     );
 
-    expect(markup).not.toContain('aria-label="Hide Jack Source panel"');
+    expect(markup).not.toContain('aria-label="Hide JACK panel"');
   });
 
   it("renders tree representation viewer for hierarchical tree content", () => {

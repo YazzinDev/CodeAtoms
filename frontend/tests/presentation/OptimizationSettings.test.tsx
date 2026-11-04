@@ -6,6 +6,13 @@ import { useCompilationProject } from "../../src/presentation/hooks/useCompilati
 import { OptimizationSettingsDropdown } from "../../src/presentation/components/molecules/OptimizationSettingsDropdown";
 import { compiledExampleTrace } from "../../src/infrastructure/demo/compiledExampleTrace";
 import responsePayload from "../fixtures/live-compilation/two-files/response.json";
+import type { WorkspaceRepository } from "../../src/application/ports/WorkspaceRepository";
+
+const workspaceRepository: WorkspaceRepository = {
+  loadWorkspace: async () => ({ workspace: null, warning: null }),
+  saveWorkspace: async () => {},
+  clearWorkspace: async () => {},
+};
 
 let project: ReturnType<typeof useCompilationProject>;
 let container: HTMLDivElement;
@@ -13,7 +20,7 @@ let root: Root;
 let fetchRequest: ReturnType<typeof vi.fn>;
 
 function ProjectHarness() {
-  const compilationProject = useCompilationProject();
+  const compilationProject = useCompilationProject(workspaceRepository);
   useLayoutEffect(() => {
     project = compilationProject;
   });
@@ -23,7 +30,6 @@ function ProjectHarness() {
       onSelectOptimizationRules={compilationProject.setSelectedOptimizationRules}
       currentSourceCount={compilationProject.currentSourceCount}
       isCompiling={compilationProject.busyMessage !== null}
-      hasUnappliedOptimizationRules={compilationProject.hasUnappliedOptimizationRules}
       onApplyOptimizationRules={compilationProject.applyOptimizationRules}
     />
   );
@@ -77,7 +83,6 @@ describe("Optimization settings and explicit project compilation", () => {
     expect(container.querySelector("button")?.textContent).toBe("Apply");
     await act(async () => container.querySelector("input")!.click());
     expect(fetchRequest).toHaveBeenCalledTimes(1);
-    expect(container.textContent).toContain("Changes not applied");
     const dropdown = container.querySelector("details")!;
     await act(async () => container.querySelector("summary")!.click());
     await act(async () => container.querySelector("button")!.click());
@@ -89,7 +94,6 @@ describe("Optimization settings and explicit project compilation", () => {
     ).toEqual(["Main.jack", "Helper.jack"]);
     expect(submittedBody.enabledOptimizationRules).not.toContain("CONSTANT_FOLDING");
     expect(submittedBody.enabledOptimizationRules).toHaveLength(3);
-    expect(project.hasUnappliedOptimizationRules).toBe(false);
   });
 
   it("compiles newly opened files with the draft selection including an empty selection", async () => {
@@ -114,7 +118,7 @@ describe("Optimization settings and explicit project compilation", () => {
     );
     await act(async () => project.applyOptimizationRules());
     expect(project.trace).toBe(successfulTrace);
-    expect(project.hasUnappliedOptimizationRules).toBe(true);
+    expect(project.selectedOptimizationRules).not.toContain("CONSTANT_FOLDING");
     expect(project.diagnostics).toHaveLength(1);
     expect(project.currentSourceCount).toBe(1);
   });
@@ -162,7 +166,7 @@ describe("Optimization settings and explicit project compilation", () => {
       resolveCompilation(successfulResponse());
       await applying;
     });
-    expect(project.hasUnappliedOptimizationRules).toBe(true);
+    expect(project.selectedOptimizationRules).not.toContain("CONSTANT_FOLDING");
     expect(JSON.parse(fetchRequest.mock.calls[1][1].body).enabledOptimizationRules).toHaveLength(4);
   });
 

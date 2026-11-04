@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectedTreeNode } from "../../src/application/services/TreeRowProjectionService";
+import { projectTreeRows } from "../../src/application/services/TreeRowProjectionService";
 import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
 import type { FragmentTextMapping } from "../../src/domain/model/representation/content/FragmentTextMapping";
 import {
@@ -64,33 +64,26 @@ function createMockTreeContainer(options: {
   };
 }
 
-const mockProjectedTreeRows: readonly ProjectedTreeNode[] = [
+const mockProjectedTreeRows = projectTreeRows([
   {
-    node: { fragmentId: "T_ROOT", label: "Class Main", children: [] },
-    depth: 0,
-    ancestorFragmentIds: [],
+    fragmentId: "T_ROOT",
+    label: "Class Main",
+    children: [
+      {
+        fragmentId: "T_SUBROUTINE",
+        label: "Function main",
+        children: [
+          {
+            fragmentId: "T_STATEMENT_1",
+            label: "let a = 1;",
+            children: [{ fragmentId: "T_EXPRESSION_1", label: "1", children: [] }],
+          },
+          { fragmentId: "T_STATEMENT_2", label: "let b = 2;", children: [] },
+        ],
+      },
+    ],
   },
-  {
-    node: { fragmentId: "T_SUBROUTINE", label: "Function main", children: [] },
-    depth: 1,
-    ancestorFragmentIds: ["T_ROOT"],
-  },
-  {
-    node: { fragmentId: "T_STATEMENT_1", label: "let a = 1;", children: [] },
-    depth: 2,
-    ancestorFragmentIds: ["T_ROOT", "T_SUBROUTINE"],
-  },
-  {
-    node: { fragmentId: "T_EXPRESSION_1", label: "1", children: [] },
-    depth: 3,
-    ancestorFragmentIds: ["T_ROOT", "T_SUBROUTINE", "T_STATEMENT_1"],
-  },
-  {
-    node: { fragmentId: "T_STATEMENT_2", label: "let b = 2;", children: [] },
-    depth: 2,
-    ancestorFragmentIds: ["T_ROOT", "T_SUBROUTINE"],
-  },
-];
+]);
 
 describe("RepresentationScrollService - Text", () => {
   it("returns null when no matching fragments exist", () => {

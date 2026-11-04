@@ -1,10 +1,10 @@
 import { z } from "zod";
-import { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
+import { OptimizationRule } from "../../../domain/model/compilation/OptimizationStep";
 
 const nonBlankText = z.string().refine((value) => value.trim().length > 0);
 
 /** Validates the optimization history returned by the backend. */
-export const OptimizationStepDtoSchema = z.object({
+export const OptimizationStepApiDtoSchema = z.object({
   rule: z.enum(OptimizationRule),
   explanation: nonBlankText,
   sourceFile: nonBlankText,
@@ -15,4 +15,4 @@ export const OptimizationStepDtoSchema = z.object({
   relationId: nonBlankText,
 });
 
-export type OptimizationStepDto = z.infer<typeof OptimizationStepDtoSchema>;
+export type OptimizationStepApiDto = z.infer<typeof OptimizationStepApiDtoSchema>;

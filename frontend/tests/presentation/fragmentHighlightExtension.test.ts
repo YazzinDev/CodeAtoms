@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { EditorSelection, EditorState, type SelectionRange } from "@codemirror/state";
 import * as codemirrorView from "@codemirror/view";
 import type { EditorView, ViewUpdate } from "@codemirror/view";
 import {
@@ -352,9 +352,9 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).toBe("fragment-highlight");
-    expect(markers[0].left).toBe(20);
-    expect(markers[0].width).toBe(80);
+    expect(
+      markers[0].eq(new codemirrorView.RectangleMarker("fragment-highlight", 20, 0, 80, 20)),
+    ).toBe(true);
   });
 
   it("does not extend direct markers across line when covering only partial inline expressions", () => {
@@ -394,9 +394,9 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).toBe("fragment-highlight");
-    expect(markers[0].left).toBe(50);
-    expect(markers[0].width).toBe(10);
+    expect(
+      markers[0].eq(new codemirrorView.RectangleMarker("fragment-highlight", 50, 0, 10, 20)),
+    ).toBe(true);
   });
 
   it("preserves text bounds when hovering over an already selected fragment", () => {
@@ -436,9 +436,9 @@ describe("fragmentHighlightExtension", () => {
     expect(directLayerConfig).toBeDefined();
     const markers = directLayerConfig!.markers(mockView);
     expect(markers).toHaveLength(1);
-    expect(markers[0].className).toBe("fragment-highlight");
-    expect(markers[0].left).toBe(20);
-    expect(markers[0].width).toBe(80);
+    expect(
+      markers[0].eq(new codemirrorView.RectangleMarker("fragment-highlight", 20, 0, 80, 20)),
+    ).toBe(true);
   });
 
   it("provides hover link underline decorations for the hovered fragment", () => {

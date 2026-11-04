@@ -5,20 +5,27 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import { compileJackSources } from "../../infrastructure/api/CompilationClient";
 import { compiledExampleTrace } from "../../infrastructure/demo/compiledExampleTrace";
+import type { SavedWorkspace } from "../../application/model/SavedWorkspace";
+import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepository";
+import { useWorkspacePersistence } from "./useWorkspacePersistence";
 
 /** Opening files compiles the complete project. Failed requests leave the displayed trace intact. */
-export function useCompilationProject() {
-  const [trace, setTrace] = useState<CompilationTrace>(compiledExampleTrace);
+export function useCompilationProject(repository: WorkspaceRepository) {
+  const [workspace, setWorkspace] = useState<SavedWorkspace>({
+    sources: [],
+    selectedOptimizationRules: Object.values(OptimizationRule),
+    trace: compiledExampleTrace,
+  });
+  const { sources: currentSources, selectedOptimizationRules } = workspace;
+  const trace = workspace.trace ?? compiledExampleTrace;
+  const persistence = useWorkspacePersistence(repository, workspace, setWorkspace);
+  const setSelectedOptimizationRules = useCallback((rules: readonly OptimizationRule[]): void => {
+    // Changing checkboxes keeps the loaded sources and displayed trace. Only Apply recompiles them.
+    setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedOptimizationRules: rules }));
+  }, []);
   const [diagnostics, setDiagnostics] = useState<readonly CompilationDiagnostic[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
-  const [currentSources, setCurrentSources] = useState<readonly CompilationSource[]>([]);
-  const [selectedOptimizationRules, setSelectedOptimizationRules] = useState<
-    readonly OptimizationRule[]
-  >(Object.values(OptimizationRule));
-  const [appliedOptimizationRules, setAppliedOptimizationRules] = useState<
-    readonly OptimizationRule[] | null
-  >(null);
   const pendingRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
@@ -34,9 +41,11 @@ export function useCompilationProject() {
   const displayTrace = useCallback(
     (selectedTrace: CompilationTrace): void => {
       cancelCompilation();
-      setCurrentSources([]);
-      setAppliedOptimizationRules(null);
-      setTrace(selectedTrace);
+      setWorkspace((savedWorkspace) => ({
+        ...savedWorkspace,
+        sources: [],
+        trace: selectedTrace,
+      }));
     },
     [cancelCompilation],
   );
@@ -57,10 +66,11 @@ export function useCompilationProject() {
       if (compilationRequest.signal.aborted) {
         return;
       }
-      // Only validated success changes the trace and its applied selection.
       if (compilationResult.kind === "success") {
-        setTrace(compilationResult.trace);
-        setAppliedOptimizationRules(enabledOptimizationRules);
+        setWorkspace((savedWorkspace) => ({
+          ...savedWorkspace,
+          trace: compilationResult.trace,
+        }));
       } else {
         setDiagnostics(compilationResult.diagnostics);
       }
@@ -74,21 +84,23 @@ export function useCompilationProject() {
       loadSources: () => Promise<readonly CompilationSource[]>,
       replacesSources: boolean,
     ): Promise<void> => {
+      if (persistence.isRestoring) {
+        return;
+      }
       cancelCompilation();
       const compilationRequest = new AbortController();
       const enabledOptimizationRules = [...selectedOptimizationRules];
       pendingRequest.current = compilationRequest;
-      setBusyMessage("Compiling JACK project�");
+      setBusyMessage("Compiling JACK project");
       try {
         const sources = await loadSources();
         // A cancelled file read must not replace the current project's sources.
         if (compilationRequest.signal.aborted) {
           return;
         }
-        // New sources invalidate the previous trace association even if compilation fails.
+        // Keep newly loaded sources available for another compilation even if this request fails.
         if (replacesSources) {
-          setCurrentSources(sources);
-          setAppliedOptimizationRules(null);
+          setWorkspace((savedWorkspace) => ({ ...savedWorkspace, sources }));
         }
         await compileSources(sources, enabledOptimizationRules, compilationRequest);
       } catch (compilationError) {
@@ -108,7 +120,7 @@ export function useCompilationProject() {
         }
       }
     },
-    [cancelCompilation, compileSources, selectedOptimizationRules],
+    [cancelCompilation, compileSources, selectedOptimizationRules, persistence.isRestoring],
   );
 
   /** Reads and compiles JACK files, retaining their sources for recompilation. */
@@ -146,18 +158,12 @@ export function useCompilationProject() {
     await runCompilation(async () => currentSources, false);
   }, [currentSources, runCompilation]);
 
-  const hasUnappliedOptimizationRules =
-    currentSources.length > 0 &&
-    (appliedOptimizationRules === null ||
-      selectedOptimizationRules.length !== appliedOptimizationRules.length ||
-      selectedOptimizationRules.some((rule) => !appliedOptimizationRules.includes(rule)));
-
   return {
+    ...persistence,
     trace,
     currentSourceCount: currentSources.length,
     selectedOptimizationRules,
     setSelectedOptimizationRules,
-    hasUnappliedOptimizationRules,
     applyOptimizationRules,
     diagnostics,
     errorMessage,

@@ -9,9 +9,9 @@ import type { TextContent } from "../../src/domain/model/representation/content/
 import type { FragmentTextMapping } from "../../src/domain/model/representation/content/FragmentTextMapping";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../src/domain/services/GraphTraversal";
-import { CompilationTraceDtoSchema } from "../../src/infrastructure/dto/CompilationTraceDto";
-import { CompilationTraceMapper } from "../../src/infrastructure/mapper/CompilationTraceMapper";
-import type { CompilationTraceDto } from "../../src/infrastructure/dto/CompilationTraceDto";
+import { CompilationTraceApiDtoSchema } from "../../src/infrastructure/api/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
+import type { CompilationTraceApiDto } from "../../src/infrastructure/api/dto/CompilationTraceApiDto";
 import {
   deserializeCompilationTrace,
   serializeCompilationTrace,
@@ -64,7 +64,7 @@ describe("Java backend trace contract", () => {
 
   it("uses the existing root, primitive IDs and shape-based content", () => {
     const rawPayload: Record<string, unknown> = JSON.parse(traceContractJson);
-    const traceDto: CompilationTraceDto = CompilationTraceDtoSchema.parse(rawPayload);
+    const traceDto: CompilationTraceApiDto = CompilationTraceApiDtoSchema.parse(rawPayload);
 
     expect(Object.keys(rawPayload).sort()).toEqual([
       "optimizationSteps",
@@ -134,8 +134,8 @@ describe("Java backend trace contract", () => {
 
   it("restores many-to-many sets and empty elimination targets", () => {
     // This graph fixture tests relation shapes without a complete optimization history.
-    const edgeCaseTrace: CompilationTrace = CompilationTraceMapper.toDomain(
-      CompilationTraceDtoSchema.parse(JSON.parse(traceEdgeCasesJson)),
+    const edgeCaseTrace: CompilationTrace = CompilationTraceApiMapper.toDomain(
+      CompilationTraceApiDtoSchema.parse(JSON.parse(traceEdgeCasesJson)),
     );
     const optimizationRelation = edgeCaseTrace.relations.find(
       (candidateRelation): boolean => candidateRelation.id === "MANY_TO_MANY",
@@ -158,7 +158,7 @@ describe("Java backend trace contract", () => {
   });
 
   it("rejects Java-shaped ID wrappers instead of primitive strings", () => {
-    const invalidTraceDto: CompilationTraceDto = JSON.parse(traceContractJson);
+    const invalidTraceDto: CompilationTraceApiDto = JSON.parse(traceContractJson);
     const invalidPayload = {
       ...invalidTraceDto,
       representations: invalidTraceDto.representations.map((representationDto) => ({
@@ -173,7 +173,7 @@ describe("Java backend trace contract", () => {
   });
 
   it("rejects undeclared endpoints after schema validation", () => {
-    const invalidTraceDto: CompilationTraceDto = JSON.parse(traceContractJson);
+    const invalidTraceDto: CompilationTraceApiDto = JSON.parse(traceContractJson);
     const invalidPayload = {
       ...invalidTraceDto,
       relations: [

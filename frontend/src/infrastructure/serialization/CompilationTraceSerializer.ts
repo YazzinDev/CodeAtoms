@@ -1,7 +1,7 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import { validateCompilationTrace } from "../../domain/services/TraceValidator";
-import { CompilationTraceDtoSchema } from "../dto/CompilationTraceDto";
-import { CompilationTraceMapper } from "../mapper/CompilationTraceMapper";
+import { CompilationTraceApiDtoSchema } from "../api/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../api/mapper/CompilationTraceApiMapper";
 
 /**
  * Service responsible for serializing and deserializing CompilationTraces.
@@ -12,7 +12,7 @@ export const CompilationTraceSerializer = {
    * Serializes a domain CompilationTrace into a formatted JSON string.
    */
   serialize(trace: CompilationTrace): string {
-    const traceDto = CompilationTraceMapper.toDto(trace);
+    const traceDto = CompilationTraceApiMapper.toDto(trace);
     return JSON.stringify(traceDto, null, 2);
   },
 
@@ -34,7 +34,7 @@ export const CompilationTraceSerializer = {
       });
     }
 
-    const parseResult = CompilationTraceDtoSchema.safeParse(parsedPayload);
+    const parseResult = CompilationTraceApiDtoSchema.safeParse(parsedPayload);
     if (!parseResult.success) {
       const formattedErrors = parseResult.error.issues
         .map((issue) => {
@@ -45,7 +45,7 @@ export const CompilationTraceSerializer = {
       throw new Error(`Invalid CompilationTrace format: ${formattedErrors}`);
     }
 
-    const domainTrace = CompilationTraceMapper.toDomain(parseResult.data);
+    const domainTrace = CompilationTraceApiMapper.toDomain(parseResult.data);
     validateCompilationTrace(domainTrace);
 
     return domainTrace;

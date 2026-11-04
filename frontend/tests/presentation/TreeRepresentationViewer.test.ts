@@ -24,10 +24,12 @@ function renderTree(
   container.innerHTML = renderToStaticMarkup(
     createElement(TreeRepresentationViewer, {
       content: treeContentFixture,
-      selectedDirectFragmentIds: new Set(),
-      selectedContextualFragmentIds: new Set(),
-      previewDirectFragmentIds: new Set(),
-      previewContextualFragmentIds: new Set(),
+      onFragmentClick: () => {},
+      onFragmentHover: () => {},
+      selectedDirectFragmentIds: new Set<string>(),
+      selectedContextualFragmentIds: new Set<string>(),
+      previewDirectFragmentIds: new Set<string>(),
+      previewContextualFragmentIds: new Set<string>(),
       ...highlightProps,
     }),
   );

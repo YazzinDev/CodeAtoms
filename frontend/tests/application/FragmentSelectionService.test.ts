@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { getNextSelectedFragmentId } from "../../src/application/services/FragmentSelectionService";
-import { FragmentId } from "../../src/domain/model/fragment/FragmentId";
+import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
 import { RelationType } from "../../src/domain/model/relation/RelationType";
 import type { Relation } from "../../src/domain/model/relation/Relation";
 import { buildGraphIndices } from "../../src/domain/services/GraphIndexBuilder";

@@ -15,7 +15,6 @@ interface OptimizationSettingsDropdownProps {
   readonly selectedOptimizationRules: readonly OptimizationRule[];
   readonly currentSourceCount: number;
   readonly isCompiling: boolean;
-  readonly hasUnappliedOptimizationRules: boolean;
   readonly onSelectOptimizationRules: (rules: readonly OptimizationRule[]) => void;
   readonly onApplyOptimizationRules: () => Promise<void>;
 }
@@ -107,9 +106,6 @@ export function OptimizationSettingsDropdown(props: OptimizationSettingsDropdown
             </label>
           ))}
         </fieldset>
-        <span className="optimization-settings__accessible-text" role="status">
-          {props.hasUnappliedOptimizationRules ? "Changes not applied" : ""}
-        </span>
         <Button
           className="optimization-settings__apply"
           title={

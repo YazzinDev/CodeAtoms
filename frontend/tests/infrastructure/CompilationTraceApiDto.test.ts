@@ -1,27 +1,27 @@
 import { describe, expect, it } from "vitest";
 import {
-  CompilationTraceDtoSchema,
-  FragmentDtoSchema,
-  RelationDtoSchema,
-  RepresentationDtoSchema,
-  TextContentDtoSchema,
-  TreeContentDtoSchema,
-} from "../../src/infrastructure/dto";
+  CompilationTraceApiDtoSchema,
+  FragmentApiDtoSchema,
+  RelationApiDtoSchema,
+  RepresentationApiDtoSchema,
+  TextContentApiDtoSchema,
+  TreeContentApiDtoSchema,
+} from "../../src/infrastructure/api/dto";
 
 describe("Infrastructure DTO Zod Schemas", () => {
-  describe("FragmentDtoSchema", () => {
+  describe("FragmentApiDtoSchema", () => {
     it("validates valid fragment with known FragmentType", () => {
       const valid = { id: "F1", type: "LET_STATEMENT" };
-      expect(FragmentDtoSchema.parse(valid)).toEqual(valid);
+      expect(FragmentApiDtoSchema.parse(valid)).toEqual(valid);
     });
 
     it("rejects invalid FragmentType", () => {
       const invalid = { id: "F1", type: "NON_EXISTENT_TYPE" };
-      expect(() => FragmentDtoSchema.parse(invalid)).toThrow();
+      expect(() => FragmentApiDtoSchema.parse(invalid)).toThrow();
     });
   });
 
-  describe("RepresentationContentDtoSchema", () => {
+  describe("RepresentationContentApiDtoSchema", () => {
     it("validates TextContent and enforces non-negative offsets", () => {
       const valid = {
         text: "x = 10",
@@ -32,7 +32,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
           },
         ],
       };
-      expect(TextContentDtoSchema.parse(valid)).toEqual(valid);
+      expect(TextContentApiDtoSchema.parse(valid)).toEqual(valid);
 
       const invalidNegative = {
         text: "x = 10",
@@ -43,7 +43,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
           },
         ],
       };
-      expect(() => TextContentDtoSchema.parse(invalidNegative)).toThrow();
+      expect(() => TextContentApiDtoSchema.parse(invalidNegative)).toThrow();
     });
 
     it("validates recursive TreeContent", () => {
@@ -62,11 +62,11 @@ describe("Infrastructure DTO Zod Schemas", () => {
           },
         ],
       };
-      expect(TreeContentDtoSchema.parse(valid)).toEqual(valid);
+      expect(TreeContentApiDtoSchema.parse(valid)).toEqual(valid);
     });
   });
 
-  describe("RelationDtoSchema", () => {
+  describe("RelationApiDtoSchema", () => {
     it("validates a relation with arrays for sources and targets", () => {
       const valid = {
         id: "REL_1",
@@ -74,7 +74,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
         sources: ["SRC_1"],
         targets: ["TGT_1", "TGT_2"],
       };
-      expect(RelationDtoSchema.parse(valid)).toEqual(valid);
+      expect(RelationApiDtoSchema.parse(valid)).toEqual(valid);
     });
 
     it("rejects invalid RelationType", () => {
@@ -84,11 +84,11 @@ describe("Infrastructure DTO Zod Schemas", () => {
         sources: ["SRC_1"],
         targets: ["TGT_1"],
       };
-      expect(() => RelationDtoSchema.parse(invalid)).toThrow();
+      expect(() => RelationApiDtoSchema.parse(invalid)).toThrow();
     });
   });
 
-  describe("RepresentationDtoSchema", () => {
+  describe("RepresentationApiDtoSchema", () => {
     it("validates a complete representation DTO", () => {
       const valid = {
         id: "REP_1",
@@ -100,15 +100,15 @@ describe("Infrastructure DTO Zod Schemas", () => {
         },
         fragments: [{ id: "F1", type: "LET_STATEMENT" }],
       };
-      expect(RepresentationDtoSchema.parse(valid)).toEqual(valid);
+      expect(RepresentationApiDtoSchema.parse(valid)).toEqual(valid);
     });
   });
 
-  describe("CompilationTraceDtoSchema", () => {
+  describe("CompilationTraceApiDtoSchema", () => {
     it("rejects payloads missing representations or relations", () => {
-      expect(() => CompilationTraceDtoSchema.parse({})).toThrow();
-      expect(() => CompilationTraceDtoSchema.parse({ representations: [] })).toThrow();
-      expect(() => CompilationTraceDtoSchema.parse({ relations: [] })).toThrow();
+      expect(() => CompilationTraceApiDtoSchema.parse({})).toThrow();
+      expect(() => CompilationTraceApiDtoSchema.parse({ representations: [] })).toThrow();
+      expect(() => CompilationTraceApiDtoSchema.parse({ relations: [] })).toThrow();
     });
   });
 });
