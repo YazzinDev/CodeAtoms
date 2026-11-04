@@ -27,3 +27,16 @@
   border-radius: 0 0 4px 4px;
   background: white;
 }
+
+.compiler-explorer__project-actions {
+  display: contents;
+}
+
+.compiler-explorer__loading {
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 0.75rem;
+  flex: 1;
+  min-height: 0;
+}

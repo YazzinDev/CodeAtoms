@@ -10,6 +10,7 @@ export interface SelectChoice<ChoiceValue extends string> {
 interface SelectInputProps<ChoiceValue extends string> {
   readonly inputId: string;
   readonly accessibleLabel?: string;
+  readonly disabled?: boolean;
   readonly value: ChoiceValue;
   readonly choices: readonly SelectChoice<ChoiceValue>[];
   readonly onValueChange: (chosenValue: ChoiceValue) => void;
@@ -19,6 +20,7 @@ interface SelectInputProps<ChoiceValue extends string> {
 export function SelectInput<ChoiceValue extends string>({
   inputId,
   accessibleLabel,
+  disabled,
   value,
   choices,
   onValueChange,
@@ -35,6 +37,7 @@ export function SelectInput<ChoiceValue extends string>({
   return (
     <select
       id={inputId}
+      disabled={disabled}
       aria-label={accessibleLabel}
       className="ui-select"
       value={value}

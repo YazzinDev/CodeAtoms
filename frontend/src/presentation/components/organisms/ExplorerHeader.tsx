@@ -11,6 +11,7 @@ import "./ExplorerHeader.css";
 export type ExampleSelectionKey = "example" | "demo-array" | "demo-folding" | "custom";
 
 interface ExplorerHeaderProps {
+  readonly isBusy?: boolean;
   readonly fileActions?: ReactNode;
   readonly selectedExampleKey: ExampleSelectionKey;
   readonly activePresetKey: PresetKey;
@@ -56,6 +57,7 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
       >
         {props.fileActions}
         <LabeledSelect
+          disabled={props.isBusy}
           label="Example:"
           accessibleLabel="Open example"
           value={props.selectedExampleKey}
@@ -66,13 +68,18 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
       {props.showPipelineControls !== false && (
         <div className="compiler-explorer__toolbar-actions" role="group" aria-label="View trace">
           <LabeledSelect
+            disabled={props.isBusy}
             label="Preset:"
             value={props.activePresetKey}
             choices={presetChoices}
             onValueChange={props.onSelectPipelinePreset}
           />
           {props.hiddenRepresentationCount > 0 && (
-            <Button appearance="restore" onClick={handleRestoreAllRepresentations}>
+            <Button
+              appearance="restore"
+              disabled={props.isBusy}
+              onClick={handleRestoreAllRepresentations}
+            >
               Restore Hidden Stages ({props.hiddenRepresentationCount})
             </Button>
           )}

@@ -9,9 +9,8 @@ import responsePayload from "../fixtures/live-compilation/two-files/response.jso
 import type { WorkspaceRepository } from "../../src/application/ports/WorkspaceRepository";
 
 const workspaceRepository: WorkspaceRepository = {
-  loadWorkspace: async () => ({ workspace: null, warning: null }),
+  loadWorkspace: async () => ({ workspace: null }),
   saveWorkspace: async () => {},
-  clearWorkspace: async () => {},
 };
 
 let project: ReturnType<typeof useCompilationProject>;
@@ -29,7 +28,7 @@ function ProjectHarness() {
       selectedOptimizationRules={compilationProject.selectedOptimizationRules}
       onSelectOptimizationRules={compilationProject.setSelectedOptimizationRules}
       currentSourceCount={compilationProject.currentSourceCount}
-      isCompiling={compilationProject.busyMessage !== null}
+      isBusy={compilationProject.busyMessage !== null}
       onApplyOptimizationRules={compilationProject.applyOptimizationRules}
     />
   );

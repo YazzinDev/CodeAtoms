@@ -31,7 +31,7 @@ export const WorkspaceDbMapper = {
   toDomain(projectRecord: unknown, traceRecord: unknown): WorkspaceRestoreResult {
     // No saved project means the application can keep its initial example.
     if (projectRecord === undefined) {
-      return { workspace: null, warning: null };
+      return { workspace: null };
     }
     const projectResult = ProjectDbDtoSchema.safeParse(projectRecord);
     // Invalid project data stops restoration so automatic saving cannot overwrite it.
@@ -41,12 +41,10 @@ export const WorkspaceDbMapper = {
     const project = projectResult.data;
     // Source files can be restored even when no compiled trace has been saved.
     if (traceRecord === undefined || traceRecord === null) {
-      return { workspace: { ...project, trace: null }, warning: null };
+      return { workspace: { ...project, trace: null } };
     }
     const incompatibleTraceResult: WorkspaceRestoreResult = {
       workspace: { ...project, trace: null },
-      warning:
-        "The saved trace is incompatible. Sources were restored. Apply to compile them again.",
     };
     const traceResult = TraceRecordDbDtoSchema.safeParse(traceRecord);
     // An invalid trace does not prevent restoring valid source files and rule selections.
@@ -58,7 +56,6 @@ export const WorkspaceDbMapper = {
       validateCompilationTrace(trace);
       return {
         workspace: { ...project, trace },
-        warning: null,
       };
     } catch {
       return incompatibleTraceResult;

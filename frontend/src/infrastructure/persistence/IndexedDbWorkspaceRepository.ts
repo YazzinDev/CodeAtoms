@@ -38,15 +38,4 @@ export class IndexedDbWorkspaceRepository implements WorkspaceRepository {
       transaction.done,
     ]);
   }
-
-  /** Removes the saved project and trace while keeping the database available for subsequent saves. */
-  async clearWorkspace(): Promise<void> {
-    const database = await this.database;
-    const transaction = database.transaction(["projects", "traces"], "readwrite");
-    await Promise.all([
-      transaction.objectStore("projects").delete("current"),
-      transaction.objectStore("traces").delete("current"),
-      transaction.done,
-    ]);
-  }
 }

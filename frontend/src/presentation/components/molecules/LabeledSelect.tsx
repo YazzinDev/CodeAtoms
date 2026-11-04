@@ -5,6 +5,7 @@ import "./LabeledSelect.css";
 interface LabeledSelectProps<ChoiceValue extends string> {
   readonly label: string;
   readonly accessibleLabel?: string;
+  readonly disabled?: boolean;
   readonly value: ChoiceValue;
   readonly choices: readonly SelectChoice<ChoiceValue>[];
   readonly onValueChange: (chosenValue: ChoiceValue) => void;

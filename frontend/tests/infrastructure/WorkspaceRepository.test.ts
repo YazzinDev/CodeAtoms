@@ -23,7 +23,6 @@ describe("Browser workspace repository", () => {
     await repository.saveWorkspace(workspace);
     const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
     expect(restored.workspace).toEqual(workspace);
-    expect(restored.warning).toBeNull();
     const database = await openWorkspaceDatabase();
     expect(database.version).toBe(1);
     expect([...database.objectStoreNames]).toEqual(["projects", "traces"]);
@@ -38,7 +37,6 @@ describe("Browser workspace repository", () => {
     const restored = await repository.loadWorkspace();
     expect(restored.workspace?.sources).toEqual(workspace.sources);
     expect(restored.workspace?.trace).toBeNull();
-    expect(restored.warning).toContain("incompatible");
     database.close();
   });
 
@@ -47,17 +45,6 @@ describe("Browser workspace repository", () => {
     await database.put("projects", { sources: "broken" }, "current");
     await expect(new IndexedDbWorkspaceRepository().loadWorkspace()).rejects.toThrow();
     expect(await database.get("projects", "current")).toEqual({ sources: "broken" });
-    database.close();
-  });
-
-  it("clears both saved records without deleting the schema", async () => {
-    const repository = new IndexedDbWorkspaceRepository();
-    await repository.saveWorkspace(workspace);
-    await repository.clearWorkspace();
-    expect((await repository.loadWorkspace()).workspace).toBeNull();
-    const database = await openWorkspaceDatabase();
-    expect(await database.get("traces", "current")).toBeUndefined();
-    expect(database.version).toBe(1);
     database.close();
   });
 
@@ -73,7 +60,6 @@ describe("Browser workspace repository", () => {
     const restored = await repository.loadWorkspace();
     expect(restored.workspace?.sources).toEqual(workspace.sources);
     expect(restored.workspace?.trace).toBeNull();
-    expect(restored.warning).toContain("incompatible");
     database.close();
   });
 });

@@ -8,15 +8,72 @@ import { CompilerExplorerPage } from "../../src/presentation/components/pages/Co
 import { deserializeCompilationTrace } from "../../src/infrastructure/serialization/CompilationTraceSerializer";
 import twoFilesResponse from "../fixtures/live-compilation/two-files/response.json";
 import osResponse from "../fixtures/live-compilation/os-standalone/response.json";
+import type { WorkspaceRestoreResult } from "../../src/application/ports/WorkspaceRepository";
+
+it.each(["saved", "empty", "failure"] as const)(
+  "keeps the header and a throbber visible until %s restoration finishes",
+  async (restoreOutcome) => {
+    Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
+    const container = document.createElement("div");
+    const root = createRoot(container);
+    let finishRestore!: (result: WorkspaceRestoreResult) => void;
+    let failRestore!: (error: Error) => void;
+    const repository = {
+      loadWorkspace: () =>
+        new Promise<WorkspaceRestoreResult>((resolve, reject) => {
+          finishRestore = resolve;
+          failRestore = reject;
+        }),
+      saveWorkspace: async () => {},
+    };
+    try {
+      await act(async () => root.render(createElement(CompilationWorkspace, { repository })));
+      const header = container.querySelector("header");
+      expect(header?.querySelector("h1")?.textContent).toBe("Compiler Explorer");
+      expect(header?.querySelector('[role="status"]')).toBeNull();
+      expect(
+        container.querySelector('.compiler-explorer__loading [role="status"]')?.textContent,
+      ).toBe("Restoring workspace…");
+      expect(header?.querySelector('[aria-label="Open example"]')).toHaveProperty("disabled", true);
+      expect(container.querySelector('[aria-busy="true"] .throbber')).not.toBeNull();
+      expect(container.querySelector('[role="tablist"]')).toBeNull();
+      expect(container.querySelector('[role="tabpanel"]')).toBeNull();
+      expect(container.querySelector("h2")).toBeNull();
+      await act(async () => {
+        if (restoreOutcome === "failure") {
+          failRestore(new Error("Storage unavailable"));
+        } else {
+          finishRestore({
+            workspace:
+              restoreOutcome === "saved"
+                ? {
+                    sources: [],
+                    selectedOptimizationRules: [],
+                    trace: deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace)),
+                  }
+                : null,
+          });
+        }
+      });
+      expect(container.querySelector("header")).toBe(header);
+      expect(container.querySelector(".throbber")).toBeNull();
+      expect(container.querySelector('[role="tablist"]')).not.toBeNull();
+      expect(container.querySelector("h2")).not.toBeNull();
+      expect(container.querySelector('[role="status"]')).toBeNull();
+      expect(container.textContent).not.toContain("Clear saved data");
+    } finally {
+      await act(async () => root.unmount());
+    }
+  },
+);
 
 it("opens the example in file tabs when browser storage has no project", async () => {
   Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
   const container = document.createElement("div");
   const root = createRoot(container);
   const repository = {
-    loadWorkspace: async () => ({ workspace: null, warning: null }),
+    loadWorkspace: async () => ({ workspace: null }),
     saveWorkspace: async () => {},
-    clearWorkspace: async () => {},
   };
   try {
     await act(async () => root.render(createElement(CompilationWorkspace, { repository })));

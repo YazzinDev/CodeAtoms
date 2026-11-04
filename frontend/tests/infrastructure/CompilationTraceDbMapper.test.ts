@@ -33,7 +33,6 @@ describe("Database trace mapping", () => {
       { sources: [], selectedOptimizationRules: [] },
       { trace: versionOneTrace },
     );
-    expect(restored.warning).toBeNull();
     expect(restored.workspace?.trace?.optimizationSteps).toEqual(versionOneTrace.optimizationSteps);
     expect(restored.workspace?.trace?.optimizationSteps.length).toBeGreaterThan(0);
     expect(restored.workspace?.trace?.relations[0]?.sources).toBeInstanceOf(Set);

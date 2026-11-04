@@ -14,7 +14,7 @@ const OPTIMIZATION_CHOICES: readonly { rule: OptimizationRule; label: string }[]
 interface OptimizationSettingsDropdownProps {
   readonly selectedOptimizationRules: readonly OptimizationRule[];
   readonly currentSourceCount: number;
-  readonly isCompiling: boolean;
+  readonly isBusy: boolean;
   readonly onSelectOptimizationRules: (rules: readonly OptimizationRule[]) => void;
   readonly onApplyOptimizationRules: () => Promise<void>;
 }
@@ -113,7 +113,7 @@ export function OptimizationSettingsDropdown(props: OptimizationSettingsDropdown
               ? "Open JACK files to apply optimizations"
               : "Apply to all current JACK files"
           }
-          disabled={props.currentSourceCount === 0 || props.isCompiling}
+          disabled={props.currentSourceCount === 0 || props.isBusy}
           onClick={async () => {
             await props.onApplyOptimizationRules();
             const dropdown = dropdownRef.current;

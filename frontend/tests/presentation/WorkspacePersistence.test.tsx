@@ -30,13 +30,10 @@ beforeEach(() => {
   storedWorkspace = null;
   repository = {
     loadWorkspace: vi.fn(
-      async () => ({ workspace: storedWorkspace, warning: null }),
+      async () => ({ workspace: storedWorkspace }),
     ),
     saveWorkspace: vi.fn(async (workspace: SavedWorkspace) => {
       storedWorkspace = workspace;
-    }),
-    clearWorkspace: vi.fn(async () => {
-      storedWorkspace = null;
     }),
   };
   container = document.createElement("div");
@@ -81,31 +78,6 @@ describe("Workspace restoration and saving", () => {
     expect(project.trace).toBe(compiledExampleTrace);
   });
 
-  it("orders clearing after an unfinished save", async () => {
-    let finishSave!: () => void;
-    repository.saveWorkspace = vi.fn(
-      (workspace: SavedWorkspace) =>
-        new Promise<void>((resolve) => {
-          finishSave = () => {
-            storedWorkspace = workspace;
-            resolve();
-          };
-        }),
-    );
-    await act(async () => root.render(<WorkspaceHarness />));
-    await act(async () => project.setSelectedOptimizationRules([]));
-    let clearing!: Promise<void>;
-    await act(async () => {
-      clearing = project.clearSavedWorkspace();
-    });
-    expect(repository.clearWorkspace).not.toHaveBeenCalled();
-    await act(async () => {
-      finishSave();
-      await clearing;
-    });
-    expect(storedWorkspace).toBeNull();
-    expect(project.storageMessage).toContain("cleared");
-  });
   it("waits for restoration without writing the default example", async () => {
     let finishRestore!: (result: WorkspaceRestoreResult) => void;
     repository.loadWorkspace = vi.fn(
@@ -117,7 +89,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
     expect(project.isRestoring).toBe(true);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
-    await act(async () => finishRestore({ workspace: null, warning: null }));
+    await act(async () => finishRestore({ workspace: null }));
     expect(project.isRestoring).toBe(false);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
@@ -154,31 +126,17 @@ describe("Workspace restoration and saving", () => {
     repository.loadWorkspace = vi.fn().mockRejectedValue(new Error("Storage unavailable"));
     await act(async () => root.render(<WorkspaceHarness />));
     await act(async () => project.setSelectedOptimizationRules([]));
-    expect(project.storageMessage).toContain("paused");
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
-  it("reports failed writes and allows the next change to save", async () => {
+  it("allows the next change to save after a failed write", async () => {
     repository.saveWorkspace = vi
       .fn()
       .mockRejectedValueOnce(new Error("Quota exceeded"))
       .mockResolvedValue(undefined);
     await act(async () => root.render(<WorkspaceHarness />));
     await act(async () => project.setSelectedOptimizationRules([]));
-    expect(project.storageMessage).toContain("could not be saved");
     await act(async () => project.setSelectedOptimizationRules(["CONSTANT_FOLDING"]));
-    expect(project.storageMessage).toBeNull();
-  });
-
-  it("clears saved data without an immediate automatic rewrite", async () => {
-    await act(async () => root.render(<WorkspaceHarness />));
-    await act(async () => project.setSelectedOptimizationRules([]));
-    expect(storedWorkspace).not.toBeNull();
-    await act(async () => project.clearSavedWorkspace());
-    expect(storedWorkspace).toBeNull();
-    expect(project.selectedOptimizationRules).toEqual([]);
-    expect(repository.saveWorkspace).toHaveBeenCalledTimes(1);
-    await act(async () => project.setSelectedOptimizationRules(["CONSTANT_FOLDING"]));
-    expect(storedWorkspace).not.toBeNull();
+    expect(repository.saveWorkspace).toHaveBeenCalledTimes(2);
   });
 });
