@@ -25,3 +25,16 @@ not relicense third-party files included in this repository.
 - Location: `backend/src/main/resources/os/TEMPLATE-LICENSE`
 - This file contains the MIT license and upstream attribution for the Project 12 templates. Project-authored OS implementation files are covered by the root MIT license unless an individual file states otherwise.
 
+## Frontend dependencies
+
+- The Vite build collects bundled package names, versions, license identifiers and available license texts in `dist/licenses/dependencies.md`.
+- The file is served at `/licenses/dependencies.md` with the built application.
+- `@uiw/react-codemirror` and `@uiw/codemirror-extensions-basic-setup` 4.25.12 omit the license text from their npm packages. Their shared MIT license is stored in `frontend/licenses/uiw-react-codemirror.txt`. The build inserts this text into their entries in `/licenses/dependencies.md`.
+- Source for the supplementary license: https://github.com/uiwjs/react-codemirror/blob/v4.25.12/LICENSE
+
+## JetBrains Mono
+
+- Package: `@fontsource/jetbrains-mono`
+- Use: locally bundled code-viewer fonts
+- License: SIL Open Font License 1.1. Vite includes the full text from the installed font package in `/licenses/dependencies.md` during the build.
+

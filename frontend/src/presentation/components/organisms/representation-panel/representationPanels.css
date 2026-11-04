@@ -1,0 +1,17 @@
+.representation-panels {
+  --panel-gap: 0.5rem;
+  /* Equal share is the row width minus all gaps, divided by the number of panels.
+     RepresentationPanel.css uses it to limit each panel's minimum width so the row fits.
+     It does not assign equal final widths or cap how wide a panel can grow. */
+  --panel-equal-share: calc(
+    (100% - (var(--panel-count) - 1) * var(--panel-gap)) / var(--panel-count)
+  );
+
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: var(--panel-gap);
+  overflow: hidden;
+  align-items: stretch;
+}

@@ -18,12 +18,12 @@
 }
 
 .compiler-explorer__legend-box--direct {
-  background-color: #fde68a;
+  background-color: var(--code-selection);
   border: 1px solid #f59e0b;
 }
 
 .compiler-explorer__legend-box--contextual {
-  border: 1px dashed #2563eb;
+  border: 1px dashed var(--code-context);
   background: white;
 }
 

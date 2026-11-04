@@ -69,12 +69,12 @@ const CATEGORY_ICON_DEFINITIONS: Record<NodeCategory, CategoryIconDefinition> = 
   integer: {
     iconUrl: integerIconUrl,
     title: "Integer constant",
-    modifierClassName: "representation-tree__icon--literal",
+    modifierClassName: "representation-tree__icon--integer",
   },
   string: {
     iconUrl: stringIconUrl,
     title: "String constant",
-    modifierClassName: "representation-tree__icon--literal",
+    modifierClassName: "representation-tree__icon--string",
   },
   variable: {
     iconUrl: variableIconUrl,

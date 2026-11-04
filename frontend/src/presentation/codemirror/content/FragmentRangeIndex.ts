@@ -1,7 +1,7 @@
 import type { Range } from "@uiw/react-codemirror";
 import { RangeSet, RangeValue } from "@uiw/react-codemirror";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
 class FragmentRangeValue extends RangeValue {
   readonly fragmentId: FragmentId;

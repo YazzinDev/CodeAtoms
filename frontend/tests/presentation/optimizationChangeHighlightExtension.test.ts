@@ -3,8 +3,8 @@ import { EditorState } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import * as codemirrorView from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { optimizationChangeHighlightExtension } from "../../src/presentation/codemirror/optimizationChangeHighlightExtension";
-import { fragmentHighlightExtension } from "../../src/presentation/codemirror/fragmentHighlightExtension";
+import { optimizationChangeHighlightExtension } from "../../src/presentation/codemirror/highlighting/optimizationChangeHighlightExtension";
+import { fragmentHighlightExtension } from "../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 import type { FragmentId } from "../../src/domain/model/fragment/FragmentId";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
 
@@ -78,7 +78,7 @@ describe("Optimization change text highlights", () => {
     ]);
   });
 
-  it("places change colors below selection and hover regardless of extension order", () => {
+  it("places change colors above selection and hover but below text", () => {
     const textContent = {
       text: "return 2 + 3;",
       fragmentMappings: [{ fragmentId: "changed", ranges: [{ startOffset: 7, endOffset: 11 }] }],
@@ -99,6 +99,7 @@ describe("Optimization change text highlights", () => {
       const optimizationChangeLayer = editorView.scrollDOM.querySelector<HTMLElement>(
         ".optimization-change-layer",
       )!;
+      expect(Number(optimizationChangeLayer.style.zIndex)).toBeLessThan(0);
       for (const highlightClassName of [
         "fragment-highlight",
         "fragment-contextual",
@@ -108,7 +109,7 @@ describe("Optimization change text highlights", () => {
         const fragmentHighlightLayer = editorView.scrollDOM.querySelector<HTMLElement>(
           `.${highlightClassName}-layer`,
         )!;
-        expect(Number(optimizationChangeLayer.style.zIndex)).toBeLessThan(
+        expect(Number(optimizationChangeLayer.style.zIndex)).toBeGreaterThan(
           Number(fragmentHighlightLayer.style.zIndex),
         );
       }

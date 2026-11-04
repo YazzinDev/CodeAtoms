@@ -4,7 +4,7 @@
   min-width: max-content;
   width: 100%;
   height: var(--tree-row-height);
-  padding: 0 12px;
+  padding: 0 0.75rem;
   display: flex;
   align-items: center;
   box-sizing: border-box;
@@ -17,7 +17,7 @@
 /* Tree Label */
 .representation-tree__label {
   cursor: pointer;
-  padding: 1px 4px;
+  padding: 0.0625rem 0.25rem;
   border-radius: 3px;
   color: #1e293b;
 }

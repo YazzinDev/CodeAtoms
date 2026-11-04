@@ -1,7 +1,10 @@
+@import "./code-theme.css";
+
 :root {
-  font-family:
+  --ui-font-family:
     system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell,
     sans-serif;
+  font-family: var(--ui-font-family);
   color: #1e293b;
   background: #f8fafc;
 }

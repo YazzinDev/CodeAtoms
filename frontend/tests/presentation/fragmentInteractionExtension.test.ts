@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@codemirror/view";
-import { fragmentInteractionExtension } from "../../src/presentation/codemirror/fragmentInteractionExtension";
+import { fragmentInteractionExtension } from "../../src/presentation/codemirror/interaction/fragmentInteractionExtension";
 
 // Exercise the registered handlers and lifecycle without a browser DOM.
 vi.mock("@codemirror/view", async (importOriginal) => {

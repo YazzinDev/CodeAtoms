@@ -1,0 +1,82 @@
+@top Program {
+  (Instruction? newline)* Instruction?
+}
+
+Instruction {
+  AddressInstruction |
+  LabelDeclaration |
+  ComputeInstruction
+}
+
+// Addresses and labels
+
+AddressInstruction {
+  "@" (Integer | Symbol | BuiltinAddress | LabelReference)
+}
+
+LabelDeclaration {
+  "(" LabelName ")"
+}
+
+LabelName {
+  Symbol | BuiltinAddress | LabelReference
+}
+
+@external specialize { Symbol }
+  retainHackSymbol from "./hackSymbols" {
+    BuiltinAddress,
+    LabelReference
+  }
+
+// Computation, destinations and jumps
+
+ComputeInstruction {
+  (Destination "=")? Computation (";" Jump)?
+}
+
+Destination {
+  Register
+}
+
+Computation {
+  ("!" | "-")? (Register | Integer)
+  (("+" | "-" | "&" | "|") (Register | Integer))?
+}
+
+Jump {
+  "JGT" | "JEQ" | "JGE" | "JLT" | "JNE" | "JLE" | "JMP"
+}
+
+// Whitespace, registers, symbols and comments
+
+@skip {
+  space | LineComment
+}
+
+@tokens {
+  space {
+    $[ \t]+
+  }
+
+  newline {
+    "\r\n" | $[\r\n]
+  }
+
+  Register {
+    "AMD" | "AD" | "AM" | "MD" | "A" | "D" | "M"
+  }
+
+  Symbol {
+    $[a-zA-Z_.$:] $[a-zA-Z_0-9.$:]*
+  }
+
+  Integer {
+    $[0-9]+
+  }
+
+  LineComment {
+    "//" ![\r\n]*
+  }
+
+  "@" "=" ";" "+" "-" "!" "&" "|" "(" ")"
+}

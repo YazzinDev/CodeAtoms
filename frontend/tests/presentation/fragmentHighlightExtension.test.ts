@@ -6,8 +6,8 @@ import {
   fragmentHighlightExtension,
   mergeConsecutiveRanges,
   setFragmentHighlights,
-} from "../../src/presentation/codemirror/fragmentHighlightExtension";
-import type { FragmentHighlights } from "../../src/presentation/codemirror/fragmentHighlightExtension";
+} from "../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
+import type { FragmentHighlights } from "../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 
 vi.mock("@codemirror/view", async (importOriginal) => {
   const actual = await importOriginal<typeof codemirrorView>();

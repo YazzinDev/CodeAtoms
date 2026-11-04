@@ -1,20 +1,22 @@
 import "./TextRepresentationViewer.css";
-import { projectEditorTextContent } from "../../codemirror/projectEditorTextContent";
-import { sourceFileFocusExtension } from "../../codemirror/sourceFileFocusExtension";
-import { preventTextSelection } from "../../codemirror/preventTextSelection";
+import type { Stage } from "../../../domain/model/representation/Stage";
+import { representationSyntaxExtension } from "../../codemirror/syntax/representationSyntaxExtension";
+import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
+import { sourceFileFocusExtension } from "../../codemirror/highlighting/sourceFileFocusExtension";
+import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
 import { useEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import type { EditorView } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
-import { fragmentInteractionExtension } from "../../codemirror/fragmentInteractionExtension";
+import { fragmentInteractionExtension } from "../../codemirror/interaction/fragmentInteractionExtension";
 import {
   fragmentHighlightExtension,
   setFragmentHighlights,
-} from "../../codemirror/fragmentHighlightExtension.ts";
+} from "../../codemirror/highlighting/fragmentHighlightExtension";
 import { calculateTextScrollTarget } from "../../../application/services/RepresentationScrollService";
-import { optimizationChangeHighlightExtension } from "../../codemirror/optimizationChangeHighlightExtension";
+import { optimizationChangeHighlightExtension } from "../../codemirror/highlighting/optimizationChangeHighlightExtension";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 
 // Keep CodeMirror's setup stable across hover-driven React renders.
@@ -28,6 +30,7 @@ const editorBasicSetup = {
 };
 
 interface TextRepresentationViewerProps {
+  readonly stage: Stage;
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
@@ -137,9 +140,6 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     isSelectionOrigin,
   ]);
 
-  /**
-   * Combines extensions into the configuration passed to CodeMirror.
-   */
   const sourceFocusExtension: Extension = useMemo(
     () =>
       props.sourceFileFragments === undefined
@@ -156,15 +156,30 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
         : [],
     [content, props.optimizationChangeHighlight],
   );
+  const syntaxExtension: Extension = useMemo(
+    () => representationSyntaxExtension(props.stage, content.text),
+    [props.stage, content.text],
+  );
+
+  /**
+   * Combines extensions into the configuration passed to CodeMirror.
+   */
   const extensions: Extension[] = useMemo(
     () => [
+      syntaxExtension,
       interactionExtension,
       highlightExtension,
       sourceFocusExtension,
       optimizationChangeExtension,
-      preventTextSelection,
+      preventTextSelectionExtension,
     ],
-    [interactionExtension, highlightExtension, sourceFocusExtension, optimizationChangeExtension],
+    [
+      syntaxExtension,
+      interactionExtension,
+      highlightExtension,
+      sourceFocusExtension,
+      optimizationChangeExtension,
+    ],
   );
 
   return (

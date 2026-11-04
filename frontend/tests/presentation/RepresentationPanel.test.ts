@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { FragmentId } from "../../src/domain/model/fragment/FragmentId.ts";
 import type { Representation } from "../../src/domain/model/representation/Representation.ts";
-import { RepresentationPanel } from "../../src/presentation/components/organisms/RepresentationPanel.tsx";
+import { RepresentationPanel } from "../../src/presentation/components/organisms/representation-panel/RepresentationPanel.tsx";
 
 const mockTextRepresentation: Representation = {
   id: "rep-text",

@@ -9,8 +9,8 @@ import {
   resolveRepresentationFragments,
   resolveFragmentDepths,
 } from "../../src/application/services/TraceFocusService";
-import { resolveMutedTextRanges } from "../../src/presentation/codemirror/sourceFileFocusExtension";
-import { FragmentRangeIndex } from "../../src/presentation/codemirror/FragmentRangeIndex";
+import { resolveMutedTextRanges } from "../../src/presentation/codemirror/highlighting/sourceFileFocusExtension";
+import { FragmentRangeIndex } from "../../src/presentation/codemirror/content/FragmentRangeIndex";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
 import { resolveRelatedFragments } from "../../src/presentation/hooks/useRelatedFragmentIds";
 import { FragmentType } from "../../src/domain/model/fragment/FragmentType";

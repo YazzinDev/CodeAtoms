@@ -12,9 +12,9 @@
   border-radius: 3px;
 }
 
-/* Selection stays visible above the before/after colors of changed subtrees. */
+/* Translucent optimization colors blend over selection backgrounds beneath the text. */
 .tree-highlight-layer--optimization-change {
-  z-index: 0;
+  z-index: 4;
 }
 
 .tree-highlight-layer--preview-direct {
@@ -22,7 +22,7 @@
 }
 
 .tree-highlight-layer--preview-direct .tree-highlight-layer__region {
-  background: rgb(253 230 138 / 50%);
+  background: var(--code-selection-preview);
 }
 
 .tree-highlight-layer--preview-contextual {
@@ -30,7 +30,7 @@
 }
 
 .tree-highlight-layer--preview-contextual .tree-highlight-layer__region {
-  border: 2px dashed rgb(37 99 235 / 50%);
+  border: 2px dashed var(--code-context-preview);
 }
 
 .tree-highlight-layer--direct {
@@ -38,7 +38,7 @@
 }
 
 .tree-highlight-layer--direct .tree-highlight-layer__region {
-  background: #fde68a;
+  background: var(--code-selection);
 }
 
 /* The context boundary stays continuous around directly highlighted child rows. */
@@ -47,5 +47,5 @@
 }
 
 .tree-highlight-layer--contextual .tree-highlight-layer__region {
-  border: 2px dashed #2563eb;
+  border: 2px dashed var(--code-context);
 }

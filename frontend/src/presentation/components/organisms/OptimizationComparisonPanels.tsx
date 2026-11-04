@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, type CSSProperties } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
@@ -9,8 +9,9 @@ import {
 import { resolveFragmentDepths } from "../../../application/services/TraceFocusService";
 import { useFragmentSelection } from "../../hooks/useFragmentSelection";
 import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds";
-import { RepresentationPanel } from "./RepresentationPanel";
+import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
 import "./OptimizationComparisonPanels.css";
+import "./representation-panel/representationPanels.css";
 
 /** Keeps fragment selection inside the selected step's four views. */
 export function OptimizationComparisonPanels({
@@ -86,7 +87,11 @@ export function OptimizationComparisonPanels({
     [optimizationComparison],
   );
   return (
-    <div className="optimization-comparison__panels" aria-label="Before and after comparison">
+    <div
+      className="optimization-comparison__panels representation-panels"
+      style={{ "--panel-count": comparisonPanels.length } as CSSProperties}
+      aria-label="Before and after comparison"
+    >
       {comparisonPanels.map((comparisonPanel) => (
         <RepresentationPanel
           key={comparisonPanel.representation.id}

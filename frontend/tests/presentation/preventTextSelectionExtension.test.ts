@@ -1,11 +1,14 @@
 import { EditorSelection, EditorState, StateEffect } from "@codemirror/state";
 import { describe, expect, it } from "vitest";
-import { preventTextSelection } from "../../src/presentation/codemirror/preventTextSelection";
+import { preventTextSelectionExtension } from "../../src/presentation/codemirror/interaction/preventTextSelectionExtension";
 
-describe("preventTextSelection", () => {
+describe("preventTextSelectionExtension", () => {
   it("collapses text selections while preserving other transaction effects", () => {
     const effect = StateEffect.define<string>();
-    const editorState = EditorState.create({ doc: "example", extensions: [preventTextSelection] });
+    const editorState = EditorState.create({
+      doc: "example",
+      extensions: [preventTextSelectionExtension],
+    });
     const transaction = editorState.update({
       selection: EditorSelection.range(1, 5),
       effects: effect.of("highlight"),

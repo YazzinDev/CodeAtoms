@@ -1,10 +1,10 @@
 import { layer, RectangleMarker } from "@codemirror/view";
 import { EditorSelection, Prec, Text } from "@codemirror/state";
 import type { Extension, SelectionRange } from "@codemirror/state";
-import type { OptimizationChangeHighlight } from "../model/OptimizationChangeHighlight";
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
+import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
-/** Draws one optimization step's changed text below selection and hover so their colors can mix. */
+/** Draws translucent optimization colors over fragment backgrounds and below the code text. */
 export function optimizationChangeHighlightExtension(
   textContent: TextContent,
   optimizationChangeHighlight: OptimizationChangeHighlight,
@@ -29,8 +29,8 @@ export function optimizationChangeHighlightExtension(
       splitOptimizationChangeRangeByLine(documentText, optimizationChangeTextRange),
   );
 
-  // CodeMirror draws lower-precedence layers beneath the selection and hover layers.
-  return Prec.lowest(
+  // Higher-precedence background layers blend over the selection and hover colors.
+  return Prec.highest(
     layer({
       above: false,
       class: "optimization-change-layer",

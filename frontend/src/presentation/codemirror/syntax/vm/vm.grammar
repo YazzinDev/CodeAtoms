@@ -1,0 +1,96 @@
+@top Program {
+  (Instruction? newline)* Instruction?
+}
+
+Instruction {
+  MemoryCommand |
+  ArithmeticCommand |
+  BranchCommand |
+  FunctionCommand |
+  ReturnCommand
+}
+
+// Stack and memory commands
+
+MemoryCommand {
+  MemoryOperation Segment Integer
+}
+
+MemoryOperation {
+  "push" | "pop"
+}
+
+Segment {
+  "argument" |
+  "local" |
+  "static" |
+  "constant" |
+  "this" |
+  "that" |
+  "pointer" |
+  "temp"
+}
+
+ArithmeticCommand {
+  "add" | "sub" | "neg" |
+  "eq" | "gt" | "lt" |
+  "and" | "or" | "not"
+}
+
+// Branches and subroutines
+
+BranchCommand {
+  BranchOperation LabelName
+}
+
+BranchOperation {
+  "label" | "goto" | "if-goto"
+}
+
+FunctionCommand {
+  FunctionOperation FunctionName Integer
+}
+
+FunctionOperation {
+  "function" | "call"
+}
+
+ReturnCommand {
+  "return"
+}
+
+LabelName {
+  Symbol
+}
+
+FunctionName {
+  Symbol
+}
+
+// Whitespace, symbols and comments
+
+@skip {
+  space | LineComment
+}
+
+@tokens {
+  space {
+    $[ \t]+
+  }
+
+  newline {
+    "\r\n" | $[\r\n]
+  }
+
+  Symbol {
+    $[a-zA-Z_.$:] $[a-zA-Z_0-9.$:]*
+  }
+
+  Integer {
+    $[0-9]+
+  }
+
+  LineComment {
+    "//" ![\r\n]*
+  }
+}

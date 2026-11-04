@@ -3,52 +3,52 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 16px;
-  height: 16px;
-  margin-right: 6px;
+  width: 1rem;
+  height: 1rem;
+  margin-right: 0.375rem;
   flex-shrink: 0;
 }
 
 .representation-tree__icon--class {
-  color: #2563eb;
+  color: var(--syntax-type);
 }
 
 .representation-tree__icon--subroutine {
-  color: #7c3aed;
+  color: var(--syntax-function);
 }
 
 .representation-tree__icon--statement {
-  color: #059669;
+  color: var(--syntax-keyword);
 }
 
 .representation-tree__icon--expression {
-  color: #d97706;
+  color: var(--code-expression-icon);
 }
 
 .representation-tree__icon--target {
-  color: #dc2626;
+  color: var(--syntax-variable);
 }
 
 .representation-tree__icon--keyword {
-  color: #7c3aed;
+  color: var(--syntax-constant);
 }
 
-.representation-tree__icon--literal {
-  color: #b45309;
+.representation-tree__icon--integer {
+  color: var(--syntax-number);
 }
 
 .representation-tree__icon--variable {
-  color: #0284c7;
+  color: var(--syntax-variable);
 }
 
 .representation-tree__icon--default {
-  color: #64748b;
+  color: var(--syntax-neutral);
 }
 
 .representation-tree__icon-mask {
   display: inline-block;
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
   background-color: currentColor;
   mask-repeat: no-repeat;
   mask-position: center;
@@ -56,4 +56,8 @@
   -webkit-mask-repeat: no-repeat;
   -webkit-mask-position: center;
   -webkit-mask-size: contain;
+}
+
+.representation-tree__icon--string {
+  color: var(--syntax-string);
 }

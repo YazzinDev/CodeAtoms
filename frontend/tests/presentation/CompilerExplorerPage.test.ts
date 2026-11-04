@@ -19,7 +19,7 @@ describe("CompilerExplorerPage", () => {
 
   it("renders the horizontal workbench container with accessible role and label", () => {
     const markup = renderToStaticMarkup(createElement(CompilerExplorerPage, { trace: demoTrace }));
-    expect(markup).toContain('class="compiler-explorer__workbench"');
+    expect(markup).toContain('class="compiler-explorer__workbench representation-panels"');
     expect(markup).toContain('role="region"');
     expect(markup).toContain('aria-label="Compiler Pipeline Workbench"');
   });

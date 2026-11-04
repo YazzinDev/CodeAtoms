@@ -1,0 +1,192 @@
+@top CompilationUnit {
+  ClassDeclaration
+}
+
+// Class and subroutine declarations
+
+ClassDeclaration {
+  keyword<"class"> ClassName "{"
+    ClassVariableDeclaration*
+    SubroutineDeclaration*
+  "}"
+}
+
+ClassVariableDeclaration {
+  (keyword<"static"> | keyword<"field">)
+  Type VariableName ("," VariableName)* ";"
+}
+
+Type {
+  keyword<"int"> |
+  keyword<"char"> |
+  keyword<"boolean"> |
+  ClassName
+}
+
+ReturnType {
+  keyword<"void"> | Type
+}
+
+SubroutineDeclaration {
+  (keyword<"constructor"> | keyword<"function"> | keyword<"method">)
+  ReturnType SubroutineName "(" ParameterList ")" SubroutineBody
+}
+
+ParameterList {
+  (Parameter ("," Parameter)*)?
+}
+
+Parameter {
+  Type VariableName
+}
+
+SubroutineBody {
+  "{"
+    VariableDeclaration*
+    Statement*
+  "}"
+}
+
+VariableDeclaration {
+  keyword<"var"> Type VariableName ("," VariableName)* ";"
+}
+
+// Statements and control flow
+
+Statement {
+  LetStatement |
+  IfStatement |
+  WhileStatement |
+  DoStatement |
+  ReturnStatement
+}
+
+LetStatement {
+  keyword<"let"> VariableName ("[" Expression "]")? "=" Expression ";"
+}
+
+IfStatement {
+  keyword<"if"> "(" Expression ")" Block
+  (keyword<"else"> Block)?
+}
+
+WhileStatement {
+  keyword<"while"> "(" Expression ")" Block
+}
+
+DoStatement {
+  keyword<"do"> SubroutineCall ";"
+}
+
+ReturnStatement {
+  keyword<"return"> Expression? ";"
+}
+
+Block {
+  "{" Statement* "}"
+}
+
+// Expressions and calls
+
+Expression {
+  Term (BinaryOperator Term)*
+}
+
+Term {
+  IntegerConstant |
+  StringConstant |
+  KeywordConstant |
+  ArrayAccess |
+  SubroutineCall |
+  VariableName |
+  "(" Expression ")" |
+  UnaryOperator Term
+}
+
+ArrayAccess {
+  VariableName "[" Expression "]"
+}
+
+SubroutineCall {
+  (Receiver ".")? SubroutineName "(" ExpressionList ")"
+}
+
+ExpressionList {
+  (Expression ("," Expression)*)?
+}
+
+KeywordConstant {
+  keyword<"true"> |
+  keyword<"false"> |
+  keyword<"null"> |
+  keyword<"this">
+}
+
+BinaryOperator {
+  "+" | "-" | "*" | "/" | "&" | "|" | "<" | ">" | "="
+}
+
+UnaryOperator {
+  "-" | "~"
+}
+
+// Identifier roles
+
+ClassName {
+  Identifier
+}
+
+VariableName {
+  Identifier
+}
+
+SubroutineName {
+  Identifier
+}
+
+Receiver {
+  Identifier
+}
+
+// Specialization keeps keywords distinct from longer identifiers with the same prefix.
+keyword<word> {
+  @specialize[@name={word}]<Identifier, word>
+}
+
+// Whitespace, literals and comments
+
+@skip {
+  whitespace | LineComment | BlockComment
+}
+
+@tokens {
+  whitespace {
+    $[ \t\r\n]+
+  }
+
+  Identifier {
+    $[a-zA-Z_] $[a-zA-Z_0-9]*
+  }
+
+  IntegerConstant {
+    $[0-9]+
+  }
+
+  StringConstant {
+    '"' !["\r\n]* '"'
+  }
+
+  LineComment {
+    "//" ![\r\n]*
+  }
+
+  BlockComment {
+    "/*" (![*] | "*"+ ![*/])* "*"+ "/"
+  }
+
+  "=" "(" ")" "[" "]" "{" "}" "." "," ";"
+
+  @precedence {
+    LineComment, BlockComment, "/"
+  }
+}

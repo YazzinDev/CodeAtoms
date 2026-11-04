@@ -14,7 +14,8 @@
 }
 .compiler-explorer__file-tab[data-selected="true"] {
   background: #fff;
-  border-bottom-color: #fff;
+  border-bottom: 0;
+  padding-bottom: 1px;
   position: relative;
   z-index: 1;
 }

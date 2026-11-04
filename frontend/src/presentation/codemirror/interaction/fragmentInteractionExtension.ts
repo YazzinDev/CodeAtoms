@@ -1,9 +1,9 @@
 import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import type { Extension } from "@uiw/react-codemirror";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
-import { FragmentRangeIndex } from "./FragmentRangeIndex";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import { FragmentRangeIndex } from "../content/FragmentRangeIndex";
 
 /**
  * Handles character-accurate pointer interactions (hover and click) in CodeMirror,

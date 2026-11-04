@@ -1,4 +1,4 @@
-import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace.ts";
 import type { Representation } from "../../../domain/model/representation/Representation.ts";
 import type { RepresentationId } from "../../../domain/model/representation/RepresentationId.ts";
@@ -17,13 +17,14 @@ import {
   type PipelinePreset,
   type PresetKey,
 } from "../../../application/services/PipelinePresetService.ts";
-import { RepresentationPanel } from "../organisms/RepresentationPanel.tsx";
+import { RepresentationPanel } from "../organisms/representation-panel/RepresentationPanel.tsx";
 import { Button } from "../atoms/Button";
 import { ExplorerHeader, type ExampleSelectionKey } from "../organisms/ExplorerHeader";
 import { TraceTabBar } from "../organisms/TraceTabBar";
 import { ExplorerFooter } from "../organisms/ExplorerFooter";
 import { OptimizationComparisonView } from "../organisms/OptimizationComparisonView";
 import "./CompilerExplorerPage.css";
+import "../organisms/representation-panel/representationPanels.css";
 
 import { Stage } from "../../../domain/model/representation/Stage";
 import {
@@ -57,7 +58,7 @@ function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSe
 
 /**
  * Coordinates compiler representations, hierarchical selection, and preview
- * within a full-height, horizontally scrolling desktop workbench.
+ * within a full-height workbench with independently scrolling representations.
  */
 export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const activeTrace = props.trace ?? compiledExampleTrace;
@@ -271,7 +272,8 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
           />
         ) : (
           <div
-            className="compiler-explorer__workbench"
+            className="compiler-explorer__workbench representation-panels"
+            style={{ "--panel-count": visibleRepresentations.length || 1 } as CSSProperties}
             role="region"
             aria-label="Compiler Pipeline Workbench"
           >

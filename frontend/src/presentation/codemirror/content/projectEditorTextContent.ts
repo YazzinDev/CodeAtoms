@@ -1,4 +1,4 @@
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
 /** CodeMirror uses one position per line break. Keep its text and fragment offsets in that format. */
 export function projectEditorTextContent(content: TextContent): TextContent {

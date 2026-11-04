@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
-import { FragmentRangeIndex } from "../../src/presentation/codemirror/FragmentRangeIndex";
+import { FragmentRangeIndex } from "../../src/presentation/codemirror/content/FragmentRangeIndex";
 
 describe("FragmentRangeIndex", () => {
   const jackContent: TextContent = {

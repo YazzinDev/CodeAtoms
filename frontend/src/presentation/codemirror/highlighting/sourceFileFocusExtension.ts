@@ -1,8 +1,8 @@
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
-import type { TextRange } from "../../domain/model/representation/content/TextRange";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 
 /** Muting the complement keeps shared program offsets and machine addresses unchanged. */
 export function resolveMutedTextRanges(

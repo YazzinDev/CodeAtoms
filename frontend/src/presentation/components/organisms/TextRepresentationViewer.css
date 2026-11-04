@@ -21,15 +21,13 @@
 
 .representation-editor .cm-scroller {
   overflow: auto;
-  font-family:
-    ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New",
-    monospace;
-  font-size: 13px;
+  font-family: var(--code-font-family);
+  font-size: var(--code-font-size);
 }
 
 /* Directly related fragments retain their yellow background. */
 .representation-editor .fragment-highlight {
-  background-color: #fde68a;
+  background-color: var(--code-selection);
   border-radius: 3px;
 }
 
@@ -42,22 +40,23 @@
 
 /* Contextual text fragments use a dashed outline without a background. */
 .representation-editor .fragment-contextual {
-  outline: 2px dashed #2563eb;
+  outline: 2px dashed var(--code-context);
   outline-offset: 1px;
   border-radius: 3px;
 }
 
 /* Preview colors keep the code readable underneath. */
 .representation-editor .fragment-preview {
-  background-color: rgb(253 230 138 / 50%);
+  background-color: var(--code-selection-preview);
   border-radius: 3px;
 }
 .representation-editor .fragment-preview-contextual {
-  outline: 2px dashed rgb(37 99 235 / 50%);
+  outline: 2px dashed var(--code-context-preview);
   border-radius: 3px;
   outline-offset: 1px;
 }
 
-.cm-other-source-file {
-  color: #a0a8b4;
+.representation-editor .cm-other-source-file,
+.representation-editor .cm-other-source-file * {
+  color: var(--code-muted);
 }

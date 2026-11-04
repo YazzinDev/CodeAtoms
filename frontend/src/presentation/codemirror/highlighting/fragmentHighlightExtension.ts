@@ -2,9 +2,9 @@ import type { Extension, SelectionRange, StateEffectType, Transaction } from "@c
 import { EditorSelection, StateEffect, StateField } from "@codemirror/state";
 import type { DecorationSet, ViewUpdate } from "@codemirror/view";
 import { Decoration, EditorView, layer, RectangleMarker } from "@codemirror/view";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { TextRange } from "../../domain/model/representation/content/TextRange";
-import type { TextContent } from "../../domain/model/representation/content/TextContent";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { TextRange } from "../../../domain/model/representation/content/TextRange";
+import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
 // --- Types ---
 

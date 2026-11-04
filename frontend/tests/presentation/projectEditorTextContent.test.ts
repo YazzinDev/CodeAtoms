@@ -1,12 +1,12 @@
 import { EditorState } from "@codemirror/state";
 import { expect, it } from "vitest";
 import type { TextContent } from "../../src/domain/model/representation/content/TextContent";
-import { projectEditorTextContent } from "../../src/presentation/codemirror/projectEditorTextContent";
-import { FragmentRangeIndex } from "../../src/presentation/codemirror/FragmentRangeIndex";
+import { projectEditorTextContent } from "../../src/presentation/codemirror/content/projectEditorTextContent";
+import { FragmentRangeIndex } from "../../src/presentation/codemirror/content/FragmentRangeIndex";
 import {
   fragmentHighlightExtension,
   setFragmentHighlights,
-} from "../../src/presentation/codemirror/fragmentHighlightExtension";
+} from "../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 
 it("keeps CRLF source fragments aligned for editor selection and highlighting", () => {
   const sourceText = "class Main {\r\n  function void main() {\r\n    return;\r\n  }\r\n}\r\n";

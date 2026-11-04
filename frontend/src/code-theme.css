@@ -1,0 +1,27 @@
+:root {
+  --syntax-keyword: #a626a4;
+  --syntax-type: #006f78;
+  --syntax-function: #3c70e1;
+  --syntax-neutral: #383a42;
+  --syntax-variable: var(--syntax-neutral);
+  --syntax-label: #a626a4;
+  --syntax-register: #ca4c41;
+  --syntax-segment: #017db3;
+  --syntax-builtin: #017db3;
+  --syntax-constant: #b13737;
+  --syntax-number: #b13737;
+  --syntax-string: #428541;
+  --syntax-comment: #696c77;
+
+  --code-font-family: "JetBrains Mono", monospace;
+  --code-font-size: 0.8125rem;
+
+  --code-selection: #fde68a;
+  --code-selection-preview: rgb(253 230 138 / 50%);
+  --code-context: #2563eb;
+  --code-context-preview: rgb(37 99 235 / 50%);
+  --code-removed: rgb(239 68 68 / 28%);
+  --code-added: rgb(34 197 94 / 28%);
+  --code-muted: #a0a8b4;
+  --code-expression-icon: #000;
+}
