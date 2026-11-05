@@ -15,15 +15,38 @@ import java.util.Map;
 
 /** Runs VM modules in the official emulator and reads function results and requested RAM values. */
 public final class VmProgramTestRunner {
+    // These RAM addresses are part of the test protocol. Fixtures must reserve these cells and the output range.
+
+    /** RAM cell set to 1 after the function returns or the complete-program fixture finishes its work. */
     private static final int COMPLETION_ADDRESS = 8190;
+
+    /** RAM cell holding the function's return value or the result written by a complete-program fixture. */
     private static final int RETURN_VALUE_ADDRESS = 8191;
+
+    /** RAM cell holding the next scripted Keyboard.readInt input index. Index 0 selects the first value. */
     private static final int INTEGER_INPUT_COUNTER_ADDRESS = 8980;
+
+    /** RAM cell holding the next scripted Keyboard.keyPressed input index. Index 0 selects the first value. */
     private static final int KEY_INPUT_COUNTER_ADDRESS = 8981;
+
+    /** RAM cell counting recorded Output.printInt arguments and selecting the next free output slot. */
     private static final int OUTPUT_COUNT_ADDRESS = 8999;
+
+    /** First RAM cell for Output.printInt arguments. Each argument is stored at this address plus the output count. */
     private static final int OUTPUT_START_ADDRESS = 9000;
+
+    /**
+     * Number of VM instructions executed before reading RAM, including OS initialization and the final wait loop.
+     * The completion marker must be set within this budget.
+     */
     private static final int VM_INSTRUCTION_BUDGET = 10_000_000;
-    private static final int RETURN_VALUE_COLUMN = 1;
-    private static final int OBSERVED_RAM_START_COLUMN = 2;
+
+    /** Index in the returned RAM value list. Index 0 holds the completion marker and index 1 the return value. */
+    private static final int RETURN_VALUE_INDEX = 1;
+
+    /** First index of the requested RAM values in the response list, after the completion marker and return value. */
+    private static final int OBSERVED_RAM_START_INDEX = 2;
+
     private static final VmProgramAssemblyService VM_PROGRAM_ASSEMBLY_SERVICE =
             new VmProgramAssemblyService(new OsVmModuleLoader().loadModules());
 
@@ -122,10 +145,17 @@ public final class VmProgramTestRunner {
 
     /** Calls the requested function and stores its return value in the test result cell. */
     private String createFunctionCallWithResultCapture(String functionName, List<Integer> functionArguments) {
+        // Keep the result address below the arguments so it remains on the stack after the function returns.
         StringBuilder vmCode = new StringBuilder("push constant " + RETURN_VALUE_ADDRESS + "\n");
+
+        // Push arguments in order so the function receives them as argument 0, argument 1 and so on.
         for (int functionArgument : functionArguments) {
             vmCode.append("push constant ").append(functionArgument).append('\n');
         }
+
+        // The returned value sits above the saved address, forming the two arguments for Memory.poke.
+        // pop temp 0 discards Memory.poke's own return value.
+        // EmulatorTestProcessMain.readObservedRamValues() later reads the result from RETURN_VALUE_ADDRESS.
         vmCode.append("""
                 call %s %d
                 call Memory.poke 2
@@ -225,22 +255,31 @@ public final class VmProgramTestRunner {
         }
     }
 
-    /** Runs the official VM and separates call completion, the return value and the requested RAM values. */
+    /**
+     * Runs the VM program with the supplied initial RAM values and requires its completion marker.
+     * Returns the program result separately from additional RAM values, preserving the requested address order.
+     */
     private VmExecutionResult executeVmProgram(
             Path directory, Map<Integer, Integer> initialRamValues, List<Integer> observedRamAddresses)
             throws IOException, InterruptedException {
+        // RAM request: Put the two protocol addresses first so their values have fixed positions in the response.
         List<Integer> outputRamAddresses = new ArrayList<>(List.of(COMPLETION_ADDRESS, RETURN_VALUE_ADDRESS));
         outputRamAddresses.addAll(observedRamAddresses);
+
+        // VM execution: The emulator reads the requested cells after the instruction budget, in address-list order.
         List<Integer> outputRamValues =
                 EmulatorProcess.runVmProgram(directory, initialRamValues, outputRamAddresses, VM_INSTRUCTION_BUDGET);
+
+        // Completion check: The marker confirms that the test program finished within the instruction budget.
         assertThat(outputRamValues.getFirst())
                 .as("Program completion marker after %s VM instructions", VM_INSTRUCTION_BUDGET)
                 .isEqualTo(1);
-        return new VmExecutionResult(
-                outputRamValues.get(RETURN_VALUE_COLUMN),
-                outputRamValues.subList(OBSERVED_RAM_START_COLUMN, outputRamValues.size()));
-    }
 
-    /** Contains the returned function value and RAM values in the test's requested address order. */
-    public record VmExecutionResult(int returnValue, List<Integer> observedRamValues) {}
+        // Result mapping: RETURN_VALUE_INDEX and its value is present even when no additional RAM addresses were
+        // requested.
+        // Values from OBSERVED_RAM_START_INDEX onward contain only the caller's additional observations.
+        return new VmExecutionResult(
+                outputRamValues.get(RETURN_VALUE_INDEX),
+                outputRamValues.subList(OBSERVED_RAM_START_INDEX, outputRamValues.size()));
+    }
 }

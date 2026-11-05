@@ -11,6 +11,7 @@ group = 'dev.yazzin'
 version = '0.0.1-SNAPSHOT'
 
 java {
+	// Compilation and test execution use the same Java version.
 	toolchain {
 		languageVersion = JavaLanguageVersion.of(25)
 	}
@@ -22,6 +23,7 @@ repositories {
 
 spotless {
 	java {
+		// Generated ANTLR sources stay outside formatting because each build can recreate them.
 		target 'src/main/java/**/*.java', 'src/test/java/**/*.java'
 		toggleOffOn()
 		palantirJavaFormat()
@@ -46,7 +48,6 @@ dependencies {
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
 	testImplementation 'com.tngtech.archunit:archunit:1.5.1'
-	testImplementation fileTree(dir: 'src/main/resources/nand2tetris-tools/bin/lib', include: ['*.jar'])
 	testCompileOnly 'org.projectlombok:lombok'
 	testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 	testAnnotationProcessor 'org.projectlombok:lombok'
@@ -56,7 +57,8 @@ dependencies {
 
 def generatedAntlrSources = layout.buildDirectory.dir('generated/antlr/main')
 
-tasks.named('generateGrammarSource', org.gradle.api.plugins.antlr.AntlrTask) {
+// Jack analysis uses visitors and shared lexer tokens from one generated package.
+tasks.named('generateGrammarSource', AntlrTask) {
 	def generatedPackageDirectory = generatedAntlrSources.get().dir('dev/yazzin/backend/domain/compiler/jack/analysis/syntax/generated').asFile
 	outputDirectory = generatedAntlrSources.get().asFile
 	packageName.set('dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated')
@@ -75,20 +77,49 @@ tasks.named('generateGrammarSource', org.gradle.api.plugins.antlr.AntlrTask) {
 
 sourceSets {
 	main {
+		// ANTLR's custom output directory must be included in the main Java sources.
 		java.setSrcDirs(['src/main/java', generatedAntlrSources])
 	}
 }
 
+// Compilation and emulator tests share one tools directory from the environment.
+// make backend-test NAND2TETRIS_TOOLS= clears an inherited tools path for that run.
+def configuredToolsPath = providers.environmentVariable('NAND2TETRIS_TOOLS').orElse('').get().strip()
+def emulatorToolsDirectory = configuredToolsPath.isEmpty() ? null : file(configuredToolsPath)
+def emulatorLibraries = emulatorToolsDirectory == null ? files() : files(
+	['Hack', 'HackGUI', 'Simulators', 'SimulatorsGUI', 'Compilers'].collect {
+		new File(emulatorToolsDirectory, "bin/lib/${it}.jar")
+	})
+// Compilation needs these JARs. EmulatorAvailability also checks VM built-ins before each VM test.
+def emulatorLibrariesAvailable = emulatorToolsDirectory != null && emulatorLibraries.every { it.isFile() }
+
+dependencies {
+	if (emulatorLibrariesAvailable) {
+		// The API entry point needs these types at compile time. EmulatorProcess loads the JARs in a child JVM.
+		testCompileOnly emulatorLibraries
+	}
+}
+
+tasks.named('compileTestJava') {
+	if (!emulatorLibrariesAvailable) {
+		// Other tests stay compilable so JUnit can report missing-tool skips.
+		exclude 'dev/yazzin/backend/support/runtime/EmulatorTestProcessMain.java'
+	}
+}
+
 tasks.named('compileJava') {
+	// Jack parser classes must exist before backend compilation starts.
 	dependsOn tasks.named('generateGrammarSource')
 }
 
 idea {
 	module {
+		// IntelliJ distinguishes generated recognizers from handwritten source files.
 		generatedSourceDirs += generatedAntlrSources.get().asFile
 	}
 }
 
+// The standard Gradle check and build lifecycle runs this suite without external emulators.
 tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
@@ -96,25 +127,18 @@ tasks.named('test') {
 	}
 }
 
-def nand2tetrisToolsDirectory = providers.gradleProperty('nand2tetrisTools').orElse(providers.environmentVariable('NAND2TETRIS_TOOLS'))
-
-tasks.named('bootJar') {
-	exclude 'nand2tetris-tools/**'
-}
-
+// External emulator installations are test dependencies and stay outside the application distribution.
 tasks.register('stageRuntimeDistribution', Sync) {
 	group = 'distribution'
-	description = 'Stages the backend JAR beside the headless Nand2Tetris tools directory.'
+	description = 'Stages the backend JAR with project license notices.'
 	dependsOn tasks.named('bootJar')
 	into layout.buildDirectory.dir('runtime-distribution')
 	from(tasks.named('bootJar'))
-	from('src/main/resources/nand2tetris-tools') {
-		into 'nand2tetris-tools'
-	}
 	from('../LICENSE')
 	from('../THIRD_PARTY_NOTICES.md')
 }
 
+// Both emulator suites reuse the ordinary test classes and select their cases through JUnit tags.
 tasks.register('vmRuntimeTest', Test) {
 	group = 'verification'
 	description = 'Runs generated VM code with the configured Nand2Tetris tools.'
@@ -122,9 +146,6 @@ tasks.register('vmRuntimeTest', Test) {
 	classpath = sourceSets.test.runtimeClasspath
 	useJUnitPlatform {
 		includeTags 'vm-runtime'
-	}
-	if (nand2tetrisToolsDirectory.isPresent()) {
-		systemProperty 'nand2tetris.tools', nand2tetrisToolsDirectory.get()
 	}
 }
 
@@ -136,8 +157,27 @@ tasks.register('hackRuntimeTest', Test) {
 	useJUnitPlatform {
 		includeTags 'hack-runtime'
 	}
-	if (nand2tetrisToolsDirectory.isPresent()) {
-		systemProperty 'nand2tetris.tools', nand2tetrisToolsDirectory.get()
+}
+
+tasks.withType(Test).configureEach {
+	// Only the child process loads this main class and its external API types.
+	exclude 'dev/yazzin/backend/support/runtime/EmulatorTestProcessMain.class'
+	// An absolute path keeps test tool lookup independent of the test process's working directory.
+	environment 'NAND2TETRIS_TOOLS', emulatorToolsDirectory?.absolutePath ?: ''
+}
+
+['vmRuntimeTest', 'hackRuntimeTest'].each { emulatorTestTask ->
+	tasks.named(emulatorTestTask, Test) {
+		// Changes to external libraries or built-in files require another emulator test run.
+		inputs.files(emulatorToolsDirectory == null ? files() : fileTree(emulatorToolsDirectory))
+			.withPropertyName('externalEmulatorTools')
+		testLogging {
+			events 'skipped'
+			// EmulatorAvailability prints the missing-tools reason to standard output.
+			showStandardStreams = true
+		}
+		// Missing libraries keep skip reports visible on every requested emulator test run.
+		outputs.upToDateWhen { emulatorLibrariesAvailable }
 	}
 }
 
@@ -147,6 +187,7 @@ tasks.register('exportTraceContractFixture', JavaExec) {
 	dependsOn testClasses
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'dev.yazzin.backend.support.trace.TraceContractJson'
+	// The fixture exporter uses classes compiled with the project's Java toolchain.
 	javaLauncher = javaToolchains.launcherFor(java.toolchain)
 	args layout.projectDirectory.dir('src/test/resources/trace-contract').asFile.absolutePath
 }

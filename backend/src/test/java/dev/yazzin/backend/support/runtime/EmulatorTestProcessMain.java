@@ -1,5 +1,7 @@
 package dev.yazzin.backend.support.runtime;
 
+import static dev.yazzin.backend.support.runtime.EmulatorProcessProtocol.OBSERVED_RAM_VALUES_PREFIX;
+
 import Hack.CPUEmulator.CPUEmulator;
 import Hack.Controller.CommandException;
 import Hack.Controller.HackController;
@@ -16,8 +18,6 @@ import java.util.stream.Collectors;
 
 /** Executes programs with the official emulator API and sends observed RAM values to the parent test process. */
 public final class EmulatorTestProcessMain {
-    static final String OBSERVED_RAM_VALUES_PREFIX = "observedRamValues=";
-
     private EmulatorTestProcessMain() {}
 
     /** Runs the supplied program and writes one RAM response to stdout after all requested steps succeed. */

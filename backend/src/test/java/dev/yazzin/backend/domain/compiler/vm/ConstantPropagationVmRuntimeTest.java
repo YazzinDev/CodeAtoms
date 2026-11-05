@@ -12,6 +12,8 @@ import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
+import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -20,11 +22,13 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @Tag("vm-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Constant propagation preserves VM execution")
 class ConstantPropagationVmRuntimeTest {
     @TempDir
@@ -63,7 +67,7 @@ class ConstantPropagationVmRuntimeTest {
                 .map(module -> new RenderedVmModule(module, renderer.render(module)))
                 .toList();
 
-        VmProgramTestRunner.VmExecutionResult originalVmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult originalVmExecutionResult = vmProgramTestRunner.runFunction(
                 originalDirectory,
                 originalProgram.vmModules(),
                 "Main.compute",
@@ -72,7 +76,7 @@ class ConstantPropagationVmRuntimeTest {
                 List.of(),
                 List.of(),
                 List.of());
-        VmProgramTestRunner.VmExecutionResult optimizedVmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult optimizedVmExecutionResult = vmProgramTestRunner.runFunction(
                 optimizedDirectory, optimizedVm, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
         // Assert

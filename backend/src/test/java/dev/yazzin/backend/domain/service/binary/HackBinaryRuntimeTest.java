@@ -6,6 +6,7 @@ import dev.yazzin.backend.domain.compiler.binary.BinaryCompiler;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.HackProgramTestRunner;
 import java.nio.file.Path;
 import java.util.List;
@@ -13,9 +14,11 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 @Tag("hack-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Generated binary runs directly on the Nand2Tetris desktop CPU emulator")
 class HackBinaryRuntimeTest {
     @TempDir

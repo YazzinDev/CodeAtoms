@@ -6,6 +6,8 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
+import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.nio.file.Path;
@@ -15,12 +17,14 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("vm-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Generated VM execution on the Nand2Tetris desktop tools and OS")
 class JackVmRuntimeTest {
     private final VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
@@ -42,7 +46,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
         // Assert
@@ -70,7 +74,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 className + "." + functionName,
@@ -101,7 +105,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 "Flow." + functionName,
@@ -125,7 +129,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
         // Assert
@@ -143,7 +147,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 "Main.main",
@@ -172,7 +176,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 "Main.main",
@@ -198,7 +202,7 @@ class JackVmRuntimeTest {
 
         // Act
         List<RenderedVmModule> modules = compileModules(sources);
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+        VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory, modules, "Main.main", List.of(), Map.of(), List.of(), List.of(), List.of(quitKey, 0));
 
         // Assert

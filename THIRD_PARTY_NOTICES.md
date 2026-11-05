@@ -7,13 +7,13 @@ not relicense third-party files included in this repository.
 
 ## Nand2Tetris desktop tools
 
-- Location: `backend/src/main/resources/nand2tetris-tools/`
-- Staged backend distribution: `nand2tetris-tools/` beside the backend JAR
+- Installation: external tools directory selected by `NAND2TETRIS_TOOLS`
+- Use: optional VM and CPU execution tests through `make backend-test`
 - Authors: Noam Nisan and Shimon Schocken
 - Source: [Nand2Tetris software package](https://www.nand2tetris.org/software)
 - License: [CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/), as stated on the [official license page](https://www.nand2tetris.org/license)
-- Included items: VM emulator, CPU emulator, supporting JAR files, built-in VM code and chips.
-- The root MIT license does not apply to these assets. Distribution is subject to the license's attribution, noncommercial, and share-alike terms.
+- The tools are supplied separately by Nand2Tetris. This repository and its application distribution do not include them.
+- The root MIT license does not apply to the external tools. Their use remains subject to their own license.
 
 ## Official Nand2Tetris Project 11 test programs
 

@@ -11,6 +11,8 @@ import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
+import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -19,11 +21,13 @@ import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("vm-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Selected rules preserve VM execution")
 class OptimizationSelectionVmRuntimeTest {
     @TempDir
@@ -73,7 +77,7 @@ class OptimizationSelectionVmRuntimeTest {
                         .map(module -> new RenderedVmModule(module, renderer.render(module)))
                         .toList();
 
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = new VmProgramTestRunner()
+        VmExecutionResult vmExecutionResult = new VmProgramTestRunner()
                 .runFunction(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
         // Assert

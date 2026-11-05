@@ -9,6 +9,8 @@ import dev.yazzin.backend.domain.service.vm.VmProgramAssemblyService;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
+import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -17,9 +19,11 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 @Tag("vm-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Bundled semester OS execution with its real Sys.init")
 class BundledOsRuntimeTest {
     @TempDir
@@ -32,7 +36,7 @@ class BundledOsRuntimeTest {
         VmProgram program = compileProgramWithBundledOs("Arithmetic");
 
         // Act
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = executeBundledProgram(program, 8);
+        VmExecutionResult vmExecutionResult = executeBundledProgram(program, 8);
 
         // Assert
         assertThat(vmExecutionResult.returnValue()).isEqualTo(42);
@@ -46,7 +50,7 @@ class BundledOsRuntimeTest {
         VmProgram program = compileProgramWithBundledOs("Objects");
 
         // Act
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = executeBundledProgram(program, 7);
+        VmExecutionResult vmExecutionResult = executeBundledProgram(program, 7);
 
         // Assert
         assertThat(vmExecutionResult.returnValue()).isEqualTo(42);
@@ -60,7 +64,7 @@ class BundledOsRuntimeTest {
         VmProgram program = compileProgramWithBundledOs("Devices");
 
         // Act
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = executeBundledProgram(program, 6);
+        VmExecutionResult vmExecutionResult = executeBundledProgram(program, 6);
 
         // Assert
         assertThat(vmExecutionResult.returnValue()).isEqualTo(42);
@@ -74,7 +78,7 @@ class BundledOsRuntimeTest {
         VmProgram program = compileProgramWithBundledOs("Arithmetic", "ArrayReplacement");
 
         // Act
-        VmProgramTestRunner.VmExecutionResult vmExecutionResult = executeBundledProgram(program, 9);
+        VmExecutionResult vmExecutionResult = executeBundledProgram(program, 9);
 
         // Assert
         assertThat(program.libraryModules())
@@ -96,8 +100,7 @@ class BundledOsRuntimeTest {
     }
 
     /** Observes fixed result cells written by Main after the real OS initialization. */
-    private VmProgramTestRunner.VmExecutionResult executeBundledProgram(VmProgram program, int observedRamValueCount)
-            throws Exception {
+    private VmExecutionResult executeBundledProgram(VmProgram program, int observedRamValueCount) throws Exception {
         List<Integer> observedRamAddresses =
                 IntStream.range(8000, 8000 + observedRamValueCount).boxed().toList();
         return new VmProgramTestRunner().runCompleteProgram(directory, program.modules(), observedRamAddresses);

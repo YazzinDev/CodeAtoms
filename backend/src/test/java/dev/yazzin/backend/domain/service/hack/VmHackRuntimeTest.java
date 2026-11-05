@@ -12,17 +12,20 @@ import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.compiler.VmModuleTestFactory;
+import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.HackProgramTestRunner;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.nio.file.Path;
 import java.util.*;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
 
 @Tag("hack-runtime")
+@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Production VM mappings executed by the Nand2Tetris desktop CPU emulator")
 class VmHackRuntimeTest {
     @TempDir

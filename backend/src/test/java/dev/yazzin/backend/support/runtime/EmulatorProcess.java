@@ -1,8 +1,9 @@
 package dev.yazzin.backend.support.runtime;
 
+import static dev.yazzin.backend.support.runtime.EmulatorProcessProtocol.MAIN_CLASS_NAME;
+import static dev.yazzin.backend.support.runtime.EmulatorProcessProtocol.OBSERVED_RAM_VALUES_PREFIX;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.infrastructure.nand2tetris.Nand2TetrisToolsRuntime;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
@@ -65,7 +66,8 @@ public final class EmulatorProcess {
             int instructionCount,
             Path processLogFile)
             throws IOException, InterruptedException {
-        Path toolsDirectory = Nand2TetrisToolsRuntime.toolsDirectory();
+        Path toolsDirectory =
+                Path.of(EmulatorTools.configuredToolsPath()).toAbsolutePath().normalize();
         List<String> command = createCommand(
                 toolsDirectory, emulatorKind, programPath, initialRamValues, observedRamAddresses, instructionCount);
         Process process = new ProcessBuilder(command)
@@ -95,7 +97,7 @@ public final class EmulatorProcess {
                 "-Djava.awt.headless=true",
                 "-cp",
                 emulatorClasspath(toolsDirectory),
-                EmulatorTestProcessMain.class.getName(),
+                MAIN_CLASS_NAME,
                 emulatorKind,
                 programPath.toAbsolutePath().toString(),
                 String.valueOf(instructionCount),
@@ -113,12 +115,11 @@ public final class EmulatorProcess {
                     .getLocation()
                     .toURI());
         } catch (URISyntaxException exception) {
-            throw new IOException("Cannot locate the emulator test entry point", exception);
+            throw new IOException("Cannot locate the compiled test classes", exception);
         }
-        List<Path> classpathEntries =
-                new ArrayList<>(List.of(testClassesDirectory, toolsDirectory.resolve("bin/classes")));
-        for (String libraryName : List.of("Hack", "HackGUI", "Simulators", "SimulatorsGUI", "Compilers")) {
-            classpathEntries.add(toolsDirectory.resolve("bin/lib").resolve(libraryName + ".jar"));
+        List<Path> classpathEntries = new ArrayList<>(List.of(testClassesDirectory));
+        for (String libraryFile : EmulatorTools.LIBRARY_FILES) {
+            classpathEntries.add(toolsDirectory.resolve(libraryFile));
         }
         return classpathEntries.stream().map(Path::toString).collect(Collectors.joining(File.pathSeparator));
     }
@@ -154,14 +155,18 @@ public final class EmulatorProcess {
 
     /** Requires a complete response with one signed value for each requested address. */
     private static List<Integer> parseObservedRamValues(String ramValueResponse, int observedRamValueCount) {
+        // Response contract: EmulatorTestProcessMain.main() writes this line to stdout after execution and RAM reads.
+        // Remove surrounding whitespace, including the line ending added by println, before checking the prefix.
         String responseLine = ramValueResponse.strip();
-        assertThat(responseLine)
-                .as("Completed emulator RAM response")
-                .startsWith(EmulatorTestProcessMain.OBSERVED_RAM_VALUES_PREFIX);
-        String ramValueList = responseLine.substring(EmulatorTestProcessMain.OBSERVED_RAM_VALUES_PREFIX.length());
+        assertThat(responseLine).as("Completed emulator RAM response").startsWith(OBSERVED_RAM_VALUES_PREFIX);
+
+        // RAM values: An empty payload is valid when no RAM addresses were requested.
+        String ramValueList = responseLine.substring(OBSERVED_RAM_VALUES_PREFIX.length());
         List<Integer> observedRamValues = ramValueList.isEmpty()
                 ? List.of()
                 : Arrays.stream(ramValueList.split(",")).map(Integer::parseInt).toList();
+
+        // Response completeness: Each requested address must have one value, including repeated addresses.
         assertThat(observedRamValues).as("Requested RAM value count").hasSize(observedRamValueCount);
         return observedRamValues;
     }
