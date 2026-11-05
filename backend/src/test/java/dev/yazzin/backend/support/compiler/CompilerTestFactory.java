@@ -41,12 +41,12 @@ public final class CompilerTestFactory {
     }
 
     /** Compiles a valid fixture without collecting a trace. */
-    public static CompiledTestProgram compileVm(List<SourceDocument> sources) {
+    public static AstAndVmTestProgram compileVm(List<SourceDocument> sources) {
         return compileVm(sources, CompilationObserver.NONE);
     }
 
     /** Requires valid source and passes the same observer through both independent stages. */
-    public static CompiledTestProgram compileVm(List<SourceDocument> sources, CompilationObserver observer) {
+    public static AstAndVmTestProgram compileVm(List<SourceDocument> sources, CompilationObserver observer) {
         JackAstCompilationResult result = JACK.compile(sources, observer);
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         JackAstCompilationResult.Success ast = (JackAstCompilationResult.Success) result;
@@ -54,6 +54,6 @@ public final class CompilerTestFactory {
         List<RenderedVmModule> modules = VM.compile(ast.classes(), observer).modules().stream()
                 .filter(module -> projectNames.contains(module.module().moduleName()))
                 .toList();
-        return new CompiledTestProgram(ast.classes(), modules);
+        return new AstAndVmTestProgram(ast.classes(), modules);
     }
 }

@@ -18,35 +18,35 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Application outcomes separate complete traces from compiler failures")
 class CompilationOutcomeTest {
     @Test
-    @DisplayName("A success cannot omit its trace")
+    @DisplayName("CompilationOutcome.Success requires a compilation trace")
     void rejectsSuccessWithoutTrace() {
-        //Arrange
+        // Arrange
         CompilationTrace missingTrace = null;
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new Success(missingTrace));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(NullPointerException.class).hasMessageContaining("trace");
     }
 
     @Test
-    @DisplayName("A failure cannot omit its diagnostics")
+    @DisplayName("CompilationOutcome.Failure requires a diagnostic list")
     void rejectsFailureWithoutDiagnostics() {
-        //Arrange
+        // Arrange
         List<CompilationDiagnostic> diagnostics = List.of();
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new Failure(diagnostics));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("diagnostics");
     }
 
     @Test
-    @DisplayName("Failure diagnostics remain immutable after construction")
+    @DisplayName("CompilationOutcome.Failure copies its diagnostics and exposes an immutable list")
     void copiesFailureDiagnostics() {
-        //Arrange
+        // Arrange
         List<CompilationDiagnostic> expected = List.of(new CompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
@@ -58,11 +58,11 @@ class CompilationOutcomeTest {
         List<CompilationDiagnostic> mutableDiagnostics = new ArrayList<>(expected);
         Failure outcome = new Failure(mutableDiagnostics);
 
-        //Act
+        // Act
         mutableDiagnostics.clear();
         Throwable mutationFailure = catchThrowable(() -> outcome.diagnostics().clear());
 
-        //Assert
+        // Assert
         assertThat(outcome.diagnostics()).containsExactlyElementsOf(expected);
         assertThat(mutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }

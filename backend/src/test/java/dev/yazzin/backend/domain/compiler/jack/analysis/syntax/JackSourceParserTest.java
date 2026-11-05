@@ -19,53 +19,53 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Accepts the assignment reference program")
     void acceptsAssignmentReferenceProgram() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.assignment();
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).isSuccessful().preservesSourceText(source);
     }
 
     @Test
     @DisplayName("Accepts multiple functions, comma declarations, parentheses and unary minus")
     void acceptsAllSupportedExpressionForms() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.supportedExpressions();
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).isSuccessful();
     }
 
     @Test
     @DisplayName("Preserves CRLF and comments without treating keywords or symbols inside them as code")
     void ignoresCommentsAndPreservesOriginalLineEndings() {
-        //Arrange
+        // Arrange
         String source =
                 ("/* if while do */\n// a class @\n" + JackSourceTestFactory.assignment()).replace("\n", "\r\n");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).isSuccessful().preservesSourceText(source);
     }
 
     @Test
     @DisplayName("Collects lexer and parser diagnostics for the same invalid assignment")
     void collectsLexerAndParserErrors() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("var int x; let x = @; return;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasDiagnostic(LEXICAL_ERROR, LEXING, "@")
                 .hasDiagnostic(SYNTAX_ERROR, PARSING, ";")
@@ -75,13 +75,13 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Rejects a recovered missing semicolon instead of accepting the repaired tree")
     void rejectsRecoveredSyntaxErrors() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("let x = 1 return;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasOnlyDiagnostics(PARSING)
                 .hasDiagnostic(SYNTAX_ERROR, PARSING, "return")
@@ -91,52 +91,52 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Requires EOF after the single class declaration")
     void rejectsUnconsumedTrailingInput() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.assignment() + "class Other {}";
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).hasDiagnostic(SYNTAX_ERROR, PARSING, "class");
     }
 
     @Test
     @DisplayName("EOF errors have a one-based position and no fabricated text range")
     void reportsEndOfFileWithoutASelectableRange() {
-        //Arrange
+        // Arrange
         String source = "class Main {";
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).hasEofDiagnostic(1, 13).hasDiagnosticFileName(SOURCE_FILE_NAME);
     }
 
     @Test
     @DisplayName("Empty input produces an EOF diagnostic at line one and column one")
     void rejectsEmptyInput() {
-        //Arrange
+        // Arrange
         String source = "";
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).hasEofDiagnostic(1, 1);
     }
 
     @Test
     @DisplayName("Preserves diagnostic positions after a comment")
     void positionsErrorsAfterComment() {
-        //Arrange
+        // Arrange
         String source = "/*a*/ @\r\n" + JackSourceTestFactory.assignment();
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasDiagnostic(LEXICAL_ERROR, LEXING, "@")
                 .hasDiagnosticPosition(LEXICAL_ERROR, 1, 7);
@@ -145,16 +145,16 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Parser invocations do not share errors or recognizer state")
     void isolatesRepeatedInvocations() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.assignment();
         String invalidSource = source + "@";
 
-        //Act
+        // Act
         ParsedJackSource firstResult = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
         ParsedJackSource invalidResult = parser.parse(new SourceDocument(SOURCE_FILE_NAME, invalidSource));
         ParsedJackSource lastResult = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(firstResult, source).isSuccessful();
         assertThatParseResult(invalidResult, invalidSource).hasDiagnostic(LEXICAL_ERROR, LEXING, "@");
         assertThatParseResult(lastResult, source).isSuccessful();
@@ -163,26 +163,26 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Leaves name resolution, return rules and integer bounds to semantic analysis")
     void doesNotMixSemanticChecksIntoSyntaxAnalysis() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("let unknown = 32768; return 1;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).isSuccessful();
     }
 
     @Test
     @DisplayName("Collects multiple lexical errors from a single document")
     void collectsAllLexicalErrors() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("let x = @ + #; return;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasDiagnosticCount(LEXICAL_ERROR, 2)
                 .hasDiagnostic(LEXICAL_ERROR, LEXING, "@")
@@ -192,13 +192,13 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Collects malformed expressions in multiple statements before AST construction")
     void collectsSyntaxErrorsAcrossStatements() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("var int x; let x = 2 + ; let x = 4 + ; return;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasOnlyDiagnostics(PARSING)
                 .hasDiagnostic(SYNTAX_ERROR, PARSING, ";")
@@ -208,13 +208,13 @@ class JackSourceParserTest {
     @Test
     @DisplayName("Jack keywords cannot be used as identifiers")
     void keepsJackKeywordsReserved() {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.functionWithBody("var int true; return;");
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).hasOnlyDiagnostics(PARSING).hasDiagnostic(SYNTAX_ERROR, PARSING, "true");
     }
 
@@ -222,26 +222,26 @@ class JackSourceParserTest {
     @ValueSource(strings = {"/**/", "/***/", "/* ** text **/", "// end of file"})
     @DisplayName("Accepts comment terminators and trailing line comments without lexical errors")
     void handlesCommentDelimiters(String comment) {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.assignment() + comment;
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source).isSuccessful();
     }
 
     @Test
     @DisplayName("Reports syntax positions in the original CRLF source")
     void positionsSyntaxErrorsAfterCrLf() {
-        //Arrange
+        // Arrange
         String source = "class Main {\r\n  function void main() { let x = ; return; }\r\n}";
 
-        //Act
+        // Act
         ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
 
-        //Assert
+        // Assert
         assertThatParseResult(result, source)
                 .hasDiagnostic(SYNTAX_ERROR, PARSING, ";")
                 .hasDiagnosticPosition(SYNTAX_ERROR, 2, 34);

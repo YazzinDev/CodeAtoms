@@ -1,0 +1,9 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "Example.jack",
+      "sourceCode": "class Example {}"
+    }
+  ],
+  "enabledOptimizationRules": null
+}

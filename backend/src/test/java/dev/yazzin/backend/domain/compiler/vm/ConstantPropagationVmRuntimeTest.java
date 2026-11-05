@@ -10,8 +10,9 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -39,15 +40,20 @@ class ConstantPropagationVmRuntimeTest {
         "'let x = Main.tick(); let y = Main.tick(); return x + y + count;', 5",
         "'let x = 32767 + 1; return x;', -32768"
     })
-    @DisplayName("Original and optimized VM code produce the expected result")
-    void executesOriginalAndOptimizedPrograms(String statements, int expected) throws Exception {
-        //Arrange
+    @DisplayName("Constant propagation preserves VM return values and call effects")
+    void executesOriginalAndOptimizedPrograms(String statements, int expectedReturnValue) throws Exception {
+        // Arrange
         String sourceCode = "class Main { static int count; "
                 + "function boolean flag() { return true; } "
                 + "function int tick() { let count = count + 1; return count; } "
                 + "function int compute() { var int x, y; let count = 0; " + statements + " } }";
-        CompiledTestProgram originalProgram =
+        AstAndVmTestProgram originalProgram =
                 CompilerTestFactory.compileVm(List.of(new SourceDocument("Main.jack", sourceCode)));
+        VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
+        Path originalDirectory = Files.createDirectory(directory.resolve("original"));
+        Path optimizedDirectory = Files.createDirectory(directory.resolve("optimized"));
+
+        // Act
         List<ClassNode> optimizedClasses = new AstOptimizationService()
                 .optimize(originalProgram.classes(), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE)
                 .finalClassNodes();
@@ -56,12 +62,8 @@ class ConstantPropagationVmRuntimeTest {
         List<RenderedVmModule> optimizedVm = optimizedModules.stream()
                 .map(module -> new RenderedVmModule(module, renderer.render(module)))
                 .toList();
-        OfficialVmRuntime runtime = new OfficialVmRuntime();
-        Path originalDirectory = Files.createDirectory(directory.resolve("original"));
-        Path optimizedDirectory = Files.createDirectory(directory.resolve("optimized"));
 
-        //Act
-        OfficialVmRuntime.VmRun original = runtime.run(
+        VmProgramTestRunner.VmExecutionResult originalVmExecutionResult = vmProgramTestRunner.runFunction(
                 originalDirectory,
                 originalProgram.vmModules(),
                 "Main.compute",
@@ -70,11 +72,11 @@ class ConstantPropagationVmRuntimeTest {
                 List.of(),
                 List.of(),
                 List.of());
-        OfficialVmRuntime.VmRun optimized = runtime.run(
+        VmProgramTestRunner.VmExecutionResult optimizedVmExecutionResult = vmProgramTestRunner.runFunction(
                 optimizedDirectory, optimizedVm, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
-        //Assert
-        assertThat(original.returnValue()).isEqualTo(expected);
-        assertThat(optimized.returnValue()).isEqualTo(expected);
+        // Assert
+        assertThat(originalVmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
+        assertThat(optimizedVmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
     }
 }

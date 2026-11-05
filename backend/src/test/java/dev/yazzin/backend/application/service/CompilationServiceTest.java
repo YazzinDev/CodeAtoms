@@ -99,9 +99,9 @@ class CompilationServiceTest {
     }
 
     @Test
-    @DisplayName("Passes the unchanged document and returns every diagnostic in parser order")
+    @DisplayName("CompilationService preserves source text and returns JACK diagnostics in parser order")
     void returnsSyntaxFailureBeforeAttemptingTraceCompletion() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Broken.jack", "class Main {\r\n  @ return\r\n}");
         List<CompilationDiagnostic> diagnostics = List.of(
                 new CompilationDiagnostic(
@@ -123,10 +123,10 @@ class CompilationServiceTest {
         when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(diagnostics));
 
-        //Act
+        // Act
         CompilationOutcome outcome = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
-        //Assert
+        // Assert
         assertThat(outcome).isEqualTo(new Failure(diagnostics));
         verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
         verifyNoMoreInteractions(compilerService);
@@ -144,7 +144,7 @@ class CompilationServiceTest {
     @Test
     @DisplayName("Application passes optimization outputs to VM and trace assembly with one observer")
     void compilesStagesInOrder() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         ClassNode originalClassNode = new ClassNode("Main", List.of(), List.of());
         JackAstCompilationResult.Success ast = new JackAstCompilationResult.Success(List.of(originalClassNode));
@@ -171,10 +171,10 @@ class CompilationServiceTest {
                 .thenReturn(executable);
         when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
 
-        //Act
+        // Act
         CompilationOutcome result = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
-        //Assert
+        // Assert
         ArgumentCaptor<CompilationObserver> observer = ArgumentCaptor.forClass(CompilationObserver.class);
         InOrder stages = inOrder(
                 compilerService,
@@ -214,7 +214,7 @@ class CompilationServiceTest {
     @Test
     @DisplayName("An optimization failure stops VM generation and all following stages")
     void stopsOnOptimizationFailure() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sourceDocuments = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success checkedJackAst = new JackAstCompilationResult.Success(List.of());
         IllegalStateException optimizationFailure = new IllegalStateException("AST optimization failed");
@@ -223,11 +223,11 @@ class CompilationServiceTest {
                 .when(astOptimizationService)
                 .optimize(same(checkedJackAst.classes()), any(), any());
 
-        //Act
+        // Act
         Throwable thrown = catchThrowable(
                 () -> service.compile(sourceDocuments, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
-        //Assert
+        // Assert
         assertThat(thrown).isSameAs(optimizationFailure);
         verifyNoInteractions(jackTextRenderingService, vmCompiler, mappings, hack, binary, assembly, validation);
     }
@@ -235,26 +235,26 @@ class CompilationServiceTest {
     @Test
     @DisplayName("A VM generation failure stops all later stages and trace projection")
     void stopsOnVmFailure() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success ast = new JackAstCompilationResult.Success(List.of());
         IllegalStateException failure = new IllegalStateException("VM generation failed");
         when(compilerService.compile(same(sources), any())).thenReturn(ast);
         when(vmCompiler.compile(same(ast.classes()), any())).thenThrow(failure);
 
-        //Act
+        // Act
         Throwable thrown =
                 catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
-        //Assert
+        // Assert
         assertThat(thrown).isSameAs(failure);
         verifyNoInteractions(mappings, hack, binary, assembly, validation);
     }
 
     @Test
-    @DisplayName("An assembly failure stops trace projection and propagates the program error")
+    @DisplayName("A binary assembly failure prevents trace projection and propagates the program error")
     void stopsOnAssemblyFailure() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
@@ -268,19 +268,19 @@ class CompilationServiceTest {
                 .thenReturn(executable);
         when(binary.compile(same(executable), any())).thenThrow(failure);
 
-        //Act
+        // Act
         Throwable thrown =
                 catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
-        //Assert
+        // Assert
         assertThat(thrown).isSameAs(failure);
         verifyNoInteractions(assembly, validation);
     }
 
     @Test
-    @DisplayName("Assembly without bootstrap still reaches binary before a validated trace is returned")
+    @DisplayName("CompilationService compiles binary output and validates the trace when bootstrap is disabled")
     void returnsValidatedTrace() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
@@ -288,10 +288,10 @@ class CompilationServiceTest {
                 .thenReturn(compiled);
         when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
 
-        //Act
+        // Act
         CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
-        //Assert
+        // Assert
         assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace));
         verify(validation).validate(same(trace));
         verify(compilerService).compile(same(sources), any(CompilationObserver.class));
@@ -301,7 +301,7 @@ class CompilationServiceTest {
     @Test
     @DisplayName("An invalid assembled trace propagates an internal failure instead of success")
     void rejectsInvalidAssembledTrace() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
@@ -311,18 +311,18 @@ class CompilationServiceTest {
         when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
         doThrow(invalidTrace).when(validation).validate(trace);
 
-        //Act
+        // Act
         Throwable failure =
                 catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
 
-        //Assert
+        // Assert
         assertThat(failure).isSameAs(invalidTrace);
     }
 
     @Test
     @DisplayName("Preserves diagnostic order across documents from the analysis boundary")
     void collectsDiagnosticsAcrossDocuments() {
-        //Arrange
+        // Arrange
         SourceDocument valid = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
         SourceDocument invalid = new SourceDocument("Helper.jack", "class Helper {\r\n  return\r\n}");
         SourceDocument empty = new SourceDocument("Empty.jack", "");
@@ -346,10 +346,10 @@ class CompilationServiceTest {
         when(compilerService.compile(same(sources), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(syntaxError, eofError)));
 
-        //Act
+        // Act
         CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
-        //Assert
+        // Assert
         assertThat(outcome).isEqualTo(new Failure(List.of(syntaxError, eofError)));
         verify(compilerService).compile(same(sources), any(CompilationObserver.class));
         verifyNoMoreInteractions(compilerService);
@@ -360,25 +360,25 @@ class CompilationServiceTest {
     @Test
     @DisplayName("Unexpected analysis failures are not converted into source diagnostics")
     void propagatesUnexpectedParserFailure() {
-        //Arrange
+        // Arrange
         SourceDocument source =
                 new SourceDocument(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment());
         IllegalStateException parserFailure = new IllegalStateException("Parser implementation failed");
         when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenThrow(parserFailure);
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(
                 () -> service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class)));
 
-        //Assert
+        // Assert
         assertThat(failure).isSameAs(parserFailure);
     }
 
     @Test
-    @DisplayName("Semantic diagnostics are returned without pretending a trace was completed")
+    @DisplayName("CompilationService returns semantic diagnostics without invoking later compiler stages")
     void returnsSemanticFailure() {
-        //Arrange
+        // Arrange
         SourceDocument source =
                 new SourceDocument("Main.jack", "class Main { function int compute() { return missing; } }");
         CompilationDiagnostic diagnostic = new CompilationDiagnostic(
@@ -392,10 +392,10 @@ class CompilationServiceTest {
         when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(diagnostic)));
 
-        //Act
+        // Act
         CompilationOutcome result = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
-        //Assert
+        // Assert
         assertThat(result).isEqualTo(new Failure(List.of(diagnostic)));
         verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
     }

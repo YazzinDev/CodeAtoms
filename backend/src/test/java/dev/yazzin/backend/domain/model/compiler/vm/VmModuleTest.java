@@ -1,7 +1,6 @@
 package dev.yazzin.backend.domain.model.compiler.vm;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.support.vm.VmModuleTestFactory;
@@ -17,45 +16,48 @@ class VmModuleTest {
     @Test
     @DisplayName("Modules copy their ordered instruction list and expose an immutable snapshot")
     void freezesInstructions() {
-        //Arrange
+        // Arrange
         VmModule reference = VmModuleTestFactory.referenceModule();
         List<VmInstruction> instructions = new ArrayList<>(reference.instructions());
 
-        //Act
+        // Act
         VmModule module = new VmModule(reference.moduleName(), instructions);
         instructions.clear();
 
-        //Assert
+        Throwable instructionsMutationFailure =
+                catchThrowable(() -> module.instructions().clear());
+
+        // Assert
         assertThat(module.moduleName()).isEqualTo("Main");
         assertThat(module.instructions()).containsExactlyElementsOf(reference.instructions());
-        assertThatThrownBy(() -> module.instructions().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(instructionsMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"", "  "})
     @DisplayName("Module names cannot be blank")
     void rejectsBlankModuleNames(String moduleName) {
-        //Arrange
+        // Arrange
         List<VmInstruction> instructions = List.of();
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new VmModule(moduleName, instructions));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     @DisplayName("Module instruction lists cannot contain null entries")
     void rejectsMissingInstructions() {
-        //Arrange
+        // Arrange
         List<VmInstruction> instructions = new ArrayList<>();
         instructions.add(null);
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new VmModule("Main", instructions));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(NullPointerException.class);
     }
 }

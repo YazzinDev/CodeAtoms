@@ -16,17 +16,17 @@ class VmBootstrapServiceTest {
     private final VmBootstrapService service = new VmBootstrapService(new VmTextRenderingService());
 
     @Test
-    @DisplayName("Startup has real VM instructions and text ranges without invented AST sources")
+    @DisplayName("VM bootstrap records its instructions and text ranges without AST origins")
     void observesPreparedInstructions() {
-        //Arrange
+        // Arrange
         VmProgram program = new VmProgram(List.of(), List.of());
         CompilationTraceObserver observer = new CompilationTraceObserver();
 
-        //Act
+        // Act
         VmBootstrap bootstrap = service.createVmBootstrap(program, observer);
         CompilationObservations collected = observer.collectedObservations();
 
-        //Assert
+        // Assert
         assertThat(VmBootstrap.INITIAL_STACK_POINTER).isEqualTo(256);
         assertThat(bootstrap.module().text()).isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
         assertThat(collected.vmBootstrap()).containsSame(bootstrap);
@@ -51,18 +51,18 @@ class VmBootstrapServiceTest {
     @Test
     @DisplayName("Startup names avoid project modules, labels and functions on every run")
     void avoidsProgramNames() {
-        //Arrange
+        // Arrange
         VmModule module = new VmModule(
                 "Bootstrap_0",
                 List.of(new VmInstruction.Label("BOOTSTRAP_END_0"), new VmInstruction.Function("BOOTSTRAP_END_1", 0)));
         RenderedVmModule rendered = new RenderedVmModule(module, "");
         VmProgram program = new VmProgram(List.of(rendered), List.of());
 
-        //Act
+        // Act
         VmBootstrap first = service.createVmBootstrap(program, CompilationObserver.NONE);
         VmBootstrap second = service.createVmBootstrap(program, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(first.module().module().moduleName()).isEqualTo("Bootstrap_1");
         assertThat(first.module().text()).isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_2\ngoto BOOTSTRAP_END_2");
         assertThat(second).isEqualTo(first);

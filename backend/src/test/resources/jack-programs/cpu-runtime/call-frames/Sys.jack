@@ -1,0 +1,8 @@
+class Sys {
+    function void init() {
+        var int result;
+        let result = Calc.sum(5);
+        do Memory.poke(8000, result + Calc.sum(3));
+        return;
+    }
+}

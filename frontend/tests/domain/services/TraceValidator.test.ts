@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
-import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import type { Relation } from "../../../src/domain/model/relation/Relation";
+import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
 import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
-import { Stage } from "../../../src/domain/model/representation/Stage";
 import {
   checkCompilationTrace,
   TraceValidationException,
@@ -14,503 +14,330 @@ import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
 import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
-describe("TraceValidator", () => {
-  describe("Valid traces", () => {
-    it("validates demoTrace successfully", () => {
-      const result = checkCompilationTrace(demoTrace);
-      expect(result.isValid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-      expect(() => validateCompilationTrace(demoTrace)).not.toThrow();
-    });
+/** Keeps invalid relation scenarios explicit while supplying fresh endpoint sets. */
+function relation(
+  type: RelationType,
+  sources: string[],
+  targets: string[],
+  relationId = "invalid-relation",
+): Relation {
+  return { id: relationId, type, sources: new Set(sources), targets: new Set(targets) };
+}
 
-    it("validates demoTraceFull successfully", () => {
-      const result = checkCompilationTrace(demoTraceFull);
-      expect(result.isValid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-      expect(() => validateCompilationTrace(demoTraceFull)).not.toThrow();
-    });
+/** Reports the complete validation result when a required diagnostic is absent. */
+function expectValidationErrors(
+  result: ReturnType<typeof checkCompilationTrace>,
+  ...codes: ValidationErrorCode[]
+) {
+  expect(result).toMatchObject({
+    isValid: false,
+    errors: expect.arrayContaining(codes.map((code) => expect.objectContaining({ code }))),
+  });
+}
 
-    it("validates GraphTestData traces including dead-code elimination", () => {
-      const eliminationTrace = GraphTestData.createEliminationTrace();
-      const result = checkCompilationTrace(eliminationTrace);
-      expect(result.isValid).toBe(true);
-      expect(result.errors).toHaveLength(0);
-    });
+describe("Trace validation", () => {
+  it.each([
+    { scenario: "assignment demo", trace: demoTrace },
+    { scenario: "optimization demo", trace: demoTraceFull },
+    { scenario: "dead code elimination", trace: GraphTestData.createEliminationTrace() },
+  ])("accepts the $scenario", ({ trace }) => {
+    // Arrange
+    const candidateTrace = structuredClone(trace);
+
+    // Act
+    const validation = checkCompilationTrace(candidateTrace);
+    validateCompilationTrace(candidateTrace);
+
+    // Assert
+    expect(validation).toEqual({ isValid: true, errors: [] });
   });
 
-  describe("Identity and Uniqueness rules", () => {
-    it("detects duplicate representation IDs", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_DUPLICATE",
-            stage: Stage.JACK,
-            sequenceNumber: 0,
-            content: { text: "var x;", fragmentMappings: [] },
-            fragments: [],
-          },
-          {
-            id: "REP_DUPLICATE",
-            stage: Stage.VM,
-            sequenceNumber: 1,
-            content: { text: "push local 0", fragmentMappings: [] },
-            fragments: [],
-          },
-        ],
-        relations: [],
-      };
+  it("reports duplicate representation IDs", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const duplicate = { ...trace.representations[1], id: trace.representations[0].id };
+    const invalidTrace = { ...trace, representations: [trace.representations[0], duplicate] };
 
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.DUPLICATE_REPRESENTATION_ID,
-        ),
-      ).toBe(true);
-    });
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
 
-    it("detects duplicate fragment IDs across representations", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_1",
-            stage: Stage.JACK,
-            sequenceNumber: 0,
-            content: { text: "x", fragmentMappings: [] },
-            fragments: [{ id: "SHARED_ID", type: FragmentType.VARIABLE_REFERENCE }],
-          },
-          {
-            id: "REP_2",
-            stage: Stage.VM,
-            sequenceNumber: 1,
-            content: { text: "x", fragmentMappings: [] },
-            fragments: [{ id: "SHARED_ID", type: FragmentType.VARIABLE_REFERENCE }],
-          },
-        ],
-        relations: [],
-      };
-
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.DUPLICATE_FRAGMENT_ID),
-      ).toBe(true);
-    });
-
-    it("detects duplicate relation IDs", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const traceWithDuplicateRelation: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          ...baseTrace.relations,
-          {
-            id: baseTrace.relations[0].id,
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(["J_EXPR"]),
-            targets: new Set<FragmentId>(["A_EXPR"]),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(traceWithDuplicateRelation);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.DUPLICATE_RELATION_ID),
-      ).toBe(true);
-    });
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_REPRESENTATION_ID);
   });
 
-  describe("Structural Containment rules", () => {
-    it("rejects CONTAINS relation with multiple sources", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_INVALID_CONTAINS",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["J_EXPR", "J_LEFT"]),
-            targets: new Set<FragmentId>(["J_RIGHT"]),
+  it("reports duplicate fragment IDs across representations", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const duplicate = {
+      ...trace.representations[1],
+      fragments: trace.representations[0].fragments,
+    };
+    const invalidTrace = { ...trace, representations: [trace.representations[0], duplicate] };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_FRAGMENT_ID);
+  });
+
+  it("reports duplicate relation IDs", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = { ...trace, relations: [...trace.relations, { ...trace.relations[0] }] };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_RELATION_ID);
+  });
+
+  it.each([
+    {
+      rule: "single containment source",
+      type: RelationType.CONTAINS,
+      sources: ["J_EXPR", "J_LEFT"],
+      targets: ["J_RIGHT"],
+      code: ValidationErrorCode.INVALID_CONTAINS_SOURCE_COUNT,
+    },
+    {
+      rule: "nonempty containment targets",
+      type: RelationType.CONTAINS,
+      sources: ["J_EXPR"],
+      targets: [],
+      code: ValidationErrorCode.INVALID_CONTAINS_TARGET_COUNT,
+    },
+    {
+      rule: "containment within one representation",
+      type: RelationType.CONTAINS,
+      sources: ["J_EXPR"],
+      targets: ["A_LEFT"],
+      code: ValidationErrorCode.CROSS_REPRESENTATION_CONTAINS,
+    },
+    {
+      rule: "nonempty transformation sources",
+      type: RelationType.MAPS_TO,
+      sources: [],
+      targets: ["A_EXPR"],
+      code: ValidationErrorCode.EMPTY_RELATION_SOURCES,
+    },
+    {
+      rule: "nonempty mapping targets",
+      type: RelationType.MAPS_TO,
+      sources: ["J_EXPR"],
+      targets: [],
+      code: ValidationErrorCode.EMPTY_RELATION_TARGETS,
+    },
+    {
+      rule: "transformation between representations",
+      type: RelationType.MAPS_TO,
+      sources: ["J_LEFT"],
+      targets: ["J_RIGHT"],
+      code: ValidationErrorCode.SELF_TRANSFORMATION,
+    },
+  ])("enforces $rule", ({ type, sources, targets, code }) => {
+    // Arrange
+    const invalidTrace = {
+      ...GraphTestData.createBaseTrace(),
+      relations: [relation(type, sources, targets)],
+    };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, code);
+  });
+
+  it("reports both unknown endpoints in one relation", () => {
+    // Arrange
+    const invalidTrace = {
+      ...GraphTestData.createBaseTrace(),
+      relations: [relation(RelationType.MAPS_TO, ["missing-source"], ["missing-target"])],
+    };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(
+      validation,
+      ValidationErrorCode.UNKNOWN_RELATION_SOURCE,
+      ValidationErrorCode.UNKNOWN_RELATION_TARGET,
+    );
+  });
+
+  it("requires a single containment parent", () => {
+    // Arrange
+    const invalidTrace = {
+      ...GraphTestData.createBaseTrace(),
+      relations: [
+        relation(RelationType.CONTAINS, ["J_EXPR"], ["J_LEFT"], "first-parent"),
+        relation(RelationType.CONTAINS, ["J_OP"], ["J_LEFT"], "second-parent"),
+      ],
+    };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.MULTIPLE_CONTAINS_PARENTS);
+  });
+
+  it("detects a containment cycle", () => {
+    // Arrange
+    const invalidTrace = {
+      ...GraphTestData.createBaseTrace(),
+      relations: [
+        relation(RelationType.CONTAINS, ["J_EXPR"], ["J_LEFT"], "forward"),
+        relation(RelationType.CONTAINS, ["J_LEFT"], ["J_EXPR"], "backward"),
+      ],
+    };
+
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.CYCLIC_CONTAINMENT_HIERARCHY);
+  });
+
+  it.each([
+    { scenario: "negative start", startOffset: -1, endOffset: 2 },
+    { scenario: "inverted bounds", startOffset: 2, endOffset: 1 },
+    { scenario: "end outside text", startOffset: 0, endOffset: 3 },
+  ])("rejects a text range with $scenario", ({ startOffset, endOffset }) => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = {
+      ...trace,
+      representations: [
+        {
+          ...trace.representations[0],
+          content: {
+            text: "abc",
+            fragmentMappings: [{ fragmentId: "J_EXPR", ranges: [{ startOffset, endOffset }] }],
           },
-        ],
-      };
+        },
+        trace.representations[1],
+      ],
+    };
 
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.INVALID_CONTAINS_SOURCE_COUNT,
-        ),
-      ).toBe(true);
-    });
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
 
-    it("rejects CONTAINS relation with zero targets", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_EMPTY_CONTAINS",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["J_EXPR"]),
-            targets: new Set<FragmentId>(),
-          },
-        ],
-      };
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.INVALID_TEXT_RANGE);
+    expect(
+      validation.errors.filter((error) => error.code === ValidationErrorCode.INVALID_TEXT_RANGE),
+    ).toHaveLength(1);
+  });
 
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.INVALID_CONTAINS_TARGET_COUNT,
-        ),
-      ).toBe(true);
-    });
-
-    it("enforces single-parent rule in containment hierarchy", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_PARENT_1",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["J_EXPR"]),
-            targets: new Set<FragmentId>(["J_LEFT"]),
-          },
-          {
-            id: "R_PARENT_2",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["J_OP"]),
-            targets: new Set<FragmentId>(["J_LEFT"]),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.MULTIPLE_CONTAINS_PARENTS),
-      ).toBe(true);
-    });
-
-    it("rejects cross-representation CONTAINS relations", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_CROSS_CONTAINS",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["J_EXPR"]),
-            targets: new Set<FragmentId>(["A_LEFT"]),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.CROSS_REPRESENTATION_CONTAINS,
-        ),
-      ).toBe(true);
-    });
-
-    it("detects cyclic containment hierarchies", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_CYCLE",
-            stage: Stage.JACK,
-            sequenceNumber: 0,
-            content: { text: "abc", fragmentMappings: [] },
-            fragments: [
-              { id: "NODE_A", type: FragmentType.STATEMENT_BLOCK_NODE },
-              { id: "NODE_B", type: FragmentType.STATEMENT_BLOCK_NODE },
+  it("rejects text mappings to undeclared fragments", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = {
+      ...trace,
+      representations: [
+        {
+          ...trace.representations[0],
+          content: {
+            text: "abc",
+            fragmentMappings: [
+              { fragmentId: "missing", ranges: [{ startOffset: 0, endOffset: 2 }] },
             ],
           },
-        ],
-        relations: [
-          {
-            id: "R_A_CONTAINS_B",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["NODE_A"]),
-            targets: new Set<FragmentId>(["NODE_B"]),
-          },
-          {
-            id: "R_B_CONTAINS_A",
-            type: RelationType.CONTAINS,
-            sources: new Set<FragmentId>(["NODE_B"]),
-            targets: new Set<FragmentId>(["NODE_A"]),
-          },
-        ],
-      };
+        },
+        trace.representations[1],
+      ],
+    };
 
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.CYCLIC_CONTAINMENT_HIERARCHY,
-        ),
-      ).toBe(true);
-    });
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
+
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION);
   });
 
-  describe("Transformational and Semantic Relation rules", () => {
-    it("rejects relations with empty sources", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_NO_SOURCES",
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(),
-            targets: new Set<FragmentId>(["A_EXPR"]),
-          },
-        ],
-      };
+  it("rejects tree nodes not declared as fragments", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = {
+      ...trace,
+      representations: [
+        trace.representations[0],
+        {
+          ...trace.representations[1],
+          content: { roots: [{ fragmentId: "missing", label: "Root", children: [] }] },
+        },
+      ],
+    };
 
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.EMPTY_RELATION_SOURCES),
-      ).toBe(true);
-    });
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
 
-    it("rejects non-elimination relations with empty targets", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_NO_TARGETS",
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(["J_EXPR"]),
-            targets: new Set<FragmentId>(),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.EMPTY_RELATION_TARGETS),
-      ).toBe(true);
-    });
-
-    it("rejects self-transformations within the same representation", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_SELF_MAPS",
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(["J_LEFT"]),
-            targets: new Set<FragmentId>(["J_RIGHT"]),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.SELF_TRANSFORMATION),
-      ).toBe(true);
-    });
-
-    it("rejects undeclared relation sources and targets", () => {
-      const baseTrace = GraphTestData.createBaseTrace();
-      const invalidTrace: CompilationTrace = {
-        ...baseTrace,
-        relations: [
-          {
-            id: "R_UNKNOWN_IDS",
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(["NON_EXISTENT_SOURCE"]),
-            targets: new Set<FragmentId>(["NON_EXISTENT_TARGET"]),
-          },
-        ],
-      };
-
-      const result = checkCompilationTrace(invalidTrace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.UNKNOWN_RELATION_SOURCE),
-      ).toBe(true);
-      expect(
-        result.errors.some((error) => error.code === ValidationErrorCode.UNKNOWN_RELATION_TARGET),
-      ).toBe(true);
-    });
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS);
   });
 
-  describe("Content and Scope Integrity rules", () => {
-    it("detects text mappings referencing undeclared fragments", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_TEXT",
-            stage: Stage.JACK,
-            sequenceNumber: 0,
-            content: {
-              text: "let x = 1;",
-              fragmentMappings: [
-                { fragmentId: "UNDECLARED_ID", ranges: [{ startOffset: 0, endOffset: 3 }] },
-              ],
-            },
-            fragments: [{ id: "DECLARED_ID", type: FragmentType.LET_STATEMENT }],
-          },
-        ],
-        relations: [],
-      };
+  it("detects a cycle in tree content", () => {
+    // Arrange
+    const child: TreeNode & { children: TreeNode[] } = {
+      fragmentId: "child",
+      label: "Child",
+      children: [],
+    };
+    const parent: TreeNode = { fragmentId: "parent", label: "Parent", children: [child] };
+    child.children.push(parent);
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace: CompilationTrace = {
+      optimizationSteps: [],
+      relations: [],
+      representations: [
+        {
+          ...trace.representations[1],
+          content: { roots: [parent] },
+          fragments: [
+            { id: "parent", type: FragmentType.STATEMENT_BLOCK_NODE },
+            { id: "child", type: FragmentType.STATEMENT_BLOCK_NODE },
+          ],
+        },
+      ],
+    };
 
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION,
-        ),
-      ).toBe(true);
-    });
+    // Act
+    const validation = checkCompilationTrace(invalidTrace);
 
-    it("detects invalid text ranges (negative, inverted, or out-of-bounds)", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_TEXT",
-            stage: Stage.JACK,
-            sequenceNumber: 0,
-            content: {
-              text: "abc",
-              fragmentMappings: [
-                { fragmentId: "F1", ranges: [{ startOffset: -1, endOffset: 2 }] },
-                { fragmentId: "F2", ranges: [{ startOffset: 2, endOffset: 1 }] },
-                { fragmentId: "F3", ranges: [{ startOffset: 0, endOffset: 5 }] },
-              ],
-            },
-            fragments: [
-              { id: "F1", type: FragmentType.LET_STATEMENT },
-              { id: "F2", type: FragmentType.LET_STATEMENT },
-              { id: "F3", type: FragmentType.LET_STATEMENT },
-            ],
-          },
-        ],
-        relations: [],
-      };
-
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      const rangeErrors = result.errors.filter(
-        (error) => error.code === ValidationErrorCode.INVALID_TEXT_RANGE,
-      );
-      expect(rangeErrors).toHaveLength(3);
-    });
-
-    it("detects tree nodes not declared in representation fragments", () => {
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_TREE",
-            stage: Stage.AST,
-            sequenceNumber: 0,
-            content: {
-              roots: [
-                {
-                  fragmentId: "UNDECLARED_ROOT",
-                  label: "Root",
-                  children: [],
-                },
-              ],
-            },
-            fragments: [],
-          },
-        ],
-        relations: [],
-      };
-
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS,
-        ),
-      ).toBe(true);
-    });
-
-    it("detects cyclic tree node hierarchies", () => {
-      const cyclicChild = {
-        fragmentId: "CYCLE_CHILD",
-        label: "Child",
-        children: [] as any[],
-      };
-      const cyclicParent = {
-        fragmentId: "CYCLE_PARENT",
-        label: "Parent",
-        children: [cyclicChild],
-      };
-      cyclicChild.children.push(cyclicParent);
-
-      const trace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [
-          {
-            id: "REP_TREE",
-            stage: Stage.AST,
-            sequenceNumber: 0,
-            content: {
-              roots: [cyclicParent],
-            },
-            fragments: [
-              { id: "CYCLE_PARENT", type: FragmentType.STATEMENT_BLOCK_NODE },
-              { id: "CYCLE_CHILD", type: FragmentType.STATEMENT_BLOCK_NODE },
-            ],
-          },
-        ],
-        relations: [],
-      };
-
-      const result = checkCompilationTrace(trace);
-      expect(result.isValid).toBe(false);
-      expect(
-        result.errors.some(
-          (error) => error.code === ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY,
-        ),
-      ).toBe(true);
-    });
+    // Assert
+    expectValidationErrors(validation, ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY);
   });
 
-  describe("Exception throwing enforcement", () => {
-    it("throws TraceValidationException with aggregated error messages", () => {
-      const invalidTrace: CompilationTrace = {
-        optimizationSteps: [],
-        representations: [],
-        relations: [
-          {
-            id: "R_BAD",
-            type: RelationType.MAPS_TO,
-            sources: new Set<FragmentId>(),
-            targets: new Set<FragmentId>(),
-          },
-        ],
-      };
+  it("throws an exception carrying all validation diagnostics", () => {
+    // Arrange
+    const invalidTrace: CompilationTrace = {
+      optimizationSteps: [],
+      representations: [],
+      relations: [relation(RelationType.MAPS_TO, [], [])],
+    };
 
-      expect(() => validateCompilationTrace(invalidTrace)).toThrow(TraceValidationException);
-      try {
-        validateCompilationTrace(invalidTrace);
-      } catch (exception) {
-        expect(exception).toBeInstanceOf(TraceValidationException);
-        const typedException = exception as TraceValidationException;
-        expect(typedException.errors.length).toBeGreaterThan(0);
-        expect(typedException.message).toContain("CompilationTrace validation failed");
-      }
-    });
+    // Act
+    let validationFailure: unknown;
+    try {
+      validateCompilationTrace(invalidTrace);
+    } catch (error) {
+      validationFailure = error;
+    }
+
+    // Assert
+    expect(validationFailure).toBeInstanceOf(TraceValidationException);
+    expect(validationFailure).toEqual(
+      expect.objectContaining({
+        message: expect.stringContaining("CompilationTrace validation failed"),
+        errors: expect.arrayContaining([
+          expect.objectContaining({ code: ValidationErrorCode.EMPTY_RELATION_SOURCES }),
+          expect.objectContaining({ code: ValidationErrorCode.EMPTY_RELATION_TARGETS }),
+        ]),
+      }),
+    );
   });
 });

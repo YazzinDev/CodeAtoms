@@ -1,0 +1,7 @@
+class Example {
+    function int value() {
+        var int x;
+        let x = 2 + 3;
+        return x;
+    }
+}

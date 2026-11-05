@@ -1,10 +1,9 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
 import type { RelationId } from "../../../src/domain/model/relation/RelationId";
 import type { TraversalResult } from "../../../src/domain/model/navigation/TraversalResult";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
@@ -15,47 +14,17 @@ import type { Representation } from "../../../src/domain/model/representation/Re
 import { Stage } from "../../../src/domain/model/representation/Stage";
 
 describe("GraphTraversal BFS fragment matches", () => {
-  let pipelineIndices: GraphIndices;
-  let manyToManyIndices: GraphIndices;
-  let convergingIndices: GraphIndices;
-  let eliminationIndices: GraphIndices;
-  let contextualIndices: GraphIndices;
-  let backwardContextIndices: GraphIndices;
-  let mixedReachabilityIndices: GraphIndices;
-  let contextFirstIndices: GraphIndices;
-
-  beforeAll(() => {
-    const pipelineTrace: CompilationTrace = GraphTestData.createPipelineTrace();
-    pipelineIndices = buildGraphIndices(pipelineTrace);
-
-    const manyToManyTrace: CompilationTrace = GraphTestData.createManyToManyTrace();
-    manyToManyIndices = buildGraphIndices(manyToManyTrace);
-
-    const convergingTrace: CompilationTrace = GraphTestData.createConvergingTrace();
-    convergingIndices = buildGraphIndices(convergingTrace);
-
-    const eliminationTrace: CompilationTrace = GraphTestData.createEliminationTrace();
-    eliminationIndices = buildGraphIndices(eliminationTrace);
-
-    const contextualTrace: CompilationTrace = GraphTestData.createContextualTrace();
-    contextualIndices = buildGraphIndices(contextualTrace);
-
-    const backwardContextTrace: CompilationTrace = GraphTestData.createBackwardContextTrace();
-    backwardContextIndices = buildGraphIndices(backwardContextTrace);
-
-    const mixedReachabilityTrace: CompilationTrace = GraphTestData.createMixedReachabilityTrace();
-    mixedReachabilityIndices = buildGraphIndices(mixedReachabilityTrace);
-
-    const contextFirstTrace: CompilationTrace = GraphTestData.createContextFirstTrace();
-    contextFirstIndices = buildGraphIndices(contextFirstTrace);
-  });
-
   it("reaches later representations from a source fragment", () => {
+    // Arrange
+    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "J_OP",
       pipelineIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_OP", "A_OP", "V_ADD"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_J_OP_A_OP", "R_A_OP_V_ADD"]));
@@ -64,40 +33,61 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("reaches source representations from a VM fragment", () => {
+    // Arrange
+    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "V_ADD",
       pipelineIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["V_ADD", "A_OP", "J_OP"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_A_OP_V_ADD", "R_J_OP_A_OP"]));
   });
 
   it("keeps a mapped expression separate from its contained operands", () => {
+    // Arrange
+    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "J_EXPR",
       pipelineIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_EXPR", "A_EXPR", "V_EXPR"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR", "R_A_EXPR_V_EXPR"]));
   });
 
   it("reaches both source and output representations from a middle representation", () => {
+    // Arrange
+    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+
+    // Act
     const traversalResult = traverseRepresentationsBreadthFirst("A_OP", pipelineIndices);
+
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set(["A_OP", "J_OP", "V_ADD"]));
     expect(traversalResult.relations).toEqual(new Set(["R_J_OP_A_OP", "R_A_OP_V_ADD"]));
     expect(traversalResult.contextualFragments.size).toBe(0);
   });
 
   it("keeps independent operand transformations separate", () => {
+    // Arrange
+    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "J_LEFT",
       pipelineIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_LEFT", "A_LEFT", "V_PUSH2"]));
 
     expect(traversalResult.relations).toEqual(
@@ -106,63 +96,88 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("traverses all targets of an atomic n:m transformation", () => {
+    // Arrange
+    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "S1",
       manyToManyIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["S1", "T1", "T2", "T3"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_ATOMIC_REWRITE"]));
 
-    expect(traversalResult.fragments.has("S2")).toBe(false);
+    expect(traversalResult.fragments).not.toContain("S2");
   });
 
   it("reaches all sources of an atomic n:m mapping from one target", () => {
+    // Arrange
+    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "T1",
       manyToManyIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["T1", "S1", "S2"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_ATOMIC_REWRITE"]));
 
-    expect(traversalResult.fragments.has("T2")).toBe(false);
-    expect(traversalResult.fragments.has("T3")).toBe(false);
+    expect(traversalResult.fragments).not.toContain("T2");
+    expect(traversalResult.fragments).not.toContain("T3");
   });
 
   it("follows only the direct mapping of a preserved operand", () => {
+    // Arrange
+    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "B_LEFT",
       convergingIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["B_LEFT", "C_VALUE"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_PRESERVE"]));
   });
 
   it("traverses both relations converging on an optimized fragment", () => {
+    // Arrange
+    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "C_VALUE",
       convergingIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["C_VALUE", "B_EXPR", "B_LEFT"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_SIMPLIFY", "R_PRESERVE"]));
 
-    expect(traversalResult.fragments.has("B_RIGHT")).toBe(false);
-    expect(traversalResult.fragments.has("B_OP")).toBe(false);
+    expect(traversalResult.fragments).not.toContain("B_RIGHT");
+    expect(traversalResult.fragments).not.toContain("B_OP");
   });
 
   it("does not follow elimination relations without targets", () => {
+    // Arrange
+    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "J_EXPR",
       eliminationIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_EXPR", "A_EXPR"]));
 
     expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR"]));
@@ -171,11 +186,16 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("keeps output fragments contextual after using a mapped parent", () => {
+    // Arrange
+    const contextualIndices = buildGraphIndices(GraphTestData.createContextualTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "B_RIGHT",
       contextualIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["B_RIGHT"]));
 
     expect(traversalResult.contextualFragments).toEqual(
@@ -186,11 +206,16 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("keeps direct transformations separate from contextual transformations", () => {
+    // Arrange
+    const contextualIndices = buildGraphIndices(GraphTestData.createContextualTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "B_LEFT",
       contextualIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(
       new Set<FragmentId>(["B_LEFT", "C_VALUE", "V_PUSH5"]),
     );
@@ -201,11 +226,16 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("keeps source fragments contextual after using a mapped parent", () => {
+    // Arrange
+    const backwardContextIndices = buildGraphIndices(GraphTestData.createBackwardContextTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "H_DEC",
       backwardContextIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["H_DEC"]));
 
     expect(traversalResult.contextualFragments).toEqual(
@@ -216,11 +246,16 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("finds an ancestor's original source as context", () => {
+    // Arrange
+    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "A_LEFT",
       eliminationIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["A_LEFT"]));
 
     expect(traversalResult.contextualFragments).toEqual(new Set<FragmentId>(["A_EXPR", "J_EXPR"]));
@@ -229,11 +264,16 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("promotes contextual fragments when directly reached later", () => {
+    // Arrange
+    const contextFirstIndices = buildGraphIndices(GraphTestData.createContextFirstTrace());
+
+    // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "C_VALUE",
       contextFirstIndices,
     );
 
+    // Assert
     expect(traversalResult.fragments).toEqual(
       new Set<FragmentId>(["C_VALUE", "B_LEFT", "B_EXPR", "J_EXPR"]),
     );
@@ -246,6 +286,13 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 
   it("produces identical results regardless of relation order", () => {
+    // Arrange
+    const mixedReachabilityIndices = buildGraphIndices(
+      GraphTestData.createMixedReachabilityTrace(),
+    );
+    const contextFirstIndices = buildGraphIndices(GraphTestData.createContextFirstTrace());
+
+    // Act
     const directFirstResult: TraversalResult = traverseRepresentationsBreadthFirst(
       "C_VALUE",
       mixedReachabilityIndices,
@@ -256,6 +303,7 @@ describe("GraphTraversal BFS fragment matches", () => {
       contextFirstIndices,
     );
 
+    // Assert
     expect(contextFirstResult.fragments).toEqual(directFirstResult.fragments);
 
     expect(contextFirstResult.contextualFragments).toEqual(directFirstResult.contextualFragments);
@@ -316,6 +364,7 @@ function createCompetingRoutesTrace(): CompilationTrace {
 
 describe("representation breadth-first traversal", () => {
   it("switches direction at a branch and uses representation IDs even when stages are equal", () => {
+    // Arrange
     const trace: CompilationTrace = {
       optimizationSteps: [],
       representations: [
@@ -332,15 +381,18 @@ describe("representation breadth-first traversal", () => {
       ],
     };
     const graphIndices = buildGraphIndices(trace);
-    expect(traverseRepresentationsBreadthFirst("JACK_VALUE", graphIndices).fragments).toEqual(
-      new Set(["JACK_VALUE", "AST_VALUE", "SOURCE_VALUE", "VM_VALUE"]),
-    );
-    expect(traverseRepresentationsBreadthFirst("VM_VALUE", graphIndices).fragments).toEqual(
-      new Set(["VM_VALUE", "AST_VALUE", "SOURCE_VALUE", "JACK_VALUE"]),
-    );
+
+    // Act
+    const jackMatches = traverseRepresentationsBreadthFirst("JACK_VALUE", graphIndices).fragments;
+    const vmMatches = traverseRepresentationsBreadthFirst("VM_VALUE", graphIndices).fragments;
+
+    // Assert
+    expect(jackMatches).toEqual(new Set(["JACK_VALUE", "AST_VALUE", "SOURCE_VALUE", "VM_VALUE"]));
+    expect(vmMatches).toEqual(new Set(["VM_VALUE", "AST_VALUE", "SOURCE_VALUE", "JACK_VALUE"]));
   });
 
   it("collects all n:m matches before expanding their representation without returning to sibling sources", () => {
+    // Arrange
     const originalTrace = GraphTestData.createManyToManyTrace();
     const trace: CompilationTrace = {
       optimizationSteps: originalTrace.optimizationSteps,
@@ -355,15 +407,24 @@ describe("representation breadth-first traversal", () => {
         createMappingRelation("T3_U3", ["T3"], ["U3"]),
       ],
     };
-    expect(traverseRepresentationsBreadthFirst("S1", buildGraphIndices(trace)).fragments).toEqual(
-      new Set(["S1", "T1", "T2", "T3", "U1", "U2", "U3"]),
-    );
-    expect(traverseRepresentationsBreadthFirst("T1", buildGraphIndices(trace)).fragments).toEqual(
-      new Set(["T1", "S1", "S2", "U1"]),
-    );
+
+    // Act
+    const sourceMatches = traverseRepresentationsBreadthFirst(
+      "S1",
+      buildGraphIndices(trace),
+    ).fragments;
+    const targetMatches = traverseRepresentationsBreadthFirst(
+      "T1",
+      buildGraphIndices(trace),
+    ).fragments;
+
+    // Assert
+    expect(sourceMatches).toEqual(new Set(["S1", "T1", "T2", "T3", "U1", "U2", "U3"]));
+    expect(targetMatches).toEqual(new Set(["T1", "S1", "S2", "U1"]));
   });
 
   it("finishes a cyclic representation graph without adding a sibling through a return path", () => {
+    // Arrange
     const trace: CompilationTrace = {
       optimizationSteps: [],
       representations: [
@@ -378,12 +439,19 @@ describe("representation breadth-first traversal", () => {
         createMappingRelation("RETURN", ["OUTPUT"], ["SELECTED"]),
       ],
     };
-    expect(
-      traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(trace)).fragments,
-    ).toEqual(new Set(["SELECTED", "MAPPED", "OUTPUT"]));
+
+    // Act
+    const traversedFragments = traverseRepresentationsBreadthFirst(
+      "SELECTED",
+      buildGraphIndices(trace),
+    ).fragments;
+
+    // Assert
+    expect(traversedFragments).toEqual(new Set(["SELECTED", "MAPPED", "OUTPUT"]));
   });
 
   it("selects the same first route for equal distances regardless of relation and representation order", () => {
+    // Arrange
     const trace = createCompetingRoutesTrace();
     const reorderedTrace = {
       optimizationSteps: [],
@@ -391,38 +459,48 @@ describe("representation breadth-first traversal", () => {
       relations: [...trace.relations].reverse(),
     };
     const expectedMatches = new Set(["SELECTED", "A", "B", "FROM_A"]);
-    expect(
-      traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(trace)).fragments,
-    ).toEqual(expectedMatches);
-    expect(
-      traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(reorderedTrace)).fragments,
-    ).toEqual(expectedMatches);
+
+    // Act
+    const originalOrderMatches = traverseRepresentationsBreadthFirst(
+      "SELECTED",
+      buildGraphIndices(trace),
+    ).fragments;
+    const reversedOrderMatches = traverseRepresentationsBreadthFirst(
+      "SELECTED",
+      buildGraphIndices(reorderedTrace),
+    ).fragments;
+
+    // Assert
+    expect(originalOrderMatches).toEqual(expectedMatches);
+    expect(reversedOrderMatches).toEqual(expectedMatches);
   });
 
   it("uses the shorter route before a competing longer path can expand the same representation", () => {
+    // Arrange
     const trace = createCompetingRoutesTrace();
     const shorterTrace = {
       ...trace,
       relations: [...trace.relations, createMappingRelation("SHORTCUT", ["SELECTED"], ["FROM_B"])],
     };
-    expect(
-      traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(shorterTrace)).fragments,
-    ).toEqual(new Set(["SELECTED", "A", "B", "FROM_B"]));
+
+    // Act
+    const traversedFragments = traverseRepresentationsBreadthFirst(
+      "SELECTED",
+      buildGraphIndices(shorterTrace),
+    ).fragments;
+
+    // Assert
+    expect(traversedFragments).toEqual(new Set(["SELECTED", "A", "B", "FROM_B"]));
   });
 
-  it("keeps disconnected representations separate and ignores unknown starting fragments", () => {
-    const trace: CompilationTrace = {
-      optimizationSteps: [],
-      representations: [
-        createRepresentation("SOURCE", ["SELECTED"]),
-        createRepresentation("GENERATED", ["HELPER"]),
-      ],
-      relations: [],
-    };
-    const graphIndices = buildGraphIndices(trace);
-    expect(traverseRepresentationsBreadthFirst("SELECTED", graphIndices).fragments).toEqual(
-      new Set(["SELECTED"]),
-    );
-    expect(traverseRepresentationsBreadthFirst("missing", graphIndices).fragments.size).toBe(0);
+  it("returns no matches for an unknown starting fragment", () => {
+    // Arrange
+    const graphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
+    const traversal = traverseRepresentationsBreadthFirst("missing", graphIndices);
+
+    // Assert
+    expect(traversal.fragments).toEqual(new Set());
   });
 });

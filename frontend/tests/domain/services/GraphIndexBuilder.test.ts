@@ -1,179 +1,133 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
-import type { Fragment } from "../../../src/domain/model/fragment/Fragment";
-import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import { describe, expect, it } from "vitest";
 import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
-import type { Relation } from "../../../src/domain/model/relation/Relation";
-import type { Representation } from "../../../src/domain/model/representation/Representation";
 import { Stage } from "../../../src/domain/model/representation/Stage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
-describe("GraphIndexBuilder", () => {
-  let baseTrace: CompilationTrace;
-  let baseIndices: GraphIndices;
-  let manyToManyIndices: GraphIndices;
-  let eliminationIndices: GraphIndices;
+describe("Graph indexes", () => {
+  it("indexes fragment categories and owning representations by ID", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
 
-  beforeAll(() => {
-    baseTrace = GraphTestData.createBaseTrace();
-    baseIndices = buildGraphIndices(baseTrace);
+    // Act
+    const indices = buildGraphIndices(trace);
 
-    const manyToManyTrace: CompilationTrace = GraphTestData.createManyToManyTrace();
-    manyToManyIndices = buildGraphIndices(manyToManyTrace);
-
-    const eliminationTrace: CompilationTrace = GraphTestData.createEliminationTrace();
-    eliminationIndices = buildGraphIndices(eliminationTrace);
+    // Assert
+    expect(indices.fragmentById.get("J_OP")).toMatchObject({ type: FragmentType.OPERATOR });
+    expect(indices.fragmentById.get("A_OP")).toMatchObject({ type: FragmentType.OPERATOR_NODE });
+    expect(indices.representationByFragmentId.get("J_OP")).toMatchObject({ stage: Stage.JACK });
+    expect(indices.representationByFragmentId.get("A_OP")).toMatchObject({ stage: Stage.AST });
+    expect(indices.representationByFragmentId.get("J_OP")).toBe(trace.representations[0]);
   });
 
-  it("indexes fragments by their IDs", () => {
-    const jackFragment: Fragment | undefined = baseIndices.fragmentById.get("J_OP");
-    const astFragment: Fragment | undefined = baseIndices.fragmentById.get("A_OP");
+  it.each([
+    {
+      direction: "outgoingRelations" as const,
+      fragment: "J_EXPR",
+      relations: ["R_J_CONTAINS", "R_EXPR"],
+    },
+    { direction: "incomingRelations" as const, fragment: "A_EXPR", relations: ["R_EXPR"] },
+    { direction: "incomingRelations" as const, fragment: "J_OP", relations: ["R_J_CONTAINS"] },
+    { direction: "incomingRelations" as const, fragment: "J_EXPR", relations: [] },
+    { direction: "outgoingRelations" as const, fragment: "A_OP", relations: [] },
+  ])(
+    "indexes $direction of $fragment without mixing directions",
+    ({ direction, fragment, relations }) => {
+      // Arrange
+      const trace = GraphTestData.createBaseTrace();
 
-    expect(jackFragment?.type).toBe(FragmentType.OPERATOR);
-    expect(astFragment?.type).toBe(FragmentType.OPERATOR_NODE);
+      // Act
+      const indices = buildGraphIndices(trace);
+
+      // Assert
+      const relationIds = (indices[direction].get(fragment) ?? []).map((relation) => relation.id);
+      expect(new Set(relationIds)).toEqual(new Set(relations));
+      expect(relationIds).toHaveLength(relations.length);
+    },
+  );
+
+  it.each([
+    { direction: "outgoingRelations" as const, fragment: "S1", relations: ["R_ATOMIC_REWRITE"] },
+    { direction: "outgoingRelations" as const, fragment: "S2", relations: ["R_ATOMIC_REWRITE"] },
+    {
+      direction: "incomingRelations" as const,
+      fragment: "T1",
+      relations: ["R_ATOMIC_REWRITE", "R_T_CONTAINS"],
+    },
+    {
+      direction: "incomingRelations" as const,
+      fragment: "T2",
+      relations: ["R_ATOMIC_REWRITE", "R_T_CONTAINS"],
+    },
+    {
+      direction: "incomingRelations" as const,
+      fragment: "T3",
+      relations: ["R_ATOMIC_REWRITE", "R_T_CONTAINS"],
+    },
+  ])("indexes every n:m participant at $fragment", ({ direction, fragment, relations }) => {
+    // Arrange
+    const trace = GraphTestData.createManyToManyTrace();
+
+    // Act
+    const indices = buildGraphIndices(trace);
+
+    // Assert
+    const relationIds = (indices[direction].get(fragment) ?? []).map((relation) => relation.id);
+    expect(new Set(relationIds)).toEqual(new Set(relations));
+    expect(relationIds).toHaveLength(relations.length);
   });
 
-  it("maps fragments to their owning representations", () => {
-    const jackRepresentation: Representation | undefined =
-      baseIndices.representationByFragmentId.get("J_OP");
+  it("indexes removal at its source without inventing a target", () => {
+    // Arrange
+    const trace = GraphTestData.createEliminationTrace();
 
-    const astRepresentation: Representation | undefined =
-      baseIndices.representationByFragmentId.get("A_OP");
+    // Act
+    const indices = buildGraphIndices(trace);
 
-    expect(jackRepresentation?.stage).toBe(Stage.JACK);
-    expect(astRepresentation?.stage).toBe(Stage.AST);
-    expect(jackRepresentation).toBe(baseTrace.representations[0]);
+    // Assert
+    expect(indices.outgoingRelations.get("A_EXPR")?.map((relation) => relation.id)).toEqual(
+      expect.arrayContaining(["R_A_CONTAINS", "R_ELIM"]),
+    );
+    const incomingIds = [...indices.incomingRelations.values()]
+      .flat()
+      .map((relation) => relation.id);
+    expect(incomingIds).not.toContain("R_ELIM");
   });
 
-  it("indexes outgoing relations by source fragments", () => {
-    const outgoingRelations: readonly Relation[] | undefined =
-      baseIndices.outgoingRelations.get("J_EXPR");
+  it("indexes direct containment while leaving roots and leaves unconnected", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
 
-    expect(outgoingRelations).toHaveLength(2);
-    expect(outgoingRelations?.some((relation) => relation.id === "R_J_CONTAINS")).toBe(true);
-    expect(outgoingRelations?.some((relation) => relation.id === "R_EXPR")).toBe(true);
+    // Act
+    const indices = buildGraphIndices(trace);
+
+    // Assert
+    expect(indices.parentByFragmentId).toEqual(
+      new Map([
+        ["J_LEFT", "J_EXPR"],
+        ["J_OP", "J_EXPR"],
+        ["J_RIGHT", "J_EXPR"],
+        ["A_LEFT", "A_EXPR"],
+        ["A_OP", "A_EXPR"],
+        ["A_RIGHT", "A_EXPR"],
+      ]),
+    );
+    expect(indices.childrenByFragmentId).toEqual(
+      new Map([
+        ["J_EXPR", ["J_LEFT", "J_OP", "J_RIGHT"]],
+        ["A_EXPR", ["A_LEFT", "A_OP", "A_RIGHT"]],
+      ]),
+    );
   });
 
-  it("indexes incoming relations by target fragments", () => {
-    const astIncomingRelations: readonly Relation[] | undefined =
-      baseIndices.incomingRelations.get("A_EXPR");
+  it("identifies AST fragments without including JACK fragments", () => {
+    // Arrange
+    const trace = GraphTestData.createBaseTrace();
 
-    const jackIncomingRelations: readonly Relation[] | undefined =
-      baseIndices.incomingRelations.get("J_OP");
+    // Act
+    const indices = buildGraphIndices(trace);
 
-    expect(astIncomingRelations).toHaveLength(1);
-    expect(astIncomingRelations?.some((relation) => relation.id === "R_EXPR")).toBe(true);
-
-    expect(jackIncomingRelations).toHaveLength(1);
-    expect(jackIncomingRelations?.some((relation) => relation.id === "R_J_CONTAINS")).toBe(true);
-  });
-
-  it("indexes all sources and targets of an n:m relation", () => {
-    const sourceIds: readonly FragmentId[] = ["S1", "S2"];
-    const targetIds: readonly FragmentId[] = ["T1", "T2", "T3"];
-
-    for (const sourceId of sourceIds) {
-      const outgoingRelations: readonly Relation[] | undefined =
-        manyToManyIndices.outgoingRelations.get(sourceId);
-
-      expect(outgoingRelations).toHaveLength(1);
-      expect(outgoingRelations?.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
-    }
-
-    for (const targetId of targetIds) {
-      const incomingRelations: readonly Relation[] | undefined =
-        manyToManyIndices.incomingRelations.get(targetId);
-
-      expect(incomingRelations).toHaveLength(2);
-      expect(incomingRelations?.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
-      expect(incomingRelations?.some((relation) => relation.id === "R_T_CONTAINS")).toBe(true);
-    }
-  });
-
-  it("does not mix incoming and outgoing relations", () => {
-    const incomingRelations: ReadonlyMap<FragmentId, readonly Relation[]> =
-      baseIndices.incomingRelations;
-
-    const outgoingRelations: ReadonlyMap<FragmentId, readonly Relation[]> =
-      baseIndices.outgoingRelations;
-
-    expect(incomingRelations.has("J_EXPR")).toBe(false);
-    expect(outgoingRelations.has("A_OP")).toBe(false);
-  });
-
-  it("indexes elimination relations without targets", () => {
-    const outgoingRelations: readonly Relation[] | undefined =
-      eliminationIndices.outgoingRelations.get("A_EXPR");
-
-    const incomingRelations: readonly Relation[] = [
-      ...eliminationIndices.incomingRelations.values(),
-    ].flat();
-
-    expect(outgoingRelations).toHaveLength(2);
-    expect(outgoingRelations?.some((relation) => relation.id === "R_ELIM")).toBe(true);
-    expect(incomingRelations.some((relation) => relation.id === "R_ELIM")).toBe(false);
-  });
-
-  it("indexes direct parents from CONTAINS relations", () => {
-    const parentByFragmentId: ReadonlyMap<FragmentId, FragmentId> = baseIndices.parentByFragmentId;
-
-    expect(parentByFragmentId.get("J_LEFT")).toBe("J_EXPR");
-    expect(parentByFragmentId.get("J_OP")).toBe("J_EXPR");
-    expect(parentByFragmentId.get("J_RIGHT")).toBe("J_EXPR");
-
-    expect(parentByFragmentId.get("A_LEFT")).toBe("A_EXPR");
-    expect(parentByFragmentId.get("A_OP")).toBe("A_EXPR");
-    expect(parentByFragmentId.get("A_RIGHT")).toBe("A_EXPR");
-  });
-
-  it("indexes direct children from CONTAINS relations", () => {
-    const jackChildren: readonly FragmentId[] | undefined =
-      baseIndices.childrenByFragmentId.get("J_EXPR");
-
-    const astChildren: readonly FragmentId[] | undefined =
-      baseIndices.childrenByFragmentId.get("A_EXPR");
-
-    expect(jackChildren).toHaveLength(3);
-    expect(jackChildren?.includes("J_LEFT")).toBe(true);
-    expect(jackChildren?.includes("J_OP")).toBe(true);
-    expect(jackChildren?.includes("J_RIGHT")).toBe(true);
-
-    expect(astChildren).toHaveLength(3);
-    expect(astChildren?.includes("A_LEFT")).toBe(true);
-    expect(astChildren?.includes("A_OP")).toBe(true);
-    expect(astChildren?.includes("A_RIGHT")).toBe(true);
-  });
-
-  it("allows root fragments without parents and leaves without children", () => {
-    const parentByFragmentId: ReadonlyMap<FragmentId, FragmentId> = baseIndices.parentByFragmentId;
-
-    const childrenByFragmentId: ReadonlyMap<FragmentId, readonly FragmentId[]> =
-      baseIndices.childrenByFragmentId;
-
-    expect(parentByFragmentId.has("J_EXPR")).toBe(false);
-    expect(parentByFragmentId.has("A_EXPR")).toBe(false);
-
-    expect(childrenByFragmentId.has("J_OP")).toBe(false);
-    expect(childrenByFragmentId.has("A_OP")).toBe(false);
-  });
-
-  it("does not index transformation relations as containment", () => {
-    const jackChildren: readonly FragmentId[] | undefined =
-      baseIndices.childrenByFragmentId.get("J_EXPR");
-
-    const astParent: FragmentId | undefined = baseIndices.parentByFragmentId.get("A_EXPR");
-
-    expect(jackChildren?.includes("A_EXPR")).toBe(false);
-    expect(astParent).toBeUndefined();
-  });
-
-  it("indexes AST fragments from regular Stage.AST tree nodes", () => {
-    expect(baseIndices.astFragmentIds.has("A_EXPR")).toBe(true);
-    expect(baseIndices.astFragmentIds.has("A_LEFT")).toBe(true);
-    expect(baseIndices.astFragmentIds.has("A_OP")).toBe(true);
-    expect(baseIndices.astFragmentIds.has("A_RIGHT")).toBe(true);
-    expect(baseIndices.astFragmentIds.has("J_EXPR")).toBe(false);
+    // Assert
+    expect(indices.astFragmentIds).toEqual(new Set(["A_EXPR", "A_LEFT", "A_OP", "A_RIGHT"]));
   });
 });

@@ -24,14 +24,14 @@ class OptimizationSelectionTest {
     @EnumSource(OptimizationRule.class)
     @DisplayName("Each rule can run independently without enabling other rules")
     void runsOnlySelectedRule(OptimizationRule selectedRule) {
-        //Arrange
+        // Arrange
         ClassNode originalClassNode = checkedClass();
 
-        //Act
+        // Act
         AstOptimizationResult result = new AstOptimizationService()
                 .optimize(List.of(originalClassNode), Set.of(selectedRule), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result.steps())
                 .isNotEmpty()
                 .allSatisfy(step -> assertThat(step.rule()).isEqualTo(selectedRule));
@@ -40,14 +40,14 @@ class OptimizationSelectionTest {
     @Test
     @DisplayName("An empty selection preserves the original AST and creates no steps")
     void disablesAllRules() {
-        //Arrange
+        // Arrange
         ClassNode originalClassNode = checkedClass();
 
-        //Act
+        // Act
         AstOptimizationResult result =
                 new AstOptimizationService().optimize(List.of(originalClassNode), Set.of(), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result.steps()).isEmpty();
         assertThat(result.finalClassNodes().getFirst()).isSameAs(originalClassNode);
     }
@@ -55,7 +55,7 @@ class OptimizationSelectionTest {
     @Test
     @DisplayName("Rule priority is independent of selection order and restarts after propagation")
     void retainsRulePriority() {
-        //Arrange
+        // Arrange
         ClassNode originalClassNode = checkedClass();
         List<OptimizationRule> forwardRules =
                 List.of(OptimizationRule.CONSTANT_FOLDING, OptimizationRule.CONSTANT_PROPAGATION);
@@ -63,22 +63,23 @@ class OptimizationSelectionTest {
                 List.of(OptimizationRule.CONSTANT_PROPAGATION, OptimizationRule.CONSTANT_FOLDING);
         AstOptimizationService optimizer = new AstOptimizationService();
 
-        //Act
+        // Act
         AstOptimizationResult forward = optimizer.optimize(
                 List.of(originalClassNode), new LinkedHashSet<>(forwardRules), CompilationObserver.NONE);
         AstOptimizationResult reverse = optimizer.optimize(
                 List.of(originalClassNode), new LinkedHashSet<>(reverseRules), CompilationObserver.NONE);
 
-        //Assert
+        String renderedFinalState = new JackTextRenderingService()
+                .render(forward.finalClassNodes().getFirst())
+                .text();
+
+        // Assert
         assertThat(forward.steps())
                 .extracting(step -> step.rule())
                 .containsExactlyElementsOf(
                         reverse.steps().stream().map(step -> step.rule()).toList());
         assertThat(forward.steps().getFirst().rule()).isEqualTo(OptimizationRule.CONSTANT_FOLDING);
-        assertThat(new JackTextRenderingService()
-                        .render(forward.finalClassNodes().getFirst())
-                        .text())
-                .contains("return 6;");
+        assertThat(renderedFinalState).contains("return 6;");
     }
 
     /** One checked class supplies an independent opportunity for every supported rule. */

@@ -1,0 +1,9 @@
+class Calc {
+    function int sum(int n) {
+        var int a, b;
+        if (n = 0) { return a + b; }
+        let a = n;
+        let b = Calc.sum(n - 1);
+        return a + b;
+    }
+}

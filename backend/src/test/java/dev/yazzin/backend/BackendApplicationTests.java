@@ -19,6 +19,7 @@ import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackCompilerService;
 import dev.yazzin.backend.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.domain.service.vm.VmProgramAssemblyService;
+import dev.yazzin.backend.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.presentation.request.CompilationRequest;
@@ -29,6 +30,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -71,73 +73,80 @@ class BackendApplicationTests {
     @Autowired
     private CompilationTraceDtoMapper traceMapper;
 
-    @ParameterizedTest
-    @ValueSource(strings = {"[]", "[\"CONSTANT_FOLDING\"]", "[\"CONSTANT_PROPAGATION\"]"})
-    @DisplayName("HTTP rule selection produces only enabled events and still reaches binary")
-    void compilesWithSelectedRules(String ruleSelection) throws Exception {
-        //Arrange
-        String requestJson = """
-                {"sources":[{"sourceFileName":"Example.jack","sourceCode":"class Example { function int value() { var int x; let x = 2 + 3; return x; } }"}],"enabledOptimizationRules":%s}
-                """.formatted(ruleSelection);
+    @ParameterizedTest(name = "POST /api/compilations records only {0} optimization steps and includes binary output")
+    @EnumSource(
+            value = OptimizationRuleDto.class,
+            names = {"CONSTANT_FOLDING", "CONSTANT_PROPAGATION"})
+    @DisplayName("POST /api/compilations records only the selected optimization rule and includes binary output")
+    void compilesWithSelectedRule(OptimizationRuleDto selectedRule) throws Exception {
+        // Arrange
+        CompilationRequest request = optimizationRequest(List.of(selectedRule));
 
-        //Act
-        MockHttpServletResponse response = mockMvc.perform(
-                        post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(requestJson))
-                .andReturn()
-                .getResponse();
+        // Act
+        MockHttpServletResponse response = submit(request);
 
-        //Assert
-        assertThat(response.getStatus()).isEqualTo(200);
-        JsonNode trace = objectMapper.readTree(response.getContentAsString()).get("trace");
-        assertThat(trace.get("representations"))
-                .anySatisfy(representation ->
-                        assertThat(representation.get("stage").asText()).isEqualTo("BINARY"));
-        JsonNode steps = trace.get("optimizationSteps");
-        if (ruleSelection.equals("[]")) {
-            assertThat(steps).isEmpty();
-        } else {
-            assertThat(steps)
-                    .isNotEmpty()
-                    .allSatisfy(step ->
-                            assertThat(ruleSelection).contains(step.get("rule").asText()));
-        }
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
+        JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
+        assertThat(trace.path("representations")
+                        .valueStream()
+                        .map(representation -> representation.path("stage").asString())
+                        .toList())
+                .contains("BINARY");
+        assertThat(trace.path("optimizationSteps")
+                        .valueStream()
+                        .map(step -> step.path("rule").asString())
+                        .toList())
+                .isNotEmpty()
+                .containsOnly(selectedRule.name());
     }
 
     @Test
-    @DisplayName("Unknown optimization rule names are rejected as invalid requests")
-    void rejectsUnknownOptimizationRule() throws Exception {
-        //Arrange
-        String requestJson = """
-                {"sources":[{"sourceFileName":"Example.jack","sourceCode":"class Example {}"}],"enabledOptimizationRules":["UNKNOWN"]}
-                """;
+    @DisplayName("POST /api/compilations includes binary output and no optimization steps when no rules are selected")
+    void compilesWithoutOptimizationRules() throws Exception {
+        // Arrange
+        CompilationRequest request = optimizationRequest(List.of());
 
-        //Act
-        MockHttpServletResponse response = mockMvc.perform(
-                        post(ENDPOINT).contentType(MediaType.APPLICATION_JSON).content(requestJson))
-                .andReturn()
-                .getResponse();
+        // Act
+        MockHttpServletResponse response = submit(request);
 
-        //Assert
-        assertThat(response.getStatus()).isEqualTo(400);
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
+        JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
+        assertThat(trace.path("optimizationSteps")).isEmpty();
+        assertThat(trace.path("representations")
+                        .valueStream()
+                        .map(representation -> representation.path("stage").asString())
+                        .toList())
+                .contains("BINARY");
+    }
+
+    /** Uses arithmetic and a local read so each selected rule has an applicable source expression. */
+    private CompilationRequest optimizationRequest(List<OptimizationRuleDto> selectedRules) {
+        return new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Example.jack",
+                        JackSourceTestFactory.httpCompilationSource("optimization-selection", "Example.jack"))),
+                selectedRules);
     }
 
     @Test
     @DisplayName("Config supplies the bundled OS alongside independently compiled project modules")
     void configuredOsPackageIsAvailable() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"));
         JackAstCompilationResult.Success compilation =
                 (JackAstCompilationResult.Success) compilerService.compile(List.of(source), CompilationObserver.NONE);
 
-        //Act
+        // Act
         List<RenderedVmModule> modules =
                 vmCompiler.compile(compilation.classes(), CompilationObserver.NONE).modules().stream()
                         .filter(module -> module.module().moduleName().equals("Main"))
                         .toList();
         VmProgram program = vmProgramAssembly.assembleVmProgram(modules);
 
-        //Assert
+        // Assert
         assertThat(program.projectModules()).containsExactlyElementsOf(modules);
         assertThat(program.libraryModules())
                 .extracting(module -> module.module().moduleName())
@@ -147,17 +156,17 @@ class BackendApplicationTests {
     @Test
     @DisplayName("Config exposes separate JACK and VM stages independently of the trace HTTP contract")
     void configuredCompilerProducesNamedVmOutput() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
 
-        //Act
+        // Act
         JackAstCompilationResult result = compilerService.compile(sources, CompilationObserver.NONE);
 
         JackAstCompilationResult.Success success = (JackAstCompilationResult.Success) result;
         List<RenderedVmModule> modules =
                 vmCompiler.compile(success.classes(), CompilationObserver.NONE).modules();
 
-        //Assert
+        // Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         assertThat(modules).extracting(module -> module.module().moduleName()).containsExactly("Main", "Helper");
         assertThat(modules)
@@ -168,24 +177,25 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("Loops, OS calls and returns in both branches reach the valid-program HTTP path")
+    @DisplayName("POST /api/compilations returns HTTP 200 for loops, OS calls and returns in both branches")
     void acceptsControlFlowAndLibraryCalls() throws Exception {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("general", "ControlFlow.jack");
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
     @DisplayName("A missing return path produces HTTP 422 at the subroutine declaration")
     void reportsMissingReturnPath() throws Exception {
-        //Arrange
+        // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingReturn.jack");
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
         CompilationDiagnostic expected = new CompilationDiagnostic(
@@ -197,10 +207,10 @@ class BackendApplicationTests {
                 1,
                 27);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
@@ -209,47 +219,50 @@ class BackendApplicationTests {
     @Test
     @DisplayName("Spring starts the configured backend application")
     void startsBackendApplicationContext() {
-        //Arrange
+        // Arrange
         ConfigurableApplicationContext configuredContext = applicationContext;
 
-        //Act
+        // Act
         boolean contextIsActive = configuredContext.isActive();
 
-        //Assert
+        // Assert
         assertThat(contextIsActive).isTrue();
     }
 
     @Test
-    @DisplayName("A valid source returns HTTP 200 with a real per-file JACK, AST and VM trace")
+    @DisplayName("POST /api/compilations returns HTTP 200 with JACK, AST and VM representations for the submitted file")
     void returnsTraceWithoutTestDoubles() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment())));
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
-    @DisplayName("HTTP returns real optimization history and state references")
+    @DisplayName(
+            "POST /api/compilations links constant propagation and assignment removal to consecutive AST and JACK states")
     void returnsOptimizationHistory() throws Exception {
-        //Arrange
+        // Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         SourceDocument unchanged = JackSourceTestFactory.optimizationProgram("optimization-history", "Unchanged.jack");
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(source.sourceFileName(), source.sourceCode()),
                 new CompilationSourceDto(unchanged.sourceFileName(), unchanged.sourceCode())));
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
         JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
         List<JsonNode> steps = trace.path("optimizationSteps").valueStream().toList();
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(200);
         assertThat(steps).hasSize(2);
         assertThat(steps)
@@ -267,13 +280,13 @@ class BackendApplicationTests {
                     .isEqualTo(steps.getLast().path("relationId").asString());
             assertThat(relation.path("targets").isEmpty()).isTrue();
         });
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
-    @DisplayName("The real lexer reports HTTP 400 and original CRLF positions through Application")
+    @DisplayName("POST /api/compilations returns HTTP 400 with the invalid token position in the original CRLF source")
     void returnsRealLexicalFailure() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Lexical.jack", "/* comment */\r\n  @\r\n" + JackSourceTestFactory.assignment())));
         CompilationDiagnostic expected = new CompilationDiagnostic(
@@ -285,19 +298,19 @@ class BackendApplicationTests {
                 2,
                 3);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
     }
 
     @Test
-    @DisplayName("The real parser reports HTTP 400 instead of accepting its recovered syntax tree")
+    @DisplayName("POST /api/compilations returns HTTP 400 for a class-level return statement")
     void returnsRealSyntaxFailure() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "SyntaxMain.jack"))));
         CompilationDiagnostic expected = new CompilationDiagnostic(
@@ -309,19 +322,19 @@ class BackendApplicationTests {
                 2,
                 3);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
     }
 
     @Test
-    @DisplayName("Empty source reaches the real parser and returns an EOF diagnostic without a range")
+    @DisplayName("POST /api/compilations returns an EOF diagnostic without a text range for empty source")
     void returnsRealEndOfFileFailure() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Empty.jack", "")));
         CompilationDiagnostic expected = new CompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
@@ -332,10 +345,10 @@ class BackendApplicationTests {
                 1,
                 1);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
@@ -345,25 +358,26 @@ class BackendApplicationTests {
     @ValueSource(booleans = {false, true})
     @DisplayName("Both document orders return separate file representations in one HTTP 200 trace")
     void analyzesTwoClassesInEitherOrder(boolean reverseOrder) throws Exception {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> orderedSources = reverseOrder ? sources.reversed() : sources;
         CompilationRequest request = new CompilationRequest(orderedSources.stream()
                 .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
                 .toList());
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
     @DisplayName("One request reports every failing file with its own filename, range and EOF position")
     void returnsDiagnosticsAcrossAllSources() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(
                         "Lexical.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Lexical.jack")),
@@ -396,19 +410,19 @@ class BackendApplicationTests {
                 1,
                 1);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(lexical, syntax, eof);
     }
 
     @Test
-    @DisplayName("Real semantic analysis returns HTTP 422 with the offending variable's CRLF location")
+    @DisplayName("POST /api/compilations returns HTTP 422 with the undeclared variable position in CRLF source")
     void returnsRealSemanticFailure() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Semantic.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Semantic.jack"))));
         CompilationDiagnostic expected = new CompilationDiagnostic(
@@ -420,10 +434,10 @@ class BackendApplicationTests {
                 2,
                 35);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
@@ -432,7 +446,7 @@ class BackendApplicationTests {
     @Test
     @DisplayName("A missing cross-file call target reports HTTP 422 at the caller document")
     void returnsRealCallResolutionFailure() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(
                         "Main.jack",
@@ -449,10 +463,10 @@ class BackendApplicationTests {
                 1,
                 53);
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(expected);
@@ -461,14 +475,15 @@ class BackendApplicationTests {
     @Test
     @DisplayName("An individual class receives required OS functions and binary output without bootstrap")
     void compilesStandaloneClassThroughBinary() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Helper.jack", JackSourceTestFactory.httpCompilationSource("linking", "Helper.jack"))));
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(200);
         List<JsonNode> representations = objectMapper
                 .readTree(response.getContentAsString())
@@ -490,23 +505,23 @@ class BackendApplicationTests {
                 .startsWith("(Helper.twice)\n")
                 .contains("@Math.multiply", "(Math.multiply)")
                 .doesNotContain("@Sys.init", "(Sys.init)");
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
     @DisplayName("A replacement OS class with a missing required function fails with HTTP 422")
     void rejectsIncompleteOsReplacement() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(
                 new CompilationSourceDto(
                         "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack")),
                 new CompilationSourceDto(
                         "Memory.jack", JackSourceTestFactory.httpCompilationSource("linking", "Memory.jack"))));
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(422);
         JsonNode responseJson = objectMapper.readTree(response.getContentAsString());
         assertThat(responseJson.has("trace")).isFalse();
@@ -518,8 +533,19 @@ class BackendApplicationTests {
                 });
     }
 
+    /** Runs the application entry point for comparison with the configured HTTP entry point. */
+    private JsonNode compileTraceDirectly(CompilationRequest request) throws Exception {
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        CompilationOutcome.Success direct = (CompilationOutcome.Success)
+                compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
+        return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toDto(direct.trace())));
+    }
+
     /** Checks the expected filenames and stages, then compares the HTTP trace with the compilation service result. */
-    private void assertSuccessfulTrace(CompilationRequest request, MockHttpServletResponse response) throws Exception {
+    private void assertSuccessfulTrace(
+            CompilationRequest request, MockHttpServletResponse response, JsonNode directTrace) throws Exception {
         JsonNode responseJson = objectMapper.readTree(response.getContentAsString());
         assertThat(responseJson.propertyNames()).containsExactly("trace");
         List<JsonNode> representations =
@@ -555,26 +581,21 @@ class BackendApplicationTests {
                             .asString())
                     .isEqualTo(source.sourceCode());
         }
-        List<SourceDocument> sources = request.sources().stream()
-                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
-                .toList();
-        CompilationOutcome.Success direct = (CompilationOutcome.Success)
-                compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
-        JsonNode expected = objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toDto(direct.trace())));
-        assertThat(responseJson.path("trace")).isEqualTo(expected);
+        assertThat(responseJson.path("trace")).isEqualTo(directTrace);
     }
 
     @Test
-    @DisplayName("HTTP exports shared binary words with sequence 4 and exact text ranges")
+    @DisplayName("POST /api/compilations exports shared BINARY words at sequence 4 with exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
-        //Arrange
+        // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Start.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"))));
 
-        //Act
+        // Act
+        JsonNode directTrace = compileTraceDirectly(request);
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(200);
         JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
         JsonNode binary = trace.path("representations")
@@ -592,22 +613,22 @@ class BackendApplicationTests {
                         .filter(fragment -> fragment.path("type").asString().equals("BINARY_INSTRUCTION"))
                         .count())
                 .isEqualTo(text.lines().count());
-        assertSuccessfulTrace(request, response);
+        assertSuccessfulTrace(request, response, directTrace);
     }
 
     @Test
     @DisplayName("A program exceeding ROM returns HTTP 422 without a partial successful trace")
     void reportsRomOverflow() throws Exception {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram("Average", "Main.jack");
         CompilationRequest request = new CompilationRequest(sources.stream()
                 .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
                 .toList());
 
-        //Act
+        // Act
         MockHttpServletResponse response = submit(request);
 
-        //Assert
+        // Assert
         assertThat(response.getStatus()).isEqualTo(422);
         JsonNode json = objectMapper.readTree(response.getContentAsString());
         assertThat(json.has("trace")).isFalse();

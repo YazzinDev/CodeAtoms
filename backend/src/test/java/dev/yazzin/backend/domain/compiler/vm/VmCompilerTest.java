@@ -1,5 +1,6 @@
 package dev.yazzin.backend.domain.compiler.vm;
 
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedVmText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.compiler.jack.JackCompiler;
@@ -16,13 +17,9 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmSegment;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -40,39 +37,42 @@ class VmCompilerTest {
     private final VmTextRenderingService renderer = new VmTextRenderingService();
 
     @Test
-    @DisplayName("The plan's assignment compiles to its exact seven VM commands without constant folding")
+    @DisplayName("The assignment x = 2 + 3 compiles to seven VM commands with addition preserved")
     void translatesReferenceProgram() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
         ClassNode classNode = checkedClasses(List.of(source)).getFirst();
-        String expected = expectedText("/jack-programs/assignment/Main.expected.vm");
+        String expected = expectedVmText("/jack-programs/assignment/Main.expected.vm");
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        String renderedVm = renderer.render(module);
+
+        // Assert
         assertThat(module.moduleName()).isEqualTo("Main");
-        assertThat(renderer.render(module)).isEqualTo(expected);
+        assertThat(renderedVm).isEqualTo(expected);
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @DisplayName("Cross-class calls retain their module names and VM output in either input order")
     void translatesCrossClassCalls(boolean reverse) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         List<ClassNode> classes = checkedClasses(reverse ? sources.reversed() : sources);
         List<String> expected = List.of(
-                expectedText("/jack-programs/cross-class-call/Main.expected.vm"),
-                expectedText("/jack-programs/cross-class-call/Helper.expected.vm"));
+                expectedVmText("/jack-programs/cross-class-call/Main.expected.vm"),
+                expectedVmText("/jack-programs/cross-class-call/Helper.expected.vm"));
 
-        //Act
+        // Act
         List<VmModule> modules = moduleBuilder.compile(classes, CompilationObserver.NONE);
 
-        //Assert
         List<String> texts = modules.stream().map(renderer::render).toList();
+
+        // Assert
         assertThat(texts).containsExactlyElementsOf(reverse ? expected.reversed() : expected);
         assertThat(modules)
                 .extracting(VmModule::moduleName)
@@ -83,34 +83,36 @@ class VmCompilerTest {
     @ValueSource(strings = {"Counter", "Flow"})
     @DisplayName("Object setup, storage, calls and nested control flow match independent VM fixtures")
     void translatesFullSubroutines(String className) {
-        //Arrange
+        // Arrange
         SourceDocument source = JackSourceTestFactory.vmProgram(className + ".jack");
         ClassNode classNode = checkedClasses(List.of(source)).getFirst();
-        String expected = expectedText("/jack-to-vm/" + className + ".expected.vm");
+        String expected = expectedVmText("/jack-to-vm/" + className + ".expected.vm");
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
-        assertThat(renderer.render(module)).isEqualTo(expected);
+        String renderedVm = renderer.render(module);
+
+        // Assert
+        assertThat(renderedVm).isEqualTo(expected);
     }
 
     @ParameterizedTest
     @MethodSource("binaryOperators")
     @DisplayName("Binary operators evaluate both operands and lower to VM arithmetic or OS calls")
     void translatesBinaryOperators(String operator, VmInstruction expectedOperation) {
-        //Arrange
+        // Arrange
         SourceDocument source = expressionSource("2 " + operator + " 3");
         ClassNode classNode = checkedClasses(List.of(source)).getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module.instructions())
                 .containsExactly(
                         new Function("Main.compute", 0),
@@ -124,16 +126,16 @@ class VmCompilerTest {
     @CsvSource({"-, NEG", "~, NOT"})
     @DisplayName("Unary operators follow their operand without introducing extra stack values")
     void translatesUnaryOperators(String operator, VmArithmeticCommand expectedCommand) {
-        //Arrange
+        // Arrange
         SourceDocument source = expressionSource(operator + "2");
         ClassNode classNode = checkedClasses(List.of(source)).getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module.instructions())
                 .containsExactly(
                         new Function("Main.compute", 0),
@@ -145,16 +147,16 @@ class VmCompilerTest {
     @Test
     @DisplayName("String literals allocate through the OS and append characters in order")
     void translatesStrings() {
-        //Arrange
+        // Arrange
         ClassNode classNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Text.jack")))
                 .getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module.instructions())
                 .containsSubsequence(
                         new Function("Text.run", 1),
@@ -176,16 +178,16 @@ class VmCompilerTest {
     @Test
     @DisplayName("Array assignments restore their saved target address after evaluating the value")
     void preservesArrayWriteAddresses() {
-        //Arrange
+        // Arrange
         ClassNode classNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Arrays.jack")))
                 .getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module.instructions())
                 .containsSubsequence(
                         new Pop(VmSegment.TEMP, 0),
@@ -196,18 +198,18 @@ class VmCompilerTest {
     }
 
     @Test
-    @DisplayName("Fieldless constructors still allocate an object word")
+    @DisplayName("Constructors for classes without fields allocate one word for object identity")
     void allocatesFieldlessObjects() {
-        //Arrange
+        // Arrange
         ClassNode classNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Marker.jack")))
                 .getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module.instructions())
                 .startsWith(
                         new Function("Marker.new", 0),
@@ -219,44 +221,46 @@ class VmCompilerTest {
     @Test
     @DisplayName("A class without subroutines produces an empty named module")
     void translatesEmptyClass() {
-        //Arrange
+        // Arrange
         ClassNode classNode = checkedClasses(List.of(new SourceDocument("Empty.jack", "class Empty {}")))
                 .getFirst();
 
-        //Act
+        // Act
         VmModule module = moduleBuilder
                 .compile(List.of(classNode), CompilationObserver.NONE)
                 .getFirst();
 
-        //Assert
+        // Assert
         assertThat(module).isEqualTo(new VmModule("Empty", List.of()));
     }
 
     @Test
     @DisplayName("Repeated and concurrent generation keeps instructions and labels local to each program")
-    void isolatesGenerationRuns() {
-        //Arrange
+    void isolatesGenerationRuns() throws Exception {
+        // Arrange
         ClassNode flow = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Flow.jack")))
                 .getFirst();
         ClassNode counter = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Counter.jack")))
                 .getFirst();
-        String expectedFlow = expectedText("/jack-to-vm/Flow.expected.vm");
-        String expectedCounter = expectedText("/jack-to-vm/Counter.expected.vm");
+        String expectedFlow = expectedVmText("/jack-to-vm/Flow.expected.vm");
+        String expectedCounter = expectedVmText("/jack-to-vm/Counter.expected.vm");
 
-        //Act
-        CompletableFuture<VmModule> first = CompletableFuture.supplyAsync(() ->
-                moduleBuilder.compile(List.of(flow), CompilationObserver.NONE).getFirst());
-        CompletableFuture<VmModule> second = CompletableFuture.supplyAsync(() -> moduleBuilder
-                .compile(List.of(counter), CompilationObserver.NONE)
-                .getFirst());
-        CompletableFuture.allOf(first, second).join();
+        // Act
+        List<VmModule> results = ConcurrentCompilations.run(List.of(
+                () -> moduleBuilder
+                        .compile(List.of(flow), CompilationObserver.NONE)
+                        .getFirst(),
+                () -> moduleBuilder
+                        .compile(List.of(counter), CompilationObserver.NONE)
+                        .getFirst()));
         VmModule repeated =
                 moduleBuilder.compile(List.of(flow), CompilationObserver.NONE).getFirst();
 
-        //Assert
-        assertThat(renderer.render(first.join())).isEqualTo(expectedFlow);
-        assertThat(renderer.render(second.join())).isEqualTo(expectedCounter);
-        assertThat(repeated).isEqualTo(first.join());
+        List<String> renderedPrograms = results.stream().map(renderer::render).toList();
+
+        // Assert
+        assertThat(renderedPrograms).containsExactly(expectedFlow, expectedCounter);
+        assertThat(repeated).isEqualTo(results.get(0));
     }
 
     @ParameterizedTest
@@ -270,14 +274,14 @@ class VmCompilerTest {
     })
     @DisplayName("Every official Project 11 class translates from its checked AST to a named VM module")
     void translatesOfficialPrograms(String program, String sourceFileNames) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, sourceFileNames.split(" "));
         List<ClassNode> classes = checkedClasses(sources);
 
-        //Act
+        // Act
         List<VmModule> modules = moduleBuilder.compile(classes, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(modules)
                 .extracting(VmModule::moduleName)
                 .containsExactlyElementsOf(classes.stream().map(ClassNode::name).toList());
@@ -295,17 +299,6 @@ class VmCompilerTest {
     /** Keeps operator cases focused on one expression in a valid function. */
     private SourceDocument expressionSource(String expression) {
         return new SourceDocument("Main.jack", "class Main { function int compute() { return " + expression + "; } }");
-    }
-
-    /** Fixture files end with LF while rendered modules contain separators only between commands. */
-    private String expectedText(String resource) {
-        try (InputStream input = getClass().getResourceAsStream(resource)) {
-            assertThat(input).as(resource).isNotNull();
-            String fixtureText = new String(input.readAllBytes(), StandardCharsets.UTF_8);
-            return fixtureText.endsWith("\n") ? fixtureText.substring(0, fixtureText.length() - 1) : fixtureText;
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
     }
 
     private static Stream<Arguments> binaryOperators() {

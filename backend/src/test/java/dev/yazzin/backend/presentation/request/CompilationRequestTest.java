@@ -14,16 +14,16 @@ class CompilationRequestTest {
     @Test
     @DisplayName("Caller changes cannot remove documents from an already constructed request")
     void copiesSourceDocuments() {
-        //Arrange
+        // Arrange
         CompilationSourceDto source = new CompilationSourceDto("Main.jack", "class Main {}");
         List<CompilationSourceDto> sources = new ArrayList<>(List.of(source));
         CompilationRequest request = new CompilationRequest(sources);
 
-        //Act
+        // Act
         sources.clear();
         Throwable mutationFailure = catchThrowable(() -> request.sources().clear());
 
-        //Assert
+        // Assert
         assertThat(request.sources()).containsExactly(source);
         assertThat(mutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }

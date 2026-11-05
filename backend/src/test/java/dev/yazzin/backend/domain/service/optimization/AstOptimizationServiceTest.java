@@ -22,18 +22,18 @@ class AstOptimizationServiceTest {
     @Test
     @DisplayName("An unchanged run preserves class identity and order in its final AST state")
     void preservesClassesAndReportsUnchangedOptimization() {
-        //Arrange
+        // Arrange
         ClassNode mainClass = new ClassNode("Main", List.of(), List.of());
         ClassNode helperClass = new ClassNode("Helper", List.of(), List.of());
         List<ClassNode> checkedClassNodes = new ArrayList<>(List.of(mainClass, helperClass));
         CompilationObserver compilationObserver = mock(CompilationObserver.class);
 
-        //Act
+        // Act
         AstOptimizationResult optimizationResult = astOptimizationService.optimize(
                 checkedClassNodes, EnumSet.allOf(OptimizationRule.class), compilationObserver);
         checkedClassNodes.clear();
 
-        //Assert
+        // Assert
         assertThat(optimizationResult.finalClassNodes()).containsExactly(mainClass, helperClass);
         assertThat(optimizationResult.finalClassNodes().getFirst()).isSameAs(mainClass);
         assertThat(optimizationResult.finalClassNodes().getLast()).isSameAs(helperClass);

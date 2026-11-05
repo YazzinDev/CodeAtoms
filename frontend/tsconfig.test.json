@@ -3,11 +3,12 @@
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
     "allowJs": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"]
   },
   // TypeScript starts with the tests and follows their imports to the application code in src.
   // A .grammar import points to a grammar file, which the Lezer plugin turns into a parser.
   // TypeScript needs grammar.d.ts to know that this import provides a parser and what type it has.
   // Since no file imports grammar.d.ts directly, include it explicitly through src/**/*.d.ts.
-  "include": ["tests", "src/**/*.d.ts"]
+  "include": ["tests", "src/**/*.d.ts", "benchmarks", "scripts"]
 }

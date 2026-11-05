@@ -26,18 +26,6 @@ final class CompilationHttpTestFactory {
                 new CompilationSourceDto("Helper.jack", "class Helper { function int value() { return 7; } }\n")));
     }
 
-    /** Omits the required text to exercise request validation before Application is called. */
-    static CompilationRequest requestWithoutSource() {
-        return new CompilationRequest(List.of(
-                new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment()),
-                new CompilationSourceDto("Helper.jack", null)));
-    }
-
-    /** Uses a blank diagnostic name while keeping the source valid to isolate field validation. */
-    static CompilationRequest requestWithBlankName() {
-        return new CompilationRequest(List.of(new CompilationSourceDto(" \t", JackSourceTestFactory.assignment())));
-    }
-
     /** Empty source is a parser input, not a missing HTTP field. */
     static CompilationRequest emptySourceRequest() {
         return new CompilationRequest(List.of(new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, "")));

@@ -1,8 +1,8 @@
 package dev.yazzin.backend.domain.observation.trace;
 
 import static dev.yazzin.backend.assertions.CompilationObservationsAssert.assertThatObservations;
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
@@ -19,15 +19,11 @@ import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.observation.compiler.VmInstructionRange;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
-import java.io.IOException;
-import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,13 +36,13 @@ class CompilationObservationTest {
     @Test
     @DisplayName("Assignment literals, operator, target and implicit return retain exact VM origins")
     void collectsAssignmentProvenance() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         assertThatObservations(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
         JackSourceFragment left = jackSourceFragment(collected, JackFragmentType.INTEGER_CONSTANT, "2");
         JackSourceFragment right = jackSourceFragment(collected, JackFragmentType.INTEGER_CONSTANT, "3");
@@ -92,15 +88,15 @@ class CompilationObservationTest {
     })
     @DisplayName("Each binary subexpression maps to its AST node and closes its own source range")
     void mapsBinarySubexpressions(String expressionText, String leftText, int binaryNodeCount) {
-        //Arrange
+        // Arrange
         String sourceCode =
                 JackSourceTestFactory.functionWithBody("var int x; let x = " + expressionText + "; let x = 9; return;");
         SourceDocument source = new SourceDocument("Main.jack", sourceCode);
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         JackSourceFragment outer = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, expressionText);
         JackSourceFragment left = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, leftText);
         List<JackSourceFragment> binarySources = collected.jackSourceFragments().stream()
@@ -139,14 +135,14 @@ class CompilationObservationTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
     @DisplayName("Parentheses keep enclosed source ranges exact without creating extra fragments")
-    void preservesEnclosedSourceRanges(boolean crlf) throws IOException {
-        //Arrange
+    void preservesEnclosedSourceRanges(boolean crlf) {
+        // Arrange
         SourceDocument source = occurrenceSource(crlf);
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         JackSourceFragment expression = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, "2 + (2)");
         int groupingStart = source.sourceCode().indexOf("(2)");
         List<JackSourceFragment> literals = collected.jackSourceFragments().stream()
@@ -172,14 +168,14 @@ class CompilationObservationTest {
 
     @Test
     @DisplayName("Equal literal nodes and equal VM instructions retain separate occurrence mappings")
-    void distinguishesEqualValues() throws IOException {
-        //Arrange
+    void distinguishesEqualValues() {
+        // Arrange
         SourceDocument source = occurrenceSource(false);
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         List<JackSourceFragment> literals = collected.jackSourceFragments().stream()
                 .filter(fragment -> fragment.occurrence().type() == JackFragmentType.INTEGER_CONSTANT)
                 .toList();
@@ -217,14 +213,14 @@ class CompilationObservationTest {
     @Test
     @DisplayName("A block and its only statement keep distinct AST mappings despite identical spans")
     void distinguishesSyntaxAtTheSameRange() {
-        //Arrange
+        // Arrange
         String sourceCode = JackSourceTestFactory.functionWithBody("return;");
         SourceDocument source = new SourceDocument("Main.jack", sourceCode);
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         JackSourceFragment block = jackSourceFragment(collected, JackFragmentType.STATEMENT_BLOCK, "return;");
         JackSourceFragment returned = jackSourceFragment(collected, JackFragmentType.RETURN_STATEMENT, "return;");
         assertThat(block.occurrence().span()).isEqualTo(returned.occurrence().span());
@@ -244,14 +240,14 @@ class CompilationObservationTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Cross-class programs keep distinct documents and modules in either input order")
     void preservesModuleAndDocumentIdentity(boolean reversed) {
-        //Arrange
+        // Arrange
         List<SourceDocument> program = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> sources = reversed ? program.reversed() : program;
 
-        //Act
+        // Act
         CompilationObservations collected = collect(sources);
 
-        //Assert
+        // Assert
         assertThatObservations(collected).hasConsistentOccurrences().hasCompleteRenderedInstructions();
         List<JackSourceFragment> classes = collected.jackSourceFragments().stream()
                 .filter(fragment -> fragment.occurrence().type() == JackFragmentType.CLASS)
@@ -277,15 +273,15 @@ class CompilationObservationTest {
     })
     @DisplayName("All official programs produce identical compiler results with and without collection")
     void preservesOfficialPrograms(String program, String fileNames) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
         CompilationTraceObserver observer = new CompilationTraceObserver();
 
-        //Act
-        CompiledTestProgram standalone = CompilerTestFactory.compileVm(sources);
-        CompiledTestProgram observed = CompilerTestFactory.compileVm(sources, observer);
+        // Act
+        AstAndVmTestProgram standalone = CompilerTestFactory.compileVm(sources);
+        AstAndVmTestProgram observed = CompilerTestFactory.compileVm(sources, observer);
 
-        //Assert
+        // Assert
         assertThat(observed).isEqualTo(standalone);
         assertThatObservations(observer.collectedObservations())
                 .hasConsistentOccurrences()
@@ -295,7 +291,7 @@ class CompilationObservationTest {
     @Test
     @DisplayName("All focused VM fixtures keep the same translation and complete instruction provenance")
     void preservesFocusedVmPrograms() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = List.of(
                         "Arrays",
                         "Counter",
@@ -312,11 +308,11 @@ class CompilationObservationTest {
                 .toList();
         CompilationTraceObserver observer = new CompilationTraceObserver();
 
-        //Act
-        CompiledTestProgram standalone = CompilerTestFactory.compileVm(sources);
-        CompiledTestProgram observed = CompilerTestFactory.compileVm(sources, observer);
+        // Act
+        AstAndVmTestProgram standalone = CompilerTestFactory.compileVm(sources);
+        AstAndVmTestProgram observed = CompilerTestFactory.compileVm(sources, observer);
 
-        //Assert
+        // Assert
         assertThat(observed).isEqualTo(standalone);
         assertThatObservations(observer.collectedObservations())
                 .hasConsistentOccurrences()
@@ -327,45 +323,45 @@ class CompilationObservationTest {
     @ValueSource(strings = {"class Main {", "class Main { function int compute() { return missing; } }"})
     @DisplayName("Syntax and semantic failures preserve the unobserved compiler diagnostics")
     void preservesFailures(String sourceCode) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", sourceCode));
         CompilationTraceObserver observer = new CompilationTraceObserver();
 
-        //Act
+        // Act
         JackAstCompilationResult standalone =
                 CompilerTestFactory.jackCompiler().compile(sources, CompilationObserver.NONE);
         JackAstCompilationResult observed = CompilerTestFactory.jackCompiler().compile(sources, observer);
 
-        //Assert
+        // Assert
         assertThat(observed).isEqualTo(standalone).isInstanceOf(JackAstCompilationResult.Failure.class);
     }
 
     @Test
     @DisplayName("A controlled observer failure propagates to the caller")
     void propagatesObserverFailure() {
-        //Arrange
+        // Arrange
         CompilationTraceObserver observer = spy(new CompilationTraceObserver());
         IllegalStateException failure = new IllegalStateException("Controlled collection failure");
         doThrow(failure).when(observer).vmModuleRendered(any());
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
 
-        //Act
+        // Act
         Throwable thrown = catchThrowable(() -> CompilerTestFactory.compileVm(sources, observer));
 
-        //Assert
+        // Assert
         assertThat(thrown).isSameAs(failure);
     }
 
     @Test
     @DisplayName("Empty classes retain source and AST observations without invented VM instructions")
     void retainsEmptyModules() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Empty.jack", "class Empty {}");
 
-        //Act
+        // Act
         CompilationObservations collected = collect(List.of(source));
 
-        //Assert
+        // Assert
         assertThat(collected.jackSourceFragments()).hasSize(1);
         assertThat(collected.astFragments()).hasSize(1);
         assertThat(collected.vmInstructions()).isEmpty();
@@ -378,41 +374,39 @@ class CompilationObservationTest {
 
     @Test
     @DisplayName("Repeated and concurrent observed compilations retain deterministic independent results")
-    void isolatesObserverData() {
-        //Arrange
+    void isolatesObserverData() throws Exception {
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         CompilationObservations expected = collect(sources);
 
-        //Act
-        List<CompletableFuture<CompilationObservations>> runs = IntStream.range(0, 8)
-                .mapToObj(index -> CompletableFuture.supplyAsync(() -> collect(sources)))
-                .toList();
-        List<CompilationObservations> results =
-                runs.stream().map(CompletableFuture::join).toList();
+        // Act
+        List<CompilationObservations> results = ConcurrentCompilations.repeat(8, () -> collect(sources));
 
-        //Assert
+        Throwable fragmentsMutationFailure =
+                catchThrowable(() -> expected.jackSourceFragments().clear());
+
+        // Assert
         assertThat(results).allSatisfy(collected -> {
             assertThat(collected).isEqualTo(expected).isNotSameAs(expected);
             assertThat(collected.astFragments().getFirst().node())
                     .isNotSameAs(expected.astFragments().getFirst().node());
         });
-        assertThatThrownBy(() -> expected.jackSourceFragments().clear())
-                .isInstanceOf(UnsupportedOperationException.class);
+        assertThat(fragmentsMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
     @DisplayName("Reading a completed collection twice preserves the same fragments and relations")
     void keepsSnapshotsIndependent() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         CompilationTraceObserver observer = new CompilationTraceObserver();
-        CompiledTestProgram result = CompilerTestFactory.compileVm(sources, observer);
+        AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources, observer);
 
-        //Act
+        // Act
         CompilationObservations first = observer.collectedObservations();
         CompilationObservations second = observer.collectedObservations();
 
-        //Assert
+        // Assert
         assertThat(second).isEqualTo(first);
         assertThatObservations(second).hasConsistentOccurrences();
     }
@@ -420,7 +414,7 @@ class CompilationObservationTest {
     /** Keeps each test's Act call on the real compiler with a fresh observer. */
     private CompilationObservations collect(List<SourceDocument> sources) {
         CompilationTraceObserver observer = new CompilationTraceObserver();
-        CompiledTestProgram result = CompilerTestFactory.compileVm(sources, observer);
+        AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources, observer);
         return observer.collectedObservations();
     }
 
@@ -478,10 +472,8 @@ class CompilationObservationTest {
     }
 
     /** Reuses one source fixture while checking both LF and untouched CRLF coordinate contracts. */
-    private SourceDocument occurrenceSource(boolean crlf) throws IOException {
-        try (InputStream input = getClass().getResourceAsStream("/jack-programs/observation/Occurrences.jack")) {
-            String source = new String(input.readAllBytes(), StandardCharsets.UTF_8).replace("\r\n", "\n");
-            return new SourceDocument("Occurrences.jack", crlf ? source.replace("\n", "\r\n") : source);
-        }
+    private SourceDocument occurrenceSource(boolean crlf) {
+        String source = readLfText("/jack-programs/observation/Occurrences.jack");
+        return new SourceDocument("Occurrences.jack", crlf ? source.replace("\n", "\r\n") : source);
     }
 }

@@ -1,0 +1,356 @@
+import { describe, expect, it } from "vitest";
+import twoFilesResponse from "../../fixtures/live-compilation/two-files/response.json";
+import bootstrapResponse from "../../fixtures/live-compilation/bootstrap/response.json";
+import osResponse from "../../fixtures/live-compilation/os-standalone/response.json";
+import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
+import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
+import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
+import {
+  resolveRepresentationFragments,
+  resolveFragmentDepths,
+} from "../../../src/application/services/TraceFocusService";
+import { resolveMutedTextRanges } from "../../../src/presentation/codemirror/highlighting/sourceFileFocusExtension";
+import { FragmentRangeIndex } from "../../../src/presentation/codemirror/content/FragmentRangeIndex";
+import type { TextContent } from "../../../src/domain/model/representation/content/TextContent";
+import { resolveRelatedFragments } from "../../../src/presentation/hooks/useRelatedFragmentIds";
+import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { getNextSelectedFragmentId } from "../../../src/application/services/FragmentSelectionService";
+
+describe("Live Spring traces through binary", () => {
+  it("expands a binary word through its Hack block and continues to its parent", () => {
+    // Arrange
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    const graphIndices = buildGraphIndices(trace);
+    const hack = trace.representations.find((representation) => representation.stage === "HACK")!;
+    const hackContent = hack.content as TextContent;
+    const callOffset = hackContent.text.indexOf("@RETURN_1");
+    const instructionOffset = hackContent.text.indexOf("M=M+1", callOffset);
+    const hackInstructionId = hackContent.fragmentMappings.find(
+      (fragmentMapping) =>
+        graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
+          FragmentType.C_INSTRUCTION &&
+        fragmentMapping.ranges.some((textRange) => textRange.startOffset === instructionOffset),
+    )!.fragmentId;
+    const binaryWordId = [
+      ...resolveRelatedFragments(graphIndices, hackInstructionId).directFragmentIds,
+    ].find(
+      (fragmentId) =>
+        graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.BINARY_INSTRUCTION,
+    )!;
+    const binaryFieldId = graphIndices.childrenByFragmentId.get(binaryWordId)![0];
+    const hackBlockId = graphIndices.parentByFragmentId.get(hackInstructionId)!;
+    const vmCommandId = [
+      ...resolveRelatedFragments(graphIndices, hackBlockId).directFragmentIds,
+    ].find(
+      (fragmentId) =>
+        graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.FUNCTION_CALL_INSTRUCTION,
+    )!;
+    const vmBlockId = graphIndices.parentByFragmentId.get(vmCommandId)!;
+    const select = (clickedFragmentId: string, selectedFragmentId: string): string =>
+      getNextSelectedFragmentId(
+        clickedFragmentId,
+        selectedFragmentId,
+        graphIndices.parentByFragmentId,
+        resolveRelatedFragments(graphIndices, selectedFragmentId).directFragmentIds,
+        graphIndices,
+      );
+
+    // Act
+    const expandedSelections = [
+      select(binaryFieldId, binaryFieldId),
+      select(binaryFieldId, binaryWordId),
+      select(binaryFieldId, hackBlockId),
+    ];
+    const hackBlockRelations = resolveRelatedFragments(graphIndices, hackBlockId);
+
+    // Assert
+    expect(vmBlockId).toBeDefined();
+    expect(expandedSelections).toEqual([binaryWordId, hackBlockId, vmBlockId]);
+    expect(hackBlockRelations.directFragmentIds).toContain(binaryWordId);
+  });
+
+  it("keeps a single Hack line's VM command contextual while its binary word stays direct", () => {
+    // Arrange
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    const graphIndices = buildGraphIndices(trace);
+    const hack = trace.representations.find((representation) => representation.stage === "HACK")!;
+    const vm = trace.representations.find(
+      (representation) =>
+        representation.stage === "VM" && representation.sourceFile === "Main.jack",
+    )!;
+    const hackContent = hack.content as TextContent;
+    const vmContent = vm.content as TextContent;
+    const depths = resolveFragmentDepths(graphIndices);
+    const hackLineOffset = hackContent.text.indexOf("M=M+1");
+    const hackLine = hackContent.fragmentMappings.find(
+      (fragmentMapping) =>
+        graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
+          FragmentType.C_INSTRUCTION &&
+        fragmentMapping.ranges.some((textRange) => textRange.startOffset === hackLineOffset),
+    )!.fragmentId;
+    const vmCommand = new FragmentRangeIndex(vmContent, depths).findMostSpecificFragmentIdAt(
+      vmContent.text.indexOf("function Main.compute 0"),
+    )!;
+
+    // Act
+    const related = resolveRelatedFragments(graphIndices, hackLine);
+    const binaryWords = [...related.directFragmentIds].filter(
+      (fragmentId) => graphIndices.representationByFragmentId.get(fragmentId)?.stage === "BINARY",
+    );
+    const wholeCommand = resolveRelatedFragments(graphIndices, vmCommand);
+
+    // Assert
+    expect(related.contextualFragmentIds).toContain(vmCommand);
+    expect(related.directFragmentIds).not.toContain(vmCommand);
+    expect(binaryWords).toHaveLength(1);
+    expect(wholeCommand.directFragmentIds).toContain(hackLine);
+    expect(wholeCommand.directFragmentIds).toContain(binaryWords[0]);
+    expect(wholeCommand.contextualFragmentIds).not.toContain(hackLine);
+  });
+  it("maps a selected Hack computation to its binary field", () => {
+    // Arrange
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    const graphIndices = buildGraphIndices(trace);
+    const hack = trace.representations.find((representation) => representation.stage === "HACK")!;
+    const hackContent = hack.content as TextContent;
+    const computationOffset = hackContent.text.indexOf("M=M+1") + 2;
+
+    // Act
+    const computationId = new FragmentRangeIndex(
+      hackContent,
+      resolveFragmentDepths(graphIndices),
+    ).findMostSpecificFragmentIdAt(computationOffset)!;
+    const related = resolveRelatedFragments(graphIndices, computationId);
+    const binaryField = [...related.directFragmentIds].find(
+      (fragmentId) => graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.BINARY_COMP,
+    );
+    const binaryContent = trace.representations.find(
+      (representation) => representation.stage === "BINARY",
+    )!.content as TextContent;
+    const binaryRange = binaryContent.fragmentMappings.find(
+      (fragmentMapping) => fragmentMapping.fragmentId === binaryField,
+    )!.ranges[0];
+
+    // Assert
+    expect(graphIndices.fragmentById.get(computationId)?.type).toBe(FragmentType.HACK_COMP);
+    expect(binaryField).toBeDefined();
+    expect(binaryContent.text.slice(binaryRange.startOffset, binaryRange.endOffset + 1)).toBe(
+      "1110111",
+    );
+  });
+  it.each([
+    {
+      scenario: "two files",
+      response: twoFilesResponse,
+      stages: ["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"],
+    },
+    {
+      scenario: "bootstrap",
+      response: bootstrapResponse,
+      stages: ["JACK", "AST", "VM", "HACK", "BINARY"],
+    },
+    {
+      scenario: "OS module",
+      response: osResponse,
+      stages: ["JACK", "AST", "VM", "HACK", "BINARY"],
+    },
+  ])("accepts the complete HTTP trace for $scenario", ({ response, stages: expectedStages }) => {
+    // Arrange
+    const payload = JSON.stringify(response.trace);
+
+    // Act
+    const compiled = deserializeCompilationTrace(payload);
+    const stages = new Set(compiled.representations.map((representation) => representation.stage));
+    const binary = compiled.representations.at(-1)!;
+    const words = (binary.content as TextContent).text.trim().split("\n");
+
+    // Assert
+    expect(stages).toEqual(new Set(expectedStages));
+    expect(binary.sourceFile).toBeUndefined();
+    expect(words).not.toHaveLength(0);
+    for (const word of words) {
+      expect(word).toMatch(/^[01]{16}$/);
+    }
+  });
+
+  it("traces a folded expression to the binary word for its result", () => {
+    // Arrange
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    const graphIndices = buildGraphIndices(trace);
+    const source = trace.representations.find(
+      (representation) =>
+        representation.stage === "JACK" && representation.sourceFile === "Helper.jack",
+    )!;
+    const content = source.content as TextContent;
+    const fragmentId = content.fragmentMappings.find(
+      (mapping) =>
+        graphIndices.fragmentById.get(mapping.fragmentId)?.type === FragmentType.BINARY_EXPRESSION,
+    )!.fragmentId;
+
+    // Act
+    const related = traverseRepresentationsBreadthFirst(fragmentId, graphIndices).fragments;
+    const binary = trace.representations.find(
+      (representation) => representation.stage === "BINARY",
+    )!.content as TextContent;
+    const words = binary.fragmentMappings
+      .filter((fragmentMapping) => related.has(fragmentMapping.fragmentId))
+      .flatMap((fragmentMapping) =>
+        fragmentMapping.ranges.map((textRange) =>
+          binary.text.slice(textRange.startOffset, textRange.endOffset + 1),
+        ),
+      );
+
+    // Assert
+    expect(words).toContain("0000000000000101");
+    expect(words).not.toContain("0000000000000011");
+  });
+
+  it.each(["OPTIMIZED_JACK", "VM"])(
+    "selecting the folded value in %s reaches its expression and binary",
+    (startingStage) => {
+      // Arrange
+      const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+      const graphIndices = buildGraphIndices(trace);
+      const startingRepresentation = trace.representations.find(
+        (representation) =>
+          representation.stage === startingStage && representation.sourceFile === "Helper.jack",
+      )!;
+      const startingContent = startingRepresentation.content as TextContent;
+      const selectedOffset = startingContent.text.indexOf(
+        startingStage === "VM" ? "push constant 5" : "5",
+      );
+      const selectedFragmentId = new FragmentRangeIndex(
+        startingContent,
+        resolveFragmentDepths(graphIndices),
+      ).findMostSpecificFragmentIdAt(selectedOffset)!;
+
+      // Act
+      const relatedFragments = resolveRelatedFragments(graphIndices, selectedFragmentId);
+      const reachedRepresentationIds = new Set(
+        [...relatedFragments.directFragmentIds].map(
+          (fragmentId) => graphIndices.representationByFragmentId.get(fragmentId)!.id,
+        ),
+      );
+      const expectedRepresentationIds = new Set(
+        trace.representations
+          .filter(
+            (representation) =>
+              representation.sourceFile === "Helper.jack" ||
+              representation.stage === "HACK" ||
+              representation.stage === "BINARY",
+          )
+          .map((representation) => representation.id),
+      );
+
+      // Assert
+      expect(reachedRepresentationIds).toEqual(expectedRepresentationIds);
+      for (const fragmentId of [
+        ...relatedFragments.directFragmentIds,
+        ...relatedFragments.contextualFragmentIds,
+      ]) {
+        expect(graphIndices.representationByFragmentId.get(fragmentId)!.sourceFile).not.toBe(
+          "Main.jack",
+        );
+      }
+    },
+  );
+
+  it("file focus follows the call sequence without claiming the called function body", () => {
+    // Arrange
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    const graphIndices = buildGraphIndices(trace);
+
+    // Act
+    const mainFragments = resolveRepresentationFragments(
+      trace.representations.filter((representation) => representation.sourceFile === "Main.jack"),
+      graphIndices,
+    );
+    const helperFragments = resolveRepresentationFragments(
+      trace.representations.filter((representation) => representation.sourceFile === "Helper.jack"),
+      graphIndices,
+    );
+    const binaryRepresentation = trace.representations.find(
+      (representation) => representation.stage === "BINARY",
+    )!;
+    const mainWords = binaryRepresentation.fragments.filter((fragment) =>
+      mainFragments.has(fragment.id),
+    );
+    const helperWords = binaryRepresentation.fragments.filter((fragment) =>
+      helperFragments.has(fragment.id),
+    );
+    const binaryContent = binaryRepresentation.content as TextContent;
+    const mutedRanges = resolveMutedTextRanges(binaryContent, mainFragments);
+    const helperWordMapping = binaryContent.fragmentMappings.find(
+      (fragmentMapping) => fragmentMapping.fragmentId === helperWords[0].id,
+    )!;
+
+    // Assert
+    expect(mainWords.length).toBeGreaterThan(0);
+    expect(helperWords.length).toBeGreaterThan(0);
+    expect(mainWords.filter((fragment) => helperFragments.has(fragment.id))).toEqual([]);
+    expect(
+      mutedRanges.filter(
+        (textRange) =>
+          textRange.startOffset <= helperWordMapping.ranges[0].startOffset &&
+          textRange.endOffset >= helperWordMapping.ranges[0].endOffset,
+      ),
+    ).not.toHaveLength(0);
+  });
+
+  it.each([
+    { scenario: "bootstrap", response: bootstrapResponse },
+    { scenario: "OS module", response: osResponse },
+  ])("keeps $scenario outside submitted file ownership", ({ response }) => {
+    // Arrange
+    const compiled = deserializeCompilationTrace(JSON.stringify(response.trace));
+    const indices = buildGraphIndices(compiled);
+    const sourceFile = compiled.representations[0].sourceFile!;
+
+    // Act
+    const owned = resolveRepresentationFragments(
+      compiled.representations.filter((representation) => representation.sourceFile === sourceFile),
+      indices,
+    );
+    const supportingVm = compiled.representations.filter(
+      (representation) => representation.stage === "VM" && !representation.sourceFile,
+    );
+
+    // Assert
+    expect(supportingVm).not.toHaveLength(0);
+    expect(
+      supportingVm
+        .flatMap((representation) => representation.fragments)
+        .filter((fragment) => owned.has(fragment.id)),
+    ).toEqual([]);
+  });
+
+  it.each(["HACK", "BINARY"])(
+    "keeps %s stack initialization readable only in the bootstrap tab",
+    (stage) => {
+      // Arrange
+      const compiledTrace = deserializeCompilationTrace(JSON.stringify(bootstrapResponse.trace));
+      const bootstrapVm = compiledTrace.representations.find(
+        (representation) => representation.id === "VM_BOOTSTRAP",
+      )!;
+      const focusedIndices = buildGraphIndices(compiledTrace);
+
+      // Act
+      const bootstrapFragments = resolveRepresentationFragments([bootstrapVm], focusedIndices);
+      const sourceFragments = resolveRepresentationFragments(
+        compiledTrace.representations.filter(
+          (representation) => representation.sourceFile === "Main.jack",
+        ),
+        focusedIndices,
+      );
+      const machineContent = compiledTrace.representations.find(
+        (representation) => representation.stage === stage,
+      )!.content as TextContent;
+      const bootstrapMuted = resolveMutedTextRanges(machineContent, bootstrapFragments);
+      const sourceMuted = resolveMutedTextRanges(machineContent, sourceFragments);
+
+      // Assert
+      expect(bootstrapMuted).not.toContainEqual(expect.objectContaining({ startOffset: 0 }));
+      expect(sourceMuted).toContainEqual(expect.objectContaining({ startOffset: 0 }));
+    },
+  );
+});

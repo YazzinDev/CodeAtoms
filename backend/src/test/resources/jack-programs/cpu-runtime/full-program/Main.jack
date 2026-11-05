@@ -1,0 +1,11 @@
+class Main {
+    static int saved;
+
+    function void main() {
+        let saved = 9;
+        do Memory.poke(8000, Helper.value());
+        do Memory.poke(8001, saved);
+        do Memory.poke(8002, Helper.sum(4));
+        return;
+    }
+}

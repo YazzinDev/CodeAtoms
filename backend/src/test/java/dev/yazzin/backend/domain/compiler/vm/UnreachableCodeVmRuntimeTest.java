@@ -10,8 +10,9 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
@@ -39,15 +40,20 @@ class UnreachableCodeVmRuntimeTest {
         "'if (0) { let x = 7; } else { let x = Main.tick(); }', 2",
         "'while (true) { return Main.tick(); }', 1"
     })
-    @DisplayName("Original and optimized code preserve branch effects and independently specified results")
-    void executesOriginalAndOptimizedPrograms(String statements, int expected) throws Exception {
-        //Arrange
+    @DisplayName("Unreachable-code elimination preserves VM return values and executed branch effects")
+    void executesOriginalAndOptimizedPrograms(String statements, int expectedReturnValue) throws Exception {
+        // Arrange
         String sourceCode = "class Main { static int count; "
                 + "function int tick() { let count = count + 1; return count; } "
                 + "function int compute() { var int x; let count = 0; let x = 0; "
                 + statements + " return x + count; } }";
         SourceDocument source = new SourceDocument("Main.jack", sourceCode);
-        CompiledTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
+        AstAndVmTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
+        VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
+        Path originalDirectory = Files.createDirectory(directory.resolve("original"));
+        Path optimizedDirectory = Files.createDirectory(directory.resolve("optimized"));
+
+        // Act
         List<ClassNode> optimizedClassNodes = new AstOptimizationService()
                 .optimize(originalProgram.classes(), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE)
                 .finalClassNodes();
@@ -56,12 +62,8 @@ class UnreachableCodeVmRuntimeTest {
         List<RenderedVmModule> renderedOptimizedModules = optimizedModules.stream()
                 .map(module -> new RenderedVmModule(module, vmTextRenderingService.render(module)))
                 .toList();
-        OfficialVmRuntime runtime = new OfficialVmRuntime();
-        Path originalDirectory = Files.createDirectory(directory.resolve("original"));
-        Path optimizedDirectory = Files.createDirectory(directory.resolve("optimized"));
 
-        //Act
-        OfficialVmRuntime.VmRun originalRun = runtime.run(
+        VmProgramTestRunner.VmExecutionResult originalVmExecutionResult = vmProgramTestRunner.runFunction(
                 originalDirectory,
                 originalProgram.vmModules(),
                 "Main.compute",
@@ -70,7 +72,7 @@ class UnreachableCodeVmRuntimeTest {
                 List.of(),
                 List.of(),
                 List.of());
-        OfficialVmRuntime.VmRun optimizedRun = runtime.run(
+        VmProgramTestRunner.VmExecutionResult optimizedVmExecutionResult = vmProgramTestRunner.runFunction(
                 optimizedDirectory,
                 renderedOptimizedModules,
                 "Main.compute",
@@ -80,8 +82,8 @@ class UnreachableCodeVmRuntimeTest {
                 List.of(),
                 List.of());
 
-        //Assert
-        assertThat(originalRun.returnValue()).isEqualTo(expected);
-        assertThat(optimizedRun.returnValue()).isEqualTo(expected);
+        // Assert
+        assertThat(originalVmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
+        assertThat(optimizedVmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
     }
 }

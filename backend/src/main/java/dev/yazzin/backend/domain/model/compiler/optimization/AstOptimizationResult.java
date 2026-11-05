@@ -41,7 +41,8 @@ public record AstOptimizationResult(
     }
 
     /** Applies steps to the original classes in order and preserves unchanged classes. */
-    private static List<ClassNode> resolveFinalClassNodes(List<ClassNode> originalClassNodes, List<AstOptimizationStep> steps) {
+    private static List<ClassNode> resolveFinalClassNodes(
+            List<ClassNode> originalClassNodes, List<AstOptimizationStep> steps) {
         // Without steps, the original ASTs remain the final ASTs.
         if (steps.isEmpty()) {
             return originalClassNodes;

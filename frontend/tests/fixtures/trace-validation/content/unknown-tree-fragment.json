@@ -1,0 +1,21 @@
+{
+  "representations": [
+    {
+      "id": "AST_MAIN",
+      "stage": "AST",
+      "sequenceNumber": 1,
+      "content": {
+        "roots": [
+          {
+            "fragmentId": "MISSING_TREE_FRAGMENT",
+            "label": "Missing node",
+            "children": []
+          }
+        ]
+      },
+      "fragments": []
+    }
+  ],
+  "relations": [],
+  "optimizationSteps": []
+}

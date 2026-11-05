@@ -23,19 +23,19 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Computing local variable liveness")
 class LivenessAnalysisTest {
     @Test
-    @DisplayName("OUT follows uses and definitions across straight-line statements")
+    @DisplayName("Live-out variable sets follow reads and writes across straight-line statements")
     void computesStraightLineOutSets() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("let x = 5; let y = x + 3; return y;");
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         VariableSymbol x = subroutine.localDeclarations().get(0).variableSymbol();
         VariableSymbol y = subroutine.localDeclarations().get(1).variableSymbol();
         List<StatementNode> statements = subroutine.body().statements();
 
-        //Act
+        // Act
         Map<ControlFlowPoint, Set<VariableSymbol>> out = LivenessAnalysis.analyzeOut(graph);
 
-        //Assert
+        // Assert
         assertThat(out.get(pointFor(graph, statements.get(0)))).containsExactly(x);
         assertThat(out.get(pointFor(graph, statements.get(1)))).containsExactly(y);
         assertThat(out.get(pointFor(graph, statements.get(2)))).isEmpty();
@@ -44,17 +44,17 @@ class LivenessAnalysisTest {
     @Test
     @DisplayName("Loop back edges keep values live for subsequent iterations")
     void computesLoopFixedPoint() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("let x = 1; while (flag) { let x = x + 1; } return 0;");
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         VariableSymbol x = subroutine.localDeclarations().get(0).variableSymbol();
         WhileStatementNode loop =
                 (WhileStatementNode) subroutine.body().statements().get(1);
 
-        //Act
+        // Act
         Map<ControlFlowPoint, Set<VariableSymbol>> out = LivenessAnalysis.analyzeOut(graph);
 
-        //Assert
+        // Assert
         assertThat(out.get(pointFor(graph, loop.body().statements().getFirst())))
                 .contains(x);
         assertThat(out.get(pointFor(graph, subroutine.body().statements().getFirst())))

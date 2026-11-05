@@ -18,14 +18,14 @@ class VmInstructionTest {
     @MethodSource("invalidMemoryOperands")
     @DisplayName("Push and pop reject negative indices and out-of-range pointer or temp indices")
     void rejectsInvalidMemoryIndices(VmSegment segment, int index) {
-        //Arrange
+        // Arrange
         String expectedMessage = index < 0 ? "index must not be negative" : "Index exceeds the range";
 
-        //Act
+        // Act
         Throwable pushFailure = catchThrowable(() -> new Push(segment, index));
         Throwable popFailure = catchThrowable(() -> new Pop(segment, index));
 
-        //Assert
+        // Assert
         assertThat(pushFailure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(expectedMessage);
         assertThat(popFailure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining(expectedMessage);
     }
@@ -33,26 +33,26 @@ class VmInstructionTest {
     @Test
     @DisplayName("Push constants must fit in the nonnegative 15-bit constant range")
     void rejectsOversizedConstants() {
-        //Arrange
+        // Arrange
         int invalidConstant = 32768;
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new Push(VmSegment.CONSTANT, invalidConstant));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     @DisplayName("Pop cannot write to the constant segment")
     void rejectsConstantWrites() {
-        //Arrange
+        // Arrange
         int validIndex = 0;
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> new Pop(VmSegment.CONSTANT, validIndex));
 
-        //Assert
+        // Assert
         assertThat(failure)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("Cannot pop to the constant segment");
@@ -62,17 +62,17 @@ class VmInstructionTest {
     @ValueSource(strings = {"", "two words", "1invalid"})
     @DisplayName("Labels, jump targets and function names must follow VM symbol syntax")
     void rejectsInvalidSymbols(String name) {
-        //Arrange
+        // Arrange
         int validCount = 0;
 
-        //Act
+        // Act
         Throwable labelFailure = catchThrowable(() -> new Label(name));
         Throwable gotoFailure = catchThrowable(() -> new Goto(name));
         Throwable ifGotoFailure = catchThrowable(() -> new IfGoto(name));
         Throwable functionFailure = catchThrowable(() -> new Function(name, validCount));
         Throwable callFailure = catchThrowable(() -> new Call(name, validCount));
 
-        //Assert
+        // Assert
         assertThat(labelFailure).isInstanceOf(IllegalArgumentException.class);
         assertThat(gotoFailure).isInstanceOf(IllegalArgumentException.class);
         assertThat(ifGotoFailure).isInstanceOf(IllegalArgumentException.class);
@@ -83,15 +83,15 @@ class VmInstructionTest {
     @Test
     @DisplayName("Function local counts and call argument counts cannot be negative")
     void rejectsNegativeCounts() {
-        //Arrange
+        // Arrange
         String functionName = "Main.compute";
         int invalidCount = -1;
 
-        //Act
+        // Act
         Throwable functionFailure = catchThrowable(() -> new Function(functionName, invalidCount));
         Throwable callFailure = catchThrowable(() -> new Call(functionName, invalidCount));
 
-        //Assert
+        // Assert
         assertThat(functionFailure)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessage("localCount must not be negative");

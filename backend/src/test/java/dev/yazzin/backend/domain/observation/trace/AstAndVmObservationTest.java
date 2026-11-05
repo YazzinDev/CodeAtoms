@@ -17,63 +17,90 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.EnumSet;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("AST and VM relations collected before trace projection")
 class AstAndVmObservationTest {
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    @DisplayName("AST children and equal-range VM blocks retain their parents with original or optimized AST mappings")
-    void collectsCompleteHierarchyWithoutProjection(boolean optimizeAst) {
-        //Arrange
-        SourceDocument sourceDocument = new SourceDocument("Example.jack", """
-                class Example {
-                    function int first() { return 0 / 0; }
-                    function int second() { return 0 / 0; }
-                }
-                """);
+    private final SourceDocument sourceDocument =
+            JackSourceTestFactory.optimizationProgram("observation-hierarchy", "Example.jack");
+
+    @Test
+    @DisplayName("JACK compilation records each class, subroutine, block, return and expression as direct AST children")
+    void collectsAstHierarchyDuringCompilation() {
+        // Arrange
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
-        JackAstCompilationResult result =
+
+        // Act
+        JackAstCompilationResult compilationResult =
                 CompilerTestFactory.jackCompiler().compile(List.of(sourceDocument), compilationTraceObserver);
-        assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
-        JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success) result;
-        List<ClassNode> generatedClassNodes = checkedJackAst.classes();
+        CompilationObservations astObservations = compilationTraceObserver.collectedObservations();
+
+        // Assert
+        assertThat(compilationResult).isInstanceOf(JackAstCompilationResult.Success.class);
+        ClassNode originalClassNode =
+                ((JackAstCompilationResult.Success) compilationResult).classes().getFirst();
+        assertClassHierarchy(astObservations, originalClassNode);
+        assertThat(astObservations.vmBlocks()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An optimization run that preserves division by zero retains the original AST hierarchy")
+    void preservesAstHierarchyAfterUnchangedOptimization() {
+        // Arrange
+        CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
+        JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success)
+                CompilerTestFactory.jackCompiler().compile(List.of(sourceDocument), compilationTraceObserver);
+        ClassNode originalClassNode = checkedJackAst.classes().getFirst();
+
+        // Act
+        List<ClassNode> finalClassNodes = new AstOptimizationService()
+                .optimize(checkedJackAst.classes(), EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
+                .finalClassNodes();
+        CompilationObservations astObservations = compilationTraceObserver.collectedObservations();
+
+        // Assert
+        assertThat(finalClassNodes).containsExactly(originalClassNode);
+        assertClassHierarchy(astObservations, originalClassNode);
+        assertThat(astObservations.vmBlocks()).isEmpty();
+    }
+
+    @ParameterizedTest(name = "VM block parents follow AST ancestry with optimization enabled: {0}")
+    @ValueSource(booleans = {false, true})
+    @DisplayName("VM blocks with equal instruction ranges retain distinct parents and AST mappings")
+    void collectsVmHierarchyForOriginalAndOptimizedAst(boolean optimizeAst) {
+        // Arrange
+        CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
+        JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success)
+                CompilerTestFactory.jackCompiler().compile(List.of(sourceDocument), compilationTraceObserver);
         CompilationObservations originalAstObservations = compilationTraceObserver.collectedObservations();
+
+        // Act
+        List<ClassNode> generatedClassNodes = checkedJackAst.classes();
         if (optimizeAst) {
             generatedClassNodes = new AstOptimizationService()
-                    .optimize(checkedJackAst.classes(), EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
+                    .optimize(generatedClassNodes, EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
                     .finalClassNodes();
         }
-
-        //Act
-        CompilationObservations astObservations = compilationTraceObserver.collectedObservations();
         List<VmModule> generatedModules = new VmCompiler().compile(generatedClassNodes, compilationTraceObserver);
         for (VmModule generatedModule : generatedModules) {
             new VmTextRenderingService().render(generatedModule, compilationTraceObserver);
         }
         CompilationObservations observations = compilationTraceObserver.collectedObservations();
+        CompilationObservations repeatedSnapshot = compilationTraceObserver.collectedObservations();
 
-        //Assert
+        // Assert
         ClassNode generatedClassNode = generatedClassNodes.getFirst();
-        List<AstFragment> generatedAstFragments = astObservations.astFragments();
+        List<AstFragment> generatedAstFragments = observations.astFragments();
         for (SubroutineNode subroutine : generatedClassNode.subroutines()) {
             ReturnStatementNode returned =
                     (ReturnStatementNode) subroutine.body().statements().getFirst();
             AstNode expression = returned.returnExpression().orElseThrow();
-            assertAstHierarchy(
-                    originalAstObservations,
-                    originalAstObservations.astFragments(),
-                    generatedClassNode,
-                    subroutine,
-                    returned,
-                    expression);
-            assertAstHierarchy(
-                    astObservations, generatedAstFragments, generatedClassNode, subroutine, returned, expression);
-
             VmBlock subroutineBlock = blockForNode(observations, subroutine);
             VmBlock bodyBlock = blockForNode(observations, subroutine.body());
             VmBlock returnBlock = blockForNode(observations, returned);
@@ -104,11 +131,26 @@ class AstAndVmObservationTest {
             assertInstructionParent(observations, expressionBlock.instructions().startIndex(), expressionBlock);
             assertInstructionParent(observations, returnBlock.instructions().endIndexExclusive() - 1, returnBlock);
         }
-        assertThat(compilationTraceObserver.collectedObservations()).isEqualTo(observations);
+        assertThat(repeatedSnapshot).isEqualTo(observations);
         assertThat(observations.relations())
                 .extracting(relation -> relation.id())
                 .doesNotHaveDuplicates();
         assertThat(originalAstObservations.vmBlocks()).isEmpty();
+    }
+
+    /** Checks both subroutines so equal expressions retain their own direct AST parents. */
+    private void assertClassHierarchy(CompilationObservations observations, ClassNode originalClassNode) {
+        for (SubroutineNode subroutine : originalClassNode.subroutines()) {
+            ReturnStatementNode returned =
+                    (ReturnStatementNode) subroutine.body().statements().getFirst();
+            assertAstHierarchy(
+                    observations,
+                    observations.astFragments(),
+                    originalClassNode,
+                    subroutine,
+                    returned,
+                    returned.returnExpression().orElseThrow());
+        }
     }
 
     /** Checks direct AST edges before either AST or VM representations are constructed. */

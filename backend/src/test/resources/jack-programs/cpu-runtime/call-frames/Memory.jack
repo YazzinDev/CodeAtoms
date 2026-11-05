@@ -1,0 +1,8 @@
+class Memory {
+    function void poke(int address, int value) {
+        var Array target;
+        let target = address;
+        let target[0] = value;
+        return;
+    }
+}

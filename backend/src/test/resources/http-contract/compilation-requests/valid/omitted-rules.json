@@ -1,0 +1,8 @@
+{
+  "sources": [
+    {
+      "sourceFileName": "Example.jack",
+      "sourceCode": "class Example {}"
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+function Sys.init 0
+push constant 8000
+pop pointer 1
+push constant 17
+neg
+pop that 0
+label HALT
+goto HALT

@@ -36,6 +36,13 @@ public final class JackSourceTestFactory {
                 readSource("/jack-programs/cross-class-call/Helper.jack", "Helper.jack"));
     }
 
+    /** Loads a named JACK program with separate source files for compiler and CPU tests. */
+    public static List<SourceDocument> loadProgramSources(String scenario, String... sourceFileNames) {
+        return Arrays.stream(sourceFileNames)
+                .map(fileName -> readSource("/jack-programs/" + scenario + "/" + fileName, fileName))
+                .toList();
+    }
+
     /** Loads unchanged official program files so AST and VM tests use the same pinned sources. */
     public static List<SourceDocument> officialProgram(String program, String... sourceFileNames) {
         return Arrays.stream(sourceFileNames)

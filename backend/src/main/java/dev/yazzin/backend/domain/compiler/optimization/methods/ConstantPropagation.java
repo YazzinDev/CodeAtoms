@@ -90,7 +90,8 @@ public final class ConstantPropagation {
         }
         // Nested statements select their own IN values during the search.
         for (AstNode child : node.children()) {
-            Optional<AstOptimizationStep> step = propagateFirstConstantInAst(child, path, inValuesByStatement, inValues);
+            Optional<AstOptimizationStep> step =
+                    propagateFirstConstantInAst(child, path, inValuesByStatement, inValues);
             if (step.isPresent()) {
                 return step;
             }

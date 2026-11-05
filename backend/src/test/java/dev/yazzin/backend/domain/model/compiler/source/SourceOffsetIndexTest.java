@@ -15,14 +15,14 @@ class SourceOffsetIndexTest {
     @Test
     @DisplayName("Uses original source offsets for inclusive spans and one-based positions")
     void indexesOriginalSourceText() {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("/*a*/ class Main {}");
 
-        //Act
+        // Act
         Optional<SourceSpan> span = offsets.span(6, 11);
         SourcePosition position = offsets.position(6);
 
-        //Assert
+        // Assert
         assertThat(span).contains(new SourceSpan(6, 10));
         assertThat(position).isEqualTo(new SourcePosition(1, 7));
     }
@@ -30,14 +30,14 @@ class SourceOffsetIndexTest {
     @Test
     @DisplayName("Preserves CRLF offsets while counting CRLF as one diagnostic line break")
     void countsOriginalCrLfUnitsAndOneLineBreak() {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("class Main {\r\n  @");
 
-        //Act
+        // Act
         Optional<SourceSpan> span = offsets.span(16, 17);
         SourcePosition position = offsets.position(16);
 
-        //Assert
+        // Assert
         assertThat(span).contains(new SourceSpan(16, 16));
         assertThat(position).isEqualTo(new SourcePosition(2, 3));
     }
@@ -45,27 +45,27 @@ class SourceOffsetIndexTest {
     @Test
     @DisplayName("Counts LF and standalone CR as line breaks in the original text")
     void supportsBothSingleCharacterLineEndings() {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("a\nb\rc");
 
-        //Act
+        // Act
         SourcePosition lastLine = offsets.position(4);
 
-        //Assert
+        // Assert
         assertThat(lastLine).isEqualTo(new SourcePosition(3, 1));
     }
 
     @Test
     @DisplayName("EOF after CRLF has a position but no selectable span")
     void positionsEofWithoutCreatingAnEmptySpan() {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("x\r\n");
 
-        //Act
+        // Act
         Optional<SourceSpan> span = offsets.span(3, 3);
         SourcePosition eofPosition = offsets.position(3);
 
-        //Assert
+        // Assert
         assertThat(span).isEmpty();
         assertThat(eofPosition).isEqualTo(new SourcePosition(2, 1));
     }
@@ -73,14 +73,14 @@ class SourceOffsetIndexTest {
     @Test
     @DisplayName("Empty source still has a valid initial boundary")
     void indexesEmptySource() {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("");
 
-        //Act
+        // Act
         Optional<SourceSpan> span = offsets.span(0, 0);
         SourcePosition position = offsets.position(0);
 
-        //Assert
+        // Assert
         assertThat(span).isEmpty();
         assertThat(position).isEqualTo(new SourcePosition(1, 1));
     }
@@ -89,13 +89,13 @@ class SourceOffsetIndexTest {
     @CsvSource({"-1, 0", "0, 2", "1, 0", "2, 2"})
     @DisplayName("Rejects negative, reversed and out-of-source UTF-16 ranges")
     void rejectsInvalidSourceBoundaries(int startBoundary, int endBoundary) {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("x");
 
-        //Act
+        // Act
         Throwable invalidBoundary = catchThrowable(() -> offsets.span(startBoundary, endBoundary));
 
-        //Assert
+        // Assert
         assertThat(invalidBoundary).isInstanceOf(IndexOutOfBoundsException.class);
     }
 
@@ -103,13 +103,13 @@ class SourceOffsetIndexTest {
     @ValueSource(ints = {-1, 2})
     @DisplayName("Rejects diagnostic positions before the source or beyond EOF")
     void rejectsPositionsOutsideSource(int offset) {
-        //Arrange
+        // Arrange
         SourceOffsetIndex offsets = new SourceOffsetIndex("x");
 
-        //Act
+        // Act
         Throwable invalidPosition = catchThrowable(() -> offsets.position(offset));
 
-        //Assert
+        // Assert
         assertThat(invalidPosition).isInstanceOf(IndexOutOfBoundsException.class);
     }
 }

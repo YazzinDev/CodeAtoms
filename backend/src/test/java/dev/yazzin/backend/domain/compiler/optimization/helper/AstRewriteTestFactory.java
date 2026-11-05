@@ -13,25 +13,16 @@ import dev.yazzin.backend.domain.model.compiler.optimization.AstRewrite.Expressi
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 /** Provides checked classes with independent expressions, nested statements, arrays and object calls for rewrite tests. */
 final class AstRewriteTestFactory {
     /** Loads a shared source scenario so rewriting and rendering checks use the same checked AST. */
     static ClassNode checkedExample() {
-        String resource = "/jack-programs/optimization-rewriting/RewriteExample.jack";
-        try (InputStream source = AstRewriteTestFactory.class.getResourceAsStream(resource)) {
-            String sourceCode = new String(Objects.requireNonNull(source).readAllBytes(), StandardCharsets.UTF_8);
-            return checkedClass(sourceCode);
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
+        return checkedClass(JackSourceTestFactory.optimizationProgram("optimization-rewriting", "RewriteExample.jack")
+                .sourceCode());
     }
 
     /** Checks generated JACK through the real parser and semantic analyzer before comparing ASTs. */
@@ -69,7 +60,9 @@ final class AstRewriteTestFactory {
             AstNode currentNode, List<AstNode> currentPath, List<List<AstNode>> collectedPaths) {
         currentPath.add(currentNode);
         collectedPaths.add(List.copyOf(currentPath));
-        for (AstNode childNode : currentNode.children()) collectNodePaths(childNode, currentPath, collectedPaths);
+        for (AstNode childNode : currentNode.children()) {
+            collectNodePaths(childNode, currentPath, collectedPaths);
+        }
         currentPath.removeLast();
     }
 

@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.service.vm;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.model.compiler.vm.*;
 import java.util.ArrayList;
@@ -14,7 +14,7 @@ class VmProgramAssemblyServiceTest {
     @Test
     @DisplayName("A project class replaces its whole OS module without changing later runs")
     void replacesWholeClass() {
-        //Arrange
+        // Arrange
         RenderedVmModule libraryMath = emptyModule("Math");
         RenderedVmModule libraryMemory = emptyModule("Memory");
         VmProgramAssemblyService assembly = new VmProgramAssemblyService(List.of(libraryMath, libraryMemory));
@@ -22,32 +22,49 @@ class VmProgramAssemblyServiceTest {
                 new RenderedVmModule(new VmModule("Math", List.of(new VmInstruction.Return())), "return\n");
         List<RenderedVmModule> project = new ArrayList<>(List.of(projectMath));
 
-        //Act
+        // Act
         VmProgram program = assembly.assembleVmProgram(project);
         project.clear();
         VmProgram otherRun = assembly.assembleVmProgram(List.of());
 
-        //Assert
+        Throwable librariesMutationFailure =
+                catchThrowable(() -> program.libraryModules().clear());
+
+        // Assert
         assertThat(program.projectModules()).containsExactly(projectMath);
         assertThat(program.libraryModules()).containsExactly(libraryMemory);
         assertThat(program.modules()).containsExactly(projectMath, libraryMemory);
         assertThat(otherRun.libraryModules()).containsExactly(libraryMath, libraryMemory);
-        assertThatThrownBy(() -> program.libraryModules().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(librariesMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    @DisplayName("Duplicate module names are rejected within project and library input")
-    void rejectsDuplicateNames() {
-        //Arrange
+    @DisplayName("Project modules must have distinct class names")
+    void rejectsDuplicateProjectNames() {
+        // Arrange
         RenderedVmModule module = emptyModule("Math");
         VmProgramAssemblyService assembly = new VmProgramAssemblyService(List.of());
 
-        //Act
-        //Assert
-        assertThatThrownBy(() -> assembly.assembleVmProgram(List.of(module, module)))
+        // Act
+        Throwable duplicateProjectFailure = catchThrowable(() -> assembly.assembleVmProgram(List.of(module, module)));
+
+        // Assert
+        assertThat(duplicateProjectFailure)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Math");
-        assertThatThrownBy(() -> new VmProgramAssemblyService(List.of(module, module)))
+    }
+
+    @Test
+    @DisplayName("Bundled library modules must have distinct class names")
+    void rejectsDuplicateLibraryNames() {
+        // Arrange
+        RenderedVmModule module = emptyModule("Math");
+
+        // Act
+        Throwable duplicateLibraryFailure = catchThrowable(() -> new VmProgramAssemblyService(List.of(module, module)));
+
+        // Assert
+        assertThat(duplicateLibraryFailure)
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Math");
     }

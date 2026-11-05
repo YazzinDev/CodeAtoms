@@ -87,7 +87,8 @@ public final class CompilationTraceValidationService {
             if (representation.stage() != Stage.OPTIMIZED_AST && representation.stage() != Stage.OPTIMIZED_JACK) {
                 continue;
             }
-            require(optimizationResultRepresentations.contains(representation.id()),
+            require(
+                    optimizationResultRepresentations.contains(representation.id()),
                     "Optimized representation has no optimization step: " + representation.id());
         }
     }
@@ -103,15 +104,18 @@ public final class CompilationTraceValidationService {
             int sequence = representation.stage() == Stage.AST || representation.stage() == Stage.JACK
                     ? 0
                     : representation.sequenceNumber();
-            SourceState state = new SourceState(
-                    representation.sourceFile().orElseThrow(), representation.stage(), sequence);
+            SourceState state =
+                    new SourceState(representation.sourceFile().orElseThrow(), representation.stage(), sequence);
             require(states.add(state), "Duplicate source state: " + state);
         }
     }
 
     /** Limits state uniqueness to the source and optimization representations. */
     private boolean isSourceState(Stage stage) {
-        return stage == Stage.JACK || stage == Stage.AST || stage == Stage.OPTIMIZED_JACK || stage == Stage.OPTIMIZED_AST;
+        return stage == Stage.JACK
+                || stage == Stage.AST
+                || stage == Stage.OPTIMIZED_JACK
+                || stage == Stage.OPTIMIZED_AST;
     }
 
     private record SourceState(String sourceFile, Stage stage, int sequenceNumber) {}

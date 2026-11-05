@@ -33,16 +33,16 @@ class OptimizedJackObservationTest {
     @Test
     @DisplayName("Rendering collects distinct literal mappings and the complete JACK hierarchy before trace projection")
     void collectsFragmentsAndMappingsDuringRendering() {
-        //Arrange
+        // Arrange
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
         ClassNode optimizedClassNode = compileOptimizedClass(compilationTraceObserver);
 
-        //Act
+        // Act
         RenderedJackClass renderedJackClass =
                 jackTextRenderingService.render(optimizedClassNode, compilationTraceObserver);
         CompilationObservations observations = compilationTraceObserver.collectedObservations();
 
-        //Assert
+        // Assert
         assertThat(observations.optimizedJackFragments()).hasSameSizeAs(renderedJackClass.nodeSpans());
         assertThat(observations.optimizedJackFragments())
                 .allSatisfy(fragment -> assertThat(fragment.renderedJackClass()).isSameAs(renderedJackClass));
@@ -94,7 +94,7 @@ class OptimizedJackObservationTest {
     @DisplayName(
             "Projection reuses only the fragments from its rendered document even when another render has equal text")
     void keepsRepeatedClassRendersSeparate() {
-        //Arrange
+        // Arrange
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
         ClassNode optimizedClassNode = compileOptimizedClass(compilationTraceObserver);
         RenderedJackClass firstRenderedClass =
@@ -106,7 +106,7 @@ class OptimizedJackObservationTest {
         OptimizedJackRepresentationProjectionService projectionService =
                 new OptimizedJackRepresentationProjectionService();
 
-        //Act
+        // Act
         Representation firstRepresentation = projectionService.project(
                 firstRenderedClass,
                 sourceDocument,
@@ -120,7 +120,7 @@ class OptimizedJackObservationTest {
                 2,
                 observations.optimizedJackFragments());
 
-        //Assert
+        // Assert
         assertThat(firstRenderedClass).isEqualTo(secondRenderedClass).isNotSameAs(secondRenderedClass);
         assertThat(firstObservations.optimizedJackFragments()).hasSameSizeAs(firstRenderedClass.nodeSpans());
         assertThat(firstRepresentation.fragments())

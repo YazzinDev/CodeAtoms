@@ -15,7 +15,7 @@ class VmLibrarySelectionServiceTest {
     @Test
     @DisplayName("Selection follows startup, direct calls and recursive library dependencies")
     void retainsRequiredFunctionsAndIdentity() {
-        //Arrange
+        // Arrange
         RenderedVmModule project = module(
                 "Main",
                 List.of(
@@ -46,10 +46,10 @@ class VmLibrarySelectionServiceTest {
                         new VmInstruction.Return()));
         VmProgram all = new VmProgram(List.of(project), List.of(sys, library));
 
-        //Act
+        // Act
         List<VmModule> selected = new VmLibrarySelectionService().selectRequiredLibraryFunctions(all, true);
 
-        //Assert
+        // Assert
         assertThat(selected).hasSize(2);
         VmModule selectedLibrary = selected.getLast();
         assertThat(selectedLibrary.instructions().stream()
@@ -65,7 +65,7 @@ class VmLibrarySelectionServiceTest {
     @Test
     @DisplayName("A standalone class includes transitive OS calls without selecting startup")
     void selectsDependenciesWithoutBootstrap() {
-        //Arrange
+        // Arrange
         RenderedVmModule project = module(
                 "Helper",
                 List.of(
@@ -90,10 +90,10 @@ class VmLibrarySelectionServiceTest {
                         new VmInstruction.Return()));
         VmProgram all = new VmProgram(List.of(project), List.of(sys, library));
 
-        //Act
+        // Act
         List<VmModule> selected = new VmLibrarySelectionService().selectRequiredLibraryFunctions(all, false);
 
-        //Assert
+        // Assert
         assertThat(selected).singleElement().satisfies(module -> {
             assertThat(module.moduleName()).isEqualTo("Library");
             assertThat(module.instructions().stream()
@@ -107,16 +107,16 @@ class VmLibrarySelectionServiceTest {
     @Test
     @DisplayName("Startup follows every OS initializer without selecting the rest of each class")
     void followsCompleteStartupThroughLibraryCalls() {
-        //Arrange
+        // Arrange
         RenderedVmModule project =
                 module("Main", List.of(new VmInstruction.Function("Main.main", 0), new VmInstruction.Return()));
         List<RenderedVmModule> libraries = new OsVmModuleLoader().loadModules();
         VmProgram program = new VmProgram(List.of(project), libraries);
 
-        //Act
+        // Act
         List<VmModule> selected = new VmLibrarySelectionService().selectRequiredLibraryFunctions(program, true);
 
-        //Assert
+        // Assert
         assertThat(selected.stream()
                         .flatMap(module -> module.instructions().stream())
                         .filter(VmInstruction.Function.class::isInstance)
@@ -138,7 +138,9 @@ class VmLibrarySelectionServiceTest {
         List<VmInstruction> originalSysInstructions =
                 libraries.getLast().module().instructions();
         int startupEnd = 1;
-        while (!(originalSysInstructions.get(startupEnd) instanceof VmInstruction.Function)) startupEnd++;
+        while (!(originalSysInstructions.get(startupEnd) instanceof VmInstruction.Function)) {
+            startupEnd++;
+        }
         for (int index = 0; index < startupEnd; index++) {
             assertThat(selected.getLast().instructions().get(index)).isSameAs(originalSysInstructions.get(index));
         }
@@ -147,6 +149,7 @@ class VmLibrarySelectionServiceTest {
     @Test
     @DisplayName("A project Sys.init retains control of initialization and its call dependencies")
     void preservesProjectStartup() {
+        // Arrange
         RenderedVmModule sys = module(
                 "Sys",
                 List.of(
@@ -163,11 +166,15 @@ class VmLibrarySelectionServiceTest {
         VmProgram program = new VmProgramAssemblyService(new OsVmModuleLoader().loadModules())
                 .assembleVmProgram(List.of(project, sys));
 
+        // Act
         List<VmModule> selected = new VmLibrarySelectionService().selectRequiredLibraryFunctions(program, true);
 
+        String selectedLibraryText = renderer.render(selected.getLast());
+
+        // Assert
         assertThat(program.projectModules()).containsExactly(project, sys);
         assertThat(selected).extracting(VmModule::moduleName).containsExactly("Keyboard", "Math");
-        assertThat(renderer.render(selected.getLast())).doesNotContain("function Math.init");
+        assertThat(selectedLibraryText).doesNotContain("function Math.init");
     }
 
     /** Gives the selector real VM text while retaining supplied instruction objects. */

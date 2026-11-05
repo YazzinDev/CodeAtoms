@@ -13,6 +13,7 @@ import dev.yazzin.backend.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.domain.service.hack.HackTextRenderingService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.infrastructure.mapping.ClasspathVmHackMappingSource;
+import dev.yazzin.backend.support.compiler.VmModuleTestFactory;
 import java.util.*;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -27,19 +28,20 @@ class HackCompilerTest {
     @Test
     @DisplayName("All local labels share a free suffix while VM labels remain unchanged")
     void suffixesWholeGroupsAcrossModules() {
-        //Arrange
-        RenderedVmModule first = HackTestPrograms.module(
+        // Arrange
+        RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Label("TRUE_0"), new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
-        RenderedVmModule second = HackTestPrograms.module("Two", new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
+        RenderedVmModule second =
+                VmModuleTestFactory.renderModule("Two", new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
         VmProgram program = new VmProgram(List.of(first, second), List.of());
 
-        //Act
+        // Act
         RenderedHackProgram output =
                 compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
         RenderedHackProgram repeated =
                 compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(output.text())
                 .contains("(TRUE_0)", "(TRUE_1)", "@TRUE_1", "(END_1)", "@END_1", "(TRUE_2)", "(END_2)");
         assertThat(repeated).isEqualTo(output);
@@ -48,33 +50,33 @@ class HackCompilerTest {
     @Test
     @DisplayName("An operand named TRUE is not renamed as a local label")
     void substitutesOperandsAfterRenaming() {
-        //Arrange
+        // Arrange
         VmHackMapping replacement =
                 new VmHackMapping("goto {target}", List.of("@{target}", "0;JMP", "(TRUE)", "@TRUE", "0;JMP"));
-        RenderedVmModule module =
-                HackTestPrograms.module("One", new VmInstruction.Label("TRUE"), new VmInstruction.Goto("TRUE"));
+        RenderedVmModule module = VmModuleTestFactory.renderModule(
+                "One", new VmInstruction.Label("TRUE"), new VmInstruction.Goto("TRUE"));
 
-        //Act
+        // Act
         String output = compile(List.of(module), List.of(replacement)).text();
 
-        //Assert
+        // Assert
         assertThat(output).isEqualTo("(TRUE)\n@TRUE\n0;JMP\n(TRUE_0)\n@TRUE_0\n0;JMP");
     }
 
     @Test
     @DisplayName("Static variables keep module names and overrides affect only one compilation")
     void isolatesStaticNamesAndOverrides() {
-        //Arrange
-        RenderedVmModule first = HackTestPrograms.module(
+        // Arrange
+        RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Push(VmSegment.CONSTANT, 7));
-        RenderedVmModule second = HackTestPrograms.module("Two", new VmInstruction.Pop(VmSegment.STATIC, 3));
+        RenderedVmModule second = VmModuleTestFactory.renderModule("Two", new VmInstruction.Pop(VmSegment.STATIC, 3));
         VmHackMapping replacement = new VmHackMapping("push constant {number}", List.of("@{number}", "D=A"));
 
-        //Act
+        // Act
         RenderedHackProgram changed = compile(List.of(first, second), List.of(replacement));
         RenderedHackProgram original = compile(List.of(first, second), List.of());
 
-        //Assert
+        // Assert
         assertThat(changed.text()).contains("@One.3", "@Two.3");
         assertThat(changed.text()).contains("@7\nD=A\n@SP\nAM=M-1");
         assertThat(original.text()).contains("@7\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1");
@@ -86,29 +88,29 @@ class HackCompilerTest {
     @ValueSource(strings = {"@{hidden}", "@MISSING", "D=Q", "(SP)", "@32768", "@STATIC.{value}"})
     @DisplayName("Invalid templates fail before they can produce misleading assembly")
     void rejectsBadTemplate(String line) {
-        //Arrange
+        // Arrange
         VmHackMapping replacement = new VmHackMapping("push constant {value}", List.of(line));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> compile(List.of(), List.of(replacement)));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     @DisplayName("Duplicate labels and unresolved VM jumps are reported as link errors")
     void rejectsBrokenVmSymbols() {
-        //Arrange
-        RenderedVmModule duplicate =
-                HackTestPrograms.module("One", new VmInstruction.Label("SAME"), new VmInstruction.Label("SAME"));
-        RenderedVmModule missing = HackTestPrograms.module("One", new VmInstruction.Goto("MISSING"));
+        // Arrange
+        RenderedVmModule duplicate = VmModuleTestFactory.renderModule(
+                "One", new VmInstruction.Label("SAME"), new VmInstruction.Label("SAME"));
+        RenderedVmModule missing = VmModuleTestFactory.renderModule("One", new VmInstruction.Goto("MISSING"));
 
-        //Act
+        // Act
         Throwable duplicateFailure = catchThrowable(() -> compile(List.of(duplicate), List.of()));
         Throwable jumpFailure = catchThrowable(() -> compile(List.of(missing), List.of()));
 
-        //Assert
+        // Assert
         assertThat(duplicateFailure).isInstanceOf(VmLinkException.class).hasMessageContaining("SAME");
         assertThat(jumpFailure).isInstanceOf(VmLinkException.class).hasMessageContaining("MISSING");
     }
@@ -116,33 +118,33 @@ class HackCompilerTest {
     @Test
     @DisplayName("Missing function targets fail even when bootstrap is disabled")
     void rejectsUnresolvedCallsWithoutBootstrap() {
-        //Arrange
-        RenderedVmModule module = HackTestPrograms.module("One", new VmInstruction.Call("Math.multiply", 2));
+        // Arrange
+        RenderedVmModule module = VmModuleTestFactory.renderModule("One", new VmInstruction.Call("Math.multiply", 2));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> compile(List.of(module), List.of()));
 
-        //Assert
+        // Assert
         assertThat(failure).isInstanceOf(VmLinkException.class).hasMessageContaining("Math.multiply");
     }
 
     @Test
     @DisplayName("Equal VM objects keep separate Hack blocks and exact rendered ranges")
     void preservesInstructionIdentity() {
-        //Arrange
+        // Arrange
         VmInstruction first = new VmInstruction.Push(VmSegment.CONSTANT, 7);
         VmInstruction second = new VmInstruction.Push(VmSegment.CONSTANT, 7);
-        RenderedVmModule module =
-                HackTestPrograms.module("One", first, second, new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
+        RenderedVmModule module = VmModuleTestFactory.renderModule(
+                "One", first, second, new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
         CompilationTraceObserver observer = new CompilationTraceObserver();
         module.module().instructions().forEach(instruction -> observer.vmLibraryInstructionEmitted("One", instruction));
         new VmTextRenderingService().render(module.module(), observer);
 
-        //Act
+        // Act
         RenderedHackProgram program = compiler.compile(List.of(module), false, defaults, List.of(), observer);
         CompilationObservations collected = observer.collectedObservations();
 
-        //Assert
+        // Assert
         assertThat(collected.hackBlocks()).hasSize(3);
         List<HackInstruction> groupedInstructions = collected.hackBlocks().stream()
                 .flatMap(block -> block.instructions().stream())
@@ -188,37 +190,37 @@ class HackCompilerTest {
     @Test
     @DisplayName("A function in class STATIC remains a call target rather than a static variable")
     void preservesStaticNamedClass() {
-        //Arrange
-        RenderedVmModule module = HackTestPrograms.module(
+        // Arrange
+        RenderedVmModule module = VmModuleTestFactory.renderModule(
                 "Other",
                 new VmInstruction.Call("STATIC.value", 0),
                 new VmInstruction.Function("STATIC.value", 0),
                 new VmInstruction.Return());
 
-        //Act
+        // Act
         String assembly = compile(List.of(module), List.of()).text();
 
-        //Assert
+        // Assert
         assertThat(assembly).contains("@STATIC.value\n", "(STATIC.value)\n").doesNotContain("@Other.value");
     }
 
     @Test
     @DisplayName("Missing and duplicate rule variants fail even for an empty compilation")
     void requiresExactlyOneRulePerVariant() {
-        //Arrange
+        // Arrange
         VmProgram empty = new VmProgram(List.of(), List.of());
         List<VmHackMapping> duplicated = new ArrayList<>(defaults);
         duplicated.add(defaults.getFirst());
         VmHackMapping duplicateLabel = new VmHackMapping("eq", List.of("(TRUE)", "(TRUE)"));
 
-        //Act
+        // Act
         Throwable missing = catchThrowable(() -> compiler.compile(
                 empty.modules(), false, defaults.subList(1, defaults.size()), List.of(), CompilationObserver.NONE));
         Throwable duplicate = catchThrowable(
                 () -> compiler.compile(empty.modules(), false, duplicated, List.of(), CompilationObserver.NONE));
         Throwable label = catchThrowable(() -> compile(List.of(), List.of(duplicateLabel)));
 
-        //Assert
+        // Assert
         assertThat(missing).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("32");
         assertThat(duplicate).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Duplicate");
         assertThat(label).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("duplicate local");

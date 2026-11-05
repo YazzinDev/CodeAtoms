@@ -95,7 +95,8 @@ public final class CompilationTraceAssemblyService {
                 throw new IllegalStateException("Optimization step has no observed relation");
             }
             // Add the step with its source, before and after states, and observed relation.
-            optimizationSteps.add(projectOptimizationStep(collectedCompilation, step, sourceIndex, stateIndex, relationId));
+            optimizationSteps.add(
+                    projectOptimizationStep(collectedCompilation, step, sourceIndex, stateIndex, relationId));
 
             // The next step for this source starts from the state just projected.
             nextOptimizationStateIndexBySourceIndex.put(sourceIndex, stateIndex + 1);
@@ -107,7 +108,8 @@ public final class CompilationTraceAssemblyService {
     private Map<AstOptimizationStep, RelationId> indexOptimizationRelations(CollectedCompilation collectedCompilation) {
         // Object identity keeps equal-looking steps from sharing a relation.
         Map<AstOptimizationStep, RelationId> relationIdByStep = new IdentityHashMap<>();
-        for (ObservedOptimizationRelation observation : collectedCompilation.observations().optimizationRelations()) {
+        for (ObservedOptimizationRelation observation :
+                collectedCompilation.observations().optimizationRelations()) {
             relationIdByStep.putIfAbsent(observation.optimizationStep(), observation.relationId());
         }
         return relationIdByStep;
@@ -184,10 +186,8 @@ public final class CompilationTraceAssemblyService {
         SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
         ClassNode originalClassNode =
                 collectedCompilation.originalJackAst().classes().get(sourceIndex);
-        ClassNode optimizedClassNode = collectedCompilation
-                .astOptimizationResult()
-                .finalClassNodes()
-                .get(sourceIndex);
+        ClassNode optimizedClassNode =
+                collectedCompilation.astOptimizationResult().finalClassNodes().get(sourceIndex);
         RenderedVmModule renderedVmModule = findClassVmModule(
                 optimizedClassNode, collectedCompilation.preparedVmProgram().modules());
         CompilationObservations observations = collectedCompilation.observations();
@@ -237,8 +237,7 @@ public final class CompilationTraceAssemblyService {
         CompilationObservations observations = collectedCompilation.observations();
 
         // Only actual changes produce optimized AST and JACK representations.
-        List<ClassNode> optimizedStates =
-                selectOptimizedClassStates(collectedCompilation, originalClassNode);
+        List<ClassNode> optimizedStates = selectOptimizedClassStates(collectedCompilation, originalClassNode);
         List<Representation> optimizedRepresentations = new ArrayList<>();
         for (int stateIndex = 0; stateIndex < optimizedStates.size(); stateIndex++) {
             ClassNode classNodeToProject = optimizedStates.get(stateIndex);

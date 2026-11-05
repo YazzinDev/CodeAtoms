@@ -6,6 +6,7 @@ import { traverseRepresentationsBreadthFirst } from "../../../src/domain/service
 import { Stage } from "../../../src/domain/model/representation/Stage";
 
 it("keeps contextual navigation across optimization states through binary output", () => {
+  // Arrange
   const trace = deserializeCompilationTrace(JSON.stringify(response.trace));
   const graphIndices = buildGraphIndices(trace);
   const source = trace.representations.find(
@@ -20,19 +21,23 @@ it("keeps contextual navigation across optimization states through binary output
       (range) => range.startOffset === literalOffset && range.endOffset === literalOffset,
     ),
   )!;
+
+  // Act
   const result = traverseRepresentationsBreadthFirst(literalMapping.fragmentId, graphIndices);
   const contextualStages = new Set(
     [...result.contextualFragments].map(
       (fragmentId) => graphIndices.representationByFragmentId.get(fragmentId)?.stage,
     ),
   );
-  for (const stage of [
-    Stage.OPTIMIZED_AST,
-    Stage.OPTIMIZED_JACK,
-    Stage.VM,
-    Stage.HACK,
-    Stage.BINARY,
-  ]) {
-    expect(contextualStages.has(stage)).toBe(true);
-  }
+
+  // Assert
+  expect([...contextualStages]).toEqual(
+    expect.arrayContaining([
+      Stage.OPTIMIZED_AST,
+      Stage.OPTIMIZED_JACK,
+      Stage.VM,
+      Stage.HACK,
+      Stage.BINARY,
+    ]),
+  );
 });

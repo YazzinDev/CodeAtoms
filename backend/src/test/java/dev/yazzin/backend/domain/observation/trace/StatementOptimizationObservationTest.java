@@ -36,7 +36,7 @@ class StatementOptimizationObservationTest {
     @Test
     @DisplayName("A removed loop and two retained statements have complete consecutive trace relations")
     void recordsRemovedLoopAndRetainedStatements() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Example.jack", """
                 class Example {
                     function void run() {
@@ -79,7 +79,7 @@ class StatementOptimizationObservationTest {
                 .appendStep(removal)
                 .appendStep(retainedBranch);
 
-        //Act
+        // Act
         observer.astOptimizationsApplied(result);
         List<RenderedJackClass> renderedStates = new JackTextRenderingService()
                 .renderClasses(List.of(afterRemoval, retainedBranch.optimizedClassNode()), observer);
@@ -87,7 +87,7 @@ class StatementOptimizationObservationTest {
         CompilationTrace trace = projectTrace(source, result, renderedStates, observations);
         new CompilationTraceValidationService().validate(trace);
 
-        //Assert
+        // Assert
         List<Relation> optimizations = observations.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
                 .toList();
@@ -120,7 +120,7 @@ class StatementOptimizationObservationTest {
     @Test
     @DisplayName("A retained single statement is the only optimization target")
     void recordsOneRetainedStatement() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Example.jack", """
                 class Example {
                     function void run() {
@@ -147,7 +147,7 @@ class StatementOptimizationObservationTest {
                 .orElseThrow();
         AstOptimizationResult result = new AstOptimizationResult(List.of(originalClassNode)).appendStep(step);
 
-        //Act
+        // Act
         observer.astOptimizationsApplied(result);
         List<RenderedJackClass> renderedStates =
                 new JackTextRenderingService().renderClasses(result.finalClassNodes(), observer);
@@ -155,7 +155,7 @@ class StatementOptimizationObservationTest {
         CompilationTrace trace = projectTrace(source, result, renderedStates, observations);
         new CompilationTraceValidationService().validate(trace);
 
-        //Assert
+        // Assert
         List<Relation> optimizations = observations.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
                 .toList();
@@ -209,11 +209,16 @@ class StatementOptimizationObservationTest {
             int stateIndex = index;
             var relation = observations.optimizationRelations().stream()
                     .filter(observation -> observation.optimizationStep() == step)
-                    .findFirst().orElseThrow();
-            steps.add(new OptimizationStep(step.rule(), step.explanation(), source.sourceFileName(),
+                    .findFirst()
+                    .orElseThrow();
+            steps.add(new OptimizationStep(
+                    step.rule(),
+                    step.explanation(),
+                    source.sourceFileName(),
                     new RepresentationId(stateIndex == 0 ? "AST" : "AST_" + (stateIndex - 1)),
                     new RepresentationId(stateIndex == 0 ? "JACK" : "JACK_" + (stateIndex - 1)),
-                    new RepresentationId("AST_" + stateIndex), new RepresentationId("JACK_" + stateIndex),
+                    new RepresentationId("AST_" + stateIndex),
+                    new RepresentationId("JACK_" + stateIndex),
                     relation.relationId()));
         }
         return new CompilationTrace(representations, observations.relations(), steps);

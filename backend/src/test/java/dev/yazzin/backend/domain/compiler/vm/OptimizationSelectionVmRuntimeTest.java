@@ -9,8 +9,9 @@ import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
@@ -40,7 +41,7 @@ class OptimizationSelectionVmRuntimeTest {
             })
     @DisplayName("No rules, all rules and each individual rule preserve the program result and call effects")
     void executesSelectedOptimizations(String selection) throws Exception {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Main.jack", """
                 class Main {
                     static int calls;
@@ -55,12 +56,14 @@ class OptimizationSelectionVmRuntimeTest {
                     }
                 }
                 """);
-        CompiledTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
+        AstAndVmTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
         Set<OptimizationRule> selectedRules = switch (selection) {
             case "NONE" -> Set.of();
             case "ALL" -> EnumSet.allOf(OptimizationRule.class);
             default -> Set.of(OptimizationRule.valueOf(selection));
         };
+
+        // Act
         List<ClassNode> finalClassNodes = new AstOptimizationService()
                 .optimize(originalProgram.classes(), selectedRules, CompilationObserver.NONE)
                 .finalClassNodes();
@@ -70,11 +73,10 @@ class OptimizationSelectionVmRuntimeTest {
                         .map(module -> new RenderedVmModule(module, renderer.render(module)))
                         .toList();
 
-        //Act
-        OfficialVmRuntime.VmRun result = new OfficialVmRuntime()
-                .run(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = new VmProgramTestRunner()
+                .runFunction(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
-        //Assert
-        assertThat(result.returnValue()).isEqualTo(6);
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isEqualTo(6);
     }
 }

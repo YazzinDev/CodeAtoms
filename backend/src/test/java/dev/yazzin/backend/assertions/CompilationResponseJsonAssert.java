@@ -9,7 +9,7 @@ import java.util.List;
 import org.assertj.core.api.AbstractAssert;
 import tools.jackson.databind.JsonNode;
 
-/** Checks the HTTP envelope separately from the existing raw trace assertions. */
+/** Checks the compilation HTTP envelope and its trace or diagnostic payload. */
 public final class CompilationResponseJsonAssert extends AbstractAssert<CompilationResponseJsonAssert, JsonNode> {
     private CompilationResponseJsonAssert(JsonNode response) {
         super(response, CompilationResponseJsonAssert.class);

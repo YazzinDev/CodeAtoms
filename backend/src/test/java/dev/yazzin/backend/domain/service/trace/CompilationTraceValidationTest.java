@@ -22,184 +22,184 @@ class CompilationTraceValidationTest {
     @Test
     @DisplayName("Accepts local containment and a cross-representation mapping")
     void acceptsValidGraph() {
-        //Arrange
+        // Arrange
         Relation containment = relation("CONTAIN", RelationType.CONTAINS, PARENT, CHILD);
         Relation mapping = relation("MAP", RelationType.MAPS_TO, CHILD, VM);
         CompilationTrace trace = textTrace(List.of(containment, mapping));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertThat(failure).isNull();
     }
 
     @Test
     @DisplayName("Rejects unknown relation endpoints")
     void rejectsUnknownEndpoint() {
-        //Arrange
+        // Arrange
         Relation mapping = relation("MAP", RelationType.MAPS_TO, CHILD, new FragmentId("MISSING"));
         CompilationTrace trace = textTrace(List.of(mapping));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Unknown target");
     }
 
     @Test
     @DisplayName("Rejects duplicate relation IDs even when their endpoints differ")
     void rejectsDuplicateRelationIds() {
-        //Arrange
+        // Arrange
         Relation first = relation("DUPLICATE", RelationType.MAPS_TO, CHILD, VM);
         Relation second = relation("DUPLICATE", RelationType.MAPS_TO, THIRD, VM);
         CompilationTrace trace = textTrace(List.of(first, second));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Duplicate ID");
     }
 
     @Test
     @DisplayName("Rejects duplicate representations before indexing their fragments")
     void rejectsDuplicateRepresentationIds() {
-        //Arrange
+        // Arrange
         CompilationTrace valid = textTrace(List.of());
         Representation repeated = valid.representations().getFirst();
         CompilationTrace trace = new CompilationTrace(List.of(repeated, repeated), List.of(), List.of());
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Duplicate ID");
     }
 
     @Test
     @DisplayName("Rejects containment across representation boundaries")
     void rejectsCrossRepresentationContainment() {
-        //Arrange
+        // Arrange
         CompilationTrace trace = textTrace(List.of(relation("CONTAIN", RelationType.CONTAINS, PARENT, VM)));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "CONTAINS crosses");
     }
 
     @Test
     @DisplayName("Rejects transformations within the same representation")
     void rejectsLocalTransformation() {
-        //Arrange
+        // Arrange
         CompilationTrace trace = textTrace(List.of(relation("MAP", RelationType.MAPS_TO, PARENT, CHILD)));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Transformation stays");
     }
 
     @Test
     @DisplayName("Rejects a child with two direct parents")
     void rejectsMultipleParents() {
-        //Arrange
+        // Arrange
         Relation first = relation("P1", RelationType.CONTAINS, PARENT, CHILD);
         Relation second = relation("P2", RelationType.CONTAINS, THIRD, CHILD);
         CompilationTrace trace = textTrace(List.of(first, second));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Repeated containment parent");
     }
 
     @Test
     @DisplayName("Rejects indirect containment cycles")
     void rejectsCycle() {
-        //Arrange
+        // Arrange
         Relation first = relation("FORWARD", RelationType.CONTAINS, PARENT, CHILD);
         Relation second = relation("BACKWARD", RelationType.CONTAINS, CHILD, PARENT);
         CompilationTrace trace = textTrace(List.of(first, second));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Containment cycle");
     }
 
     @Test
     @DisplayName("Rejects inclusive offsets beyond the representation text")
     void rejectsOutOfBoundsRange() {
-        //Arrange
+        // Arrange
         Representation representation = textRepresentation(new TextRange(0, 3), new TextRange(1, 1), true);
         CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(), List.of());
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Text range exceeds");
     }
 
     @Test
     @DisplayName("Rejects a fragment that has no text mapping")
     void rejectsMissingMapping() {
-        //Arrange
+        // Arrange
         Representation representation = textRepresentation(new TextRange(0, 2), new TextRange(1, 1), false);
         CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(), List.of());
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Text fragments are missing");
     }
 
     @Test
     @DisplayName("Rejects a child range outside its declared parent")
     void rejectsInconsistentTextContainment() {
-        //Arrange
+        // Arrange
         Representation representation = textRepresentation(new TextRange(0, 0), new TextRange(1, 1), true);
         Relation contains = relation("CONTAIN", RelationType.CONTAINS, PARENT, CHILD);
         CompilationTrace trace = new CompilationTrace(List.of(representation), List.of(contains), List.of());
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Child text range lies outside");
     }
 
     @Test
     @DisplayName("Rejects missing tree containment edges even when every fragment exists")
     void rejectsTreeRelationMismatch() {
-        //Arrange
+        // Arrange
         CompilationTrace trace = treeTrace(List.of());
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertInvalid(failure, "Tree and CONTAINS disagree");
     }
 
     @Test
     @DisplayName("Accepts a tree whose direct child edges match CONTAINS exactly")
     void acceptsConsistentTree() {
-        //Arrange
+        // Arrange
         CompilationTrace trace = treeTrace(List.of(relation("CONTAIN", RelationType.CONTAINS, PARENT, CHILD)));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> validator.validate(trace));
 
-        //Assert
+        // Assert
         assertThat(failure).isNull();
     }
 

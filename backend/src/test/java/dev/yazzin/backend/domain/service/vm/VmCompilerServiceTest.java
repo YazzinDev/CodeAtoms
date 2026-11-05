@@ -14,12 +14,11 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
-import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -30,9 +29,9 @@ import org.mockito.ArgumentCaptor;
 class VmCompilerServiceTest {
     @ParameterizedTest
     @ValueSource(booleans = {false, true})
-    @DisplayName("Both input orders produce checked ASTs and separate named VM texts")
+    @DisplayName("VmCompilerService preserves module names and VM text in either input order")
     void compilesCrossClassProgram(boolean reversed) {
-        //Arrange
+        // Arrange
         List<SourceDocument> program = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> sources = reversed ? program.reversed() : program;
         List<String> expectedNames = List.of("Main", "Helper");
@@ -40,10 +39,10 @@ class VmCompilerServiceTest {
                 "function Main.compute 0\ncall Helper.value 0\nreturn",
                 "function Helper.value 0\npush constant 2\npush constant 3\nadd\nreturn");
 
-        //Act
-        CompiledTestProgram result = CompilerTestFactory.compileVm(sources);
+        // Act
+        AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources);
 
-        //Assert
+        // Assert
         assertThat(result.classes())
                 .extracting(ClassNode::name)
                 .containsExactlyElementsOf(reversed ? expectedNames.reversed() : expectedNames);
@@ -60,13 +59,13 @@ class VmCompilerServiceTest {
     @Test
     @DisplayName("A class without subroutines retains its named empty module")
     void compilesEmptyClass() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("AnyFile.jack", "class Empty {}");
 
-        //Act
-        CompiledTestProgram result = CompilerTestFactory.compileVm(List.of(source));
+        // Act
+        AstAndVmTestProgram result = CompilerTestFactory.compileVm(List.of(source));
 
-        //Assert
+        // Assert
         assertThat(result.classes()).extracting(ClassNode::name).containsExactly("Empty");
         assertThat(result.vmModules()).singleElement().satisfies(module -> {
             assertThat(module.module().moduleName()).isEqualTo("Empty");
@@ -79,7 +78,7 @@ class VmCompilerServiceTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Labels count continuously across nested statements, subroutines and files in request order")
     void numbersLabelsAcrossProgram(boolean reversed) {
-        //Arrange
+        // Arrange
         List<SourceDocument> program = List.of(
                 JackSourceTestFactory.vmProgram("LabelMain.jack"), JackSourceTestFactory.vmProgram("LabelHelper.jack"));
         List<SourceDocument> sources = reversed ? program.reversed() : program;
@@ -105,10 +104,10 @@ class VmCompilerServiceTest {
                         "IF_TRUE_3",
                         "IF_FALSE_3");
 
-        //Act
-        CompiledTestProgram result = CompilerTestFactory.compileVm(sources);
+        // Act
+        AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources);
 
-        //Assert
+        // Assert
         List<String> labels = result.vmModules().stream()
                 .flatMap(module -> module.module().instructions().stream())
                 .filter(VmInstruction.Label.class::isInstance)
@@ -120,82 +119,108 @@ class VmCompilerServiceTest {
 
     @Test
     @DisplayName("Repeated and concurrent compilations retain independent symbols and deterministic VM output")
-    void isolatesConcurrentCompilations() {
-        //Arrange
+    void isolatesConcurrentCompilations() throws Exception {
+        // Arrange
         List<SourceDocument> sources = List.of(
                 JackSourceTestFactory.vmProgram("LabelMain.jack"), JackSourceTestFactory.vmProgram("LabelHelper.jack"));
-        CompiledTestProgram first = CompilerTestFactory.compileVm(sources);
+        AstAndVmTestProgram first = CompilerTestFactory.compileVm(sources);
 
-        //Act
-        List<CompletableFuture<CompiledTestProgram>> runs = IntStream.range(0, 8)
-                .mapToObj(index -> CompletableFuture.supplyAsync(() -> CompilerTestFactory.compileVm(sources)))
-                .toList();
+        // Act
+        List<AstAndVmTestProgram> completedRuns =
+                ConcurrentCompilations.repeat(8, () -> CompilerTestFactory.compileVm(sources));
 
-        //Assert
-        for (CompletableFuture<CompiledTestProgram> run : runs) {
-            CompiledTestProgram result = run.join();
+        // Assert
+        for (AstAndVmTestProgram result : completedRuns) {
             assertThat(result.vmModules()).isEqualTo(first.vmModules());
             assertThat(result.classes().getFirst()).isNotSameAs(first.classes().getFirst());
         }
     }
 
-    @ParameterizedTest
-    @ValueSource(booleans = {false, true})
-    @DisplayName("VM stage returns required OS functions and enables bootstrap only for Main.main")
-    void preparesCompleteVmResult(boolean hasMain) {
-        //Arrange
-        String functionName = hasMain ? "main" : "compute";
+    @Test
+    @DisplayName("Main.main enables bootstrap and all required OS initialization functions")
+    void preparesBootstrapForMain() {
+        // Arrange
+        List<ClassNode> classes = mathCallingClass("main");
+        VmCompilerService service = serviceWithBundledOs();
+        CompilationObserver observer = mock(CompilationObserver.class);
+
+        // Act
+        PreparedVmProgram result = service.compile(classes, observer);
+
+        // Assert
+        assertThat(result.initializeStack()).isTrue();
+        ArgumentCaptor<VmBootstrap> bootstrap = ArgumentCaptor.forClass(VmBootstrap.class);
+        verify(observer).vmBootstrapPrepared(bootstrap.capture());
+        assertThat(result.modules().getFirst()).isSameAs(bootstrap.getValue().module());
+        assertThat(result.modules())
+                .extracting(module -> module.module().moduleName())
+                .containsExactly(
+                        "Bootstrap_0", "Main", "Array", "Keyboard", "Math", "Memory", "Output", "Screen", "Sys");
+        assertThat(functionNames(result)).contains("Main.main", "Math.multiply", "Sys.init");
+        assertThat(result.modules())
+                .filteredOn(module -> module.module().moduleName().equals("Main"))
+                .singleElement()
+                .satisfies(module -> assertThat(module.text()).startsWith("function Main.main 0\n"));
+    }
+
+    @Test
+    @DisplayName("A standalone class includes required Math functions without startup")
+    void preparesStandaloneClassWithoutBootstrap() {
+        // Arrange
+        List<ClassNode> classes = mathCallingClass("compute");
+        VmCompilerService service = serviceWithBundledOs();
+        CompilationObserver observer = mock(CompilationObserver.class);
+
+        // Act
+        PreparedVmProgram result = service.compile(classes, observer);
+
+        // Assert
+        assertThat(result.initializeStack()).isFalse();
+        verify(observer, never()).vmBootstrapPrepared(any());
+        assertThat(result.modules())
+                .extracting(module -> module.module().moduleName())
+                .containsExactly("Main", "Math");
+        assertThat(functionNames(result))
+                .contains("Main.compute", "Math.multiply")
+                .doesNotContain("Sys.init");
+        assertThat(result.modules().getFirst().text()).startsWith("function Main.compute 0\n");
+    }
+
+    /** Creates a checked class whose function calls Math and returns no value. */
+    private List<ClassNode> mathCallingClass(String functionName) {
         SourceDocument source = new SourceDocument(
                 "Main.jack", "class Main { function void " + functionName + "() { do Math.multiply(2, 3); return; } }");
-        JackAstCompilationResult.Success ast = (JackAstCompilationResult.Success)
+        JackAstCompilationResult result =
                 CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);
+        assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
+        return ((JackAstCompilationResult.Success) result).classes();
+    }
+
+    /** Uses the real bundled library selection and bootstrap stages. */
+    private VmCompilerService serviceWithBundledOs() {
         VmTextRenderingService renderer = new VmTextRenderingService();
         VmProgramPreparationService preparation = new VmProgramPreparationService(
                 new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()),
                 new VmLibrarySelectionService(),
                 renderer,
                 new VmBootstrapService(renderer));
-        VmCompilerService service = new VmCompilerService(new VmCompiler(), renderer, preparation);
+        return new VmCompilerService(new VmCompiler(), renderer, preparation);
+    }
 
-        //Act
-        CompilationObserver observer = mock(CompilationObserver.class);
-        PreparedVmProgram result = service.compile(ast.classes(), observer);
-
-        //Assert
-        assertThat(result.initializeStack()).isEqualTo(hasMain);
-        if (hasMain) {
-            ArgumentCaptor<VmBootstrap> bootstrap = ArgumentCaptor.forClass(VmBootstrap.class);
-            verify(observer).vmBootstrapPrepared(bootstrap.capture());
-            assertThat(result.modules().getFirst())
-                    .isSameAs(bootstrap.getValue().module());
-            assertThat(result.modules())
-                    .extracting(module -> module.module().moduleName())
-                    .containsExactly(
-                            "Bootstrap_0", "Main", "Array", "Keyboard", "Math", "Memory", "Output", "Screen", "Sys");
-        } else {
-            verify(observer, never()).vmBootstrapPrepared(any());
-            assertThat(result.modules())
-                    .extracting(module -> module.module().moduleName())
-                    .containsExactly("Main", "Math");
-        }
-        assertThat(result.modules())
-                .filteredOn(module -> module.module().moduleName().equals("Main"))
-                .singleElement()
-                .satisfies(module -> assertThat(module.text()).startsWith("function Main." + functionName + " 0\n"));
-        List<String> functions = result.modules().stream()
+    /** Lists complete function bodies included in the executable VM program. */
+    private List<String> functionNames(PreparedVmProgram program) {
+        return program.modules().stream()
                 .flatMap(module -> module.module().instructions().stream())
                 .filter(VmInstruction.Function.class::isInstance)
                 .map(VmInstruction.Function.class::cast)
                 .map(VmInstruction.Function::functionName)
                 .toList();
-        assertThat(functions).contains("Math.multiply");
-        assertThat(functions.contains("Sys.init")).isEqualTo(hasMain);
     }
 
     @Test
     @DisplayName("A VM compiler error propagates before rendering any module")
     void stopsBeforeRenderingOnGenerationFailure() {
-        //Arrange
+        // Arrange
         VmCompiler compiler = mock(VmCompiler.class);
         VmTextRenderingService renderer = mock(VmTextRenderingService.class);
         VmProgramPreparationService preparation = mock(VmProgramPreparationService.class);
@@ -205,10 +230,10 @@ class VmCompilerServiceTest {
         IllegalStateException expected = new IllegalStateException("VM generation failed");
         when(compiler.compile(classes, CompilationObserver.NONE)).thenThrow(expected);
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> service.compile(classes, CompilationObserver.NONE));
 
-        //Assert
+        // Assert
         assertThat(failure).isSameAs(expected);
         verifyNoInteractions(renderer, preparation);
     }

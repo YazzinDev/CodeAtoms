@@ -1,0 +1,89 @@
+{
+  "representations": [
+    {
+      "id": "JACK_MAIN",
+      "stage": "JACK",
+      "sequenceNumber": 0,
+      "content": {
+        "text": "xy",
+        "fragmentMappings": [
+          {
+            "fragmentId": "J_PARENT",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 1
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_CHILD",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 1
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_OTHER_PARENT",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 1
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "J_PARENT",
+          "type": "LET_STATEMENT"
+        },
+        {
+          "id": "J_CHILD",
+          "type": "LET_STATEMENT"
+        },
+        {
+          "id": "J_OTHER_PARENT",
+          "type": "LET_STATEMENT"
+        }
+      ]
+    },
+    {
+      "id": "VM_MAIN",
+      "stage": "VM",
+      "sequenceNumber": 1,
+      "content": {
+        "text": "xy",
+        "fragmentMappings": [
+          {
+            "fragmentId": "V_INSTRUCTION",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 1
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "V_INSTRUCTION",
+          "type": "VM_INSTRUCTION"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "SELF_MAPPING",
+      "type": "MAPS_TO",
+      "sources": ["J_PARENT"],
+      "targets": ["J_CHILD"]
+    }
+  ],
+  "optimizationSteps": []
+}

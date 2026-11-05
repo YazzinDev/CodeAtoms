@@ -11,7 +11,7 @@ export class IndexedDbWorkspaceRepository implements WorkspaceRepository {
   private connection: ReturnType<typeof openWorkspaceDatabase> | null = null;
   private pendingLoad: Promise<WorkspaceRestoreResult> | null = null;
 
-  /** Defers browser access until a repository operation can report an opening failure. */
+  /** Opens the database on first use so repository operations can report connection failures. */
   private get database(): ReturnType<typeof openWorkspaceDatabase> {
     return (this.connection ??= openWorkspaceDatabase());
   }

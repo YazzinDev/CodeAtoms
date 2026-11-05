@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.model.compiler;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
@@ -16,25 +16,27 @@ import org.junit.jupiter.api.Test;
 @DisplayName("JACK-to-AST compilation result ownership")
 class JackAstCompilationResultTest {
     @Test
-    @DisplayName("Success copies its class list and retains AST identity")
+    @DisplayName("JackAstCompilationResult.Success copies the class list while preserving node identity")
     void freezesSuccessfulProgram() {
-        //Arrange
+        // Arrange
         ClassNode owner = new ClassNode("Empty", List.of(), List.of());
         List<ClassNode> classes = new ArrayList<>(List.of(owner));
 
-        //Act
+        // Act
         JackAstCompilationResult.Success result = new JackAstCompilationResult.Success(classes);
         classes.clear();
 
-        //Assert
+        Throwable classesMutationFailure = catchThrowable(() -> result.classes().clear());
+
+        // Assert
         assertThat(result.classes()).singleElement().isSameAs(owner);
-        assertThatThrownBy(() -> result.classes().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(classesMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
-    @DisplayName("Failure copies its nonempty diagnostics and exposes an immutable list")
+    @DisplayName("JackAstCompilationResult.Failure copies diagnostics and exposes an immutable list")
     void freezesDiagnostics() {
-        //Arrange
+        // Arrange
         CompilationDiagnostic diagnostic = new CompilationDiagnostic(
                 DiagnosticCode.MISSING_RETURN,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -45,14 +47,41 @@ class JackAstCompilationResultTest {
                 1);
         List<CompilationDiagnostic> diagnostics = new ArrayList<>(List.of(diagnostic));
 
-        //Act
+        // Act
         JackAstCompilationResult.Failure result = new JackAstCompilationResult.Failure(diagnostics);
         diagnostics.clear();
 
-        //Assert
+        Throwable diagnosticsMutationFailure =
+                catchThrowable(() -> result.diagnostics().clear());
+
+        // Assert
         assertThat(result.diagnostics()).singleElement().isSameAs(diagnostic);
-        assertThatThrownBy(() -> result.diagnostics().clear()).isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> new JackAstCompilationResult.Failure(List.of()))
-                .isInstanceOf(IllegalArgumentException.class);
+        assertThat(diagnosticsMutationFailure).isInstanceOf(UnsupportedOperationException.class);
+    }
+
+    @Test
+    @DisplayName("A compilation failure requires at least one diagnostic")
+    void rejectsFailureWithoutDiagnostics() {
+        // Arrange
+        List<CompilationDiagnostic> emptyDiagnostics = List.of();
+
+        // Act
+        Throwable failure = catchThrowable(() -> new JackAstCompilationResult.Failure(emptyDiagnostics));
+
+        // Assert
+        assertThat(failure).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("A compilation success requires a class list")
+    void rejectsSuccessWithoutClasses() {
+        // Arrange
+        List<ClassNode> missingClasses = null;
+
+        // Act
+        Throwable failure = catchThrowable(() -> new JackAstCompilationResult.Success(missingClasses));
+
+        // Assert
+        assertThat(failure).isInstanceOf(NullPointerException.class);
     }
 }

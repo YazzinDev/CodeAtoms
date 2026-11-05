@@ -21,17 +21,17 @@ class JackDeclarationCollectorVisitorTest {
     @Test
     @DisplayName("Collection retains class storage and ordered parameter types without checking bodies")
     void collectsDeclarationsWithoutCheckingBodies() {
-        //Arrange
+        // Arrange
         SourceDocument source = declarationsWithInvalidBody();
         ParsedJackSource parsedSource = new JackSourceParser().parse(source);
         JackProgramSymbolTable symbolTable = new JackProgramSymbolTable();
         JackSemanticDiagnostics diagnostics = new JackSemanticDiagnostics(source);
         JackDeclarationCollectorVisitor visitor = new JackDeclarationCollectorVisitor(symbolTable, diagnostics);
 
-        //Act
+        // Act
         visitor.visit(parsedSource.tree());
 
-        //Assert
+        // Assert
         assertThat(parsedSource.diagnostics()).isEmpty();
         assertThat(diagnostics.diagnostics()).isEmpty();
         JackClassScope classScope = symbolTable.classScope("Counter");

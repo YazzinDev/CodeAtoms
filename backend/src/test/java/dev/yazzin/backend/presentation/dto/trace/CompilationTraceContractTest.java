@@ -13,6 +13,7 @@ import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeCont
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
 import dev.yazzin.backend.support.trace.TraceContractJson;
+import dev.yazzin.backend.support.trace.TraceDtoTestFactory;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
 import jakarta.validation.constraints.NotNull;
@@ -45,15 +46,15 @@ class CompilationTraceContractTest {
     private CompilationTraceDtoMapper traceMapper;
 
     @Test
-    @DisplayName("Generated JSON matches the fixtures used by frontend tests")
+    @DisplayName("CompilationTraceDto JSON matches the independent trace-contract fixtures")
     void configuredApplicationMapperMatchesSharedFrontendFixtures() throws Exception {
-        //Arrange
+        // Arrange
         Map<String, JsonNode> expectedDocuments = TraceContractJson.expectedDocuments(objectMapper);
 
-        //Act
+        // Act
         Map<String, JsonNode> generatedDocuments = TraceContractJson.generatedDocuments(objectMapper, traceMapper);
 
-        //Assert
+        // Assert
         assertThat(generatedDocuments)
                 .as("shared fixtures; regenerate deliberately with exportTraceContractFixture")
                 .containsExactlyInAnyOrderEntriesOf(expectedDocuments);
@@ -62,65 +63,65 @@ class CompilationTraceContractTest {
     @Test
     @DisplayName("The Jack, AST and VM fixture passes DTO validation")
     void assignmentTracePassesDtoValidation() {
-        //Arrange
+        // Arrange
         CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.assignmentTrace());
 
-        //Act
+        // Act
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(traceDto);
 
-        //Assert
+        // Assert
         assertThatViolations(violations).hasNoViolations();
     }
 
     @Test
     @DisplayName("DTO validation allows empty optimization targets")
     void optimizationTracePassesDtoValidation() {
-        //Arrange
+        // Arrange
         CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.optimizationTrace());
 
-        //Act
+        // Act
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(traceDto);
 
-        //Assert
+        // Assert
         assertThatViolations(violations).hasNoViolations();
     }
 
     @Test
     @DisplayName("DTO validation reports a negative text offset")
     void cascadesJakartaValidationIntoTextRanges() {
-        //Arrange
+        // Arrange
         CompilationTraceDto invalidTrace = TraceDtoTestFactory.invalidTextRange();
 
-        //Act
+        // Act
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(invalidTrace);
 
-        //Assert
+        // Assert
         assertThatViolations(violations).hasExactlyFailures(NEGATIVE_TEXT_OFFSET);
     }
 
     @Test
     @DisplayName("DTO validation reports a missing fragment ID in an AST child")
     void cascadesJakartaValidationIntoRecursiveTreeChildren() {
-        //Arrange
+        // Arrange
         TreeContentDto invalidTree = TraceDtoTestFactory.treeWithMissingLeafIdentifier();
 
-        //Act
+        // Act
         Set<ConstraintViolation<TreeContentDto>> violations = validator.validate(invalidTree);
 
-        //Assert
+        // Assert
         assertThatViolations(violations).hasExactlyFailures(MISSING_LEAF_IDENTIFIER);
     }
 
     @Test
     @DisplayName("Serializes IDs as strings and writes the fields expected by the frontend")
     void serializesTraceUsingFrontendJsonFields() {
-        //Arrange
+        // Arrange
         CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.assignmentTrace());
 
-        //Act
+        // Act
         JsonNode serializedTrace = objectMapper.readTree(objectMapper.writeValueAsString(traceDto));
 
-        //Assert
+        // Assert
         assertThatTraceJson(serializedTrace)
                 .hasOnlyTraceFields()
                 .hasOnlyRelationFields()
@@ -130,15 +131,15 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("Serializes sorted relation IDs, empty optimization targets")
+    @DisplayName("CompilationTraceDto serializes sorted relation endpoint IDs and empty optimization targets")
     void serializesOptimizationRelationsWithoutLosingEndpoints() {
-        //Arrange
+        // Arrange
         CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.optimizationTrace());
 
-        //Act
+        // Act
         JsonNode serializedTrace = objectMapper.readTree(objectMapper.writeValueAsString(traceDto));
 
-        //Assert
+        // Assert
         assertThatTraceJson(serializedTrace)
                 .hasSortedRelationEndpoints(
                         MANY_TO_MANY_OPTIMIZATION,
@@ -148,15 +149,15 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("Mapped fragment ranges still point to the correct Jack and VM text")
+    @DisplayName("CompilationTraceDto fragment ranges select the expected JACK and VM text")
     void preservesFragmentTextRangesDuringDtoMapping() {
-        //Arrange
+        // Arrange
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
 
-        //Act
+        // Act
         CompilationTraceDto traceDto = traceMapper.toDto(trace);
 
-        //Assert
+        // Assert
         assertThatTraceDto(traceDto)
                 .hasStageTextContaining(Stage.JACK, FIXTURE_COMMENT, WINDOWS_LINE_ENDING)
                 .hasFragmentTextRanges(Stage.JACK, JACK_TARGET, TARGET_TEXT)

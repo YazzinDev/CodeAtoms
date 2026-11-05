@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.jack;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.compiler.jack.analysis.ast.JackAstBuilder;
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
@@ -16,9 +16,9 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.symbol.VariableSymbol;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,16 +35,16 @@ class JackCompilerTest {
     @Test
     @DisplayName("Syntax errors across files prevent semantic checking of the whole program")
     void stopsBeforeSemanticsWhenAnySourceHasSyntaxErrors() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = List.of(
                 new SourceDocument("Main.jack", "class Main { function int value() { return missing; } }"),
                 new SourceDocument("Broken.jack", "class Broken { function void run() { return } }"),
                 new SourceDocument("Empty.jack", ""));
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(sources, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result).isInstanceOfSatisfying(JackAstCompilationResult.Failure.class, failure -> {
             assertThat(failure.diagnostics())
                     .extracting(CompilationDiagnostic::sourceFileName)
@@ -58,17 +58,17 @@ class JackCompilerTest {
     @Test
     @DisplayName("Nested visits preserve distinct equal reads and bind a forward call in the same class")
     void sharesSymbolsAcrossNestedReadsAndForwardCalls() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack",
                 "class Main { function int first() { var int x; return -(x + x) + Main.later(); }"
                         + " function int later() { return 1; } }");
 
-        //Act
-        JackAstCompilationResult.Success result =
-                success(astCompiler.compile(List.of(source), CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        JackAstCompilationResult.Success result = success(compilationResult);
         SubroutineNode first = function(result, "Main.first");
         ReturnStatementNode returned =
                 (ReturnStatementNode) first.body().statements().getFirst();
@@ -87,15 +87,15 @@ class JackCompilerTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Helper.value resolves to the actual declaration in either document order")
     void resolvesCrossDocumentCall(boolean reverse) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> sourceDocuments = reverse ? sources.reversed() : sources;
 
-        //Act
-        JackAstCompilationResult.Success result =
-                success(astCompiler.compile(sourceDocuments, CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(sourceDocuments, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        JackAstCompilationResult.Success result = success(compilationResult);
         SubroutineNode main = function(result, "Main.compute");
         SubroutineNode helper = function(result, "Helper.value");
         ReturnStatementNode returned =
@@ -112,17 +112,17 @@ class JackCompilerTest {
     @Test
     @DisplayName("Local indices restart per function and reads and writes retain declaration identity")
     void isolatesLocalBindings() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sourceDocuments = List.of(new SourceDocument(
                 "Main.jack",
                 "class Main { function int first() { var int x, y; let y = x; return y; }"
                         + " function int second() { var int x; return x; } }"));
 
-        //Act
-        JackAstCompilationResult.Success result =
-                success(astCompiler.compile(sourceDocuments, CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(sourceDocuments, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        JackAstCompilationResult.Success result = success(compilationResult);
         SubroutineNode first = function(result, "Main.first");
         SubroutineNode second = function(result, "Main.second");
         assertThat(first.localDeclarations())
@@ -149,16 +149,17 @@ class JackCompilerTest {
     @Test
     @DisplayName("Equally named functions in different classes retain separate local scopes")
     void isolatesLocalScopesAcrossClasses() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = List.of(
                 new SourceDocument(
                         "First.jack", "class First { function int value() { var int padding, x; return x; } }"),
                 new SourceDocument("Second.jack", "class Second { function int value() { var int x; return x; } }"));
 
-        //Act
-        JackAstCompilationResult.Success result = success(astCompiler.compile(sources, CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(sources, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        JackAstCompilationResult.Success result = success(compilationResult);
         SubroutineNode first = function(result, "First.value");
         SubroutineNode second = function(result, "Second.value");
         VariableSymbol firstX = first.localDeclarations().getLast().variableSymbol();
@@ -179,32 +180,32 @@ class JackCompilerTest {
     @Test
     @DisplayName("A local from another function is unknown at the second function's own use")
     void doesNotShareLocalNamespaces() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack",
                 "class Main { function void first() { var int x; return; }" + " function int second() { return x; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertDiagnostic(result, source, DiagnosticCode.UNKNOWN_VARIABLE, "x");
     }
 
     @Test
     @DisplayName("Return checks follow each function's type and continue into invalid return expressions")
     void checksReturnFormsIndependentlyPerFunction() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack",
                 "class Main { function void first() { return missing; }"
                         + " function int second() { return; }"
                         + " function void third() { } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result)
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
@@ -221,29 +222,29 @@ class JackCompilerTest {
     @MethodSource("invalidBodies")
     @DisplayName("Invalid literals, declarations and returns produce precise semantic diagnostics")
     void diagnosesInvalidBodies(String returnType, String body, DiagnosticCode code, String selected) {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Rules.jack", "class Main { function " + returnType + " compute() { " + body + " } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertDiagnostic(result, source, code, selected);
     }
 
     @Test
     @DisplayName("An out-of-range literal does not prevent diagnostics for later operands")
     void continuesAfterInvalidIntegerLiteral() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack",
                 "class Main { function int compute() { return 999999999999999999999999999999 + missing + 32768; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Failure.class);
         List<CompilationDiagnostic> diagnostics = ((JackAstCompilationResult.Failure) result).diagnostics();
         assertThat(diagnostics)
@@ -263,44 +264,44 @@ class JackCompilerTest {
     @Test
     @DisplayName("Duplicate classes report the later document without replacing the first declaration")
     void diagnosesDuplicateClasses() {
-        //Arrange
+        // Arrange
         SourceDocument first = new SourceDocument("First.jack", "class Main { function void first() { return; } }");
         SourceDocument second = new SourceDocument("Second.jack", "class Main { function void second() { return; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(first, second), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertDiagnostic(result, second, DiagnosticCode.DUPLICATE_CLASS, "Main");
     }
 
     @Test
     @DisplayName("Duplicate functions point to the repeated declaration within their class")
     void diagnosesDuplicateFunctions() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Duplicate.jack", "class Main { function void run() { return; } function int run() { return 1; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertDiagnostic(result, source, DiagnosticCode.DUPLICATE_FUNCTION, "run");
     }
 
     @Test
     @DisplayName("Duplicate function bodies are checked without sharing their local declarations")
     void checksDuplicateFunctionsInSeparateScopes() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack",
                 "class Main { function int value() { var int x, onlyFirst; return x; }"
                         + " function int value() { var int x; return onlyFirst; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result)
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
@@ -313,32 +314,32 @@ class JackCompilerTest {
     @MethodSource("invalidCalls")
     @DisplayName("Qualified call diagnostics distinguish missing classes, functions and void values")
     void diagnosesCallTargets(String expression, String helper, DiagnosticCode code, String selected) {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Caller.jack", "class Main { function int compute() { return " + expression + "; } }");
         List<SourceDocument> sources = List.of(source, new SourceDocument("Helper.jack", helper));
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(sources, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertDiagnostic(result, source, code, selected);
     }
 
     @Test
     @DisplayName("Each document retains its CRLF coordinates and errors stay in request order")
     void ordersErrorsByDocument() {
-        //Arrange
+        // Arrange
         SourceDocument first = new SourceDocument(
                 "First.jack", "class First {\r\n  function int value() {\r\n    return missing;\r\n  }\r\n}");
         SourceDocument second = new SourceDocument(
                 "Second.jack", "class Second {\r\n  function int value() {\r\n    return 32768;\r\n  }\r\n}");
 
-        //Act
+        // Act
         JackAstCompilationResult.Failure result = (JackAstCompilationResult.Failure)
                 astCompiler.compile(List.of(first, second), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result.diagnostics())
                 .extracting(CompilationDiagnostic::sourceFileName)
                 .containsExactly("First.jack", "Second.jack");
@@ -356,63 +357,65 @@ class JackCompilerTest {
     @Test
     @DisplayName("Boundary literals and reads before assignments need no definite-assignment rule")
     void acceptsLocalInitializationAndBoundaries() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Main.jack", "class Main { function int compute() { var int x; let x = x + 32767 - 0; return -x; } }");
 
-        //Act
+        // Act
         JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
     }
 
     @Test
     @DisplayName("Checked AST declarations are immutable and retain their shared symbols")
     void protectsCheckedDeclarations() {
-        //Arrange
+        // Arrange
         SourceDocument source =
                 new SourceDocument("Main.jack", "class Main { function int compute() { var int x; return x; } }");
 
-        //Act
         JackAstCompilationResult.Success result =
                 success(astCompiler.compile(List.of(source), CompilationObserver.NONE));
 
-        //Assert
         SubroutineNode function = function(result, "Main.compute");
         ReturnStatementNode returned =
                 (ReturnStatementNode) function.body().statements().getFirst();
         VariableReferenceNode reference =
                 (VariableReferenceNode) returned.returnExpression().orElseThrow();
+
+        // Act
+        Throwable localsMutationFailure =
+                catchThrowable(() -> function.localDeclarations().clear());
+        Throwable classesMutationFailure = catchThrowable(() -> result.classes().clear());
+
+        // Assert
         assertThat(reference.variableSymbol())
                 .isSameAs(function.localDeclarations().getFirst().variableSymbol());
-        assertThatThrownBy(() -> function.localDeclarations().clear())
-                .isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> result.classes().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(localsMutationFailure).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(classesMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     @Test
     @DisplayName("Concurrent and repeated calls keep errors and binding state separate")
-    void isolatesAnalysisRuns() {
-        //Arrange
+    void isolatesAnalysisRuns() throws Exception {
+        // Arrange
         List<SourceDocument> valid = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> invalid =
                 List.of(new SourceDocument("Bad.jack", "class Bad { function int value() { return missing; } }"));
 
-        //Act
-        CompletableFuture<JackAstCompilationResult> first =
-                CompletableFuture.supplyAsync(() -> astCompiler.compile(valid, CompilationObserver.NONE));
-        CompletableFuture<JackAstCompilationResult> failure =
-                CompletableFuture.supplyAsync(() -> astCompiler.compile(invalid, CompilationObserver.NONE));
-        CompletableFuture<JackAstCompilationResult> last =
-                CompletableFuture.supplyAsync(() -> astCompiler.compile(valid, CompilationObserver.NONE));
-        CompletableFuture.allOf(first, failure, last).join();
+        // Act
+        List<JackAstCompilationResult> results = ConcurrentCompilations.run(List.of(
+                () -> astCompiler.compile(valid, CompilationObserver.NONE),
+                () -> astCompiler.compile(invalid, CompilationObserver.NONE),
+                () -> astCompiler.compile(valid, CompilationObserver.NONE)));
+        JackAstCompilationResult repeated = astCompiler.compile(valid, CompilationObserver.NONE);
 
-        //Assert
-        assertThat(first.join()).isInstanceOf(JackAstCompilationResult.Success.class);
-        assertThat(failure.join()).isInstanceOf(JackAstCompilationResult.Failure.class);
-        JackAstCompilationResult.Success firstSuccess = success(first.join());
-        JackAstCompilationResult.Success lastSuccess = success(last.join());
+        // Assert
+        assertThat(results.get(0)).isInstanceOf(JackAstCompilationResult.Success.class);
+        assertThat(results.get(1)).isInstanceOf(JackAstCompilationResult.Failure.class);
+        JackAstCompilationResult.Success firstSuccess = success(results.get(0));
+        JackAstCompilationResult.Success lastSuccess = success(results.get(2));
         assertThat(firstSuccess.classes()).containsExactlyElementsOf(lastSuccess.classes());
         SubroutineNode firstHelper = function(firstSuccess, "Helper.value");
         SubroutineNode lastHelper = function(lastSuccess, "Helper.value");
@@ -425,8 +428,7 @@ class JackCompilerTest {
                 .isSameAs(firstHelper.subroutineSymbol());
         assertThat(((SubroutineCallNode) lastReturn.returnExpression().orElseThrow()).targetSubroutine())
                 .isSameAs(lastHelper.subroutineSymbol());
-        assertThat(astCompiler.compile(valid, CompilationObserver.NONE))
-                .isInstanceOf(JackAstCompilationResult.Success.class);
+        assertThat(repeated).isInstanceOf(JackAstCompilationResult.Success.class);
     }
 
     /** This table isolates each supported semantic error without parser recovery. */

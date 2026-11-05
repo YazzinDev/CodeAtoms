@@ -8,12 +8,17 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import dev.yazzin.backend.application.service.CompilationService;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
+import dev.yazzin.backend.presentation.request.CompilationRequest;
 import java.util.Arrays;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Map;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -38,29 +43,23 @@ class CompilationOpenApiTest {
     private CompilationService compilationService;
 
     @Test
-    @DisplayName("Documents a compilable request example and both representation content shapes")
-    void documentsCompilableRequestAndContentShapes() throws Exception {
-        //Arrange
+    @DisplayName("GET /v3/api-docs describes compilation fields, optimization rules and text or tree content")
+    void documentsCompilationContract() throws Exception {
+        // Arrange
+        String documentationEndpoint = "/v3/api-docs";
+
+        // Act
         MockHttpServletResponse documentation =
-                mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse();
-        assertThat(documentation.getStatus()).isEqualTo(200);
+                mockMvc.perform(get(documentationEndpoint)).andReturn().getResponse();
         JsonNode openApi = objectMapper.readTree(documentation.getContentAsString());
         JsonNode schemas = openApi.path("components").path("schemas");
         JsonNode sourceProperties = schemas.path("CompilationSourceDto").path("properties");
         String fileName =
                 sourceProperties.path("sourceFileName").path("example").asString();
         String sourceCode = sourceProperties.path("sourceCode").path("example").asString();
-        String request = objectMapper.writeValueAsString(
-                Map.of("sources", List.of(Map.of("sourceFileName", fileName, "sourceCode", sourceCode))));
 
-        //Act
-        MockHttpServletResponse response = mockMvc.perform(post("/api/compilations")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(request))
-                .andReturn()
-                .getResponse();
-
-        //Assert
+        // Assert
+        assertThat(documentation.getStatus()).isEqualTo(200);
         assertThat(openApi.path("paths")
                         .path("/api/compilations")
                         .path("post")
@@ -70,7 +69,6 @@ class CompilationOpenApiTest {
                 .isEqualTo("Compilation");
         assertThat(fileName).isEqualTo("Main.jack");
         assertThat(sourceCode).isEqualTo("class Main { function int test() { return 0; } }");
-        assertThat(response.getStatus()).isEqualTo(200);
         assertThat(schemas.path("RepresentationContentDto").path("oneOf").toString())
                 .contains("TextContentDto", "TreeContentDto");
         assertThat(schemas.path("OptimizationStepDto")
@@ -101,52 +99,81 @@ class CompilationOpenApiTest {
     }
 
     @Test
-    @DisplayName("Documents complete success and error responses produced by the endpoint")
-    void documentedResponsesMatchCompilerResults() throws Exception {
-        //Arrange
-        MockHttpServletResponse documentation =
-                mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse();
-        JsonNode responses = objectMapper
-                .readTree(documentation.getContentAsString())
+    @DisplayName("The JACK source example in GET /v3/api-docs compiles through POST /api/compilations")
+    void compilesDocumentedSourceExample() throws Exception {
+        // Arrange
+        JsonNode sourceProperties = readOpenApi()
+                .path("components")
+                .path("schemas")
+                .path("CompilationSourceDto")
+                .path("properties");
+        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
+                sourceProperties.path("sourceFileName").path("example").asString(),
+                sourceProperties.path("sourceCode").path("example").asString())));
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(200);
+    }
+
+    @ParameterizedTest(name = "POST /api/compilations matches its documented {0} response with HTTP {2}")
+    @MethodSource("documentedResponseCases")
+    @DisplayName("POST /api/compilations returns the response body documented for each success or failure case")
+    void documentedResponsesMatchCompilerResults(String exampleName, String sourceCode, int expectedStatus)
+            throws Exception {
+        // Arrange
+        JsonNode example = readOpenApi()
                 .path("paths")
                 .path("/api/compilations")
                 .path("post")
-                .path("responses");
-        Map<String, String> sources = Map.of(
-                "Empty class", "class Main {}",
-                "Syntax error", "class Main {",
-                "Semantic error", "class Main { function void test() { let x = 1; return; } }",
-                "Unexpected failure", "class Internal {}");
-        Map<String, Integer> statuses =
-                Map.of("Empty class", 200, "Syntax error", 400, "Semantic error", 422, "Unexpected failure", 500);
-        doThrow(new IllegalStateException("Test failure"))
-                .when(compilationService)
-                .compile(
-                        List.of(new SourceDocument("Main.jack", "class Internal {}")),
-                        List.of(),
-                        EnumSet.allOf(OptimizationRule.class));
-
-        //Act
-        for (Map.Entry<String, String> entry : sources.entrySet()) {
-            String request = objectMapper.writeValueAsString(
-                    Map.of("sources", List.of(Map.of("sourceFileName", "Main.jack", "sourceCode", entry.getValue()))));
-            MockHttpServletResponse response = mockMvc.perform(post("/api/compilations")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(request))
-                    .andReturn()
-                    .getResponse();
-            int status = statuses.get(entry.getKey());
-            JsonNode example = responses
-                    .path(String.valueOf(status))
-                    .path("content")
-                    .path("application/json")
-                    .path("examples")
-                    .path(entry.getKey())
-                    .path("value");
-
-            //Assert
-            assertThat(response.getStatus()).isEqualTo(status);
-            assertThat(example).isEqualTo(objectMapper.readTree(response.getContentAsString()));
+                .path("responses")
+                .path(String.valueOf(expectedStatus))
+                .path("content")
+                .path("application/json")
+                .path("examples")
+                .path(exampleName)
+                .path("value");
+        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", sourceCode)));
+        if (expectedStatus == 500) {
+            doThrow(new IllegalStateException("Test failure"))
+                    .when(compilationService)
+                    .compile(
+                            List.of(new SourceDocument("Main.jack", sourceCode)),
+                            List.of(),
+                            EnumSet.allOf(OptimizationRule.class));
         }
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(expectedStatus);
+        assertThat(objectMapper.readTree(response.getContentAsString())).isEqualTo(example);
+    }
+
+    /** Each case binds one documented example to the source and status that produce it. */
+    private static Stream<Arguments> documentedResponseCases() {
+        return Stream.of(
+                Arguments.of("Empty class", "class Main {}", 200),
+                Arguments.of("Syntax error", "class Main {", 400),
+                Arguments.of("Semantic error", "class Main { function void test() { let x = 1; return; } }", 422),
+                Arguments.of("Unexpected failure", "class Internal {}", 500));
+    }
+
+    /** Reads the generated document as a fixture for tests of the advertised examples. */
+    private JsonNode readOpenApi() throws Exception {
+        return objectMapper.readTree(
+                mockMvc.perform(get("/v3/api-docs")).andReturn().getResponse().getContentAsString());
+    }
+
+    /** Serializes valid request objects with the configured mapper before MVC dispatch. */
+    private MockHttpServletResponse submit(CompilationRequest request) throws Exception {
+        return mockMvc.perform(post("/api/compilations")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andReturn()
+                .getResponse();
     }
 }

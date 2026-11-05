@@ -34,7 +34,7 @@ async function* files(directory) {
 
 async function main() {
   let changed = 0;
-  for (const directory of ["src", "tests", "scripts"]) {
+  for (const directory of ["src", "tests", "scripts", "benchmarks"]) {
     for await (const fileName of files(path.join(root, directory))) {
       const source = await readFile(fileName, "utf8");
       const formatted = await formatSource(fileName, source);

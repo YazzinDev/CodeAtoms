@@ -20,7 +20,7 @@ class JackCompilerServiceTest {
     @Test
     @DisplayName("Returns the compiler's AST result unchanged and passes the supplied observer")
     void returnsAstOnly() {
-        //Arrange
+        // Arrange
         JackCompiler compiler = mock(JackCompiler.class);
         JackCompilerService service = new JackCompilerService(compiler);
         List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", "class Main {}"));
@@ -29,10 +29,10 @@ class JackCompilerServiceTest {
         CompilationObserver observer = mock(CompilationObserver.class);
         when(compiler.compile(sources, observer)).thenReturn(expected);
 
-        //Act
+        // Act
         JackAstCompilationResult result = service.compile(sources, observer);
 
-        //Assert
+        // Assert
         assertThat(result).isSameAs(expected);
         verify(compiler).compile(same(sources), same(observer));
         verifyNoMoreInteractions(compiler);
@@ -42,13 +42,13 @@ class JackCompilerServiceTest {
     @ValueSource(strings = {"class Main {", "class Main { function int compute() { return missing; } }"})
     @DisplayName("Source errors remain JACK diagnostics without a combined VM result")
     void returnsSourceDiagnostics(String code) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", code));
 
-        //Act
+        // Act
         JackAstCompilationResult result = CompilerTestFactory.jackCompiler().compile(sources, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Failure.class);
         assertThat(((JackAstCompilationResult.Failure) result).diagnostics())
                 .isNotEmpty()

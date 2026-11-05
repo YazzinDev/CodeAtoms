@@ -4,8 +4,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.support.compiler.CompiledTestProgram;
+import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
+import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.nio.file.Path;
 import java.util.List;
@@ -22,7 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @Tag("vm-runtime")
 @DisplayName("Generated VM execution on the Nand2Tetris desktop tools and OS")
 class JackVmRuntimeTest {
-    private final OfficialVmRuntime runtime = new OfficialVmRuntime();
+    private final VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
 
     @TempDir
     private Path directory;
@@ -31,21 +32,21 @@ class JackVmRuntimeTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Cross-class calls execute to five and the changed helper executes to eleven")
     void executesCrossClassCall(boolean changed) throws Exception {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         if (changed) {
             sources = List.of(
                     sources.getFirst(),
                     new SourceDocument("Helper.jack", "class Helper { function int value() { return 4 + 7; } }"));
         }
+
+        // Act
         List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+                directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
-        //Act
-        OfficialVmRuntime.VmRun result =
-                runtime.run(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
-
-        //Assert
-        assertThat(result.returnValue()).isEqualTo(changed ? 11 : 5);
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isEqualTo(changed ? 11 : 5);
     }
 
     @ParameterizedTest
@@ -63,12 +64,13 @@ class JackVmRuntimeTest {
         "Flow, zeroIterations, 0"
     })
     @DisplayName("Objects, arrays, strings, operators and evaluation order produce independent results")
-    void executesLanguageConstructs(String className, String functionName, int expected) throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules = compileModules(List.of(JackSourceTestFactory.vmProgram(className + ".jack")));
+    void executesLanguageConstructs(String className, String functionName, int expectedReturnValue) throws Exception {
+        // Arrange
+        List<SourceDocument> sources = List.of(JackSourceTestFactory.vmProgram(className + ".jack"));
 
-        //Act
-        OfficialVmRuntime.VmRun result = runtime.run(
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 className + "." + functionName,
@@ -78,8 +80,8 @@ class JackVmRuntimeTest {
                 List.of(),
                 List.of());
 
-        //Assert
-        assertThat(result.returnValue()).isEqualTo(expected);
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
     }
 
     @ParameterizedTest
@@ -93,12 +95,13 @@ class JackVmRuntimeTest {
         "factorial, 5, 120"
     })
     @DisplayName("Branches, zero-iteration loops and recursive calls execute with correct program-wide labels")
-    void executesControlFlow(String functionName, int argument, int expected) throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules = compileModules(List.of(JackSourceTestFactory.vmProgram("Flow.jack")));
+    void executesControlFlow(String functionName, int argument, int expectedReturnValue) throws Exception {
+        // Arrange
+        List<SourceDocument> sources = List.of(JackSourceTestFactory.vmProgram("Flow.jack"));
 
-        //Act
-        OfficialVmRuntime.VmRun result = runtime.run(
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 "Flow." + functionName,
@@ -108,69 +111,79 @@ class JackVmRuntimeTest {
                 List.of(),
                 List.of());
 
-        //Assert
-        assertThat(result.returnValue()).isEqualTo(expected);
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isEqualTo(expectedReturnValue);
     }
 
     @Test
     @DisplayName("Equal static indices in different class modules keep independent values")
     void isolatesStaticNamespaces() throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules = compileModules(List.of(
+        // Arrange
+        List<SourceDocument> sources = List.of(
                 JackSourceTestFactory.vmProgram("StaticMain.jack"),
-                JackSourceTestFactory.vmProgram("StaticHelper.jack")));
+                JackSourceTestFactory.vmProgram("StaticHelper.jack"));
 
-        //Act
-        OfficialVmRuntime.VmRun result =
-                runtime.run(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+                directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
 
-        //Assert
-        assertThat(result.returnValue()).isEqualTo(5);
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isEqualTo(5);
     }
 
     @ParameterizedTest
     @CsvSource({"Seven, 7", "Average, 4", "ComplexArrays, 5"})
     @DisplayName("Official console programs execute with real OS output and deterministic integer input")
-    void executesOfficialConsolePrograms(String program, int firstExpectedOutput) throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules = compileModules(JackSourceTestFactory.officialProgram(program, "Main.jack"));
-        List<Integer> addresses =
+    void executesOfficialConsolePrograms(String program, int expectedFirstPrintedValue) throws Exception {
+        // Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, "Main.jack");
+        List<Integer> observedRamAddresses =
                 program.equals("ComplexArrays") ? List.of(9000, 9001, 9002, 9003, 9004) : List.of(9000);
 
-        //Act
-        OfficialVmRuntime.VmRun result = runtime.run(
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory,
                 modules,
                 "Main.main",
                 List.of(),
                 Map.of(),
-                addresses,
+                observedRamAddresses,
                 program.equals("Average") ? List.of(3, 2, 4, 6) : List.of(),
                 List.of());
 
-        //Assert
-        assertThat(result.observedMemory().getFirst()).isEqualTo(firstExpectedOutput);
+        // Assert
+        assertThat(vmExecutionResult.observedRamValues().getFirst()).isEqualTo(expectedFirstPrintedValue);
         if (program.equals("ComplexArrays")) {
-            assertThat(result.observedMemory()).containsExactly(5, 40, 0, 77, 110);
+            assertThat(vmExecutionResult.observedRamValues()).containsExactly(5, 40, 0, 77, 110);
         }
     }
 
     @Test
     @DisplayName("Official ConvertToBin stores the sixteen least-significant-first bits of forty-two")
     void executesOfficialBinaryConversion() throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules =
-                compileModules(JackSourceTestFactory.officialProgram("ConvertToBin", "Main.jack"));
-        List<Integer> addresses = IntStream.rangeClosed(8001, 8016).boxed().toList();
-        List<Integer> expected =
+        // Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.officialProgram("ConvertToBin", "Main.jack");
+        List<Integer> observedRamAddresses =
+                IntStream.rangeClosed(8001, 8016).boxed().toList();
+        List<Integer> expectedBitValues =
                 IntStream.range(0, 16).map(bit -> (42 >> bit) & 1).boxed().toList();
 
-        //Act
-        OfficialVmRuntime.VmRun result = runtime.run(
-                directory, modules, "Main.main", List.of(), Map.of(8000, 42), addresses, List.of(), List.of());
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
+                directory,
+                modules,
+                "Main.main",
+                List.of(),
+                Map.of(8000, 42),
+                observedRamAddresses,
+                List.of(),
+                List.of());
 
-        //Assert
-        assertThat(result.observedMemory()).containsExactlyElementsOf(expected);
+        // Assert
+        assertThat(vmExecutionResult.observedRamValues()).containsExactlyElementsOf(expectedBitValues);
     }
 
     @ParameterizedTest
@@ -180,23 +193,23 @@ class JackVmRuntimeTest {
     })
     @DisplayName("Official games initialize, run and dispose using scripted quit-key input")
     void executesOfficialGameLifecycle(String program, String files, int quitKey) throws Exception {
-        //Arrange
-        List<RenderedVmModule> modules =
-                compileModules(JackSourceTestFactory.officialProgram(program, files.split(" ")));
+        // Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, files.split(" "));
 
-        //Act
-        OfficialVmRuntime.VmRun result = runtime.run(
+        // Act
+        List<RenderedVmModule> modules = compileModules(sources);
+        VmProgramTestRunner.VmExecutionResult vmExecutionResult = vmProgramTestRunner.runFunction(
                 directory, modules, "Main.main", List.of(), Map.of(), List.of(), List.of(), List.of(quitKey, 0));
 
-        //Assert
-        assertThat(result.returnValue()).isZero();
+        // Assert
+        assertThat(vmExecutionResult.returnValue()).isZero();
     }
 
     /**
      * Executes the complete compiler output without rendering or generating it again in the harness.
      */
     private List<RenderedVmModule> compileModules(List<SourceDocument> sources) {
-        CompiledTestProgram result = CompilerTestFactory.compileVm(sources);
-        return (result).vmModules();
+        AstAndVmTestProgram compiledProgram = CompilerTestFactory.compileVm(sources);
+        return (compiledProgram).vmModules();
     }
 }

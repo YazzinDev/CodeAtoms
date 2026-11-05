@@ -1,7 +1,6 @@
 package dev.yazzin.backend.domain.compiler.binary;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
@@ -28,13 +27,13 @@ class BinaryCompilerTest {
     @CsvSource({"0,0000000000000000", "1,0000000000000001", "32767,0111111111111111"})
     @DisplayName("A instructions encode the full 15-bit address with a zero prefix")
     void encodesAddresses(String address, String expected) {
-        //Arrange
+        // Arrange
         RenderedHackProgram program = program(List.of(new HackInstruction.Address(address)));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.text()).isEqualTo(expected);
     }
 
@@ -71,13 +70,13 @@ class BinaryCompilerTest {
     })
     @DisplayName("Every Hack computation has its independently specified complete machine word")
     void encodesComputations(String computation, String expected) {
-        //Arrange
+        // Arrange
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute("", computation, "")));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.text()).isEqualTo(expected);
     }
 
@@ -85,13 +84,13 @@ class BinaryCompilerTest {
     @CsvSource({"'',000", "M,001", "D,010", "MD,011", "A,100", "AM,101", "AD,110", "AMD,111"})
     @DisplayName("Destination fields select the expected A, D and M registers")
     void encodesDestinations(String destination, String expected) {
-        //Arrange
+        // Arrange
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute(destination, "0", "")));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.text()).isEqualTo("1110101010" + expected + "000");
     }
 
@@ -99,20 +98,20 @@ class BinaryCompilerTest {
     @CsvSource({"'',000", "JGT,001", "JEQ,010", "JGE,011", "JLT,100", "JNE,101", "JLE,110", "JMP,111"})
     @DisplayName("Jump fields preserve the signed comparison condition")
     void encodesJumps(String jump, String expected) {
-        //Arrange
+        // Arrange
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute("", "0", jump)));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.text()).isEqualTo("1110101010000" + expected);
     }
 
     @Test
     @DisplayName("Forward labels skip declarations and RAM symbols receive stable first-use addresses")
     void resolvesLabelsAndVariables() {
-        //Arrange
+        // Arrange
         List<HackInstruction> instructions = List.of(
                 new HackInstruction.Address("END"), new HackInstruction.Compute("", "0", "JMP"),
                 new HackInstruction.Label("START"), new HackInstruction.Address("Main.0"),
@@ -120,10 +119,10 @@ class BinaryCompilerTest {
                 new HackInstruction.Label("ALIAS"), new HackInstruction.Address("Main.0"),
                 new HackInstruction.Address("START"), new HackInstruction.Address("ALIAS"));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program(instructions), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.instructions())
                 .extracting(BinaryInstruction::value)
                 .containsExactly(4, 0b1110101010000111, 16, 17, 16, 2, 4);
@@ -132,18 +131,20 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("Predefined symbols retain their fixed RAM addresses without using variable slots")
     void resolvesPredefinedAddresses() {
-        //Arrange
+        // Arrange
         List<HackInstruction> instructions = new ArrayList<>();
         for (String name : List.of("SP", "LCL", "ARG", "THIS", "THAT", "SCREEN", "KBD")) {
             instructions.add(new HackInstruction.Address(name));
         }
-        for (int register = 0; register < 16; register++) instructions.add(new HackInstruction.Address("R" + register));
+        for (int register = 0; register < 16; register++) {
+            instructions.add(new HackInstruction.Address("R" + register));
+        }
         instructions.add(new HackInstruction.Address("Main.0"));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program(instructions), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.instructions())
                 .extracting(BinaryInstruction::value)
                 .containsExactly(0, 1, 2, 3, 4, 16384, 24576, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
@@ -152,7 +153,7 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("Equal instruction values retain distinct source objects and 16-character ranges")
     void observesInstructionIdentity() {
-        //Arrange
+        // Arrange
         HackInstruction first = new HackInstruction.Address("0");
         HackInstruction second = new HackInstruction.Address("0");
         List<HackInstruction> causes = new ArrayList<>();
@@ -171,14 +172,14 @@ class BinaryCompilerTest {
             }
         };
 
-        //Act
+        // Act
         RenderedBinaryProgram binary =
                 compiler.compile(program(List.of(first, new HackInstruction.Label("END"), second)), observer);
 
         RenderedBinaryProgram unobserved = compiler.compile(
                 program(List.of(first, new HackInstruction.Label("END"), second)), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(causes).hasSize(2);
         assertThat(causes.getFirst()).isSameAs(first);
         assertThat(causes.getLast()).isSameAs(second);
@@ -192,13 +193,13 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("Label-only assembly produces an empty binary document")
     void rendersNoWordForLabels() {
-        //Arrange
+        // Arrange
         RenderedHackProgram labels = program(List.of(new HackInstruction.Label("EMPTY")));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(labels, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.instructions()).isEmpty();
         assertThat(binary.text()).isEmpty();
     }
@@ -206,15 +207,17 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("A label beyond the last ROM address cannot be encoded as an A operand")
     void rejectsUnaddressableLabel() {
-        //Arrange
+        // Arrange
         List<HackInstruction> instructions = new ArrayList<>();
-        for (int index = 0; index < 32768; index++) instructions.add(new HackInstruction.Address("0"));
+        for (int index = 0; index < 32768; index++) {
+            instructions.add(new HackInstruction.Address("0"));
+        }
         instructions.add(new HackInstruction.Label("OUTSIDE"));
 
-        //Act
+        // Act
         Throwable failure = catchThrowable(() -> compiler.compile(program(instructions), CompilationObserver.NONE));
 
-        //Assert
+        // Assert
         assertThat(failure)
                 .isInstanceOf(HackAssemblyException.class)
                 .hasMessageContaining("OUTSIDE")
@@ -224,54 +227,57 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("Every assembly call starts variable allocation at RAM 16")
     void isolatesSymbolTables() {
-        //Arrange
+        // Arrange
         RenderedHackProgram first =
                 program(List.of(new HackInstruction.Address("first"), new HackInstruction.Address("second")));
         RenderedHackProgram second = program(List.of(new HackInstruction.Address("second")));
 
-        //Act
+        // Act
         compiler.compile(first, CompilationObserver.NONE);
         RenderedBinaryProgram binary = compiler.compile(second, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(binary.instructions()).extracting(BinaryInstruction::value).containsExactly(16);
     }
 
     @Test
     @DisplayName("A full 32768-word ROM is accepted and one extra word is rejected")
     void checksRomCapacity() {
-        //Arrange
+        // Arrange
         List<HackInstruction> full = new ArrayList<>();
-        for (int index = 0; index < 32767; index++) full.add(new HackInstruction.Address("0"));
+        for (int index = 0; index < 32767; index++) {
+            full.add(new HackInstruction.Address("0"));
+        }
         full.add(new HackInstruction.Label("LAST"));
         full.add(new HackInstruction.Address("LAST"));
         List<HackInstruction> overflow = new ArrayList<>(full);
         overflow.add(new HackInstruction.Address("0"));
 
-        //Act
+        // Act
         RenderedBinaryProgram binary = compiler.compile(program(full), CompilationObserver.NONE);
 
-        //Assert
+        Throwable romOverflowFailure =
+                catchThrowable(() -> compiler.compile(program(overflow), CompilationObserver.NONE));
+
+        // Assert
         assertThat(binary.instructions()).hasSize(32768);
         assertThat(binary.instructions().getLast().value()).isEqualTo(32767);
-        assertThatThrownBy(() -> compiler.compile(program(overflow), CompilationObserver.NONE))
-                .isInstanceOf(HackAssemblyException.class)
-                .hasMessageContaining("32768 ROM");
+        assertThat(romOverflowFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("32768 ROM");
     }
 
     @Test
     @DisplayName("Labels cannot redefine registers or another label")
     void rejectsDuplicateLabels() {
-        //Arrange
+        // Arrange
         RenderedHackProgram duplicate =
                 program(List.of(new HackInstruction.Label("END"), new HackInstruction.Label("END")));
         RenderedHackProgram reserved = program(List.of(new HackInstruction.Label("SP")));
 
-        //Act
+        // Act
         Throwable duplicateFailure = catchThrowable(() -> compiler.compile(duplicate, CompilationObserver.NONE));
         Throwable reservedFailure = catchThrowable(() -> compiler.compile(reserved, CompilationObserver.NONE));
 
-        //Assert
+        // Assert
         assertThat(duplicateFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("END");
         assertThat(reservedFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("SP");
     }
@@ -279,20 +285,21 @@ class BinaryCompilerTest {
     @Test
     @DisplayName("Automatic RAM variables stop before the screen memory")
     void checksVariableCapacity() {
-        //Arrange
+        // Arrange
         List<HackInstruction> instructions = IntStream.range(0, 16369)
                 .mapToObj(index -> (HackInstruction) new HackInstruction.Address("value" + index))
                 .toList();
 
-        //Act
+        // Act
         RenderedBinaryProgram full =
                 compiler.compile(program(instructions.subList(0, 16368)), CompilationObserver.NONE);
 
-        //Assert
+        Throwable ramOverflowFailure =
+                catchThrowable(() -> compiler.compile(program(instructions), CompilationObserver.NONE));
+
+        // Assert
         assertThat(full.instructions().getLast().value()).isEqualTo(16383);
-        assertThatThrownBy(() -> compiler.compile(program(instructions), CompilationObserver.NONE))
-                .isInstanceOf(HackAssemblyException.class)
-                .hasMessageContaining("RAM");
+        assertThat(ramOverflowFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("RAM");
     }
 
     /** Supplies typed assembly without parsing text produced by the same compiler. */

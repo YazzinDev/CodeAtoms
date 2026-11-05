@@ -1,9 +1,7 @@
-import { beforeAll, describe, expect, it } from "vitest";
-import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import { describe, expect, it } from "vitest";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
-import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
 import {
   findFragmentRelations,
   findTransformingRelations,
@@ -15,151 +13,191 @@ import {
 import { GraphTestData } from "../fixtures/GraphTestData";
 
 describe("GraphNavigation", () => {
-  let baseIndices: GraphIndices;
-  let manyToManyIndices: GraphIndices;
-  let convergingIndices: GraphIndices;
-  let eliminationIndices: GraphIndices;
-
-  beforeAll(() => {
-    const baseTrace: CompilationTrace = GraphTestData.createBaseTrace();
-    baseIndices = buildGraphIndices(baseTrace);
-
-    const manyToManyTrace: CompilationTrace = GraphTestData.createManyToManyTrace();
-    manyToManyIndices = buildGraphIndices(manyToManyTrace);
-
-    const convergingTrace: CompilationTrace = GraphTestData.createConvergingTrace();
-    convergingIndices = buildGraphIndices(convergingTrace);
-
-    const eliminationTrace: CompilationTrace = GraphTestData.createEliminationTrace();
-    eliminationIndices = buildGraphIndices(eliminationTrace);
-  });
-
   it("finds incoming and outgoing relations of a fragment", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const relations: readonly Relation[] = findFragmentRelations("A_EXPR", baseIndices);
 
+    // Assert
     expect(relations).toHaveLength(2);
-    expect(relations.some((relation) => relation.id === "R_EXPR")).toBe(true);
-    expect(relations.some((relation) => relation.id === "R_A_CONTAINS")).toBe(true);
+    expect(relations.map((relation) => relation.id)).toContain("R_EXPR");
+    expect(relations.map((relation) => relation.id)).toContain("R_A_CONTAINS");
   });
 
   it("returns an empty array when no relations exist", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const relations: readonly Relation[] = findFragmentRelations("UNKNOWN", baseIndices);
 
+    // Assert
     expect(relations).toHaveLength(0);
   });
 
   it("finds only transformation relations", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const relations: readonly Relation[] = findTransformingRelations("J_EXPR", baseIndices);
 
+    // Assert
     expect(relations).toHaveLength(1);
-    expect(relations.some((relation) => relation.id === "R_EXPR")).toBe(true);
-    expect(relations.some((relation) => relation.id === "R_J_CONTAINS")).toBe(false);
+    expect(relations.map((relation) => relation.id)).toContain("R_EXPR");
+    expect(relations.map((relation) => relation.id)).not.toContain("R_J_CONTAINS");
   });
 
   it("returns no transformation relations for structural-only fragments", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const relations: readonly Relation[] = findTransformingRelations("J_OP", baseIndices);
 
+    // Assert
     expect(relations).toHaveLength(0);
   });
 
   it("ignores relations without targets during transformation lookup", () => {
+    // Arrange
+    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+
+    // Act
     const relations: readonly Relation[] = findTransformingRelations("A_EXPR", eliminationIndices);
 
+    // Assert
     expect(relations).toHaveLength(1);
-    expect(relations.some((relation) => relation.id === "R_EXPR")).toBe(true);
-    expect(relations.some((relation) => relation.id === "R_ELIM")).toBe(false);
+    expect(relations.map((relation) => relation.id)).toContain("R_EXPR");
+    expect(relations.map((relation) => relation.id)).not.toContain("R_ELIM");
   });
 
-  it("finds all participants of an atomic n:m transformation", () => {
-    const sourceIds: readonly FragmentId[] = ["S1", "S2"];
-    const targetIds: readonly FragmentId[] = ["T1", "T2", "T3"];
+  it.each(["S1", "S2", "T1", "T2", "T3"])(
+    "finds the atomic n:m transformation for %s",
+    (fragmentId) => {
+      // Arrange
+      const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
 
-    for (const sourceId of sourceIds) {
-      const relations: readonly Relation[] = findTransformingRelations(sourceId, manyToManyIndices);
+      // Act
+      const relations = findTransformingRelations(fragmentId, manyToManyIndices);
 
-      expect(relations).toHaveLength(1);
-      expect(relations.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
-    }
-
-    for (const targetId of targetIds) {
-      const relations: readonly Relation[] = findTransformingRelations(targetId, manyToManyIndices);
-
-      expect(relations).toHaveLength(1);
-      expect(relations.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
-    }
-  });
+      // Assert
+      expect(relations.map((relation) => relation.id)).toEqual(["R_ATOMIC_REWRITE"]);
+    },
+  );
 
   it("finds both relations converging on an optimized fragment", () => {
+    // Arrange
+    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+
+    // Act
     const incomingRelations: readonly Relation[] = findIncomingTransformingRelations(
       "C_VALUE",
       convergingIndices,
     );
 
+    // Assert
     expect(incomingRelations).toHaveLength(2);
-    expect(incomingRelations.some((relation) => relation.id === "R_SIMPLIFY")).toBe(true);
-    expect(incomingRelations.some((relation) => relation.id === "R_PRESERVE")).toBe(true);
+    expect(incomingRelations.map((relation) => relation.id)).toContain("R_SIMPLIFY");
+    expect(incomingRelations.map((relation) => relation.id)).toContain("R_PRESERVE");
   });
 
   it("finds the direct parent of a fragment", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const jackParentId: FragmentId | undefined = findParentFragmentId("J_OP", baseIndices);
     const astParentId: FragmentId | undefined = findParentFragmentId("A_OP", baseIndices);
 
+    // Assert
     expect(jackParentId).toBe("J_EXPR");
     expect(astParentId).toBe("A_EXPR");
   });
 
   it("returns undefined for root fragments", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const jackParentId: FragmentId | undefined = findParentFragmentId("J_EXPR", baseIndices);
     const astParentId: FragmentId | undefined = findParentFragmentId("A_EXPR", baseIndices);
 
+    // Assert
     expect(jackParentId).toBeUndefined();
     expect(astParentId).toBeUndefined();
   });
 
   it("finds all direct children of a fragment", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const jackChildren: readonly FragmentId[] = findChildFragmentIds("J_EXPR", baseIndices);
     const astChildren: readonly FragmentId[] = findChildFragmentIds("A_EXPR", baseIndices);
 
+    // Assert
     expect(jackChildren).toHaveLength(3);
-    expect(jackChildren.includes("J_LEFT")).toBe(true);
-    expect(jackChildren.includes("J_OP")).toBe(true);
-    expect(jackChildren.includes("J_RIGHT")).toBe(true);
+    expect(jackChildren).toContain("J_LEFT");
+    expect(jackChildren).toContain("J_OP");
+    expect(jackChildren).toContain("J_RIGHT");
 
     expect(astChildren).toHaveLength(3);
-    expect(astChildren.includes("A_LEFT")).toBe(true);
-    expect(astChildren.includes("A_OP")).toBe(true);
-    expect(astChildren.includes("A_RIGHT")).toBe(true);
+    expect(astChildren).toContain("A_LEFT");
+    expect(astChildren).toContain("A_OP");
+    expect(astChildren).toContain("A_RIGHT");
   });
 
   it("returns an empty array for leaf fragments", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const jackChildren: readonly FragmentId[] = findChildFragmentIds("J_OP", baseIndices);
     const astChildren: readonly FragmentId[] = findChildFragmentIds("A_OP", baseIndices);
 
+    // Assert
     expect(jackChildren).toHaveLength(0);
     expect(astChildren).toHaveLength(0);
   });
 
   it("finds only outgoing transformation relations", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
       "J_EXPR",
       baseIndices,
     );
 
+    // Assert
     expect(outgoingRelations).toHaveLength(1);
-    expect(outgoingRelations.some((relation) => relation.id === "R_EXPR")).toBe(true);
+    expect(outgoingRelations.map((relation) => relation.id)).toContain("R_EXPR");
   });
 
   it("finds only incoming transformation relations", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const incomingRelations: readonly Relation[] = findIncomingTransformingRelations(
       "A_EXPR",
       baseIndices,
     );
 
+    // Assert
     expect(incomingRelations).toHaveLength(1);
-    expect(incomingRelations.some((relation) => relation.id === "R_EXPR")).toBe(true);
+    expect(incomingRelations.map((relation) => relation.id)).toContain("R_EXPR");
   });
 
   it("does not include relations from the opposite direction", () => {
+    // Arrange
+    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+
+    // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
       "A_EXPR",
       baseIndices,
@@ -170,11 +208,16 @@ describe("GraphNavigation", () => {
       baseIndices,
     );
 
+    // Assert
     expect(outgoingRelations).toHaveLength(0);
     expect(incomingRelations).toHaveLength(0);
   });
 
   it("finds directed n:m transformation relations", () => {
+    // Arrange
+    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+
+    // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
       "S1",
       manyToManyIndices,
@@ -185,10 +228,11 @@ describe("GraphNavigation", () => {
       manyToManyIndices,
     );
 
+    // Assert
     expect(outgoingRelations).toHaveLength(1);
-    expect(outgoingRelations.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
+    expect(outgoingRelations.map((relation) => relation.id)).toContain("R_ATOMIC_REWRITE");
 
     expect(incomingRelations).toHaveLength(1);
-    expect(incomingRelations.some((relation) => relation.id === "R_ATOMIC_REWRITE")).toBe(true);
+    expect(incomingRelations.map((relation) => relation.id)).toContain("R_ATOMIC_REWRITE");
   });
 });

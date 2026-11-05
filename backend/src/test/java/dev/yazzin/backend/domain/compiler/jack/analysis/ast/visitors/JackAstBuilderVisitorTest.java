@@ -30,7 +30,7 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("AST construction reuses the exact declaration symbols retained in the function scope")
     void reusesSymbolsFromFunctionScope() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
         ParsedJackSource parsedSource = new JackSourceParser().parse(source);
         JackSemanticResult semantics = new JackSemanticAnalyzer().analyze(List.of(parsedSource));
@@ -39,11 +39,11 @@ class JackAstBuilderVisitorTest {
         VariableSymbol declaredVariableSymbol =
                 symbolTable.subroutineScope("Main.main").resolveVariable("x");
 
-        //Act
+        // Act
         List<ClassNode> classes =
                 new JackAstBuilder().build(List.of(parsedSource), symbolTable, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(semantics.diagnostics()).isEmpty();
         ClassNode ast = classes.getFirst();
         SubroutineNode function = ast.subroutines().getFirst();
@@ -58,14 +58,16 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("The assignment reference has typed compiler children without source metadata")
     void buildsReferenceAssignment() {
-        //Arrange
+        // Arrange
         String text = JackSourceTestFactory.assignment();
         SourceDocument source = new SourceDocument("Main.jack", text);
 
-        //Act
-        ClassNode ast = successfulAst(astCompiler.compile(List.of(source), CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        ClassNode ast = successfulAst(compilationResult);
+
         assertThat(ast.name()).isEqualTo("Main");
         assertThat(ast.subroutines()).hasSize(1);
         SubroutineNode function = ast.subroutines().getFirst();
@@ -88,19 +90,23 @@ class JackAstBuilderVisitorTest {
     }
 
     @Test
-    @DisplayName("Subtraction folds left and parentheses explicitly change the expression shape")
+    @DisplayName("JACK parsing groups subtraction left to right and respects parentheses")
     void preservesJackGrouping() {
-        //Arrange
+        // Arrange
         SourceDocument leftSource = expressionSource("8 - 3 - 1");
         SourceDocument groupedSource = expressionSource("8 - (3 - 1)");
 
-        //Act
-        BinaryExpressionNode left = (BinaryExpressionNode)
-                returnedExpression(successfulAst(astCompiler.compile(List.of(leftSource), CompilationObserver.NONE)));
-        BinaryExpressionNode grouped = (BinaryExpressionNode) returnedExpression(
-                successfulAst(astCompiler.compile(List.of(groupedSource), CompilationObserver.NONE)));
+        // Act
+        JackAstCompilationResult leftCompilationResult =
+                astCompiler.compile(List.of(leftSource), CompilationObserver.NONE);
+        JackAstCompilationResult groupedCompilationResult =
+                astCompiler.compile(List.of(groupedSource), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        BinaryExpressionNode left = (BinaryExpressionNode) returnedExpression(successfulAst(leftCompilationResult));
+        BinaryExpressionNode grouped =
+                (BinaryExpressionNode) returnedExpression(successfulAst(groupedCompilationResult));
+
         assertThat(left.left()).isInstanceOf(BinaryExpressionNode.class);
         assertThat(left.right()).isInstanceOf(IntegerLiteralNode.class);
         assertThat(grouped.left()).isInstanceOf(IntegerLiteralNode.class);
@@ -110,16 +116,18 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("Unary minus and repeated literals retain distinct occurrences after CRLF comments")
     void preservesUnaryAndRepeatedSourceOccurrences() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument(
                 "Repeated.jack", "/* first */\r\nclass Main {\r\n function int compute() { return -(2 + 2); }\r\n}");
 
-        //Act
-        ClassNode ast = successfulAst(astCompiler.compile(List.of(source), CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(List.of(source), CompilationObserver.NONE);
+
+        // Assert
+        ClassNode ast = successfulAst(compilationResult);
         UnaryExpressionNode unary = (UnaryExpressionNode) returnedExpression(ast);
         BinaryExpressionNode addition = (BinaryExpressionNode) unary.operand();
 
-        //Assert
         assertThat(unary.operator().operator()).isEqualTo(Operator.NEGATE);
         assertThat(addition.left()).isNotSameAs(addition.right());
     }
@@ -127,13 +135,15 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("Comma declarations produce one name node per occurrence in declaration order")
     void separatesLocalDeclarations() {
-        //Arrange
+        // Arrange
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.supportedExpressions());
 
-        //Act
-        ClassNode ast = successfulAst(astCompiler.compile(List.of(source), CompilationObserver.NONE));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        ClassNode ast = successfulAst(compilationResult);
+
         assertThat(ast.subroutines())
                 .extracting(subroutine -> subroutine.subroutineSymbol().subroutineName())
                 .containsExactly("compute", "main");
@@ -148,14 +158,15 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("Qualified calls retain their class and function names")
     void buildsQualifiedCall() {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
 
-        //Act
-        SubroutineCallNode call = (SubroutineCallNode)
-                returnedExpression(successfulAst(astCompiler.compile(sources, CompilationObserver.NONE)));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(sources, CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        SubroutineCallNode call = (SubroutineCallNode) returnedExpression(successfulAst(compilationResult));
+
         assertThat(call.targetSubroutine().className()).isEqualTo("Helper");
         assertThat(call.targetSubroutine().subroutineName()).isEqualTo("value");
     }
@@ -163,14 +174,15 @@ class JackAstBuilderVisitorTest {
     @Test
     @DisplayName("The largest valid Jack integer becomes an int literal after semantic checking")
     void buildsBoundaryInteger() {
-        //Arrange
+        // Arrange
         SourceDocument source = expressionSource("32767");
 
-        //Act
-        IntegerLiteralNode literal = (IntegerLiteralNode)
-                returnedExpression(successfulAst(astCompiler.compile(List.of(source), CompilationObserver.NONE)));
+        // Act
+        JackAstCompilationResult compilationResult = astCompiler.compile(List.of(source), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
+        IntegerLiteralNode literal = (IntegerLiteralNode) returnedExpression(successfulAst(compilationResult));
+
         assertThat(literal.literalValue()).isEqualTo(32767);
     }
 
@@ -179,7 +191,7 @@ class JackAstBuilderVisitorTest {
         return new SourceDocument("Main.jack", "class Main { function int compute() { return " + expression + "; } }");
     }
 
-    /** Requires an own AST and fails clearly if syntax recovery returned diagnostics instead. */
+    /** Checks compilation success and returns the first class AST for structural assertions. */
     private ClassNode successfulAst(JackAstCompilationResult result) {
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         return ((JackAstCompilationResult.Success) result).classes().getFirst();

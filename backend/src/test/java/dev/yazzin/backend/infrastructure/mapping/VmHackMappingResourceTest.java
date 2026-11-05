@@ -1,8 +1,8 @@
 package dev.yazzin.backend.infrastructure.mapping;
 
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.InputStream;
 import java.util.HashSet;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -16,18 +16,15 @@ class VmHackMappingResourceTest {
     @Test
     @DisplayName("Mappings use plain symbols and only parameters declared in their VM pattern")
     void usesPlainSymbolsAndDeclaredParameters() throws Exception {
-        //Arrange
+        // Arrange
         Pattern parameter = Pattern.compile("\\{(\\w+)\\}");
         JsonMapper mapper = JsonMapper.builder().build();
+        String resource = readLfText("/mappings/vm-hack-mappings.json");
 
-        //Act
-        JsonNode mappings;
-        try (InputStream input = getClass().getResourceAsStream("/mappings/vm-hack-mappings.json")) {
-            assertThat(input).isNotNull();
-            mappings = mapper.readTree(input).path("mappings");
-        }
+        // Act
+        JsonNode mappings = mapper.readTree(resource).path("mappings");
 
-        //Assert
+        // Assert
         assertThat(mappings.size()).isEqualTo(32);
         Set<String> patterns = new HashSet<>();
         for (JsonNode mapping : mappings) {

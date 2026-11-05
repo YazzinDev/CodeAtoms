@@ -1,0 +1,168 @@
+import "fake-indexeddb/auto";
+import { IDBFactory } from "fake-indexeddb";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { IndexedDbWorkspaceRepository } from "../../../src/infrastructure/persistence/IndexedDbWorkspaceRepository";
+import { openWorkspaceDatabase } from "../../../src/infrastructure/persistence/workspaceDatabase";
+import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspace";
+import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+
+function savedWorkspace(): SavedWorkspace {
+  return {
+    sources: [{ sourceFileName: "Main.jack", sourceCode: "class Main {}" }],
+    selectedOptimizationRules: [],
+    trace: structuredClone(compiledExampleTrace),
+  };
+}
+
+const openedDatabases: Awaited<ReturnType<typeof openWorkspaceDatabase>>[] = [];
+
+async function openTestDatabase() {
+  const database = await openWorkspaceDatabase();
+  openedDatabases.push(database);
+  return database;
+}
+
+beforeEach(() => {
+  vi.stubGlobal("indexedDB", new IDBFactory());
+});
+
+afterEach(() => {
+  for (const database of openedDatabases.splice(0)) {
+    database.close();
+  }
+  vi.unstubAllGlobals();
+});
+
+describe("Browser workspace repository", () => {
+  it("shares one pending load between concurrent workspace readers", async () => {
+    // Arrange
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace = savedWorkspace();
+    await repository.saveWorkspace(workspace);
+
+    // Act
+    const firstLoad = repository.loadWorkspace();
+    const concurrentLoad = repository.loadWorkspace();
+    const restored = await firstLoad;
+
+    // Assert
+    expect(concurrentLoad).toBe(firstLoad);
+    expect(restored.workspace).toEqual(workspace);
+  });
+
+  it("reads saved workspace changes after an earlier load has finished", async () => {
+    // Arrange
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace = savedWorkspace();
+    await repository.saveWorkspace(workspace);
+    const firstLoad = repository.loadWorkspace();
+    await firstLoad;
+    const updatedWorkspace = { ...workspace, sources: [] };
+    await repository.saveWorkspace(updatedWorkspace);
+
+    // Act
+    const laterLoad = repository.loadWorkspace();
+    const restored = await laterLoad;
+
+    // Assert
+    expect(laterLoad).not.toBe(firstLoad);
+    expect(restored.workspace).toEqual(updatedWorkspace);
+  });
+
+  it("loads a corrected project after an earlier workspace load failed", async () => {
+    // Arrange
+    const database = await openTestDatabase();
+    await database.put("projects", { sources: "broken" }, "current");
+    const repository = new IndexedDbWorkspaceRepository();
+    const failedLoad = await repository.loadWorkspace().catch((error: unknown) => error);
+    const workspace = savedWorkspace();
+    await repository.saveWorkspace(workspace);
+
+    // Act
+    const restored = await repository.loadWorkspace();
+
+    // Assert
+    expect(failedLoad).toBeInstanceOf(Error);
+    expect(restored.workspace).toEqual(workspace);
+  });
+
+  it("creates an empty version-one database with project and trace stores", async () => {
+    // Arrange
+    const repository = new IndexedDbWorkspaceRepository();
+
+    // Act
+    const restored = await repository.loadWorkspace();
+    const database = await openTestDatabase();
+
+    // Assert
+    expect(restored.workspace).toBeNull();
+    expect(database.version).toBe(1);
+    expect([...database.objectStoreNames]).toEqual(["projects", "traces"]);
+  });
+
+  it("restores every saved workspace field through a new repository instance", async () => {
+    // Arrange
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+
+    // Act
+    await repository.saveWorkspace(workspace);
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    // Assert
+    expect(restored.workspace).toEqual(workspace);
+  });
+
+  it("restores source files but omits a trace with an incompatible database shape", async () => {
+    // Arrange
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    await database.put("traces", { trace: "invalid" }, "current");
+
+    // Act
+    const restored = await repository.loadWorkspace();
+
+    // Assert
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+  });
+
+  it("rejects a corrupt project record and preserves its stored contents", async () => {
+    // Arrange
+    const database = await openTestDatabase();
+    const corruptProject = { sources: "broken" };
+    await database.put("projects", corruptProject, "current");
+
+    // Act
+    const loadError = await new IndexedDbWorkspaceRepository()
+      .loadWorkspace()
+      .catch((error: unknown) => error);
+    const retainedProject = await database.get("projects", "current");
+
+    // Assert
+    expect(loadError).toBeInstanceOf(Error);
+    expect(retainedProject).toEqual(corruptProject);
+  });
+
+  it("restores source files but omits a trace whose relations reference missing fragments", async () => {
+    // Arrange
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: unknown[] };
+    };
+    traceRecord.trace.representations = [];
+    await database.put("traces", traceRecord, "current");
+
+    // Act
+    const restored = await repository.loadWorkspace();
+
+    // Assert
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+  });
+});

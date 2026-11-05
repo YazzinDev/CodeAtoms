@@ -1,7 +1,8 @@
 package dev.yazzin.backend.domain.service.jack;
 
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.compiler.jack.JackCompiler;
 import dev.yazzin.backend.domain.compiler.jack.analysis.ast.JackAstBuilder;
@@ -16,14 +17,10 @@ import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.UncheckedIOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.concurrent.CompletableFuture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -40,14 +37,14 @@ class JackTextRenderingServiceTest {
     @Test
     @DisplayName("Rendering an AST state preserves class order and node identity in separate documents")
     void rendersClassesOfOneState() {
-        //Arrange
+        // Arrange
         ClassNode mainClass = new ClassNode("Main", List.of(), List.of());
         ClassNode helperClass = new ClassNode("Helper", List.of(), List.of());
 
-        //Act
+        // Act
         List<RenderedJackClass> renderedClasses = renderer.renderClasses(List.of(mainClass, helperClass));
 
-        //Assert
+        // Assert
         assertThat(renderedClasses)
                 .extracting(RenderedJackClass::text)
                 .containsExactly("class Main {\n}", "class Helper {\n}");
@@ -58,35 +55,35 @@ class JackTextRenderingServiceTest {
     @Test
     @DisplayName("A simple class in renderer formatting produces exactly its input text")
     void preservesSimpleClassTextExactly() {
-        //Arrange
+        // Arrange
         SourceDocument source =
-                new SourceDocument("Simple.jack", resourceText("/jack-programs/rendering-roundtrip/Simple.jack"));
+                new SourceDocument("Simple.jack", readLfText("/jack-programs/rendering-roundtrip/Simple.jack"));
         ClassNode checkedClassNode = checkedClasses(List.of(source)).getFirst();
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
 
-        //Assert
+        // Assert
         assertThat(rendered.text()).isEqualTo(source.sourceCode());
     }
 
     @Test
     @DisplayName("Generated JACK has stable formatting and separate ranges for equal literal occurrences")
     void rendersTextAndOccurrenceRanges() {
-        //Arrange
+        // Arrange
         SourceDocument source =
-                new SourceDocument("Occurrences.jack", resourceText("/jack-programs/observation/Occurrences.jack"));
+                new SourceDocument("Occurrences.jack", readLfText("/jack-programs/observation/Occurrences.jack"));
         ClassNode checkedClassNode = checkedClasses(List.of(source)).getFirst();
         LetStatementNode assignment = (LetStatementNode)
                 checkedClassNode.subroutines().getFirst().body().statements().getFirst();
         BinaryExpressionNode expression = (BinaryExpressionNode) assignment.assignedExpression();
-        String expected = resourceText("/jack-programs/observation/Occurrences.expected.jack")
+        String expected = readLfText("/jack-programs/observation/Occurrences.expected.jack")
                 .stripTrailing();
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
 
-        //Assert
+        // Assert
         assertThat(rendered.renderedClassNode()).isSameAs(checkedClassNode);
         assertThat(rendered.text()).isEqualTo(expected);
         assertNodeText(rendered, checkedClassNode, expected);
@@ -107,59 +104,68 @@ class JackTextRenderingServiceTest {
     @Test
     @DisplayName("Empty blocks have no text ranges and render as valid empty branches")
     void preservesEmptyBlocks() {
-        //Arrange
+        // Arrange
         SourceDocument source =
-                new SourceDocument("Occurrences.jack", resourceText("/jack-programs/observation/Occurrences.jack"));
+                new SourceDocument("Occurrences.jack", readLfText("/jack-programs/observation/Occurrences.jack"));
         ClassNode checkedClassNode = checkedClasses(List.of(source)).getFirst();
         IfStatementNode conditional = (IfStatementNode)
                 checkedClassNode.subroutines().getLast().body().statements().getFirst();
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
-        List<ClassNode> reparsed =
-                checkedClasses(List.of(new SourceDocument(source.sourceFileName(), rendered.text())));
+        JackAstCompilationResult recompilation = jackCompiler.compile(
+                List.of(new SourceDocument(source.sourceFileName(), rendered.text())), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(rendered.nodeSpans()).noneMatch(mapping -> mapping.node() == conditional.thenBlock());
         assertNodeText(rendered, conditional, "if (true) {\n        }");
-        assertThat(reparsed).containsExactly(checkedClassNode);
+        assertThat(recompilation)
+                .isInstanceOfSatisfying(
+                        JackAstCompilationResult.Success.class,
+                        checkedAst -> assertThat(checkedAst.classes()).containsExactly(checkedClassNode));
     }
 
     @Test
     @DisplayName("Object receivers have ranges while implicit this receivers remain unqualified")
     void preservesCallReceivers() {
-        //Arrange
+        // Arrange
         ClassNode checkedClassNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Counter.jack")))
                 .getFirst();
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
-        List<ClassNode> reparsed = checkedClasses(List.of(new SourceDocument("Counter.jack", rendered.text())));
+        JackAstCompilationResult recompilation = jackCompiler.compile(
+                List.of(new SourceDocument("Counter.jack", rendered.text())), CompilationObserver.NONE);
 
-        //Assert
+        // Assert
         assertThat(rendered.text()).contains("return (add(amount) + add(amount));", "do first.add(1);");
         List<SubroutineCallNode> calls = rendered.nodeSpans().stream()
                 .map(AstNodeTextSpan::node)
                 .filter(SubroutineCallNode.class::isInstance)
                 .map(SubroutineCallNode.class::cast)
                 .toList();
-        for (SubroutineCallNode call : calls) assertReceiverRange(rendered, call);
-        assertThat(reparsed).containsExactly(checkedClassNode);
+        for (SubroutineCallNode call : calls) {
+            assertReceiverRange(rendered, call);
+        }
+        assertThat(recompilation)
+                .isInstanceOfSatisfying(
+                        JackAstCompilationResult.Success.class,
+                        checkedAst -> assertThat(checkedAst.classes()).containsExactly(checkedClassNode));
     }
 
     @Test
     @DisplayName("Declarations and parameters retain separate ranges and their original symbols")
     void mapsDeclarations() {
-        //Arrange
+        // Arrange
         ClassNode checkedClassNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Counter.jack")))
                 .getFirst();
         SubroutineNode constructor = checkedClassNode.subroutines().getFirst();
         SubroutineNode method = checkedClassNode.subroutines().get(1);
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
 
-        //Assert
+        // Assert
         assertNodeText(rendered, checkedClassNode.classDeclarations().get(0), "static int count;");
         assertNodeText(rendered, checkedClassNode.classDeclarations().get(1), "field int value;");
         assertNodeText(rendered, checkedClassNode.classDeclarations().get(2), "field int padding;");
@@ -175,7 +181,7 @@ class JackTextRenderingServiceTest {
     @Test
     @DisplayName("Array targets, nested indexes and read expressions keep their own exact ranges")
     void mapsArrayExpressions() {
-        //Arrange
+        // Arrange
         ClassNode checkedClassNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Arrays.jack")))
                 .getFirst();
         LetStatementNode assignment = (LetStatementNode)
@@ -184,10 +190,10 @@ class JackTextRenderingServiceTest {
                 (BinaryExpressionNode) assignment.target().arrayIndex().orElseThrow();
         BinaryExpressionNode value = (BinaryExpressionNode) assignment.assignedExpression();
 
-        //Act
+        // Act
         RenderedJackClass rendered = renderer.render(checkedClassNode);
 
-        //Assert
+        // Assert
         assertNodeText(rendered, assignment, "let left[(right[1] - 3)] = (left[1] * 2);");
         assertNodeText(rendered, assignment.target(), "left[(right[1] - 3)]");
         assertNodeText(rendered, index, "(right[1] - 3)");
@@ -207,17 +213,22 @@ class JackTextRenderingServiceTest {
     })
     @DisplayName("Official programs retain their AST and exact VM instructions after JACK regeneration")
     void roundTripsOfficialPrograms(String program, String sourceFileNames) {
-        //Arrange
+        // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, sourceFileNames.split(" "));
         List<ClassNode> originalClasses = checkedClasses(sources);
         List<VmModule> expectedModules = vmCompiler.compile(originalClasses, CompilationObserver.NONE);
 
-        //Act
-        List<ClassNode> reparsed = renderAndReparse(originalClasses);
-        List<VmModule> actualModules = vmCompiler.compile(reparsed, CompilationObserver.NONE);
+        // Act
+        JackAstCompilationResult recompilation = renderAndReparse(originalClasses);
+        List<VmModule> actualModules = recompilation instanceof JackAstCompilationResult.Success checkedAst
+                ? vmCompiler.compile(checkedAst.classes(), CompilationObserver.NONE)
+                : List.of();
 
-        //Assert
-        assertThat(reparsed).containsExactlyElementsOf(originalClasses);
+        // Assert
+        assertThat(recompilation)
+                .isInstanceOfSatisfying(
+                        JackAstCompilationResult.Success.class,
+                        checkedAst -> assertThat(checkedAst.classes()).containsExactlyElementsOf(originalClasses));
         assertThat(actualModules).containsExactlyElementsOf(expectedModules);
     }
 
@@ -225,23 +236,28 @@ class JackTextRenderingServiceTest {
     @ValueSource(strings = {"Counter", "Flow", "Operators", "Arrays", "Text", "Marker"})
     @DisplayName("Focused language programs preserve grouping, declarations, calls and VM instructions")
     void roundTripsFocusedPrograms(String className) {
-        //Arrange
+        // Arrange
         List<ClassNode> originalClasses = checkedClasses(List.of(JackSourceTestFactory.vmProgram(className + ".jack")));
         List<VmModule> expectedModules = vmCompiler.compile(originalClasses, CompilationObserver.NONE);
 
-        //Act
-        List<ClassNode> reparsed = renderAndReparse(originalClasses);
-        List<VmModule> actualModules = vmCompiler.compile(reparsed, CompilationObserver.NONE);
+        // Act
+        JackAstCompilationResult recompilation = renderAndReparse(originalClasses);
+        List<VmModule> actualModules = recompilation instanceof JackAstCompilationResult.Success checkedAst
+                ? vmCompiler.compile(checkedAst.classes(), CompilationObserver.NONE)
+                : List.of();
 
-        //Assert
-        assertThat(reparsed).containsExactlyElementsOf(originalClasses);
+        // Assert
+        assertThat(recompilation)
+                .isInstanceOfSatisfying(
+                        JackAstCompilationResult.Success.class,
+                        checkedAst -> assertThat(checkedAst.classes()).containsExactlyElementsOf(originalClasses));
         assertThat(actualModules).containsExactlyElementsOf(expectedModules);
     }
 
     @Test
     @DisplayName("Repeated and concurrent render calls keep their text and ranges independent")
-    void isolatesRenderCalls() {
-        //Arrange
+    void isolatesRenderCalls() throws Exception {
+        // Arrange
         ClassNode counter = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Counter.jack")))
                 .getFirst();
         ClassNode flow = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Flow.jack")))
@@ -249,33 +265,35 @@ class JackTextRenderingServiceTest {
         RenderedJackClass expectedCounter = renderer.render(counter);
         RenderedJackClass expectedFlow = renderer.render(flow);
 
-        //Act
-        CompletableFuture<RenderedJackClass> first = CompletableFuture.supplyAsync(() -> renderer.render(counter));
-        CompletableFuture<RenderedJackClass> second = CompletableFuture.supplyAsync(() -> renderer.render(flow));
-        CompletableFuture.allOf(first, second).join();
+        // Act
+        List<RenderedJackClass> results =
+                ConcurrentCompilations.run(List.of(() -> renderer.render(counter), () -> renderer.render(flow)));
+        RenderedJackClass repeated = renderer.render(counter);
 
-        //Assert
-        assertThat(first.join()).isEqualTo(expectedCounter);
-        assertThat(second.join()).isEqualTo(expectedFlow);
-        assertThat(renderer.render(counter)).isEqualTo(expectedCounter);
+        // Assert
+        assertThat(results.get(0)).isEqualTo(expectedCounter);
+        assertThat(results.get(1)).isEqualTo(expectedFlow);
+        assertThat(repeated).isEqualTo(expectedCounter);
     }
 
     @Test
     @DisplayName("Rendered results isolate their range lists from caller mutation")
     void freezesNodeRanges() {
-        //Arrange
+        // Arrange
         ClassNode checkedClassNode = checkedClasses(List.of(JackSourceTestFactory.vmProgram("Marker.jack")))
                 .getFirst();
         RenderedJackClass original = renderer.render(checkedClassNode);
         List<AstNodeTextSpan> mutableSpans = new ArrayList<>(original.nodeSpans());
 
-        //Act
+        // Act
         RenderedJackClass copied = new RenderedJackClass(checkedClassNode, original.text(), mutableSpans);
         mutableSpans.clear();
 
-        //Assert
+        Throwable spansMutationFailure = catchThrowable(() -> copied.nodeSpans().clear());
+
+        // Assert
         assertThat(copied.nodeSpans()).containsExactlyElementsOf(original.nodeSpans());
-        assertThatThrownBy(() -> copied.nodeSpans().clear()).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(spansMutationFailure).isInstanceOf(UnsupportedOperationException.class);
     }
 
     /** Compiles the test source into checked ASTs whose variable and function references are resolved. */
@@ -286,12 +304,12 @@ class JackTextRenderingServiceTest {
     }
 
     /** Renders and recompiles all classes together so calls between classes can still be checked. */
-    private List<ClassNode> renderAndReparse(List<ClassNode> classes) {
+    private JackAstCompilationResult renderAndReparse(List<ClassNode> classes) {
         List<SourceDocument> sources = classes.stream()
                 .map(renderer::render)
                 .map(rendered -> new SourceDocument(rendered.renderedClassNode().name() + ".jack", rendered.text()))
                 .toList();
-        return checkedClasses(sources);
+        return jackCompiler.compile(sources, CompilationObserver.NONE);
     }
 
     /** Checks the generated text covered by the node's range, including the final character. */
@@ -313,7 +331,9 @@ class JackTextRenderingServiceTest {
 
     /** Checks the object name's text range for an object call. Calls on the current object have no receiver text. */
     private void assertReceiverRange(RenderedJackClass rendered, SubroutineCallNode call) {
-        if (call.receiver().isEmpty()) return;
+        if (call.receiver().isEmpty()) {
+            return;
+        }
         ExpressionNode receiver = call.receiver().orElseThrow();
         if (receiver instanceof KeywordConstantNode keyword && keyword.constant() == KeywordConstant.THIS) {
             assertThat(rendered.nodeSpans()).noneMatch(mapping -> mapping.node() == receiver);
@@ -321,15 +341,5 @@ class JackTextRenderingServiceTest {
         }
         VariableReferenceNode variable = (VariableReferenceNode) receiver;
         assertNodeText(rendered, receiver, variable.variableSymbol().variableName());
-    }
-
-    /** Loads source and independent expected output from the same scenario directory. */
-    private String resourceText(String resource) {
-        try (InputStream input = getClass().getResourceAsStream(resource)) {
-            assertThat(input).as(resource).isNotNull();
-            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
-        } catch (IOException exception) {
-            throw new UncheckedIOException(exception);
-        }
     }
 }

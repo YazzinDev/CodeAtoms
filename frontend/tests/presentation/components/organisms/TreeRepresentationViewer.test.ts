@@ -1,0 +1,196 @@
+// @vitest-environment jsdom
+import { createElement, type ComponentProps } from "react";
+import { cleanup, fireEvent, render } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
+import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
+import { renderStatic } from "../../support/renderStatic";
+
+type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
+
+function treeProps(overrides: Partial<TreeProps> = {}): TreeProps {
+  return {
+    content: {
+      roots: [
+        {
+          fragmentId: "parent",
+          label: "Parent",
+          children: [
+            { fragmentId: "child", label: "Child", children: [] },
+            { fragmentId: "sibling", label: "Sibling", children: [] },
+          ],
+        },
+      ],
+    },
+    selectedDirectFragmentIds: new Set(),
+    selectedContextualFragmentIds: new Set(),
+    previewDirectFragmentIds: new Set(),
+    previewContextualFragmentIds: new Set(),
+    ...overrides,
+  };
+}
+
+/** Reads decorative overlay geometry in rows so font and row sizing remain configurable. */
+function expectHighlightRows(
+  container: HTMLElement,
+  kind: string,
+  expectedRows: { startRow: number; rowCount: number }[],
+) {
+  const regions = [
+    ...container.querySelectorAll<HTMLElement>(
+      `.tree-highlight-layer--${kind} .tree-highlight-layer__region`,
+    ),
+  ];
+  expect(
+    regions.map((region) => ({
+      startRow: Number.parseFloat(region.style.top) / TREE_ROW_HEIGHT_PX,
+      rowCount: Number.parseFloat(region.style.height) / TREE_ROW_HEIGHT_PX,
+    })),
+  ).toEqual(expectedRows);
+}
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
+
+describe("Tree representation", () => {
+  it("merges the parent and selected descendants into one context box", () => {
+    // Arrange
+    const props = treeProps({
+      selectedContextualFragmentIds: new Set(["parent", "child", "sibling"]),
+    });
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: 3 }]);
+    expect(view.getAllByRole("treeitem")).toHaveLength(3);
+  });
+
+  it("keeps full context and optimization boxes around a selected child", () => {
+    // Arrange
+    const props = treeProps({
+      selectedContextualFragmentIds: new Set(["parent"]),
+      selectedDirectFragmentIds: new Set(["child"]),
+      optimizationChangeHighlight: {
+        changedFragmentIds: new Set(["parent", "child"]),
+        className: "optimization-change--before",
+      },
+    });
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    expectHighlightRows(view.container, "optimization-change", [{ startRow: 0, rowCount: 3 }]);
+    expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: 3 }]);
+    expectHighlightRows(view.container, "direct", [{ startRow: 1, rowCount: 1 }]);
+  });
+
+  it("retains context while previewing a child", () => {
+    // Arrange
+    const props = treeProps({
+      selectedContextualFragmentIds: new Set(["parent"]),
+      previewDirectFragmentIds: new Set(["child"]),
+    });
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: 3 }]);
+    expectHighlightRows(view.container, "preview-direct", [{ startRow: 1, rowCount: 1 }]);
+  });
+
+  it("retains a parent preview around a selected child", () => {
+    // Arrange
+    const props = treeProps({
+      selectedDirectFragmentIds: new Set(["child"]),
+      previewContextualFragmentIds: new Set(["parent"]),
+      previewDirectFragmentIds: new Set(["parent", "child"]),
+    });
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    expectHighlightRows(view.container, "preview-contextual", [{ startRow: 0, rowCount: 3 }]);
+    expectHighlightRows(view.container, "preview-direct", [{ startRow: 0, rowCount: 3 }]);
+    expectHighlightRows(view.container, "direct", [{ startRow: 1, rowCount: 1 }]);
+  });
+
+  it("covers the full subtree while only a window of its rows is rendered", () => {
+    // Arrange
+    const childCount = 100;
+    const props = treeProps({
+      content: {
+        roots: [
+          {
+            fragmentId: "parent",
+            label: "Parent",
+            children: Array.from({ length: childCount }, (_, childIndex) => ({
+              fragmentId: `child-${childIndex}`,
+              label: `Child ${childIndex}`,
+              children: [],
+            })),
+          },
+        ],
+      },
+      selectedContextualFragmentIds: new Set(["parent"]),
+    });
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: childCount + 1 }]);
+    expect(view.getAllByRole("treeitem").length).toBeLessThan(childCount + 1);
+  });
+
+  it("exposes labels and nesting levels in depth-first order", () => {
+    // Arrange
+    const props = treeProps();
+
+    // Act
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    // Assert
+    const rows = view.getAllByRole("treeitem");
+    expect(rows.map((row) => row.textContent)).toEqual(["Parent", "Child", "Sibling"]);
+    expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual(["1", "2", "2"]);
+    expectHighlightRows(view.container, "direct", []);
+    expectHighlightRows(view.container, "contextual", []);
+  });
+
+  it("reports the clicked fragment once", () => {
+    // Arrange
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
+    const onFragmentClick = vi.fn();
+    const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));
+
+    // Act
+    fireEvent.click(view.getByRole("treeitem", { name: "Child" }));
+
+    // Assert
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
+  });
+
+  it("reports entering and leaving a fragment as hover changes", () => {
+    // Arrange
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
+    const onFragmentHover = vi.fn();
+    const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentHover })));
+    const childRow = view.getByRole("treeitem", { name: "Child" });
+
+    // Act
+    fireEvent.mouseEnter(childRow);
+    fireEvent.mouseLeave(childRow);
+
+    // Assert
+    expect(onFragmentHover.mock.calls).toEqual([["child"], [null]]);
+  });
+});

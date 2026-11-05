@@ -1,0 +1,13 @@
+class Helper {
+    static int saved;
+
+    function int value() {
+        let saved = 6 * 7;
+        return saved + Math.sqrt(81);
+    }
+
+    function int sum(int n) {
+        if (n < 1) { return 0; }
+        return n + Helper.sum(n - 1);
+    }
+}

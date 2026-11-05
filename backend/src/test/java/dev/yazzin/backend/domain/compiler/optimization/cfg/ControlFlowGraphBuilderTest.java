@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.optimization.cfg;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.IfStatementNode;
@@ -22,7 +22,7 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("Nested branches and loops connect both paths and the loop back edge")
     void connectsNestedBranchesAndLoops() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("""
                 let x = 1;
                 while (x) {
@@ -37,7 +37,7 @@ class ControlFlowGraphBuilderTest {
         StatementNode elseStatement =
                 conditional.elseBlock().orElseThrow().statements().getFirst();
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         ControlFlowPoint assignment = pointFor(graph, statements.getFirst());
         ControlFlowPoint loopCondition = pointFor(graph, loop);
@@ -46,7 +46,7 @@ class ControlFlowGraphBuilderTest {
         ControlFlowPoint elsePoint = pointFor(graph, elseStatement);
         ControlFlowPoint returnPoint = pointFor(graph, statements.getLast());
 
-        //Assert
+        // Assert
         assertThat(graph.subroutine()).isSameAs(subroutine);
         assertThat(graph.successors(graph.entry())).containsExactly(assignment);
         assertThat(graph.successors(assignment)).containsExactly(loopCondition);
@@ -66,17 +66,17 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("Empty branches share their continuation and empty loops return to their condition")
     void connectsEmptyBlocks() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("if (x) {} else {} while (x) {} return;");
         List<StatementNode> statements = subroutine.body().statements();
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         ControlFlowPoint conditional = pointFor(graph, statements.get(0));
         ControlFlowPoint loop = pointFor(graph, statements.get(1));
         ControlFlowPoint returned = pointFor(graph, statements.get(2));
 
-        //Assert
+        // Assert
         assertThat(graph.successors(conditional)).containsExactly(loop);
         assertThat(graph.successors(loop)).containsExactlyInAnyOrder(loop, returned);
         assertThat(graph.predecessors(loop)).containsExactlyInAnyOrder(conditional, loop);
@@ -86,7 +86,7 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("Return goes to exit without making later statements reachable")
     void returnDoesNotFallThrough() {
-        //Arrange
+        // Arrange
         SubroutineNode checked = checkedSubroutine("let x = 1; return;");
         StatementNode assignment = checked.body().statements().getFirst();
         StatementNode returned = checked.body().statements().getLast();
@@ -96,12 +96,12 @@ class ControlFlowGraphBuilderTest {
                 checked.localDeclarations(),
                 new StatementBlockNode(List.of(returned, assignment)));
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         ControlFlowPoint returnPoint = pointFor(graph, returned);
         ControlFlowPoint unreachable = pointFor(graph, assignment);
 
-        //Assert
+        // Assert
         assertThat(graph.successors(graph.entry())).containsExactly(returnPoint);
         assertThat(graph.successors(returnPoint)).containsExactly(graph.exit());
         assertThat(graph.predecessors(unreachable)).isEmpty();
@@ -111,20 +111,20 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("A return inside a branch exits while the other path continues")
     void branchReturnAndMissingElse() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("if (x) { return; } let x = 1; return;");
         List<StatementNode> statements = subroutine.body().statements();
         IfStatementNode conditional = (IfStatementNode) statements.getFirst();
         StatementNode branchReturn = conditional.thenBlock().statements().getFirst();
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         ControlFlowPoint condition = pointFor(graph, conditional);
         ControlFlowPoint branchReturnPoint = pointFor(graph, branchReturn);
         ControlFlowPoint assignment = pointFor(graph, statements.get(1));
         ControlFlowPoint finalReturn = pointFor(graph, statements.get(2));
 
-        //Assert
+        // Assert
         assertThat(graph.successors(condition)).containsExactlyInAnyOrder(branchReturnPoint, assignment);
         assertThat(graph.successors(branchReturnPoint)).containsExactly(graph.exit());
         assertThat(graph.predecessors(assignment)).containsExactly(condition);
@@ -135,7 +135,7 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("An empty body connects entry directly to exit")
     void emptyBodyConnectsEntryAndExit() {
-        //Arrange
+        // Arrange
         SubroutineNode checked = checkedSubroutine("return;");
         SubroutineNode subroutine = new SubroutineNode(
                 checked.subroutineSymbol(),
@@ -143,10 +143,10 @@ class ControlFlowGraphBuilderTest {
                 checked.localDeclarations(),
                 new StatementBlockNode(List.of()));
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
 
-        //Assert
+        // Assert
         assertThat(graph.points()).containsExactly(graph.entry(), graph.exit());
         assertThat(graph.successors(graph.entry())).containsExactly(graph.exit());
         assertThat(graph.predecessors(graph.exit())).containsExactly(graph.entry());
@@ -155,22 +155,26 @@ class ControlFlowGraphBuilderTest {
     @Test
     @DisplayName("Equal statements have distinct points and graph edges are immutable")
     void preservesDistinctOccurrencesAndImmutableEdges() {
-        //Arrange
+        // Arrange
         SubroutineNode subroutine = checkedSubroutine("let x = 1; let x = 1; return;");
         List<StatementNode> statements = subroutine.body().statements();
 
-        //Act
+        // Act
         ControlFlowGraph graph = ControlFlowGraphBuilder.build(subroutine);
         ControlFlowPoint first = pointFor(graph, statements.get(0));
         ControlFlowPoint second = pointFor(graph, statements.get(1));
         ControlFlowGraph otherGraph = ControlFlowGraphBuilder.build(subroutine);
 
-        //Assert
+        Throwable edgesMutationFailure =
+                catchThrowable(() -> graph.successors(first).clear());
+        Throwable foreignPointFailure = catchThrowable(() -> graph.successors(otherGraph.entry()));
+
+        // Assert
         assertThat(statements.get(0)).isEqualTo(statements.get(1)).isNotSameAs(statements.get(1));
         assertThat(first).isNotSameAs(second);
         assertThat(graph.successors(first)).containsExactly(second);
-        assertThatThrownBy(() -> graph.successors(first).clear()).isInstanceOf(UnsupportedOperationException.class);
-        assertThatThrownBy(() -> graph.successors(otherGraph.entry())).isInstanceOf(IllegalArgumentException.class);
+        assertThat(edgesMutationFailure).isInstanceOf(UnsupportedOperationException.class);
+        assertThat(foreignPointFailure).isInstanceOf(IllegalArgumentException.class);
     }
 
     /** Finds a program point by AST identity so equal statement occurrences remain separate. */
