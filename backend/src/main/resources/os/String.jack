@@ -17,6 +17,9 @@ class String {
     /** constructs a new empty string with a maximum length of maxLength
      *  and initial length of 0. */
     constructor String new(int maxLength) {
+        if (maxLength < 0) {
+            do Sys.error(14);
+        }
         if (maxLength < 1) {
             let charArray = Array.new(1);
             let savedMaxLength = 0;
@@ -43,20 +46,25 @@ class String {
 
     /** Returns the character at the j-th location of this string. */
     method char charAt(int j) {
+        if ((j < 0) | (~(j < currentLength))) {
+            do Sys.error(15);
+        }
         return charArray[j];
     }
 
     /** Sets the character at the j-th location of this string to c. */
     method void setCharAt(int j, char c) {
+        if ((j < 0) | (~(j < currentLength))) {
+            do Sys.error(16);
+        }
         let charArray[j] = c;
         return;
     }
 
     /** Appends c to this string's end and returns this string. */
     method String appendChar(char c) {
-        // fail-save
-        if(currentLength = savedMaxLength) {
-            return this;
+        if (currentLength = savedMaxLength) {
+            do Sys.error(17);
         }
 
         let charArray[currentLength] = c;
@@ -66,6 +74,9 @@ class String {
 
     /** Erases the last character from this string. */
     method void eraseLastChar() {
+        if (currentLength = 0) {
+            do Sys.error(18);
+        }
         let charArray[currentLength - 1] = 0;
         let currentLength = currentLength - 1;
 
@@ -121,6 +132,25 @@ class String {
 
     /** Sets this string to hold a representation of the given value. */
     method void setInt(int val) {
+        var int digitCount, remainingValue;
+
+        // Count the sign and digits before changing the string.
+        let digitCount = 1;
+        let remainingValue = val;
+        if (val < 0) {
+            let digitCount = digitCount + 1;
+        } else {
+            let remainingValue = -val;
+        }
+        let remainingValue = remainingValue / 10;
+        while (remainingValue < 0) {
+            let digitCount = digitCount + 1;
+            let remainingValue = remainingValue / 10;
+        }
+        if (digitCount > savedMaxLength) {
+            do Sys.error(19);
+        }
+
         let currentLength = 0;
 
         if (val < 0) {
@@ -155,6 +185,7 @@ class String {
         return;
 }
 
+    /** Returns the numeric value of a decimal character. */
     method int charToDigit(char c) {
         if (c = 48) {
             return 0;
@@ -195,6 +226,7 @@ class String {
         return 9;
     }
 
+    /** Returns the character for a decimal digit. */
     method char digitToChar(int digit) {
         if (digit = 0) {
             return 48;

@@ -3,24 +3,34 @@ push constant 3
 call Memory.alloc 1
 pop pointer 0
 push argument 0
+push constant 0
+lt
+if-goto OS.String.new.IF_TRUE0
+goto OS.String.new.IF_FALSE0
+label OS.String.new.IF_TRUE0
+push constant 14
+call Sys.error 1
+pop temp 0
+label OS.String.new.IF_FALSE0
+push argument 0
 push constant 1
 lt
-if-goto OS.String.IF_TRUE_54
-goto OS.String.IF_FALSE_54
-label OS.String.IF_TRUE_54
+if-goto OS.String.new.IF_TRUE1
+goto OS.String.new.IF_FALSE1
+label OS.String.new.IF_TRUE1
 push constant 1
 call Array.new 1
 pop this 0
 push constant 0
 pop this 2
-goto OS.String.IF_END_54
-label OS.String.IF_FALSE_54
+goto OS.String.new.IF_END1
+label OS.String.new.IF_FALSE1
 push argument 0
 call Array.new 1
 pop this 0
 push argument 0
 pop this 2
-label OS.String.IF_END_54
+label OS.String.new.IF_END1
 push constant 0
 pop this 1
 push pointer 0
@@ -44,8 +54,23 @@ return
 function String.charAt 0
 push argument 0
 pop pointer 0
-push this 0
 push argument 1
+push constant 0
+lt
+push argument 1
+push this 1
+lt
+not
+or
+if-goto OS.String.charAt.IF_TRUE0
+goto OS.String.charAt.IF_FALSE0
+label OS.String.charAt.IF_TRUE0
+push constant 15
+call Sys.error 1
+pop temp 0
+label OS.String.charAt.IF_FALSE0
+push argument 1
+push this 0
 add
 pop pointer 1
 push that 0
@@ -53,8 +78,23 @@ return
 function String.setCharAt 0
 push argument 0
 pop pointer 0
-push this 0
 push argument 1
+push constant 0
+lt
+push argument 1
+push this 1
+lt
+not
+or
+if-goto OS.String.setCharAt.IF_TRUE0
+goto OS.String.setCharAt.IF_FALSE0
+label OS.String.setCharAt.IF_TRUE0
+push constant 16
+call Sys.error 1
+pop temp 0
+label OS.String.setCharAt.IF_FALSE0
+push argument 1
+push this 0
 add
 push argument 2
 pop temp 0
@@ -69,14 +109,15 @@ pop pointer 0
 push this 1
 push this 2
 eq
-if-goto OS.String.IF_TRUE_55
-goto OS.String.IF_FALSE_55
-label OS.String.IF_TRUE_55
-push pointer 0
-return
-label OS.String.IF_FALSE_55
-push this 0
+if-goto OS.String.appendChar.IF_TRUE0
+goto OS.String.appendChar.IF_FALSE0
+label OS.String.appendChar.IF_TRUE0
+push constant 17
+call Sys.error 1
+pop temp 0
+label OS.String.appendChar.IF_FALSE0
 push this 1
+push this 0
 add
 push argument 1
 pop temp 0
@@ -92,10 +133,20 @@ return
 function String.eraseLastChar 0
 push argument 0
 pop pointer 0
-push this 0
+push this 1
+push constant 0
+eq
+if-goto OS.String.eraseLastChar.IF_TRUE0
+goto OS.String.eraseLastChar.IF_FALSE0
+label OS.String.eraseLastChar.IF_TRUE0
+push constant 18
+call Sys.error 1
+pop temp 0
+label OS.String.eraseLastChar.IF_FALSE0
 push this 1
 push constant 1
 sub
+push this 0
 add
 push constant 0
 pop temp 0
@@ -202,27 +253,77 @@ goto OS.String.WHILE_TEST_58
 label OS.String.WHILE_END_58
 push local 0
 return
-function String.setInt 0
+function String.setInt 2
 push argument 0
 pop pointer 0
+push constant 1
+pop local 0
+push argument 1
+pop local 1
+push argument 1
+push constant 0
+lt
+if-goto OS.String.setInt.IF_TRUE0
+goto OS.String.setInt.IF_FALSE0
+label OS.String.setInt.IF_TRUE0
+push local 0
+push constant 1
+add
+pop local 0
+goto OS.String.setInt.IF_END0
+label OS.String.setInt.IF_FALSE0
+push argument 1
+neg
+pop local 1
+label OS.String.setInt.IF_END0
+push local 1
+push constant 10
+call Math.divide 2
+pop local 1
+label OS.String.setInt.WHILE_EXP0
+push local 1
+push constant 0
+lt
+not
+if-goto OS.String.setInt.WHILE_END0
+push local 0
+push constant 1
+add
+pop local 0
+push local 1
+push constant 10
+call Math.divide 2
+pop local 1
+goto OS.String.setInt.WHILE_EXP0
+label OS.String.setInt.WHILE_END0
+push local 0
+push this 2
+gt
+if-goto OS.String.setInt.IF_TRUE1
+goto OS.String.setInt.IF_FALSE1
+label OS.String.setInt.IF_TRUE1
+push constant 19
+call Sys.error 1
+pop temp 0
+label OS.String.setInt.IF_FALSE1
 push constant 0
 pop this 1
 push argument 1
 push constant 0
 lt
-if-goto OS.String.IF_TRUE_62
-goto OS.String.IF_FALSE_62
-label OS.String.IF_TRUE_62
+if-goto OS.String.setInt.IF_TRUE2
+goto OS.String.setInt.IF_FALSE2
+label OS.String.setInt.IF_TRUE2
 push pointer 0
 push constant 45
 call String.appendChar 2
 pop temp 0
-goto OS.String.IF_END_62
-label OS.String.IF_FALSE_62
+goto OS.String.setInt.IF_END2
+label OS.String.setInt.IF_FALSE2
 push argument 1
 neg
 pop argument 1
-label OS.String.IF_END_62
+label OS.String.setInt.IF_END2
 push pointer 0
 push argument 1
 call String.appendIntDigits 2

@@ -53,7 +53,7 @@ class Math {
         var int result, currentY, multiple;
         var boolean isNeg, canDouble;
         if (y = 0) {
-            return 0;
+            do Sys.error(3);
         }
         let isNeg = ((x < 0) & (~(y < 0))) | ((y < 0) & (~(x < 0)));
         // Negative values include -32768. Its positive counterpart does not fit in 16 bits.
@@ -86,6 +86,10 @@ class Math {
     function int sqrt(int x) {
         var int i, result;
         var int candidate;
+
+        if (x < 0) {
+            do Sys.error(4);
+        }
 
         let i = 7;
         let result = 0;

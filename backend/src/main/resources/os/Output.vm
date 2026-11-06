@@ -1564,52 +1564,28 @@ label OS.Output.WHILE_END_28
 push constant 0
 return
 function Output.moveCursor 0
-push argument 1
-push constant 64
-lt
-not
-if-goto OS.Output.IF_TRUE_30
-goto OS.Output.IF_FALSE_30
-label OS.Output.IF_TRUE_30
-push constant 0
-pop argument 1
-push argument 0
-push constant 1
-add
-pop argument 0
-label OS.Output.IF_FALSE_30
-push argument 1
-push constant 0
-lt
-if-goto OS.Output.IF_TRUE_31
-goto OS.Output.IF_FALSE_31
-label OS.Output.IF_TRUE_31
-push constant 63
-pop argument 1
-push argument 0
-push constant 1
-sub
-pop argument 0
-label OS.Output.IF_FALSE_31
-push argument 0
-push constant 23
-lt
-not
-if-goto OS.Output.IF_TRUE_32
-goto OS.Output.IF_FALSE_32
-label OS.Output.IF_TRUE_32
-push constant 0
-pop argument 0
-label OS.Output.IF_FALSE_32
 push argument 0
 push constant 0
 lt
-if-goto OS.Output.IF_TRUE_33
-goto OS.Output.IF_FALSE_33
-label OS.Output.IF_TRUE_33
+push argument 0
 push constant 22
-pop argument 0
-label OS.Output.IF_FALSE_33
+gt
+or
+push argument 1
+push constant 0
+lt
+or
+push argument 1
+push constant 63
+gt
+or
+if-goto OS.Output.moveCursor.IF_TRUE0
+goto OS.Output.moveCursor.IF_FALSE0
+label OS.Output.moveCursor.IF_TRUE0
+push constant 20
+call Sys.error 1
+pop temp 0
+label OS.Output.moveCursor.IF_FALSE0
 push argument 0
 pop static 0
 push argument 1
@@ -1621,14 +1597,47 @@ push constant 0
 return
 function Output.printChar 0
 push argument 0
+call String.newLine 0
+eq
+if-goto OS.Output.printChar.IF_TRUE0
+goto OS.Output.printChar.IF_FALSE0
+label OS.Output.printChar.IF_TRUE0
+call Output.println 0
+pop temp 0
+push constant 0
+return
+label OS.Output.printChar.IF_FALSE0
+push argument 0
+call String.backSpace 0
+eq
+if-goto OS.Output.printChar.IF_TRUE1
+goto OS.Output.printChar.IF_FALSE1
+label OS.Output.printChar.IF_TRUE1
+call Output.backSpace 0
+pop temp 0
+push constant 0
+return
+label OS.Output.printChar.IF_FALSE1
+push argument 0
 call Output.drawChar 1
 pop temp 0
+push static 1
+push constant 63
+eq
+if-goto OS.Output.printChar.IF_TRUE2
+goto OS.Output.printChar.IF_FALSE2
+label OS.Output.printChar.IF_TRUE2
+call Output.println 0
+pop temp 0
+goto OS.Output.printChar.IF_END2
+label OS.Output.printChar.IF_FALSE2
 push static 0
 push static 1
 push constant 1
 add
 call Output.moveCursor 2
 pop temp 0
+label OS.Output.printChar.IF_END2
 push constant 0
 return
 function Output.printString 2
@@ -1675,18 +1684,55 @@ push constant 0
 return
 function Output.println 0
 push static 0
+push constant 22
+eq
+if-goto OS.Output.println.IF_TRUE0
+goto OS.Output.println.IF_FALSE0
+label OS.Output.println.IF_TRUE0
+push constant 0
+push constant 0
+call Output.moveCursor 2
+pop temp 0
+goto OS.Output.println.IF_END0
+label OS.Output.println.IF_FALSE0
+push static 0
 push constant 1
 add
 push constant 0
 call Output.moveCursor 2
 pop temp 0
+label OS.Output.println.IF_END0
 push constant 0
 return
 function Output.backSpace 0
-push static 0
 push static 1
 push constant 1
 sub
+pop static 1
+push static 1
+push constant 0
+lt
+if-goto OS.Output.backSpace.IF_TRUE0
+goto OS.Output.backSpace.IF_FALSE0
+label OS.Output.backSpace.IF_TRUE0
+push constant 63
+pop static 1
+push static 0
+push constant 1
+sub
+pop static 0
+label OS.Output.backSpace.IF_FALSE0
+push static 0
+push constant 0
+lt
+if-goto OS.Output.backSpace.IF_TRUE1
+goto OS.Output.backSpace.IF_FALSE1
+label OS.Output.backSpace.IF_TRUE1
+push constant 22
+pop static 0
+label OS.Output.backSpace.IF_FALSE1
+push static 0
+push static 1
 call Output.moveCursor 2
 pop temp 0
 push constant 0

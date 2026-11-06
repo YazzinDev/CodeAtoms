@@ -1,5 +1,7 @@
 package dev.yazzin.backend.application.service;
 
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedRamValues;
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
@@ -12,9 +14,11 @@ import dev.yazzin.backend.support.runtime.HackProgramTestRunner;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
@@ -27,6 +31,7 @@ import org.junit.jupiter.api.io.TempDir;
 class CompilationRuntimeTest {
     private static final List<Integer> OBSERVED_RAM_ADDRESSES = List.of(8000, 8001, 8002);
     private static final int CPU_CYCLE_BUDGET = 2_000_000;
+    private static final int CHARACTER_OUTPUT_CPU_CYCLE_BUDGET = 100_000_000;
     private static final int ROM_WORD_CAPACITY = 32768;
 
     @TempDir
@@ -68,6 +73,35 @@ class CompilationRuntimeTest {
 
         // Assert
         assertThat(observedRamValues).containsExactly(51, 9, 10);
+    }
+
+    @Test
+    @DisplayName("Compiled binary renders every font character with the expected screen pixels")
+    void rendersEveryCharacterAsBinary() throws Exception {
+        // Arrange
+        String characterOutputSource = readLfText("/bundled-os/character-output/Main.jack");
+        List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", characterOutputSource));
+        List<Integer> expectedScreenWords = expectedRamValues("/bundled-os/character-output/screen.expected.txt");
+        List<Integer> expectedRamWords = new ArrayList<>(List.of(1, 42));
+        expectedRamWords.addAll(expectedScreenWords);
+        expectedRamWords.add(-256);
+        List<Integer> observedScreenAddresses = IntStream.range(16384, 16384 + expectedScreenWords.size() + 1)
+                .boxed()
+                .toList();
+        List<Integer> observedRamAddresses = new ArrayList<>(List.of(8190, 8191));
+        observedRamAddresses.addAll(observedScreenAddresses);
+
+        // Act
+        CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
+        String binaryText = compiledStageText(compilation, Stage.BINARY);
+        List<Integer> observedRamWords = hackProgramTestRunner.runBinary(
+                directory, binaryText, Map.of(), observedRamAddresses, CHARACTER_OUTPUT_CPU_CYCLE_BUDGET);
+
+        // Assert
+        assertThat(observedRamWords.subList(0, 2))
+                .as("The font fixture completes before screen pixels are compared")
+                .containsExactly(1, 42);
+        assertThat(observedRamWords).containsExactlyElementsOf(expectedRamWords);
     }
 
     /** Reads executable stage text from a successful compilation and reports fixture failures directly. */

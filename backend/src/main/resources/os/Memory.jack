@@ -37,13 +37,19 @@ class Memory {
 
     /** Finds an available RAM block of the given size and returns
      *  a reference to its base address. */
-    function int alloc(int size) {
+    function Array alloc(int size) {
         var int currentPointer; // current head of segment
         var int lastPointer; // last head of segment
         var int nextPointer; // next head of segment
         var int remainingSize;
         var int newFreePointer;
 
+        if (size < 1) {
+            do Sys.error(5);
+        }
+        if (size > 14335) {
+            do Sys.error(6);
+        }
         let size = size + 1; // we need header pointer space
         let currentPointer = freeList;
         let lastPointer = 0;
@@ -55,7 +61,7 @@ class Memory {
         }
         // no block is found
         if (currentPointer = 0) {
-            return 0;
+            do Sys.error(6);
         }
 
         // update the next pointer after loop so we update it even if no loop is happening

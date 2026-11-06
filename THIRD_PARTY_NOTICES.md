@@ -20,6 +20,15 @@ not relicense third-party files included in this repository.
 - Location: `backend/src/test/resources/nand2tetris-project11/`
 - Copyright and license: MIT, with attribution in that directory's `LICENSE` file. The root license does not apply to these fixtures.
 
+## Official Nand2Tetris Project 12 test programs
+
+- Location: `backend/src/test/resources/nand2tetris-project12/`
+- Authors: Noam Nisan and Shimon Schocken
+- Source: [Nand2Tetris desktop software package](https://www.nand2tetris.org/software), version 2.7
+- License: [CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/), as stated on the [official license page](https://www.nand2tetris.org/license)
+- The Jack programs, test scripts and comparison files are supplied by Project 12. Each `Main.vm` is compiled from its adjacent `Main.jack` with the supplied Jack compiler.
+- The root MIT license does not apply to these fixtures.
+
 ## OS template license
 
 - Location: `backend/src/main/resources/os/TEMPLATE-LICENSE`

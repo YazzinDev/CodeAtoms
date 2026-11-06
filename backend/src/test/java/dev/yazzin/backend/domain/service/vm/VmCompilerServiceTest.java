@@ -155,7 +155,16 @@ class VmCompilerServiceTest {
         assertThat(result.modules())
                 .extracting(module -> module.module().moduleName())
                 .containsExactly(
-                        "Bootstrap_0", "Main", "Array", "Keyboard", "Math", "Memory", "Output", "Screen", "Sys");
+                        "Bootstrap_0",
+                        "Main",
+                        "Array",
+                        "Keyboard",
+                        "Math",
+                        "Memory",
+                        "Output",
+                        "Screen",
+                        "String",
+                        "Sys");
         assertThat(functionNames(result)).contains("Main.main", "Math.multiply", "Sys.init");
         assertThat(result.modules())
                 .filteredOn(module -> module.module().moduleName().equals("Main"))

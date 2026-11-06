@@ -1,0 +1,26 @@
+class Main {
+    /** Prints every font character into both halves of a screen word. */
+    function void main() {
+        var int screenAddress, characterCode;
+
+        // A filled background exposes missing writes to blank glyph rows.
+        let screenAddress = 16384;
+        while (screenAddress < 24576) {
+            do Memory.poke(screenAddress, -1);
+            let screenAddress = screenAddress + 1;
+        }
+
+        do Output.printChar(0);
+        do Output.printChar(0);
+        let characterCode = 32;
+        while (characterCode < 127) {
+            do Output.printChar(characterCode);
+            do Output.printChar(characterCode);
+            let characterCode = characterCode + 1;
+        }
+
+        do Memory.poke(8191, 42);
+        do Memory.poke(8190, 1);
+        return;
+    }
+}

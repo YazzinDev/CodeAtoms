@@ -1,0 +1,53 @@
+class Main {
+    /** Records screen cells after ordinary cursor movement and boundary crossings. */
+    function void main() {
+        // Printing clears the next cell in the same screen word.
+        do Memory.poke(16737, -1);
+        do Output.moveCursor(1, 2);
+        do Output.printChar(65);
+        do Memory.poke(8000, Memory.peek(16737));
+
+        // A newline clears column zero and backspace erases the preceding character.
+        do Memory.poke(17088, -1);
+        do Output.println();
+        do Memory.poke(8001, Memory.peek(17088));
+        do Output.printChar(66);
+        do Memory.poke(8002, Memory.peek(17088));
+        do Output.backSpace();
+        do Memory.poke(8003, Memory.peek(17088));
+
+        // Printing in the last column advances to the next row.
+        do Memory.poke(17792, -1);
+        do Output.moveCursor(3, 63);
+        do Output.printChar(65);
+        do Memory.poke(8004, Memory.peek(17792));
+        do Output.printChar(66);
+        do Memory.poke(8005, Memory.peek(17792));
+
+        // Newlines and backspace wrap between the first and last display rows.
+        do Memory.poke(16384, -1);
+        do Output.moveCursor(22, 7);
+        do Output.println();
+        do Memory.poke(8006, Memory.peek(16384));
+        do Memory.poke(24159, -1);
+        do Output.backSpace();
+        do Memory.poke(8007, Memory.peek(24159));
+        do Output.printChar(66);
+        do Memory.poke(8008, Memory.peek(24159));
+
+        // Control characters use the same cursor operations as direct calls.
+        do Memory.poke(17823, -1);
+        do Output.moveCursor(5, 0);
+        do Output.printChar(String.backSpace());
+        do Memory.poke(8009, Memory.peek(17823));
+        do Output.printChar(66);
+        do Memory.poke(8010, Memory.peek(17823));
+        do Memory.poke(18496, -1);
+        do Output.printChar(String.newLine());
+        do Memory.poke(8011, Memory.peek(18496));
+
+        do Memory.poke(8191, 42);
+        do Memory.poke(8190, 1);
+        return;
+    }
+}

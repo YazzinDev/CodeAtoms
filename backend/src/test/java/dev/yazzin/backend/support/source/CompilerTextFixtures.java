@@ -4,6 +4,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
+import java.util.List;
 import java.util.Objects;
 
 /** Loads independent compiler text fixtures with checkout-independent line separators. */
@@ -24,5 +26,13 @@ public final class CompilerTextFixtures {
     public static String expectedVmText(String resourcePath) {
         String fixtureText = readLfText(resourcePath);
         return fixtureText.endsWith("\n") ? fixtureText.substring(0, fixtureText.length() - 1) : fixtureText;
+    }
+
+    /** Reads whitespace-separated RAM words for emulator output comparisons. */
+    public static List<Integer> expectedRamValues(String resourcePath) {
+        String expectedRamText = readLfText(resourcePath);
+        return Arrays.stream(expectedRamText.strip().split("\\s+"))
+                .map(Integer::parseInt)
+                .toList();
     }
 }

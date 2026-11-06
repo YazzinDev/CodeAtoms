@@ -93,12 +93,13 @@ function Math.divide 5
 push argument 1
 push constant 0
 eq
-if-goto OS.Math.IF_TRUE_10
-goto OS.Math.IF_FALSE_10
-label OS.Math.IF_TRUE_10
-push constant 0
-return
-label OS.Math.IF_FALSE_10
+if-goto OS.Math.divide.IF_TRUE0
+goto OS.Math.divide.IF_FALSE0
+label OS.Math.divide.IF_TRUE0
+push constant 3
+call Sys.error 1
+pop temp 0
+label OS.Math.divide.IF_FALSE0
 push argument 0
 push constant 0
 lt
@@ -120,33 +121,32 @@ pop local 3
 push argument 0
 push constant 0
 gt
-if-goto OS.Math.IF_TRUE_11
-goto OS.Math.IF_FALSE_11
-label OS.Math.IF_TRUE_11
+if-goto OS.Math.divide.IF_TRUE1
+goto OS.Math.divide.IF_FALSE1
+label OS.Math.divide.IF_TRUE1
 push argument 0
 neg
 pop argument 0
-label OS.Math.IF_FALSE_11
+label OS.Math.divide.IF_FALSE1
 push argument 1
 push constant 0
 gt
-if-goto OS.Math.IF_TRUE_12
-goto OS.Math.IF_FALSE_12
-label OS.Math.IF_TRUE_12
+if-goto OS.Math.divide.IF_TRUE2
+goto OS.Math.divide.IF_FALSE2
+label OS.Math.divide.IF_TRUE2
 push argument 1
 neg
 pop argument 1
-label OS.Math.IF_FALSE_12
+label OS.Math.divide.IF_FALSE2
 push constant 0
 pop local 0
-label OS.Math.WHILE_TEST_13
+label OS.Math.divide.WHILE_EXP0
 push argument 0
 push argument 1
 gt
 not
-if-goto OS.Math.WHILE_BODY_13
-goto OS.Math.WHILE_END_13
-label OS.Math.WHILE_BODY_13
+not
+if-goto OS.Math.divide.WHILE_END0
 push argument 1
 pop local 1
 push constant 1
@@ -155,11 +155,10 @@ pop local 2
 push constant 0
 not
 pop local 4
-label OS.Math.WHILE_TEST_14
+label OS.Math.divide.WHILE_EXP1
 push local 4
-if-goto OS.Math.WHILE_BODY_14
-goto OS.Math.WHILE_END_14
-label OS.Math.WHILE_BODY_14
+not
+if-goto OS.Math.divide.WHILE_END1
 push local 1
 push constant 16384
 neg
@@ -172,9 +171,9 @@ push local 1
 gt
 not
 and
-if-goto OS.Math.IF_TRUE_15
-goto OS.Math.IF_FALSE_15
-label OS.Math.IF_TRUE_15
+if-goto OS.Math.divide.IF_TRUE3
+goto OS.Math.divide.IF_FALSE3
+label OS.Math.divide.IF_TRUE3
 push local 1
 push local 1
 add
@@ -183,13 +182,13 @@ push local 2
 push local 2
 add
 pop local 2
-goto OS.Math.IF_END_15
-label OS.Math.IF_FALSE_15
+goto OS.Math.divide.IF_END3
+label OS.Math.divide.IF_FALSE3
 push constant 0
 pop local 4
-label OS.Math.IF_END_15
-goto OS.Math.WHILE_TEST_14
-label OS.Math.WHILE_END_14
+label OS.Math.divide.IF_END3
+goto OS.Math.divide.WHILE_EXP1
+label OS.Math.divide.WHILE_END1
 push argument 0
 push local 1
 sub
@@ -198,36 +197,45 @@ push local 0
 push local 2
 add
 pop local 0
-goto OS.Math.WHILE_TEST_13
-label OS.Math.WHILE_END_13
+goto OS.Math.divide.WHILE_EXP0
+label OS.Math.divide.WHILE_END0
 push local 3
-if-goto OS.Math.IF_TRUE_16
-goto OS.Math.IF_FALSE_16
-label OS.Math.IF_TRUE_16
+if-goto OS.Math.divide.IF_TRUE4
+goto OS.Math.divide.IF_FALSE4
+label OS.Math.divide.IF_TRUE4
 push local 0
 return
-label OS.Math.IF_FALSE_16
+label OS.Math.divide.IF_FALSE4
 push local 0
 neg
 return
 function Math.sqrt 3
+push argument 0
+push constant 0
+lt
+if-goto OS.Math.sqrt.IF_TRUE0
+goto OS.Math.sqrt.IF_FALSE0
+label OS.Math.sqrt.IF_TRUE0
+push constant 4
+call Sys.error 1
+pop temp 0
+label OS.Math.sqrt.IF_FALSE0
 push constant 7
 pop local 0
 push constant 0
 pop local 1
 push constant 0
 pop local 2
-label OS.Math.WHILE_TEST_17
+label OS.Math.sqrt.WHILE_EXP0
 push local 0
 push constant 0
 lt
 not
-if-goto OS.Math.WHILE_BODY_17
-goto OS.Math.WHILE_END_17
-label OS.Math.WHILE_BODY_17
+not
+if-goto OS.Math.sqrt.WHILE_END0
 push local 1
-push static 1
 push local 0
+push static 1
 add
 pop pointer 1
 push that 0
@@ -236,28 +244,28 @@ pop local 2
 push local 2
 push constant 182
 lt
-if-goto OS.Math.IF_TRUE_18
-goto OS.Math.IF_FALSE_18
-label OS.Math.IF_TRUE_18
+if-goto OS.Math.sqrt.IF_TRUE1
+goto OS.Math.sqrt.IF_FALSE1
+label OS.Math.sqrt.IF_TRUE1
 push local 2
 push local 2
 call Math.multiply 2
 push argument 0
 gt
 not
-if-goto OS.Math.IF_TRUE_19
-goto OS.Math.IF_FALSE_19
-label OS.Math.IF_TRUE_19
+if-goto OS.Math.sqrt.IF_TRUE2
+goto OS.Math.sqrt.IF_FALSE2
+label OS.Math.sqrt.IF_TRUE2
 push local 2
 pop local 1
-label OS.Math.IF_FALSE_19
-label OS.Math.IF_FALSE_18
+label OS.Math.sqrt.IF_FALSE2
+label OS.Math.sqrt.IF_FALSE1
 push local 0
 push constant 1
 sub
 pop local 0
-goto OS.Math.WHILE_TEST_17
-label OS.Math.WHILE_END_17
+goto OS.Math.sqrt.WHILE_EXP0
+label OS.Math.sqrt.WHILE_END0
 push local 1
 return
 function Math.max 0

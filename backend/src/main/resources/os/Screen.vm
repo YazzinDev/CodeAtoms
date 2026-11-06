@@ -91,39 +91,43 @@ function Screen.drawPixel 4
 push argument 0
 push constant 0
 lt
-if-goto OS.Screen.IF_TRUE_37
-goto OS.Screen.IF_FALSE_37
-label OS.Screen.IF_TRUE_37
-push constant 0
-return
-label OS.Screen.IF_FALSE_37
+if-goto OS.Screen.drawPixel.IF_TRUE0
+goto OS.Screen.drawPixel.IF_FALSE0
+label OS.Screen.drawPixel.IF_TRUE0
+push constant 7
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawPixel.IF_FALSE0
 push argument 1
 push constant 0
 lt
-if-goto OS.Screen.IF_TRUE_38
-goto OS.Screen.IF_FALSE_38
-label OS.Screen.IF_TRUE_38
-push constant 0
-return
-label OS.Screen.IF_FALSE_38
+if-goto OS.Screen.drawPixel.IF_TRUE1
+goto OS.Screen.drawPixel.IF_FALSE1
+label OS.Screen.drawPixel.IF_TRUE1
+push constant 7
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawPixel.IF_FALSE1
 push argument 0
 push constant 511
 gt
-if-goto OS.Screen.IF_TRUE_39
-goto OS.Screen.IF_FALSE_39
-label OS.Screen.IF_TRUE_39
-push constant 0
-return
-label OS.Screen.IF_FALSE_39
+if-goto OS.Screen.drawPixel.IF_TRUE2
+goto OS.Screen.drawPixel.IF_FALSE2
+label OS.Screen.drawPixel.IF_TRUE2
+push constant 7
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawPixel.IF_FALSE2
 push argument 1
 push constant 255
 gt
-if-goto OS.Screen.IF_TRUE_40
-goto OS.Screen.IF_FALSE_40
-label OS.Screen.IF_TRUE_40
-push constant 0
-return
-label OS.Screen.IF_FALSE_40
+if-goto OS.Screen.drawPixel.IF_TRUE3
+goto OS.Screen.drawPixel.IF_FALSE3
+label OS.Screen.drawPixel.IF_TRUE3
+push constant 7
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawPixel.IF_FALSE3
 push argument 0
 push argument 1
 call Screen.getXYAddress 2
@@ -136,8 +140,8 @@ push constant 16
 call Math.multiply 2
 sub
 pop local 2
-push static 3
 push local 2
+push static 3
 add
 pop pointer 1
 push that 0
@@ -146,21 +150,21 @@ push local 0
 call Memory.peek 1
 pop local 1
 push static 0
-if-goto OS.Screen.IF_TRUE_41
-goto OS.Screen.IF_FALSE_41
-label OS.Screen.IF_TRUE_41
+if-goto OS.Screen.drawPixel.IF_TRUE4
+goto OS.Screen.drawPixel.IF_FALSE4
+label OS.Screen.drawPixel.IF_TRUE4
 push local 1
 push local 3
 or
 pop local 1
-goto OS.Screen.IF_END_41
-label OS.Screen.IF_FALSE_41
+goto OS.Screen.drawPixel.IF_END4
+label OS.Screen.drawPixel.IF_FALSE4
 push local 1
 push local 3
 not
 and
 pop local 1
-label OS.Screen.IF_END_41
+label OS.Screen.drawPixel.IF_END4
 push local 0
 push local 1
 call Memory.poke 2
@@ -168,6 +172,44 @@ pop temp 0
 push constant 0
 return
 function Screen.drawLine 9
+push argument 0
+push constant 0
+lt
+push argument 0
+push constant 511
+gt
+or
+push argument 1
+push constant 0
+lt
+or
+push argument 1
+push constant 255
+gt
+or
+push argument 2
+push constant 0
+lt
+or
+push argument 2
+push constant 511
+gt
+or
+push argument 3
+push constant 0
+lt
+or
+push argument 3
+push constant 255
+gt
+or
+if-goto OS.Screen.drawLine.IF_TRUE0
+goto OS.Screen.drawLine.IF_FALSE0
+label OS.Screen.drawLine.IF_TRUE0
+push constant 8
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawLine.IF_FALSE0
 push constant 0
 pop local 1
 push constant 0
@@ -177,17 +219,17 @@ pop local 0
 push argument 2
 push argument 0
 gt
-if-goto OS.Screen.IF_TRUE_42
-goto OS.Screen.IF_FALSE_42
-label OS.Screen.IF_TRUE_42
+if-goto OS.Screen.drawLine.IF_TRUE1
+goto OS.Screen.drawLine.IF_FALSE1
+label OS.Screen.drawLine.IF_TRUE1
 push constant 1
 pop local 5
 push argument 2
 push argument 0
 sub
 pop local 3
-goto OS.Screen.IF_END_42
-label OS.Screen.IF_FALSE_42
+goto OS.Screen.drawLine.IF_END1
+label OS.Screen.drawLine.IF_FALSE1
 push constant 1
 neg
 pop local 5
@@ -195,21 +237,21 @@ push argument 0
 push argument 2
 sub
 pop local 3
-label OS.Screen.IF_END_42
+label OS.Screen.drawLine.IF_END1
 push argument 3
 push argument 1
 gt
-if-goto OS.Screen.IF_TRUE_43
-goto OS.Screen.IF_FALSE_43
-label OS.Screen.IF_TRUE_43
+if-goto OS.Screen.drawLine.IF_TRUE2
+goto OS.Screen.drawLine.IF_FALSE2
+label OS.Screen.drawLine.IF_TRUE2
 push constant 1
 pop local 6
 push argument 3
 push argument 1
 sub
 pop local 4
-goto OS.Screen.IF_END_43
-label OS.Screen.IF_FALSE_43
+goto OS.Screen.drawLine.IF_END2
+label OS.Screen.drawLine.IF_FALSE2
 push constant 1
 neg
 pop local 6
@@ -217,8 +259,8 @@ push argument 1
 push argument 3
 sub
 pop local 4
-label OS.Screen.IF_END_43
-label OS.Screen.WHILE_TEST_44
+label OS.Screen.drawLine.IF_END2
+label OS.Screen.drawLine.WHILE_EXP0
 push local 1
 push local 3
 gt
@@ -228,43 +270,42 @@ push local 4
 gt
 not
 and
-if-goto OS.Screen.WHILE_BODY_44
-goto OS.Screen.WHILE_END_44
-label OS.Screen.WHILE_BODY_44
+not
+if-goto OS.Screen.drawLine.WHILE_END0
 push local 5
 push constant 1
 eq
-if-goto OS.Screen.IF_TRUE_45
-goto OS.Screen.IF_FALSE_45
-label OS.Screen.IF_TRUE_45
+if-goto OS.Screen.drawLine.IF_TRUE3
+goto OS.Screen.drawLine.IF_FALSE3
+label OS.Screen.drawLine.IF_TRUE3
 push argument 0
 push local 1
 add
 pop local 7
-goto OS.Screen.IF_END_45
-label OS.Screen.IF_FALSE_45
+goto OS.Screen.drawLine.IF_END3
+label OS.Screen.drawLine.IF_FALSE3
 push argument 0
 push local 1
 sub
 pop local 7
-label OS.Screen.IF_END_45
+label OS.Screen.drawLine.IF_END3
 push local 6
 push constant 1
 eq
-if-goto OS.Screen.IF_TRUE_46
-goto OS.Screen.IF_FALSE_46
-label OS.Screen.IF_TRUE_46
+if-goto OS.Screen.drawLine.IF_TRUE4
+goto OS.Screen.drawLine.IF_FALSE4
+label OS.Screen.drawLine.IF_TRUE4
 push argument 1
 push local 2
 add
 pop local 8
-goto OS.Screen.IF_END_46
-label OS.Screen.IF_FALSE_46
+goto OS.Screen.drawLine.IF_END4
+label OS.Screen.drawLine.IF_FALSE4
 push argument 1
 push local 2
 sub
 pop local 8
-label OS.Screen.IF_END_46
+label OS.Screen.drawLine.IF_END4
 push local 7
 push local 8
 call Screen.drawPixel 2
@@ -272,33 +313,33 @@ pop temp 0
 push local 3
 push constant 0
 eq
-if-goto OS.Screen.IF_TRUE_47
-goto OS.Screen.IF_FALSE_47
-label OS.Screen.IF_TRUE_47
+if-goto OS.Screen.drawLine.IF_TRUE5
+goto OS.Screen.drawLine.IF_FALSE5
+label OS.Screen.drawLine.IF_TRUE5
 push local 2
 push constant 1
 add
 pop local 2
-goto OS.Screen.IF_END_47
-label OS.Screen.IF_FALSE_47
+goto OS.Screen.drawLine.IF_END5
+label OS.Screen.drawLine.IF_FALSE5
 push local 4
 push constant 0
 eq
-if-goto OS.Screen.IF_TRUE_48
-goto OS.Screen.IF_FALSE_48
-label OS.Screen.IF_TRUE_48
+if-goto OS.Screen.drawLine.IF_TRUE6
+goto OS.Screen.drawLine.IF_FALSE6
+label OS.Screen.drawLine.IF_TRUE6
 push local 1
 push constant 1
 add
 pop local 1
-goto OS.Screen.IF_END_48
-label OS.Screen.IF_FALSE_48
+goto OS.Screen.drawLine.IF_END6
+label OS.Screen.drawLine.IF_FALSE6
 push local 0
 push constant 0
 lt
-if-goto OS.Screen.IF_TRUE_49
-goto OS.Screen.IF_FALSE_49
-label OS.Screen.IF_TRUE_49
+if-goto OS.Screen.drawLine.IF_TRUE7
+goto OS.Screen.drawLine.IF_FALSE7
+label OS.Screen.drawLine.IF_TRUE7
 push local 1
 push constant 1
 add
@@ -307,8 +348,8 @@ push local 0
 push local 4
 add
 pop local 0
-goto OS.Screen.IF_END_49
-label OS.Screen.IF_FALSE_49
+goto OS.Screen.drawLine.IF_END7
+label OS.Screen.drawLine.IF_FALSE7
 push local 2
 push constant 1
 add
@@ -317,24 +358,53 @@ push local 0
 push local 3
 sub
 pop local 0
-label OS.Screen.IF_END_49
-label OS.Screen.IF_END_48
-label OS.Screen.IF_END_47
-goto OS.Screen.WHILE_TEST_44
-label OS.Screen.WHILE_END_44
+label OS.Screen.drawLine.IF_END7
+label OS.Screen.drawLine.IF_END6
+label OS.Screen.drawLine.IF_END5
+goto OS.Screen.drawLine.WHILE_EXP0
+label OS.Screen.drawLine.WHILE_END0
 push constant 0
 return
 function Screen.drawRectangle 1
+push argument 0
+push constant 0
+lt
+push argument 2
+push constant 511
+gt
+or
+push argument 1
+push constant 0
+lt
+or
+push argument 3
+push constant 255
+gt
+or
+push argument 0
+push argument 2
+gt
+or
+push argument 1
+push argument 3
+gt
+or
+if-goto OS.Screen.drawRectangle.IF_TRUE0
+goto OS.Screen.drawRectangle.IF_FALSE0
+label OS.Screen.drawRectangle.IF_TRUE0
+push constant 9
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawRectangle.IF_FALSE0
 push argument 1
 pop local 0
-label OS.Screen.WHILE_TEST_50
+label OS.Screen.drawRectangle.WHILE_EXP0
 push local 0
 push argument 3
 gt
 not
-if-goto OS.Screen.WHILE_BODY_50
-goto OS.Screen.WHILE_END_50
-label OS.Screen.WHILE_BODY_50
+not
+if-goto OS.Screen.drawRectangle.WHILE_END0
 push argument 0
 push local 0
 push argument 2
@@ -345,40 +415,93 @@ push local 0
 push constant 1
 add
 pop local 0
-goto OS.Screen.WHILE_TEST_50
-label OS.Screen.WHILE_END_50
+goto OS.Screen.drawRectangle.WHILE_EXP0
+label OS.Screen.drawRectangle.WHILE_END0
 push constant 0
 return
 function Screen.drawCircle 6
+push argument 0
+push constant 0
+lt
+push argument 0
+push constant 511
+gt
+or
+push argument 1
+push constant 0
+lt
+or
+push argument 1
+push constant 255
+gt
+or
+if-goto OS.Screen.drawCircle.IF_TRUE0
+goto OS.Screen.drawCircle.IF_FALSE0
+label OS.Screen.drawCircle.IF_TRUE0
+push constant 12
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawCircle.IF_FALSE0
 push argument 2
 push constant 0
 lt
-if-goto OS.Screen.IF_TRUE_51
-goto OS.Screen.IF_FALSE_51
-label OS.Screen.IF_TRUE_51
-push constant 0
-return
-label OS.Screen.IF_FALSE_51
+if-goto OS.Screen.drawCircle.IF_TRUE1
+goto OS.Screen.drawCircle.IF_FALSE1
+label OS.Screen.drawCircle.IF_TRUE1
+push constant 13
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawCircle.IF_FALSE1
 push argument 2
 push constant 181
 gt
-if-goto OS.Screen.IF_TRUE_52
-goto OS.Screen.IF_FALSE_52
-label OS.Screen.IF_TRUE_52
+if-goto OS.Screen.drawCircle.IF_TRUE2
+goto OS.Screen.drawCircle.IF_FALSE2
+label OS.Screen.drawCircle.IF_TRUE2
+push constant 13
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawCircle.IF_FALSE2
+push argument 0
+push argument 2
+sub
 push constant 0
-return
-label OS.Screen.IF_FALSE_52
+lt
+push argument 0
+push argument 2
+add
+push constant 511
+gt
+or
+push argument 1
+push argument 2
+sub
+push constant 0
+lt
+or
+push argument 1
+push argument 2
+add
+push constant 255
+gt
+or
+if-goto OS.Screen.drawCircle.IF_TRUE3
+goto OS.Screen.drawCircle.IF_FALSE3
+label OS.Screen.drawCircle.IF_TRUE3
+push constant 13
+call Sys.error 1
+pop temp 0
+label OS.Screen.drawCircle.IF_FALSE3
 push argument 2
 neg
 pop local 0
-label OS.Screen.WHILE_TEST_53
+label OS.Screen.drawCircle.WHILE_EXP0
 push local 0
 push argument 2
 gt
 not
-if-goto OS.Screen.WHILE_BODY_53
-goto OS.Screen.WHILE_END_53
-label OS.Screen.WHILE_BODY_53
+not
+if-goto OS.Screen.drawCircle.WHILE_END0
 push argument 2
 push argument 2
 call Math.multiply 2
@@ -414,8 +537,8 @@ push local 0
 push constant 1
 add
 pop local 0
-goto OS.Screen.WHILE_TEST_53
-label OS.Screen.WHILE_END_53
+goto OS.Screen.drawCircle.WHILE_EXP0
+label OS.Screen.drawCircle.WHILE_END0
 push constant 0
 return
 function Screen.getXYAddress 0

@@ -126,14 +126,28 @@ class VmLibrarySelectionServiceTest {
                         "Array.new",
                         "Keyboard.init",
                         "Math.init",
+                        "Math.multiply",
+                        "Math.divide",
+                        "Math.bit",
                         "Memory.init",
+                        "Memory.peek",
+                        "Memory.poke",
                         "Memory.alloc",
                         "Output.init",
                         "Output.initMap",
                         "Output.create",
+                        "Output.getMap",
+                        "Output.drawChar",
+                        "Output.moveCursor",
+                        "Output.printChar",
+                        "Output.println",
+                        "Output.backSpace",
                         "Screen.init",
+                        "String.newLine",
+                        "String.backSpace",
                         "Sys.init",
-                        "Sys.halt");
+                        "Sys.halt",
+                        "Sys.error");
         // Sys.init remains the original complete body, including all initialization calls and result pops.
         List<VmInstruction> originalSysInstructions =
                 libraries.getLast().module().instructions();

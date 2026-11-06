@@ -27,52 +27,119 @@ label OS.Sys.WHILE_END_82
 push constant 0
 return
 function Sys.wait 2
+push argument 0
+push constant 0
+lt
+if-goto OS.Sys.wait.IF_TRUE0
+goto OS.Sys.wait.IF_FALSE0
+label OS.Sys.wait.IF_TRUE0
+push constant 1
+call Sys.error 1
+pop temp 0
+label OS.Sys.wait.IF_FALSE0
 push constant 0
 pop local 0
-label OS.Sys.WHILE_TEST_83
+label OS.Sys.wait.WHILE_EXP0
 push local 0
 push argument 0
 lt
-if-goto OS.Sys.WHILE_BODY_83
-goto OS.Sys.WHILE_END_83
-label OS.Sys.WHILE_BODY_83
+not
+if-goto OS.Sys.wait.WHILE_END0
 push constant 0
 pop local 1
-label OS.Sys.WHILE_TEST_84
+label OS.Sys.wait.WHILE_EXP1
 push local 1
 push constant 600
 lt
-if-goto OS.Sys.WHILE_BODY_84
-goto OS.Sys.WHILE_END_84
-label OS.Sys.WHILE_BODY_84
+not
+if-goto OS.Sys.wait.WHILE_END1
 push local 1
 push constant 1
 add
 pop local 1
-goto OS.Sys.WHILE_TEST_84
-label OS.Sys.WHILE_END_84
+goto OS.Sys.wait.WHILE_EXP1
+label OS.Sys.wait.WHILE_END1
 push local 0
 push constant 1
 add
 pop local 0
-goto OS.Sys.WHILE_TEST_83
-label OS.Sys.WHILE_END_83
+goto OS.Sys.wait.WHILE_EXP0
+label OS.Sys.wait.WHILE_END0
 push constant 0
 return
-function Sys.error 0
-push constant 3
-call String.new 1
+function Sys.error 2
 push constant 69
-call String.appendChar 2
+call Output.printChar 1
+pop temp 0
 push constant 82
-call String.appendChar 2
+call Output.printChar 1
+pop temp 0
 push constant 82
-call String.appendChar 2
-call Output.printString 1
+call Output.printChar 1
 pop temp 0
 push argument 0
-call Output.printInt 1
+push constant 0
+lt
+if-goto OS.Sys.error.IF_TRUE0
+goto OS.Sys.error.IF_FALSE0
+label OS.Sys.error.IF_TRUE0
+push constant 45
+call Output.printChar 1
 pop temp 0
+goto OS.Sys.error.IF_END0
+label OS.Sys.error.IF_FALSE0
+push argument 0
+neg
+pop argument 0
+label OS.Sys.error.IF_END0
+push constant 10000
+pop local 0
+label OS.Sys.error.WHILE_EXP0
+push argument 0
+push local 0
+call Math.divide 2
+push constant 0
+eq
+push local 0
+push constant 1
+gt
+and
+not
+if-goto OS.Sys.error.WHILE_END0
+push local 0
+push constant 10
+call Math.divide 2
+pop local 0
+goto OS.Sys.error.WHILE_EXP0
+label OS.Sys.error.WHILE_END0
+label OS.Sys.error.WHILE_EXP1
+push local 0
+push constant 0
+gt
+not
+if-goto OS.Sys.error.WHILE_END1
+push argument 0
+push local 0
+call Math.divide 2
+neg
+pop local 1
+push local 1
+push constant 48
+add
+call Output.printChar 1
+pop temp 0
+push argument 0
+push local 1
+push local 0
+call Math.multiply 2
+add
+pop argument 0
+push local 0
+push constant 10
+call Math.divide 2
+pop local 0
+goto OS.Sys.error.WHILE_EXP1
+label OS.Sys.error.WHILE_END1
 call Sys.halt 0
 pop temp 0
 push constant 0

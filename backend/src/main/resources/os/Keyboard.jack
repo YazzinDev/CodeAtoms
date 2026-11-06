@@ -42,13 +42,16 @@ class Keyboard {
     function char readChar() {
         var char pressedChar;
 
+        do Output.printChar(0);
         while((Keyboard.keyPressed() = 0)) {
         }
 
         let pressedChar = Keyboard.keyPressed();
 
-        while((Keyboard.keyPressed() = pressedChar)) {
+        while (~(Keyboard.keyPressed() = 0)) {
         }
+
+        do Output.backSpace();
 
         if(pressedChar = String.newLine()) {
             do Output.println();

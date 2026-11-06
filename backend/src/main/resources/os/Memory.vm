@@ -46,59 +46,79 @@ return
 function Memory.alloc 5
 push argument 0
 push constant 1
+lt
+if-goto OS.Memory.alloc.IF_TRUE0
+goto OS.Memory.alloc.IF_FALSE0
+label OS.Memory.alloc.IF_TRUE0
+push constant 5
+call Sys.error 1
+pop temp 0
+label OS.Memory.alloc.IF_FALSE0
+push argument 0
+push constant 14335
+gt
+if-goto OS.Memory.alloc.IF_TRUE1
+goto OS.Memory.alloc.IF_FALSE1
+label OS.Memory.alloc.IF_TRUE1
+push constant 6
+call Sys.error 1
+pop temp 0
+label OS.Memory.alloc.IF_FALSE1
+push argument 0
+push constant 1
 add
 pop argument 0
 push static 2
 pop local 0
 push constant 0
 pop local 1
-label OS.Memory.WHILE_TEST_23
+label OS.Memory.alloc.WHILE_EXP0
 push local 0
 push constant 0
 eq
 not
-push static 0
 push local 0
+push static 0
 add
 pop pointer 1
 push that 0
 push argument 0
 lt
 and
-if-goto OS.Memory.WHILE_BODY_23
-goto OS.Memory.WHILE_END_23
-label OS.Memory.WHILE_BODY_23
+not
+if-goto OS.Memory.alloc.WHILE_END0
 push local 0
 pop local 1
-push static 0
 push local 0
 push constant 1
 add
+push static 0
 add
 pop pointer 1
 push that 0
 pop local 0
-goto OS.Memory.WHILE_TEST_23
-label OS.Memory.WHILE_END_23
+goto OS.Memory.alloc.WHILE_EXP0
+label OS.Memory.alloc.WHILE_END0
 push local 0
 push constant 0
 eq
-if-goto OS.Memory.IF_TRUE_24
-goto OS.Memory.IF_FALSE_24
-label OS.Memory.IF_TRUE_24
-push constant 0
-return
-label OS.Memory.IF_FALSE_24
-push static 0
+if-goto OS.Memory.alloc.IF_TRUE2
+goto OS.Memory.alloc.IF_FALSE2
+label OS.Memory.alloc.IF_TRUE2
+push constant 6
+call Sys.error 1
+pop temp 0
+label OS.Memory.alloc.IF_FALSE2
 push local 0
 push constant 1
 add
+push static 0
 add
 pop pointer 1
 push that 0
 pop local 2
-push static 0
 push local 0
+push static 0
 add
 pop pointer 1
 push that 0
@@ -108,65 +128,65 @@ pop local 3
 push local 3
 push constant 1
 gt
-if-goto OS.Memory.IF_TRUE_25
-goto OS.Memory.IF_FALSE_25
-label OS.Memory.IF_TRUE_25
+if-goto OS.Memory.alloc.IF_TRUE3
+goto OS.Memory.alloc.IF_FALSE3
+label OS.Memory.alloc.IF_TRUE3
 push local 0
 push argument 0
 add
 pop local 4
-push static 0
 push local 4
+push static 0
 add
 push local 3
 pop temp 0
 pop pointer 1
 push temp 0
 pop that 0
-push static 0
 push local 4
 push constant 1
 add
+push static 0
 add
 push local 2
 pop temp 0
 pop pointer 1
 push temp 0
 pop that 0
-push static 0
 push local 0
+push static 0
 add
 push argument 0
 pop temp 0
 pop pointer 1
 push temp 0
 pop that 0
-goto OS.Memory.IF_END_25
-label OS.Memory.IF_FALSE_25
+goto OS.Memory.alloc.IF_END3
+label OS.Memory.alloc.IF_FALSE3
 push local 2
 pop local 4
-label OS.Memory.IF_END_25
+label OS.Memory.alloc.IF_END3
 push local 1
 push constant 0
 eq
-if-goto OS.Memory.IF_TRUE_26
-goto OS.Memory.IF_FALSE_26
-label OS.Memory.IF_TRUE_26
+if-goto OS.Memory.alloc.IF_TRUE4
+goto OS.Memory.alloc.IF_FALSE4
+label OS.Memory.alloc.IF_TRUE4
 push local 4
 pop static 2
-goto OS.Memory.IF_END_26
-label OS.Memory.IF_FALSE_26
-push static 0
+goto OS.Memory.alloc.IF_END4
+label OS.Memory.alloc.IF_FALSE4
 push local 1
 push constant 1
 add
+push static 0
 add
 push local 4
 pop temp 0
 pop pointer 1
 push temp 0
 pop that 0
-label OS.Memory.IF_END_26
+label OS.Memory.alloc.IF_END4
 push local 0
 push constant 1
 add

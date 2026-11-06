@@ -220,7 +220,7 @@ class CompilationTraceProjectionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"Seven, Main.jack", "ConvertToBin, Main.jack", "Square, Main.jack Square.jack SquareGame.jack"})
+    @CsvSource({"Seven, Main.jack", "ConvertToBin, Main.jack"})
     @DisplayName("Official programs that fit Hack ROM produce a complete validated binary trace")
     void projectsOfficialPrograms(String program, String fileNames) {
         // Arrange
@@ -239,7 +239,12 @@ class CompilationTraceProjectionTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"Average, Main.jack", "ComplexArrays, Main.jack", "Pong, Main.jack Ball.jack Bat.jack PongGame.jack"})
+    @CsvSource({
+        "Average, Main.jack",
+        "ComplexArrays, Main.jack",
+        "Square, Main.jack Square.jack SquareGame.jack",
+        "Pong, Main.jack Ball.jack Bat.jack PongGame.jack"
+    })
     @DisplayName("Oversized official programs report the ROM limit instead of returning partial traces")
     void rejectsProgramsBeyondRom(String program, String fileNames) {
         // Arrange

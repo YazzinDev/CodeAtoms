@@ -1,0 +1,8 @@
+class Main {
+    /** Records whether execution continues after an invalid allocation. */
+    function void main() {
+        do Memory.alloc(0);
+        do Memory.poke(8000, 1);
+        return;
+    }
+}

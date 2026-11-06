@@ -6,51 +6,55 @@ push constant 24576
 call Memory.peek 1
 return
 function Keyboard.readChar 1
-label OS.Keyboard.WHILE_TEST_0
+push constant 0
+call Output.printChar 1
+pop temp 0
+label OS.Keyboard.readChar.WHILE_EXP0
 call Keyboard.keyPressed 0
 push constant 0
 eq
-if-goto OS.Keyboard.WHILE_BODY_0
-goto OS.Keyboard.WHILE_END_0
-label OS.Keyboard.WHILE_BODY_0
-goto OS.Keyboard.WHILE_TEST_0
-label OS.Keyboard.WHILE_END_0
+not
+if-goto OS.Keyboard.readChar.WHILE_END0
+goto OS.Keyboard.readChar.WHILE_EXP0
+label OS.Keyboard.readChar.WHILE_END0
 call Keyboard.keyPressed 0
 pop local 0
-label OS.Keyboard.WHILE_TEST_1
+label OS.Keyboard.readChar.WHILE_EXP1
 call Keyboard.keyPressed 0
-push local 0
+push constant 0
 eq
-if-goto OS.Keyboard.WHILE_BODY_1
-goto OS.Keyboard.WHILE_END_1
-label OS.Keyboard.WHILE_BODY_1
-goto OS.Keyboard.WHILE_TEST_1
-label OS.Keyboard.WHILE_END_1
+not
+not
+if-goto OS.Keyboard.readChar.WHILE_END1
+goto OS.Keyboard.readChar.WHILE_EXP1
+label OS.Keyboard.readChar.WHILE_END1
+call Output.backSpace 0
+pop temp 0
 push local 0
 call String.newLine 0
 eq
-if-goto OS.Keyboard.IF_TRUE_2
-goto OS.Keyboard.IF_FALSE_2
-label OS.Keyboard.IF_TRUE_2
+if-goto OS.Keyboard.readChar.IF_TRUE0
+goto OS.Keyboard.readChar.IF_FALSE0
+label OS.Keyboard.readChar.IF_TRUE0
 call Output.println 0
 pop temp 0
-goto OS.Keyboard.IF_END_2
-label OS.Keyboard.IF_FALSE_2
+goto OS.Keyboard.readChar.IF_END0
+label OS.Keyboard.readChar.IF_FALSE0
 push local 0
 call String.backSpace 0
 eq
-if-goto OS.Keyboard.IF_TRUE_3
-goto OS.Keyboard.IF_FALSE_3
-label OS.Keyboard.IF_TRUE_3
+if-goto OS.Keyboard.readChar.IF_TRUE1
+goto OS.Keyboard.readChar.IF_FALSE1
+label OS.Keyboard.readChar.IF_TRUE1
 call Output.backSpace 0
 pop temp 0
-goto OS.Keyboard.IF_END_3
-label OS.Keyboard.IF_FALSE_3
+goto OS.Keyboard.readChar.IF_END1
+label OS.Keyboard.readChar.IF_FALSE1
 push local 0
 call Output.printChar 1
 pop temp 0
-label OS.Keyboard.IF_END_3
-label OS.Keyboard.IF_END_2
+label OS.Keyboard.readChar.IF_END1
+label OS.Keyboard.readChar.IF_END0
 push local 0
 return
 function Keyboard.readLine 2

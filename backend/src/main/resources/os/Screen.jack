@@ -4,8 +4,8 @@
 // File name: projects/12/Screen.jack
 /**
  * A library of functions for displaying graphics on the screen.
- * The Hack physical screen consists of 512 rows (indexed 0..511, top to bottom)
- * of 256 pixels each (indexed 0..255, left to right). The top left pixel on 
+ * The Hack physical screen consists of 256 rows (indexed 0..255, top to bottom)
+ * of 512 pixels each (indexed 0..511, left to right). The top left pixel on
  * the screen is indexed (0,0).
  */
 class Screen {
@@ -64,19 +64,19 @@ class Screen {
 
         // safety guards: prevent access outside screen memory
         if (x < 0) {
-            return;
+            do Sys.error(7);
         }
 
         if (y < 0) {
-            return;
+            do Sys.error(7);
         }
 
         if (x > 511) {
-            return;
+            do Sys.error(7);
         }
 
         if (y > 255) {
-            return;
+            do Sys.error(7);
         }
 
         let address = Screen.getXYAddress(x, y);
@@ -101,6 +101,11 @@ class Screen {
         var int dx,dy;
         var int xDir, yDir;
         var int drawX, drawY;
+
+        if ((x1 < 0) | (x1 > 511) | (y1 < 0) | (y1 > 255)
+            | (x2 < 0) | (x2 > 511) | (y2 < 0) | (y2 > 255)) {
+            do Sys.error(8);
+        }
 
         let a = 0;
         let b = 0;
@@ -173,6 +178,11 @@ class Screen {
     function void drawRectangle(int x1, int y1, int x2, int y2) {
         var int yCurrent;
 
+        if ((x1 < 0) | (x2 > 511) | (y1 < 0) | (y2 > 255)
+            | (x1 > x2) | (y1 > y2)) {
+            do Sys.error(9);
+        }
+
         let yCurrent = y1;
 
         while (~(yCurrent > y2)) {
@@ -190,13 +200,20 @@ class Screen {
         var int pointBX, pointBY;
         var int sqrtResult;
 
+        if ((x < 0) | (x > 511) | (y < 0) | (y > 255)) {
+            do Sys.error(12);
+        }
+
         // Safeguards
         if (r < 0) {
-            return;
+            do Sys.error(13);
         }
 
         if (r > 181) {
-            return;
+            do Sys.error(13);
+        }
+        if (((x - r) < 0) | ((x + r) > 511) | ((y - r) < 0) | ((y + r) > 255)) {
+            do Sys.error(13);
         }
 
         let dy = -r;
@@ -218,6 +235,7 @@ class Screen {
         return;
     }
 
+    /** Returns the screen word containing the given pixel. */
     function int getXYAddress(int x, int y) {
         return screenBaseAddress + (y * 32) + (x / 16);
     }

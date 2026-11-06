@@ -4,7 +4,7 @@
 // File name: projects/12/Output.jack
 /**
  * A library of functions for writing text on the screen.
- * The Hack physical screen consists of 512 rows of 256 pixels each.
+ * The Hack physical screen consists of 256 rows of 512 pixels each.
  * The library uses a fixed font, in which each character is displayed 
  * within a frame which is 11 pixels high (including 1 pixel for inter-line 
  * spacing) and 8 pixels wide (including 2 pixels for inter-character spacing).
@@ -224,26 +224,8 @@ class Output {
     /** Moves the cursor to the j-th column of the i-th row,
     *  and erases the character displayed there. */
     function void moveCursor(int i, int j) {
-        // forward column wrap around
-        if (~(j < 64)) { // j >= 64
-            let j = 0;
-            let i = i + 1;
-        }
-
-        // backward column wrap around
-        if (j < 0) {
-            let j = 63;
-            let i = i - 1;
-        }
-
-        // forward row wrap around
-        if (~(i < 23)) { // i >= 23
-            let i = 0;
-        }
-
-        // backward row wrap around
-        if (i < 0) {
-            let i = 22;
+        if ((i < 0) | (i > 22) | (j < 0) | (j > 63)) {
+            do Sys.error(20);
         }
 
         let cursorRow = i;
@@ -258,10 +240,21 @@ class Output {
     /** Displays the given character at the cursor location,
     *  and advances the cursor one column forward. */
     function void printChar(char c) {
-        do Output.drawChar(c);
+        if (c = String.newLine()) {
+            do Output.println();
+            return;
+        }
+        if (c = String.backSpace()) {
+            do Output.backSpace();
+            return;
+        }
 
-        // advance cursor one column forward
-        do Output.moveCursor(cursorRow, cursorCol + 1);
+        do Output.drawChar(c);
+        if (cursorCol = 63) {
+            do Output.println();
+        } else {
+            do Output.moveCursor(cursorRow, cursorCol + 1);
+        }
 
         return;
     }
@@ -299,13 +292,25 @@ class Output {
     }
     /** Advances the cursor to the beginning of the next line. */
     function void println() {
-        do Output.moveCursor(cursorRow + 1, 0);
+        if (cursorRow = 22) {
+            do Output.moveCursor(0, 0);
+        } else {
+            do Output.moveCursor(cursorRow + 1, 0);
+        }
         return;
     }
 
     /** Moves the cursor one column back. */
     function void backSpace() {
-        do Output.moveCursor(cursorRow, cursorCol - 1);
+        let cursorCol = cursorCol - 1;
+        if (cursorCol < 0) {
+            let cursorCol = 63;
+            let cursorRow = cursorRow - 1;
+        }
+        if (cursorRow < 0) {
+            let cursorRow = 22;
+        }
+        do Output.moveCursor(cursorRow, cursorCol);
         return;
     }
 }
