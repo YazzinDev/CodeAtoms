@@ -207,7 +207,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
       ),
     ).toEqual([targetId]);
 
-    const highlightField = fragmentHighlightExtension(vmContent);
+    const highlightField = fragmentHighlightExtension(vmContent, new Map());
     const editorState = EditorState.create({ doc: vmContent.text, extensions: [highlightField] });
     const selectedState = editorState.update({
       effects: setFragmentHighlights.of({

@@ -24,7 +24,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
 
   // Act
   const editorContent = projectEditorTextContent(sourceContent);
-  const highlightField = fragmentHighlightExtension(editorContent);
+  const highlightField = fragmentHighlightExtension(editorContent, new Map());
   const editorState = EditorState.create({ doc: editorContent.text, extensions: [highlightField] });
   const highlightedState = editorState.update({
     effects: setFragmentHighlights.of({

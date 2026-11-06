@@ -96,6 +96,7 @@ export function OptimizationComparisonPanels({
         <RepresentationPanel
           key={comparisonPanel.representation.id}
           representation={comparisonPanel.representation}
+          fragmentById={scopedComparisonGraphIndices.fragmentById}
           title={comparisonPanel.title}
           optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
           fragmentDepths={fragmentDepths}

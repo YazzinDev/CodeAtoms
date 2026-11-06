@@ -49,6 +49,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final List<PendingHackField> hackFields = new ArrayList<>();
     private final List<PendingBinaryField> binaryFields = new ArrayList<>();
     private final List<PendingBinaryInstruction> binaryInstructions = new ArrayList<>();
+    private final Map<BinaryInstruction, FragmentId> binaryLineAddressIds = new IdentityHashMap<>();
     private final Map<BinaryInstruction, SourceSpan> binarySpans = new IdentityHashMap<>();
     private final List<JackSourceFragment> jackSourceFragments = new ArrayList<>();
     private final List<AstFragment> astFragments = new ArrayList<>();
@@ -498,6 +499,12 @@ public final class CompilationTraceObserver implements CompilationObserver {
         hackSpans.put(instruction, span);
     }
 
+    /** Maps a Hack label to the address fragment of its target binary instruction. */
+    @Override
+    public void binaryLabelTargetResolved(HackInstruction.Label label, BinaryInstruction targetInstruction) {
+        relate(RelationType.MAPS_TO, hackIds.get(label), binaryLineAddressIds.get(targetInstruction));
+    }
+
     /** Connects each machine word to the exact A or C instruction with MAPS_TO. */
     @Override
     public void binaryInstructionEmitted(HackInstruction cause, BinaryInstruction instruction) {
@@ -505,6 +512,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         PendingBinaryInstruction pending = new PendingBinaryInstruction(fragment, instruction);
         binaryInstructions.add(pending);
         relate(RelationType.MAPS_TO, hackIds.get(cause), fragment.id());
+        collectBinaryLineAddress(instruction);
         // Field offsets are inclusive positions within the 16-bit word.
         // The opcode has no matching text field in the Hack instruction.
         if (cause instanceof HackInstruction.Address) {
@@ -545,6 +553,14 @@ public final class CompilationTraceObserver implements CompilationObserver {
                     13,
                     15);
         }
+    }
+
+    /** Gives each binary instruction an address fragment displayed at its line number. */
+    private void collectBinaryLineAddress(BinaryInstruction instruction) {
+        Fragment addressFragment = fragment("B_", BinaryFragmentType.BINARY_LINE_ADDRESS);
+        binaryLineAddressIds.put(instruction, addressFragment.id());
+        PendingBinaryInstruction pendingAddress = new PendingBinaryInstruction(addressFragment, instruction);
+        binaryInstructions.add(pendingAddress);
     }
 
     /** Matches equal-valued words by identity so they retain their own text ranges. */

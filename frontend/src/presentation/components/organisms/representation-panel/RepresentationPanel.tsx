@@ -1,6 +1,6 @@
 import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
-import type { FragmentType } from "../../../../domain/model/fragment/FragmentType";
+import type { Fragment } from "../../../../domain/model/fragment/Fragment";
 import type { Representation } from "../../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
@@ -15,6 +15,7 @@ interface RepresentationPanelProps {
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly representation: Representation;
+  readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -47,15 +48,6 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
     "--panel-unwrapped-width": unwrappedWidth,
   } as CSSProperties;
 
-  // Tree nodes reference fragment IDs, while their icon categories come from fragment types.
-  const fragmentTypeById: ReadonlyMap<FragmentId, FragmentType> = useMemo(() => {
-    const typeMapping = new Map<FragmentId, FragmentType>();
-    for (const fragment of representation.fragments) {
-      typeMapping.set(fragment.id, fragment.type);
-    }
-    return typeMapping;
-  }, [representation.fragments]);
-
   // The panel where selection started keeps its scroll position while related panels follow it.
   const isSelectionOrigin: boolean = props.originRepresentationId === representation.id;
   const onFragmentClick = props.onFragmentClick;
@@ -85,6 +77,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             key={content.text}
             stage={representation.stage}
             content={content}
+            fragmentById={props.fragmentById}
             fragmentDepths={props.fragmentDepths}
             sourceFileFragments={props.sourceFileFragments}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
@@ -105,7 +98,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
             previewContextualFragmentIds={props.previewContextualFragmentIds}
-            fragmentTypeById={fragmentTypeById}
+            fragmentById={props.fragmentById}
             isSelectionOrigin={isSelectionOrigin}
             onFragmentClick={handleFragmentClick}
             onFragmentHover={props.onFragmentHover}

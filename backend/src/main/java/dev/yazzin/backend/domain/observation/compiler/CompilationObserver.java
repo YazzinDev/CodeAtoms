@@ -78,6 +78,9 @@ public interface CompilationObserver {
     /** Reports the complete Hack text generated from the program, required OS code and optional bootstrap code. */
     default void hackProgramRendered(RenderedHackProgram program) {}
 
+    /** Reports the emitted binary instruction at the address named by a Hack label. */
+    default void binaryLabelTargetResolved(HackInstruction.Label label, BinaryInstruction targetInstruction) {}
+
     /** Reports the A or C instruction that produced this machine word. Labels produce no words. */
     default void binaryInstructionEmitted(HackInstruction cause, BinaryInstruction instruction) {}
 

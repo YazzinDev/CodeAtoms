@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import * as codemirrorView from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
+import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
 import {
   fragmentHighlightExtension,
   mergeConsecutiveRanges,
@@ -42,7 +43,7 @@ function highlights(overrides: Partial<FragmentHighlights> = {}): FragmentHighli
 }
 
 function createHighlightEditor(textContent = content) {
-  const field = fragmentHighlightExtension(textContent);
+  const field = fragmentHighlightExtension(textContent, new Map());
   let state = EditorState.create({ doc: textContent.text, extensions: [field] });
   return {
     field,
@@ -71,6 +72,67 @@ afterEach(() => {
 });
 
 describe("fragmentHighlightExtension", () => {
+  it("highlights a binary line address in the gutter and keeps instruction bits separately selectable", () => {
+    // Arrange
+    const binaryContent = {
+      text: "0000000000000000\n0000000000000001",
+      fragmentMappings: [
+        { fragmentId: "line-address", ranges: [{ startOffset: 17, endOffset: 32 }] },
+        { fragmentId: "instruction", ranges: [{ startOffset: 17, endOffset: 32 }] },
+      ],
+    };
+    const highlightField = fragmentHighlightExtension(
+      binaryContent,
+      new Map([
+        ["line-address", { id: "line-address", type: FragmentType.BINARY_LINE_ADDRESS }],
+        ["instruction", { id: "instruction", type: FragmentType.BINARY_INSTRUCTION }],
+      ]),
+    );
+    const view = new codemirrorView.EditorView({
+      state: EditorState.create({
+        doc: binaryContent.text,
+        extensions: [codemirrorView.lineNumbers(), highlightField],
+      }),
+      parent: document.body,
+    });
+    try {
+      // Act
+      view.dispatch({
+        effects: setFragmentHighlights.of(
+          highlights({
+            selectedDirectFragmentIds: new Set(["line-address"]),
+            previewDirectFragmentIds: new Set(["line-address"]),
+          }),
+        ),
+      });
+
+      // Assert
+      expect(view.dom.querySelector(".cm-lineNumbers .fragment-highlight")?.textContent).toBe("2");
+      expect(view.state.field(highlightField).selectedDirectRanges).toEqual([]);
+
+      view.dispatch({
+        effects: setFragmentHighlights.of(
+          highlights({
+            selectedDirectFragmentIds: new Set(["instruction"]),
+            previewDirectFragmentIds: new Set(["line-address"]),
+          }),
+        ),
+      });
+      expect(view.dom.querySelector(".cm-lineNumbers .fragment-highlight")).toBeNull();
+      expect(view.dom.querySelector(".cm-lineNumbers .fragment-preview")?.textContent).toBe("2");
+      expect(
+        view.state
+          .field(highlightField)
+          .selectedDirectRanges.map((range) => [range.from, range.to]),
+      ).toEqual([[17, 33]]);
+
+      view.dispatch({ effects: setFragmentHighlights.of(highlights()) });
+      expect(view.dom.querySelector(".cm-lineNumbers .fragment-preview")).toBeNull();
+    } finally {
+      view.destroy();
+    }
+  });
+
   it.each([
     {
       scenario: "keeps a complete preview beneath selected portions",

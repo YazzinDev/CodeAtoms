@@ -9,6 +9,7 @@ import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import type { EditorView } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { Fragment } from "../../../domain/model/fragment/Fragment";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { fragmentInteractionExtension } from "../../codemirror/interaction/fragmentInteractionExtension";
 import {
@@ -35,6 +36,7 @@ interface TextRepresentationViewerProps {
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly content: TextContent;
+  readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -73,8 +75,11 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, onFragmentClick, onFragmentHover, props.fragmentDepths],
   );
 
-  // Build the range lookup and highlight field only when the content changes.
-  const highlightExtension = useMemo(() => fragmentHighlightExtension(content), [content]);
+  // Fragment types determine whether a range highlights characters or a binary address line number.
+  const highlightExtension = useMemo(
+    () => fragmentHighlightExtension(content, props.fragmentById),
+    [content, props.fragmentById],
+  );
 
   // Send updated selection, preview, and hover sets without replacing the extensions.
   useEffect(() => {

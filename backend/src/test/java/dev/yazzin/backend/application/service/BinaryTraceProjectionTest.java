@@ -23,7 +23,7 @@ class BinaryTraceProjectionTest {
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
-    @DisplayName("Each A or C instruction maps to one binary word and labels map to none")
+    @DisplayName("Each A or C instruction maps to one binary word and labels occupy no words")
     void mapsEveryMachineWord() {
         // Arrange
         List<SourceDocument> sources = program();
@@ -61,10 +61,12 @@ class BinaryTraceProjectionTest {
                 .collect(Collectors.toMap(
                         relation -> relation.sources().iterator().next(),
                         relation -> relation.targets().iterator().next()));
+        Map<FragmentId, FragmentTextMapping> textMappings = text.fragmentMappings().stream()
+                .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
         for (int index = 0; index < machineSources.size(); index++) {
             FragmentId wordId = words.get(index).id();
             assertThat(targetBySource.get(machineSources.get(index).id())).isEqualTo(wordId);
-            FragmentTextMapping range = text.fragmentMappings().get(index);
+            FragmentTextMapping range = textMappings.get(wordId);
             assertThat(range.fragmentId()).isEqualTo(wordId);
             assertThat(range.ranges()).containsExactly(new TextRange(index * 17, index * 17 + 15));
         }
@@ -121,6 +123,61 @@ class BinaryTraceProjectionTest {
         }
         assertThat(hack.fragments()).extracting(Fragment::type).containsAll(expected.keySet());
         assertThat(binary.fragments()).extracting(Fragment::type).contains(BinaryFragmentType.BINARY_OPCODE);
+    }
+
+    @Test
+    @DisplayName("Hack labels map to line addresses of the binary instructions at their ROM addresses")
+    void mapsLabelTargets() {
+        // Arrange
+        SourceDocument source = new SourceDocument(
+                "Labels.jack",
+                "class Labels { function int choose(int value) { if (value) { return 1; } return 2; } }");
+
+        // Act
+        CompilationTrace trace = ((CompilationOutcome.Success)
+                        service.compile(List.of(source), List.of(), EnumSet.noneOf(OptimizationRule.class)))
+                .trace();
+
+        // Assert
+        Representation hack = representation(trace, Stage.HACK);
+        Representation binary = representation(trace, Stage.BINARY);
+        TextContent hackText = (TextContent) hack.content();
+        Map<FragmentId, FragmentTextMapping> hackMappings = hackText.fragmentMappings().stream()
+                .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
+        List<Fragment> binaryLineAddresses = binary.fragments().stream()
+                .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_LINE_ADDRESS)
+                .toList();
+        Set<FragmentId> lineAddressIds =
+                binaryLineAddresses.stream().map(Fragment::id).collect(Collectors.toSet());
+        assertThat(trace.relations().stream().filter(relation -> relation.type() == RelationType.CONTAINS))
+                .noneMatch(relation -> relation.sources().stream().anyMatch(lineAddressIds::contains)
+                        || relation.targets().stream().anyMatch(lineAddressIds::contains));
+        TextContent binaryText = (TextContent) binary.content();
+        Map<FragmentId, FragmentTextMapping> binaryMappings = binaryText.fragmentMappings().stream()
+                .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
+        List<Fragment> labels = hack.fragments().stream()
+                .filter(fragment -> fragment.type() == HackFragmentType.LABEL)
+                .toList();
+        assertThat(labels).isNotEmpty();
+        for (Fragment label : labels) {
+            int labelOffset = hackMappings.get(label.id()).ranges().getFirst().startOffset();
+            long precedingWords = hackText.text()
+                    .substring(0, labelOffset)
+                    .lines()
+                    .filter(line -> !line.startsWith("("))
+                    .count();
+            List<Relation> labelRelations = trace.relations().stream()
+                    .filter(relation -> relation.type() == RelationType.MAPS_TO
+                            && relation.sources().contains(label.id()))
+                    .toList();
+            assertThat(labelRelations).hasSize(1);
+            FragmentId lineAddressId =
+                    binaryLineAddresses.get((int) precedingWords).id();
+            assertThat(labelRelations.getFirst().targets()).containsExactly(lineAddressId);
+            int expectedLineOffset = (int) precedingWords * 17;
+            assertThat(binaryMappings.get(lineAddressId).ranges())
+                    .containsExactly(new TextRange(expectedLineOffset, expectedLineOffset + 15));
+        }
     }
 
     @Test

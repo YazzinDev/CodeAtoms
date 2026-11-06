@@ -109,7 +109,7 @@ describe("Optimization change text highlights", () => {
             changedFragmentIds: new Set(["changed"]),
             className: "optimization-change--before",
           }),
-          fragmentHighlightExtension(textContent),
+          fragmentHighlightExtension(textContent, new Map()),
         ],
       }),
     });

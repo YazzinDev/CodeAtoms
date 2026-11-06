@@ -293,6 +293,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                   <RepresentationPanel
                     key={representation.id}
                     representation={representation}
+                    fragmentById={graphIndices.fragmentById}
                     fragmentDepths={fragmentDepths}
                     sourceFileFragments={
                       representation.stage === Stage.HACK || representation.stage === Stage.BINARY

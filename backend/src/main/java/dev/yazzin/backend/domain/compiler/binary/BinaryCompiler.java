@@ -15,13 +15,23 @@ public final class BinaryCompiler {
         List<HackInstruction> instructions = program.instructions();
         HackAssemblySymbols hackAssemblySymbols = new HackAssemblySymbols(instructions);
         List<BinaryInstruction> words = new ArrayList<>();
+        List<HackInstruction.Label> labelsAwaitingInstruction = new ArrayList<>();
         for (HackInstruction instruction : instructions) {
             // Labels name the next ROM address. They do not produce a machine word.
-            if (instruction instanceof HackInstruction.Label) continue;
+            if (instruction instanceof HackInstruction.Label label) {
+                labelsAwaitingInstruction.add(label);
+                continue;
+            }
+
+            // Emit the word before reporting labels that name this instruction's address.
             int value = encode(instruction, hackAssemblySymbols);
             BinaryInstruction word = new BinaryInstruction(value);
             words.add(word);
             observer.binaryInstructionEmitted(instruction, word);
+            for (HackInstruction.Label label : labelsAwaitingInstruction) {
+                observer.binaryLabelTargetResolved(label, word);
+            }
+            labelsAwaitingInstruction.clear();
         }
         return List.copyOf(words);
     }

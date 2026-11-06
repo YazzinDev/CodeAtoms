@@ -36,6 +36,7 @@ function panelProps(
 ): ComponentProps<typeof RepresentationPanel> {
   return {
     representation,
+    fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
     selectedDirectFragmentIds: new Set(),
     selectedContextualFragmentIds: new Set(),
     previewDirectFragmentIds: new Set(),

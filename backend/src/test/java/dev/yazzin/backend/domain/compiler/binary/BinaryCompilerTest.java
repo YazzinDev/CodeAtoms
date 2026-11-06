@@ -191,6 +191,44 @@ class BinaryCompilerTest {
     }
 
     @Test
+    @DisplayName("Labels map to the next emitted instruction object, including labels sharing one address")
+    void observesLabelTargets() {
+        // Arrange
+        List<HackInstruction.Label> observedLabels = new ArrayList<>();
+        List<BinaryInstruction> targetInstructions = new ArrayList<>();
+        CompilationObserver observer = new CompilationObserver() {
+            @Override
+            public void binaryLabelTargetResolved(HackInstruction.Label label, BinaryInstruction targetInstruction) {
+                observedLabels.add(label);
+                targetInstructions.add(targetInstruction);
+            }
+        };
+        HackInstruction.Label startLabel = new HackInstruction.Label("START");
+        HackInstruction.Label aliasLabel = new HackInstruction.Label("ALIAS");
+        HackInstruction.Label nextLabel = new HackInstruction.Label("NEXT");
+        HackInstruction.Label endLabel = new HackInstruction.Label("END");
+
+        // Act
+        RenderedBinaryProgram binary = compiler.compile(
+                program(List.of(
+                        startLabel,
+                        aliasLabel,
+                        new HackInstruction.Address("0"),
+                        nextLabel,
+                        new HackInstruction.Address("0"),
+                        endLabel)),
+                observer);
+
+        // Assert
+        assertThat(observedLabels).containsExactly(startLabel, aliasLabel, nextLabel);
+        assertThat(targetInstructions).hasSize(3);
+        assertThat(targetInstructions.get(0)).isSameAs(binary.instructions().getFirst());
+        assertThat(targetInstructions.get(1)).isSameAs(binary.instructions().getFirst());
+        assertThat(targetInstructions.get(2)).isSameAs(binary.instructions().getLast());
+        assertThat(binary.text()).isEqualTo("0000000000000000\n0000000000000000");
+    }
+
+    @Test
     @DisplayName("Label-only assembly produces an empty binary document")
     void rendersNoWordForLabels() {
         // Arrange

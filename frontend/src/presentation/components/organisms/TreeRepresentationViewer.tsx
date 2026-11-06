@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { Fragment } from "../../../domain/model/fragment/Fragment";
 import type { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import type { TreeContent } from "../../../domain/model/representation/content/TreeContent";
 import {
@@ -24,7 +25,7 @@ interface TreeRepresentationViewerProps {
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
-  readonly fragmentTypeById?: ReadonlyMap<FragmentId, FragmentType>;
+  readonly fragmentById?: ReadonlyMap<FragmentId, Fragment>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly isSelectionOrigin?: boolean;
   readonly onFragmentClick?: (targetFragmentId: FragmentId) => void;
@@ -176,9 +177,9 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
           const projectedTreeRow: ProjectedTreeNode = projectedTreeRows[virtualTreeRow.index];
 
           // Semantic categorization: Lookup the AST fragment type to select the appropriate icon.
-          const fragmentType: FragmentType | undefined = props.fragmentTypeById?.get(
+          const fragmentType: FragmentType | undefined = props.fragmentById?.get(
             projectedTreeRow.node.fragmentId,
-          );
+          )?.type;
 
           return (
             <TreeRowItem

@@ -1,10 +1,26 @@
-import type { Extension, SelectionRange, StateEffectType, Transaction } from "@codemirror/state";
-import { EditorSelection, StateEffect, StateField } from "@codemirror/state";
-import type { DecorationSet, ViewUpdate } from "@codemirror/view";
-import { Decoration, EditorView, layer, RectangleMarker } from "@codemirror/view";
+import type {
+  Extension,
+  Range,
+  SelectionRange,
+  StateEffectType,
+  Transaction,
+  Text,
+} from "@codemirror/state";
+import { EditorSelection, RangeSet, StateEffect, StateField } from "@codemirror/state";
+import type { DecorationSet, GutterMarker, ViewUpdate } from "@codemirror/view";
+import {
+  Decoration,
+  EditorView,
+  layer,
+  lineNumberMarkers,
+  RectangleMarker,
+} from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { Fragment } from "../../../domain/model/fragment/Fragment";
+import { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import { BinaryLineAddressMarker } from "./BinaryLineAddressMarker";
 
 // --- Types ---
 
@@ -22,6 +38,7 @@ type HighlightState = Readonly<{
   previewDirectRanges: readonly SelectionRange[];
   previewContextualRanges: readonly SelectionRange[];
   hoverLinkDecorations: DecorationSet;
+  lineNumberHighlights: RangeSet<GutterMarker>;
 }>;
 
 type FragmentRanges = ReadonlyMap<FragmentId, readonly SelectionRange[]>;
@@ -30,7 +47,7 @@ type FragmentRanges = ReadonlyMap<FragmentId, readonly SelectionRange[]>;
 
 const hoverLinkMark = Decoration.mark({ class: "cm-fragment-hovered-link" });
 
-type LayerRangeKey = keyof Omit<HighlightState, "hoverLinkDecorations">;
+type LayerRangeKey = keyof Omit<HighlightState, "hoverLinkDecorations" | "lineNumberHighlights">;
 
 /** Maps each highlight layer to its CSS class. Order = draw priority (earlier = on top). */
 const LAYER_CONFIG: readonly {
@@ -49,6 +66,7 @@ const EMPTY_HIGHLIGHT_STATE: HighlightState = {
   previewDirectRanges: [],
   previewContextualRanges: [],
   hoverLinkDecorations: Decoration.none,
+  lineNumberHighlights: RangeSet.empty,
 };
 
 export const setFragmentHighlights: StateEffectType<FragmentHighlights> =
@@ -57,15 +75,21 @@ export const setFragmentHighlights: StateEffectType<FragmentHighlights> =
 // --- Main Extension ---
 
 /**
- * Highlights text ranges for selected/previewed fragments and decorates hovered fragments.
+ * Highlights selected and previewed fragments on text or binary address line numbers, and decorates hovered text.
  * Selection layers draw above preview layers, all behind text.
  * Recreate when the representation's content changes.
  *
  * Returns a StateField, which is itself an Extension. It bundles
- * its own state logic (create/update) with the 4 layer extensions it provides.
+ * its own state logic with text layers, line number highlights and hover links.
  */
-export function fragmentHighlightExtension(content: TextContent): StateField<HighlightState> {
-  const rangesByFragmentId: FragmentRanges = indexFragmentHighlightRanges(content);
+export function fragmentHighlightExtension(
+  content: TextContent,
+  fragmentById: ReadonlyMap<FragmentId, Fragment>,
+): StateField<HighlightState> {
+  const { characterRangesByFragmentId, addressRangesByFragmentId } = indexFragmentHighlightRanges(
+    content,
+    fragmentById,
+  );
 
   return StateField.define<HighlightState>({
     create: (): HighlightState => EMPTY_HIGHLIGHT_STATE,
@@ -77,23 +101,34 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
       );
       if (effect !== undefined) {
         // If there was at least one highlight StateEffect, rebuild state
-        return buildHighlightState(rangesByFragmentId, effect.value, content.text);
+        return buildHighlightState(
+          characterRangesByFragmentId,
+          addressRangesByFragmentId,
+          effect.value,
+          transaction.state.doc,
+        );
       }
       // No highlight effect -> preserve current state, skip redraw.
       return previous;
     },
 
-    // Runs once on creation and returns 4 layer extensions and the hover link decoration facet.
+    // Text layers, line numbers and hover links share one highlight state.
     // Layers persist for the editor's lifetime and redraw via their own update/markers callbacks.
     provide: (highlightState: StateField<HighlightState>): Extension[] => {
       return [
+        // Draws selection and preview highlights behind the text.
         ...LAYER_CONFIG.map(({ rangeKey, className }) =>
           createHighlightLayer(highlightState, rangeKey, className),
         ),
+
+        // Underlines hovered text fragments.
         EditorView.decorations.from(
           highlightState,
           (state: HighlightState): DecorationSet => state.hoverLinkDecorations,
         ),
+
+        // Highlights line numbers for selected and previewed address fragments.
+        lineNumberMarkers.from(highlightState, (state) => state.lineNumberHighlights),
       ];
     },
   });
@@ -102,13 +137,22 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
 // --- Range Indexing ---
 
 /**
- * Builds a fragment ID → CodeMirror ranges lookup.
+ * Indexes text ranges and binary line address ranges by fragment ID for their respective highlights.
  * Domain uses inclusive ends, while CodeMirror uses exclusive ends: 3..5 → [3, 6).
  */
-function indexFragmentHighlightRanges(content: TextContent): FragmentRanges {
-  const rangesByFragmentId: Map<FragmentId, SelectionRange[]> = new Map();
+function indexFragmentHighlightRanges(
+  content: TextContent,
+  fragmentById: ReadonlyMap<FragmentId, Fragment>,
+): { characterRangesByFragmentId: FragmentRanges; addressRangesByFragmentId: FragmentRanges } {
+  const characterRangesByFragmentId = new Map<FragmentId, SelectionRange[]>();
+  const addressRangesByFragmentId = new Map<FragmentId, SelectionRange[]>();
 
   for (const fragmentMapping of content.fragmentMappings) {
+    // Address fragments use their instruction's range to locate the line number, not to color its bits.
+    const rangesByFragmentId =
+      fragmentById.get(fragmentMapping.fragmentId)?.type === FragmentType.BINARY_LINE_ADDRESS
+        ? addressRangesByFragmentId
+        : characterRangesByFragmentId;
     const existingRanges: SelectionRange[] =
       rangesByFragmentId.get(fragmentMapping.fragmentId) ?? [];
     const convertedRanges: SelectionRange[] = fragmentMapping.ranges.map(
@@ -119,17 +163,19 @@ function indexFragmentHighlightRanges(content: TextContent): FragmentRanges {
     rangesByFragmentId.set(fragmentMapping.fragmentId, existingRanges);
   }
 
-  return rangesByFragmentId;
+  return { characterRangesByFragmentId, addressRangesByFragmentId };
 }
 
 // --- State Resolution ---
 
-/** Resolves fragment IDs to highlight layer ranges and hover link decorations. */
+/** Resolves the selected fragment IDs to text highlights, line numbers and hover links. */
 function buildHighlightState(
   rangesByFragmentId: FragmentRanges,
+  addressRangesByFragmentId: FragmentRanges,
   highlights: FragmentHighlights,
-  text: string,
+  documentText: Text,
 ): HighlightState {
+  const text = documentText.toString();
   // Check whether the hovered fragment belongs to this representation.
   // Because fragment IDs are specific to each representation, other panels
   // find no entry in their lookup map and receive an empty range list.
@@ -166,7 +212,48 @@ function buildHighlightState(
       text,
     ),
     hoverLinkDecorations: linkUnderlineDecorations,
+    lineNumberHighlights: buildLineNumberHighlights(
+      addressRangesByFragmentId,
+      highlights,
+      documentText,
+    ),
   };
+}
+
+/** Resolves the address fragments in the current selection and preview to line number highlights. */
+function buildLineNumberHighlights(
+  addressRangesByFragmentId: FragmentRanges,
+  highlights: FragmentHighlights,
+  documentText: Text,
+): RangeSet<GutterMarker> {
+  // Later groups override earlier styles, so selection takes priority over previews.
+  const highlightGroups: readonly [fragmentIds: ReadonlySet<FragmentId>, cssClass: string][] = [
+    [highlights.previewContextualFragmentIds, "fragment-preview-contextual"],
+    [highlights.previewDirectFragmentIds, "fragment-preview"],
+    [highlights.selectedContextualFragmentIds, "fragment-contextual"],
+    [highlights.selectedDirectFragmentIds, "fragment-highlight"],
+  ];
+
+  // Resolve each address to its line and keep one highlight style per line.
+  const cssClassByLineStart = new Map<number, string>();
+  for (const [fragmentIds, cssClass] of highlightGroups) {
+    const addressRanges = collectFragmentHighlightRanges(addressRangesByFragmentId, fragmentIds);
+    for (const addressRange of addressRanges) {
+      const lineStart: number = documentText.lineAt(addressRange.from).from;
+      cssClassByLineStart.set(lineStart, cssClass);
+    }
+  }
+
+  // Create our styled gutter markers and attach each one to its line start.
+  const lineNumberMarkerRanges: Range<BinaryLineAddressMarker>[] = [];
+  for (const [lineStart, cssClass] of cssClassByLineStart) {
+    const lineNumberMarker = new BinaryLineAddressMarker(cssClass);
+    const lineNumberMarkerRange: Range<BinaryLineAddressMarker> = lineNumberMarker.range(lineStart);
+    lineNumberMarkerRanges.push(lineNumberMarkerRange);
+  }
+
+  // CodeMirror needs the positioned markers sorted by document offset.
+  return RangeSet.of(lineNumberMarkerRanges, true);
 }
 
 /** Gathers ranges for the given IDs. EditorSelection.create sorts and merges overlaps. */

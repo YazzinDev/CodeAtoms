@@ -12,10 +12,10 @@ import java.util.Optional;
 
 /**
  * Builds the trace's BINARY representation from the rendered binary text and collected fragments.
- * Links each fragment to its text range. The representation covers the complete program.
+ * Links instruction and field fragments to text ranges and line addresses to their instruction's line.
  */
 public final class BinaryRepresentationProjectionService {
-    /** Returns the BINARY representation with the complete binary text and collected instruction and field fragments. */
+    /** Returns the complete binary text with instruction, field and line address fragments. */
     public Representation project(CollectedCompilation collectedCompilation, int sequenceNumber) {
         List<Fragment> fragments = collectedCompilation.observations().binaryInstructions().stream()
                 .map(BinaryInstructionFragment::fragment)

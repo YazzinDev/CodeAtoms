@@ -4,6 +4,7 @@ package dev.yazzin.backend.domain.model.trace.fragment;
 public enum BinaryFragmentType implements FragmentType {
     BINARY_INSTRUCTION_BLOCK,
     BINARY_INSTRUCTION,
+    BINARY_LINE_ADDRESS,
     BINARY_LABEL,
     BINARY_OPCODE,
     BINARY_COMP,
