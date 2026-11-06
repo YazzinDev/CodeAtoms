@@ -8,6 +8,7 @@ public enum JackFragmentType implements FragmentType {
     STATIC_VARIABLE,
     SUBROUTINE,
     PARAMETER,
+    LOCAL_VAR_DEC,
     LOCAL_VARIABLE,
     LET_STATEMENT,
     IF_STATEMENT,

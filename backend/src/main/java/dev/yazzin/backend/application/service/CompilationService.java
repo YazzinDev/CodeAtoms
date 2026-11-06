@@ -14,6 +14,7 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import dev.yazzin.backend.domain.observation.trace.CompilationTraceObserver;
 import dev.yazzin.backend.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.domain.service.hack.HackCompilerService;
@@ -99,6 +100,7 @@ public class CompilationService {
                 binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
 
         // Build and validate the complete trace.
+        CompilationObservations compilationObservations = compilationTraceObserver.assembleCompilationObservations();
         CollectedCompilation collectedCompilation = new CollectedCompilation(
                 sourceDocuments,
                 checkedJackAst,
@@ -107,7 +109,7 @@ public class CompilationService {
                 preparedVmProgram,
                 renderedHackProgram,
                 renderedBinaryProgram,
-                compilationTraceObserver.collectedObservations());
+                compilationObservations);
         CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(collectedCompilation);
         compilationTraceValidationService.validate(compilationTrace);
         return new CompilationOutcome.Success(compilationTrace);

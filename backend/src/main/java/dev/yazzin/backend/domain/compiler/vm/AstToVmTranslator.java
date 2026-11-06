@@ -9,7 +9,6 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction.*;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmSegment;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
-import dev.yazzin.backend.domain.observation.compiler.VmInstructionRange;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.AccessLevel;
@@ -18,15 +17,16 @@ import lombok.RequiredArgsConstructor;
 /** Translates one class AST to VM instructions and reports the AST node behind each instruction. */
 @RequiredArgsConstructor(access = AccessLevel.PACKAGE)
 final class AstToVmTranslator {
-    private final ClassNode classNode;
+    private final ClassNode classNodeToTranslate;
     private final LabelCounter labelCounter;
     private final CompilationObserver observer;
     private final List<VmInstruction> instructions = new ArrayList<>();
 
     /** Translates the class subroutines into one VM module named after the class. */
     VmModule translate() {
-        classNode.subroutines().forEach(this::emitSubroutine);
-        return new VmModule(classNode.name(), instructions);
+        classNodeToTranslate.subroutines().forEach(this::emitSubroutine);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), classNodeToTranslate);
+        return new VmModule(classNodeToTranslate.name(), instructions);
     }
 
     /**
@@ -34,52 +34,57 @@ final class AstToVmTranslator {
      * body.
      */
     private void emitSubroutine(SubroutineNode subroutine) {
-        int startIndex = instructions.size();
+        // Declare the function and its local variable count.
         String functionName = subroutine.subroutineSymbol().qualifiedName();
         int localCount = subroutine.localDeclarations().size();
         Function functionDeclaration = new Function(functionName, localCount);
         emit(functionDeclaration, subroutine);
+
+        // Set up the object pointer for constructors and methods.
         switch (subroutine.subroutineSymbol().kind()) {
             case CONSTRUCTOR -> emitObjectAllocation(subroutine);
             case METHOD -> {
                 Push receiverArgument = new Push(VmSegment.ARGUMENT, 0);
-                emitSynthetic(receiverArgument, subroutine);
+                emit(receiverArgument, subroutine);
                 Pop objectPointer = new Pop(VmSegment.POINTER, 0);
-                emitSynthetic(objectPointer, subroutine);
+                emit(objectPointer, subroutine);
             }
             case FUNCTION -> {}
         }
+
+        // Translate the body and report the completed subroutine.
         emitStatements(subroutine.body());
-        observeBlock(subroutine, startIndex);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), subroutine);
     }
 
     /**
-     * Allocates object memory. Even a class without fields needs one word for a distinct object
-     * address.
+     * Emits VM code that allocates object memory and sets the this pointer.
+     * Even a class without fields needs one word for a distinct object address.
      */
     private void emitObjectAllocation(SubroutineNode subroutine) {
-        int fieldCount = (int) classNode.classDeclarations().stream()
+        // Calculate the object size from its instance fields, with a minimum of one word.
+        int fieldCount = (int) classNodeToTranslate.classDeclarations().stream()
                 .filter(declaration -> declaration.variableSymbol().kind() == VariableKind.FIELD)
                 .count();
         int allocationWords = Math.max(1, fieldCount);
+
+        // Emit VM code for allocating the object and setting the this pointer.
         Push allocationSize = new Push(VmSegment.CONSTANT, allocationWords);
-        emitSynthetic(allocationSize, subroutine);
+        emit(allocationSize, subroutine);
         Call allocateObject = new Call("Memory.alloc", 1);
-        emitSynthetic(allocateObject, subroutine);
+        emit(allocateObject, subroutine);
         Pop objectPointer = new Pop(VmSegment.POINTER, 0);
-        emitSynthetic(objectPointer, subroutine);
+        emit(objectPointer, subroutine);
     }
 
-    /** Translates the statements in order and reports their combined VM block. */
+    /** Translates the statements in order and reports completion of their enclosing AST block. */
     private void emitStatements(StatementBlockNode block) {
-        int startIndex = instructions.size();
         block.statements().forEach(this::emitStatement);
-        observeBlock(block, startIndex);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), block);
     }
 
-    /** Translates a statement and reports the VM block it produced. */
+    /** Translates a statement and reports completion after all of its instructions are emitted. */
     private void emitStatement(StatementNode statement) {
-        int startIndex = instructions.size();
         switch (statement) {
             case LetStatementNode assignment -> emitAssignment(assignment);
             case ReturnStatementNode returned -> emitReturn(returned);
@@ -88,36 +93,45 @@ final class AstToVmTranslator {
             case DoStatementNode discardedCall -> {
                 emitExpression(discardedCall.call());
                 Pop discardResult = new Pop(VmSegment.TEMP, 0);
-                emitSynthetic(discardResult, discardedCall);
+                emit(discardResult, discardedCall);
             }
         }
-        observeBlock(statement, startIndex);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), statement);
     }
 
     /**
-     * Writes the assigned value. Array assignments keep the address on the stack while calculating
-     * the value.
+     * Emits VM code that evaluates the assigned value and writes it to the target.
+     * Array assignments keep the target address on the stack while evaluating the value.
      */
     private void emitAssignment(LetStatementNode assignment) {
         AssignmentTargetNode target = assignment.target();
         if (target.arrayIndex().isPresent()) {
+            // Keep the target address on the stack while evaluating the assigned value.
             emitArrayAddress(target.variableSymbol(), target.arrayIndex().orElseThrow(), target);
             emitExpression(assignment.assignedExpression());
+
+            // Save the value, set the array pointer and write the selected element.
             Pop saveValue = new Pop(VmSegment.TEMP, 0);
-            emitSynthetic(saveValue, target);
+            emit(saveValue, target);
             Pop arrayPointer = new Pop(VmSegment.POINTER, 1);
-            emitSynthetic(arrayPointer, target);
+            emit(arrayPointer, target);
             Push restoreValue = new Push(VmSegment.TEMP, 0);
-            emitSynthetic(restoreValue, target);
+            emit(restoreValue, target);
             Pop writeElement = new Pop(VmSegment.THAT, 0);
             emit(writeElement, target);
+
+            // Complete the target after both its address calculation and write are emitted.
+            observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), target);
             return;
         }
+
+        // Write a plain variable directly to its declared segment and index.
         emitExpression(assignment.assignedExpression());
         VariableSymbol variable = target.variableSymbol();
         VmSegment segment = segmentFor(variable);
         Pop writeVariable = new Pop(segment, variable.index());
         emit(writeVariable, target);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), target);
     }
 
     /**
@@ -128,7 +142,7 @@ final class AstToVmTranslator {
             emitExpression(returned.returnExpression().orElseThrow());
         } else {
             Push zeroValue = new Push(VmSegment.CONSTANT, 0);
-            emitSynthetic(zeroValue, returned);
+            emit(zeroValue, returned);
         }
         Return returnInstruction = new Return();
         emit(returnInstruction, returned);
@@ -136,68 +150,77 @@ final class AstToVmTranslator {
 
     /** Writes branches for if and else. Each branch label is unique within the program. */
     private void emitIf(IfStatementNode conditional) {
+        // Assign unique labels to the branches and their common end.
         int labelIndex = labelCounter.takeNextIndex();
         String thenLabel = "IF_TRUE_" + labelIndex;
         String elseLabel = "IF_FALSE_" + labelIndex;
         String endLabel = "IF_END_" + labelIndex;
+
+        // Evaluate the condition and jump to the matching branch.
         emitExpression(conditional.condition());
         IfGoto branchToThen = new IfGoto(thenLabel);
-        emitContextual(branchToThen);
+        emit(branchToThen, conditional);
         Goto branchToElse = new Goto(elseLabel);
-        emitContextual(branchToElse);
+        emit(branchToElse, conditional);
+
+        // Translate the then branch at its entry label.
         Label thenMarker = new Label(thenLabel);
-        emitContextual(thenMarker);
+        emit(thenMarker, conditional);
         emitStatements(conditional.thenBlock());
+
+        // When an else branch exists, skip it after the then branch and join both paths at the end.
         if (conditional.elseBlock().isPresent()) {
             Goto branchToEnd = new Goto(endLabel);
-            emitContextual(branchToEnd);
+            emit(branchToEnd, conditional);
             Label elseMarker = new Label(elseLabel);
-            emitContextual(elseMarker);
+            emit(elseMarker, conditional);
             emitStatements(conditional.elseBlock().orElseThrow());
             Label endMarker = new Label(endLabel);
-            emitContextual(endMarker);
+            emit(endMarker, conditional);
             return;
         }
+
+        // Without an else body, the false branch continues after the conditional.
         Label elseMarker = new Label(elseLabel);
-        emitContextual(elseMarker);
+        emit(elseMarker, conditional);
     }
 
     /** Writes a loop that checks its condition before each iteration. */
     private void emitWhile(WhileStatementNode loop) {
+        // Assign unique labels to the condition, body and loop exit.
         int labelIndex = labelCounter.takeNextIndex();
         String testLabel = "WHILE_TEST_" + labelIndex;
         String bodyLabel = "WHILE_BODY_" + labelIndex;
         String endLabel = "WHILE_END_" + labelIndex;
+
+        // Test the condition and either enter the body or leave the loop.
         Label testMarker = new Label(testLabel);
-        emitContextual(testMarker);
+        emit(testMarker, loop);
         emitExpression(loop.condition());
         IfGoto branchToBody = new IfGoto(bodyLabel);
-        emitContextual(branchToBody);
+        emit(branchToBody, loop);
         Goto branchToEnd = new Goto(endLabel);
-        emitContextual(branchToEnd);
+        emit(branchToEnd, loop);
+
+        // Translate the body and jump back to the condition for the next iteration.
         Label bodyMarker = new Label(bodyLabel);
-        emitContextual(bodyMarker);
+        emit(bodyMarker, loop);
         emitStatements(loop.body());
         Goto branchToTest = new Goto(testLabel);
-        emitContextual(branchToTest);
+        emit(branchToTest, loop);
+
+        // Mark where execution continues after the loop.
         Label endMarker = new Label(endLabel);
-        emitContextual(endMarker);
+        emit(endMarker, loop);
     }
 
-    /**
-     * Writes an expression that leaves one value on the stack. Reports a block if it needs multiple
-     * instructions.
-     */
+    /** Writes an expression that leaves one value on the stack and reports its completed translation. */
     private void emitExpression(ExpressionNode expression) {
-        int startIndex = instructions.size();
         emitExpressionInstructions(expression);
-        // A single instruction already represents its expression without a redundant VM block.
-        if (instructions.size() - startIndex > 1) {
-            observeBlock(expression, startIndex);
-        }
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), expression);
     }
 
-    /** Chooses the VM instructions for the given expression node. */
+    /** Emits an expression's VM instructions and recursively translates its operands. */
     private void emitExpressionInstructions(ExpressionNode expression) {
         switch (expression) {
             case IntegerLiteralNode literal -> {
@@ -220,22 +243,22 @@ final class AstToVmTranslator {
             case ArrayAccessNode array -> {
                 emitArrayAddress(array.variableSymbol(), array.indexExpression(), array);
                 Pop arrayPointer = new Pop(VmSegment.POINTER, 1);
-                emitSynthetic(arrayPointer, array);
+                emit(arrayPointer, array);
                 Push readElement = new Push(VmSegment.THAT, 0);
                 emit(readElement, array);
             }
         }
     }
 
-    /** Calculates the array address as the base address plus the index. */
+    /** Emits VM code that leaves the array's base address plus its index on the stack. */
     private void emitArrayAddress(VariableSymbol variable, ExpressionNode index, AstNode cause) {
         emitVariableRead(variable, cause);
         emitExpression(index);
         Arithmetic addOffset = new Arithmetic(VmArithmeticCommand.ADD);
-        emitSynthetic(addOffset, cause);
+        emit(addOffset, cause);
     }
 
-    /** Reads a variable from the VM segment and index stored in its symbol. */
+    /** Emits a push from the VM segment and index stored in the variable's symbol. */
     private void emitVariableRead(VariableSymbol variable, AstNode cause) {
         VmSegment segment = segmentFor(variable);
         Push readVariable = new Push(segment, variable.index());
@@ -252,31 +275,37 @@ final class AstToVmTranslator {
         emit(callInstruction, call);
     }
 
-    /** Creates a string with String.new and adds each character with String.appendChar. */
+    /** Emits String.new and String.appendChar calls that construct the string literal at runtime. */
     private void emitString(StringLiteralNode literal) {
+        // Emit the allocation call with room for all characters in the literal.
         String value = literal.literalValue();
         emitWord(value.length(), literal);
         Call allocateString = new Call("String.new", 1);
-        emitSynthetic(allocateString, literal);
+        emit(allocateString, literal);
+
+        // Emit character append calls that keep the string reference on the stack.
         for (int index = 0; index < value.length(); index++) {
             emitWord(value.charAt(index), literal);
             Call appendCharacter = new Call("String.appendChar", 2);
-            emitSynthetic(appendCharacter, literal);
+            emit(appendCharacter, literal);
         }
     }
 
-    /** Pushes a 16-bit value. Uses bitwise NOT when the value is too large for push constant. */
+    /** Emits instructions that push the low 16 bits of a value, using bitwise NOT above the push constant limit. */
     private void emitWord(int value, AstNode cause) {
+        // Write the word directly when push constant supports its value.
         int unsignedWord = value & 0xffff;
         if (unsignedWord <= 32767) {
             Push wordValue = new Push(VmSegment.CONSTANT, unsignedWord);
-            emitSynthetic(wordValue, cause);
+            emit(wordValue, cause);
             return;
         }
+
+        // Build larger words by pushing their supported complement and inverting the bits.
         Push complementValue = new Push(VmSegment.CONSTANT, 0xffff - unsignedWord);
-        emitSynthetic(complementValue, cause);
+        emit(complementValue, cause);
         Arithmetic bitwiseComplement = new Arithmetic(VmArithmeticCommand.NOT);
-        emitSynthetic(bitwiseComplement, cause);
+        emit(bitwiseComplement, cause);
     }
 
     /** Translates false and null to zero, true to all set bits and this to pointer zero. */
@@ -315,31 +344,13 @@ final class AstToVmTranslator {
             case NOT -> new Arithmetic(VmArithmeticCommand.NOT);
         };
         emit(instruction, operator);
+        observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), operator);
     }
 
-    /** Adds a VM instruction and reports its module and source AST node for MAPS_TO. */
+    /** Adds a VM instruction and reports its module and source AST node. */
     private void emit(VmInstruction instruction, AstNode cause) {
         instructions.add(instruction);
-        observer.vmInstructionEmitted(classNode.name(), instruction, cause);
-    }
-
-    /** Maps a helper instruction directly when it represents part of the AST operation. */
-    private void emitSynthetic(VmInstruction instruction, AstNode cause) {
-        emit(instruction, cause);
-    }
-
-    /** Adds structural control flow whose source context comes from its containing VM block. */
-    private void emitContextual(VmInstruction instruction) {
-        instructions.add(instruction);
-        observer.vmInstructionEmittedWithoutAstMapping(classNode.name(), instruction);
-    }
-
-    /** Reports the instructions generated for an AST node. Empty ranges do not create VM blocks. */
-    private void observeBlock(AstNode cause, int startIndex) {
-        if (instructions.size() > startIndex) {
-            VmInstructionRange range = new VmInstructionRange(classNode.name(), startIndex, instructions.size());
-            observer.vmBlockEmitted(cause, range);
-        }
+        observer.vmInstructionEmitted(classNodeToTranslate.name(), instruction, cause);
     }
 
     /** Selects the VM memory segment from the variable storage kind. */

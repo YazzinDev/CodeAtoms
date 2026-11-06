@@ -832,7 +832,7 @@ class OnionArchitectureTest {
                 .callMethodWhere(DescribedPredicate.describe(
                         "invoke a compiler observation callback",
                         methodCall -> methodCall.getTargetOwner().isAssignableTo(CompilationObserver.class)
-                                && !methodCall.getTarget().getName().equals("collectedObservations")));
+                                && !methodCall.getTarget().getName().equals("assembleCompilationObservations")));
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);

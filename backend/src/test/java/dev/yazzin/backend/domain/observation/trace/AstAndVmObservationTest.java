@@ -12,6 +12,7 @@ import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.service.optimization.AstOptimizationService;
@@ -31,7 +32,7 @@ class AstAndVmObservationTest {
             JackSourceTestFactory.optimizationProgram("observation-hierarchy", "Example.jack");
 
     @Test
-    @DisplayName("JACK compilation records each class, subroutine, block, return and expression as direct AST children")
+    @DisplayName("JACK compilation records direct containment from the class through its return expressions")
     void collectsAstHierarchyDuringCompilation() {
         // Arrange
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
@@ -39,14 +40,14 @@ class AstAndVmObservationTest {
         // Act
         JackAstCompilationResult compilationResult =
                 CompilerTestFactory.jackCompiler().compile(List.of(sourceDocument), compilationTraceObserver);
-        CompilationObservations astObservations = compilationTraceObserver.collectedObservations();
+        CompilationObservations astObservations = compilationTraceObserver.assembleCompilationObservations();
 
         // Assert
         assertThat(compilationResult).isInstanceOf(JackAstCompilationResult.Success.class);
         ClassNode originalClassNode =
                 ((JackAstCompilationResult.Success) compilationResult).classes().getFirst();
         assertClassHierarchy(astObservations, originalClassNode);
-        assertThat(astObservations.vmBlocks()).isEmpty();
+        assertThat(astObservations.vmGroupFragmentsByModule()).isEmpty();
     }
 
     @Test
@@ -62,27 +63,27 @@ class AstAndVmObservationTest {
         List<ClassNode> finalClassNodes = new AstOptimizationService()
                 .optimize(checkedJackAst.classes(), EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
                 .finalClassNodes();
-        CompilationObservations astObservations = compilationTraceObserver.collectedObservations();
+        CompilationObservations astObservations = compilationTraceObserver.assembleCompilationObservations();
 
         // Assert
         assertThat(finalClassNodes).containsExactly(originalClassNode);
         assertClassHierarchy(astObservations, originalClassNode);
-        assertThat(astObservations.vmBlocks()).isEmpty();
+        assertThat(astObservations.vmGroupFragmentsByModule()).isEmpty();
     }
 
     @ParameterizedTest(name = "VM block parents follow AST ancestry with optimization enabled: {0}")
     @ValueSource(booleans = {false, true})
-    @DisplayName("VM blocks with equal instruction ranges retain distinct parents and AST mappings")
-    void collectsVmHierarchyForOriginalAndOptimizedAst(boolean optimizeAst) {
+    @DisplayName("Nested VM groups retain direct parents and AST mappings when they contain the same instructions")
+    void collectsVmHierarchyWithAndWithoutOptimization(boolean enableOptimization) {
         // Arrange
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
         JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success)
                 CompilerTestFactory.jackCompiler().compile(List.of(sourceDocument), compilationTraceObserver);
-        CompilationObservations originalAstObservations = compilationTraceObserver.collectedObservations();
+        CompilationObservations originalAstObservations = compilationTraceObserver.assembleCompilationObservations();
 
         // Act
         List<ClassNode> generatedClassNodes = checkedJackAst.classes();
-        if (optimizeAst) {
+        if (enableOptimization) {
             generatedClassNodes = new AstOptimizationService()
                     .optimize(generatedClassNodes, EnumSet.allOf(OptimizationRule.class), compilationTraceObserver)
                     .finalClassNodes();
@@ -91,51 +92,75 @@ class AstAndVmObservationTest {
         for (VmModule generatedModule : generatedModules) {
             new VmTextRenderingService().render(generatedModule, compilationTraceObserver);
         }
-        CompilationObservations observations = compilationTraceObserver.collectedObservations();
-        CompilationObservations repeatedSnapshot = compilationTraceObserver.collectedObservations();
+        CompilationObservations observations = compilationTraceObserver.assembleCompilationObservations();
+        CompilationObservations repeatedSnapshot = compilationTraceObserver.assembleCompilationObservations();
 
         // Assert
         ClassNode generatedClassNode = generatedClassNodes.getFirst();
         List<AstFragment> generatedAstFragments = observations.astFragments();
-        for (SubroutineNode subroutine : generatedClassNode.subroutines()) {
+        FragmentId moduleGroupId = vmGroupIdForAstNode(observations, generatedClassNode);
+        for (int subroutineIndex = 0;
+                subroutineIndex < generatedClassNode.subroutines().size();
+                subroutineIndex++) {
+            SubroutineNode subroutine = generatedClassNode.subroutines().get(subroutineIndex);
             ReturnStatementNode returned =
                     (ReturnStatementNode) subroutine.body().statements().getFirst();
             AstNode expression = returned.returnExpression().orElseThrow();
-            VmBlock subroutineBlock = blockForNode(observations, subroutine);
-            VmBlock bodyBlock = blockForNode(observations, subroutine.body());
-            VmBlock returnBlock = blockForNode(observations, returned);
-            VmBlock expressionBlock = blockForNode(observations, expression);
-            assertThat(bodyBlock.instructions()).isEqualTo(returnBlock.instructions());
+            FragmentId subroutineBlock = vmGroupIdForAstNode(observations, subroutine);
+            FragmentId bodyBlock = vmGroupIdForAstNode(observations, subroutine.body());
+            FragmentId returnBlock = vmGroupIdForAstNode(observations, returned);
+            FragmentId expressionBlock = vmGroupIdForAstNode(observations, expression);
             assertThatObservations(observations)
                     .hasRelation(
-                            RelationType.MAPS_TO,
-                            astFragmentId(generatedAstFragments, generatedClassNode),
-                            subroutineBlock.fragment().id())
-                    .hasRelation(
-                            RelationType.MAPS_TO,
-                            astFragmentId(generatedAstFragments, returned),
-                            returnBlock.fragment().id())
-                    .hasRelation(
-                            RelationType.CONTAINS,
-                            subroutineBlock.fragment().id(),
-                            bodyBlock.fragment().id())
-                    .hasRelation(
-                            RelationType.CONTAINS,
-                            bodyBlock.fragment().id(),
-                            returnBlock.fragment().id())
-                    .hasRelation(
-                            RelationType.CONTAINS,
-                            returnBlock.fragment().id(),
-                            expressionBlock.fragment().id());
-            assertInstructionParent(observations, subroutineBlock.instructions().startIndex(), subroutineBlock);
-            assertInstructionParent(observations, expressionBlock.instructions().startIndex(), expressionBlock);
-            assertInstructionParent(observations, returnBlock.instructions().endIndexExclusive() - 1, returnBlock);
+                            RelationType.MAPS_TO, astFragmentId(generatedAstFragments, subroutine), subroutineBlock)
+                    .hasRelation(RelationType.CONTAINS, moduleGroupId, subroutineBlock)
+                    .hasRelation(RelationType.MAPS_TO, astFragmentId(generatedAstFragments, returned), returnBlock)
+                    .hasRelation(RelationType.CONTAINS, subroutineBlock, bodyBlock)
+                    .hasRelation(RelationType.CONTAINS, bodyBlock, returnBlock)
+                    .hasRelation(RelationType.CONTAINS, returnBlock, expressionBlock);
+            int functionInstructionIndex = subroutineIndex * 5;
+            assertInstructionParent(observations, functionInstructionIndex, subroutineBlock);
+            assertInstructionParent(observations, functionInstructionIndex + 1, expressionBlock);
+            assertInstructionParent(observations, functionInstructionIndex + 4, returnBlock);
         }
         assertThat(repeatedSnapshot).isEqualTo(observations);
         assertThat(observations.relations())
                 .extracting(relation -> relation.id())
                 .doesNotHaveDuplicates();
-        assertThat(originalAstObservations.vmBlocks()).isEmpty();
+        assertThat(originalAstObservations.vmGroupFragmentsByModule()).isEmpty();
+    }
+
+    @Test
+    @DisplayName("Constructor setup instructions belong to the subroutine group without direct AST mappings")
+    void collectsConstructorSetupAsContext() {
+        // Arrange
+        SourceDocument source = new SourceDocument(
+                "Object.jack",
+                "class Object { field int value; constructor Object new() { let value = 1; return this; } }");
+        CompilationTraceObserver observer = new CompilationTraceObserver();
+        JackAstCompilationResult.Success checkedAst = (JackAstCompilationResult.Success)
+                CompilerTestFactory.jackCompiler().compile(List.of(source), observer);
+
+        // Act
+        VmModule module =
+                new VmCompiler().compile(checkedAst.classes(), observer).getFirst();
+        new VmTextRenderingService().render(module, observer);
+        CompilationObservations observations = observer.assembleCompilationObservations();
+
+        // Assert
+        FragmentId subroutineGroup = vmGroupIdForAstNode(
+                observations, checkedAst.classes().getFirst().subroutines().getFirst());
+        for (int instructionIndex = 0; instructionIndex < 4; instructionIndex++) {
+            FragmentId instructionId = observations
+                    .vmInstructions()
+                    .get(instructionIndex)
+                    .fragment()
+                    .id();
+            assertInstructionParent(observations, instructionIndex, subroutineGroup);
+            assertThat(observations.relations())
+                    .noneMatch(relation -> relation.type() == RelationType.MAPS_TO
+                            && relation.targets().contains(instructionId));
+        }
     }
 
     /** Checks both subroutines so equal expressions retain their own direct AST parents. */
@@ -190,17 +215,28 @@ class AstAndVmObservationTest {
                 .id();
     }
 
-    /** Selects a block by its recorded source node rather than its potentially shared instruction range. */
-    private VmBlock blockForNode(CompilationObservations observations, AstNode sourceAstNode) {
-        return observations.vmBlocks().stream()
-                .filter(block -> block.sourceAstNode() == sourceAstNode)
+    /** Returns the ID of the VM group directly mapped from this exact AST occurrence. */
+    private FragmentId vmGroupIdForAstNode(CompilationObservations observations, AstNode sourceAstNode) {
+        // Resolve the source AST fragment and collect the available VM group IDs.
+        FragmentId sourceId = astFragmentId(observations.astFragments(), sourceAstNode);
+        List<FragmentId> groupIds = observations.vmGroupFragmentsByModule().values().stream()
+                .flatMap(List::stream)
+                .map(Fragment::id)
+                .toList();
+
+        // Follow direct mappings from this AST occurrence to a VM group.
+        return observations.relations().stream()
+                .filter(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.sources().contains(sourceId))
+                .flatMap(relation -> relation.targets().stream())
+                .filter(groupIds::contains)
                 .findFirst()
                 .orElseThrow();
     }
 
-    /** Each instruction has one direct parent even when several enclosing blocks cover its index. */
+    /** Checks that the observed instruction has exactly the expected VM group as its direct parent. */
     private void assertInstructionParent(
-            CompilationObservations observations, int instructionIndex, VmBlock expectedParent) {
+            CompilationObservations observations, int instructionIndex, FragmentId expectedParent) {
         FragmentId instructionId =
                 observations.vmInstructions().get(instructionIndex).fragment().id();
         assertThat(observations.relations().stream()
@@ -208,6 +244,6 @@ class AstAndVmObservationTest {
                                 && relation.targets().contains(instructionId))
                         .flatMap(relation -> relation.sources().stream())
                         .toList())
-                .containsExactly(expectedParent.fragment().id());
+                .containsExactly(expectedParent);
     }
 }

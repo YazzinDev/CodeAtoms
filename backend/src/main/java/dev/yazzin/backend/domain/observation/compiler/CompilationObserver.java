@@ -45,17 +45,11 @@ public interface CompilationObserver {
     /** Reports generated JACK text, node ranges and parents so the trace observer can create and connect fragments. */
     default void jackClassRendered(RenderedJackClass renderedJackClass) {}
 
-    /**
-     * Reports a VM instruction, its module and the AST node it translates. The trace observer adds
-     * MAPS_TO.
-     */
+    /** Reports a generated VM instruction with the AST node responsible for it. */
     default void vmInstructionEmitted(String moduleName, VmInstruction instruction, AstNode cause) {}
 
-    /** Reports a VM instruction without a direct AST mapping. Its containing VM block provides the AST connection. */
-    default void vmInstructionEmittedWithoutAstMapping(String moduleName, VmInstruction instruction) {}
-
-    /** Reports the instruction range generated for an AST node so it can be shown as a VM block. */
-    default void vmBlockEmitted(AstNode cause, VmInstructionRange instructions) {}
+    /** Reports that all instructions for this AST node and its children have been emitted. */
+    default void vmNodeTranslationCompleted(String moduleName, AstNode sourceAstNode) {}
 
     /**
      * Reports the text range for the same instruction object passed during emission. The span
@@ -63,7 +57,7 @@ public interface CompilationObserver {
      */
     default void vmInstructionRendered(VmInstruction instruction, SourceSpan span) {}
 
-    /** Reports a complete VM module and its text so the trace observer can finish block and instruction relations. */
+    /** Reports a complete VM module and its rendered text. */
     default void vmModuleRendered(RenderedVmModule module) {}
 
     /** Reports a VM instruction from bundled OS code, which has no submitted JACK source or AST. */

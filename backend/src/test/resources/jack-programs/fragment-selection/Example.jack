@@ -1,0 +1,30 @@
+class Example {
+    field Array data;
+
+    method void run(int index, int value) {
+        var int first, second;
+        let data[index + 1] = data[value] + 2;
+        do consume(value + 1);
+        if (value > 0) {
+            let first = value;
+        } else {
+            let first = 0;
+        }
+        while (value > 0) {
+            let value = value - 1;
+        }
+        return;
+    }
+
+    method int consume(int value) {
+        return value + 1;
+    }
+
+    function int folded() {
+        return 2 + 3;
+    }
+
+    function int noArguments() {
+        return Example.folded();
+    }
+}

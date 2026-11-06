@@ -6,10 +6,12 @@ import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 /**
- * Holds the fragments, relations and rendered JACK and VM documents reported so far by one compiler run.
+ * Holds a compiler run's collected fragments, relations, instruction text spans and rendered JACK and VM documents.
  * Used to check individual stages and to build the trace after compilation succeeds.
  */
 public record CompilationObservations(
@@ -19,7 +21,7 @@ public record CompilationObservations(
         List<OptimizedAstState> optimizedAstStates,
         List<OptimizedJackFragment> optimizedJackFragments,
         List<VmInstructionFragment> vmInstructions,
-        List<VmBlock> vmBlocks,
+        Map<String, List<Fragment>> vmGroupFragmentsByModule,
         List<RenderedVmModule> renderedModules,
         Optional<VmBootstrap> vmBootstrap,
         Optional<Fragment> vmBootstrapRootFragment,
@@ -28,7 +30,7 @@ public record CompilationObservations(
         List<HackBlockFragment> hackBlocks,
         List<HackInstructionFragment> hackInstructions,
         List<BinaryInstructionFragment> binaryInstructions) {
-    /** Copies the lists so changes in the observer cannot change this result. */
+    /** Copies the collections so later observer changes do not alter this snapshot. */
     public CompilationObservations {
         jackSourceFragments = List.copyOf(jackSourceFragments);
         astFragments = List.copyOf(astFragments);
@@ -36,7 +38,8 @@ public record CompilationObservations(
         optimizedAstStates = List.copyOf(optimizedAstStates);
         optimizedJackFragments = List.copyOf(optimizedJackFragments);
         vmInstructions = List.copyOf(vmInstructions);
-        vmBlocks = List.copyOf(vmBlocks);
+        vmGroupFragmentsByModule = vmGroupFragmentsByModule.entrySet().stream()
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> List.copyOf(entry.getValue())));
         renderedModules = List.copyOf(renderedModules);
         relations = List.copyOf(relations);
         optimizationRelations = List.copyOf(optimizationRelations);

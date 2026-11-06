@@ -121,6 +121,10 @@ public final class JackAstBuilderVisitor extends JackParserBaseVisitor<AstNode> 
         List<VariableDeclarationNode> declarations = new ArrayList<>();
 
         for (JackParser.VarDecContext localVariableDeclarationContext : subroutineBodyContext.varDec()) {
+            // Observe the complete declaration as the parent of its individual variables.
+            observation.enterJackObservation(JackFragmentType.LOCAL_VAR_DEC, localVariableDeclarationContext);
+
+            // Build and associate one AST declaration for each variable name.
             for (TerminalNode variableNameNode : localVariableDeclarationContext.IDENTIFIER()) {
                 VariableSymbol symbol = currentSubroutineScope.resolveVariable(variableNameNode.getText());
                 Token variableToken = variableNameNode.getSymbol();
@@ -129,6 +133,7 @@ public final class JackAstBuilderVisitor extends JackParserBaseVisitor<AstNode> 
                 observation.finishJackObservationWithAstNode(declaration);
                 declarations.add(declaration);
             }
+            observation.exitJackObservation();
         }
 
         return declarations;

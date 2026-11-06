@@ -114,7 +114,7 @@ class CompilationTraceAssemblyServiceTest {
                 new PreparedVmProgram(List.of(renderedVmModule), false),
                 new RenderedHackProgram(List.of(), "", false),
                 new RenderedBinaryProgram(List.of(), ""),
-                observer.collectedObservations());
+                observer.assembleCompilationObservations());
     }
 
     /** Selects the stage by its public identity so content checks do not depend on list positions. */

@@ -40,7 +40,7 @@ class OptimizedJackObservationTest {
         // Act
         RenderedJackClass renderedJackClass =
                 jackTextRenderingService.render(optimizedClassNode, compilationTraceObserver);
-        CompilationObservations observations = compilationTraceObserver.collectedObservations();
+        CompilationObservations observations = compilationTraceObserver.assembleCompilationObservations();
 
         // Assert
         assertThat(observations.optimizedJackFragments()).hasSameSizeAs(renderedJackClass.nodeSpans());
@@ -99,10 +99,10 @@ class OptimizedJackObservationTest {
         ClassNode optimizedClassNode = compileOptimizedClass(compilationTraceObserver);
         RenderedJackClass firstRenderedClass =
                 jackTextRenderingService.render(optimizedClassNode, compilationTraceObserver);
-        CompilationObservations firstObservations = compilationTraceObserver.collectedObservations();
+        CompilationObservations firstObservations = compilationTraceObserver.assembleCompilationObservations();
         RenderedJackClass secondRenderedClass =
                 jackTextRenderingService.render(optimizedClassNode, compilationTraceObserver);
-        CompilationObservations observations = compilationTraceObserver.collectedObservations();
+        CompilationObservations observations = compilationTraceObserver.assembleCompilationObservations();
         OptimizedJackRepresentationProjectionService projectionService =
                 new OptimizedJackRepresentationProjectionService();
 

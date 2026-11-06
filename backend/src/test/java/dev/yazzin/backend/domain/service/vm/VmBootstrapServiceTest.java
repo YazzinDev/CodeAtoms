@@ -24,7 +24,7 @@ class VmBootstrapServiceTest {
 
         // Act
         VmBootstrap bootstrap = service.createVmBootstrap(program, observer);
-        CompilationObservations collected = observer.collectedObservations();
+        CompilationObservations collected = observer.assembleCompilationObservations();
 
         // Assert
         assertThat(VmBootstrap.INITIAL_STACK_POINTER).isEqualTo(256);

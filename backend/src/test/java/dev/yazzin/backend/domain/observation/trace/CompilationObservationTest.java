@@ -14,11 +14,11 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
 import dev.yazzin.backend.domain.model.compiler.vm.VmSegment;
+import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
-import dev.yazzin.backend.domain.observation.compiler.VmInstructionRange;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
@@ -34,7 +34,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class CompilationObservationTest {
 
     @Test
-    @DisplayName("Assignment literals, operator, target and implicit return retain exact VM origins")
+    @DisplayName("Assignment literals, operator, target and bare return retain exact VM origins")
     void collectsAssignmentProvenance() {
         // Arrange
         SourceDocument source = new SourceDocument("Main.jack", JackSourceTestFactory.assignment());
@@ -62,21 +62,26 @@ class CompilationObservationTest {
         assertThat(collected.jackSourceFragments())
                 .noneSatisfy(fragment -> assertThat(sourceText(fragment)).isEqualTo("0"));
         JackSourceFragment expression = jackSourceFragment(collected, JackFragmentType.BINARY_EXPRESSION, "2 + 3");
-        VmBlock expressionBlock = collected.vmBlocks().stream()
-                .filter(block -> block.instructions().equals(new VmInstructionRange("Main", 1, 4)))
+        FragmentId expressionGroupId = collected.relations().stream()
+                .filter(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.sources().contains(mappedAstId(collected, expression)))
+                .flatMap(relation -> relation.targets().stream())
                 .findFirst()
                 .orElseThrow();
-        assertThatObservations(collected)
-                .hasRelation(
-                        RelationType.MAPS_TO,
-                        mappedAstId(collected, expression),
-                        expressionBlock.fragment().id());
-        assertThat(collected.vmBlocks())
-                .extracting(VmBlock::instructions)
-                .contains(
-                        new VmInstructionRange("Main", 1, 5),
-                        new VmInstructionRange("Main", 5, 7),
-                        new VmInstructionRange("Main", 0, 7));
+        assertThat(collected.vmGroupFragmentsByModule().get("Main"))
+                .extracting(Fragment::id)
+                .contains(expressionGroupId);
+        for (int instructionIndex : List.of(1, 2, 3)) {
+            assertThatObservations(collected)
+                    .hasRelation(
+                            RelationType.CONTAINS,
+                            expressionGroupId,
+                            collected
+                                    .vmInstructions()
+                                    .get(instructionIndex)
+                                    .fragment()
+                                    .id());
+        }
     }
 
     @ParameterizedTest
@@ -283,7 +288,7 @@ class CompilationObservationTest {
 
         // Assert
         assertThat(observed).isEqualTo(standalone);
-        assertThatObservations(observer.collectedObservations())
+        assertThatObservations(observer.assembleCompilationObservations())
                 .hasConsistentOccurrences()
                 .hasCompleteRenderedInstructions();
     }
@@ -314,7 +319,7 @@ class CompilationObservationTest {
 
         // Assert
         assertThat(observed).isEqualTo(standalone);
-        assertThatObservations(observer.collectedObservations())
+        assertThatObservations(observer.assembleCompilationObservations())
                 .hasConsistentOccurrences()
                 .hasCompleteRenderedInstructions();
     }
@@ -365,7 +370,7 @@ class CompilationObservationTest {
         assertThat(collected.jackSourceFragments()).hasSize(1);
         assertThat(collected.astFragments()).hasSize(1);
         assertThat(collected.vmInstructions()).isEmpty();
-        assertThat(collected.vmBlocks()).isEmpty();
+        assertThat(collected.vmGroupFragmentsByModule()).isEmpty();
         assertThat(collected.renderedModules())
                 .singleElement()
                 .satisfies(module -> assertThat(module.text()).isEmpty());
@@ -403,8 +408,8 @@ class CompilationObservationTest {
         AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources, observer);
 
         // Act
-        CompilationObservations first = observer.collectedObservations();
-        CompilationObservations second = observer.collectedObservations();
+        CompilationObservations first = observer.assembleCompilationObservations();
+        CompilationObservations second = observer.assembleCompilationObservations();
 
         // Assert
         assertThat(second).isEqualTo(first);
@@ -415,7 +420,7 @@ class CompilationObservationTest {
     private CompilationObservations collect(List<SourceDocument> sources) {
         CompilationTraceObserver observer = new CompilationTraceObserver();
         AstAndVmTestProgram result = CompilerTestFactory.compileVm(sources, observer);
-        return observer.collectedObservations();
+        return observer.assembleCompilationObservations();
     }
 
     /** Selects source syntax by its original spelling rather than by generated fragment IDs. */
