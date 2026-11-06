@@ -1,7 +1,10 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { Representation } from "../../domain/model/representation/Representation";
+import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 import { Stage } from "../../domain/model/representation/Stage";
+import type { FragmentId } from "../../domain/model/fragment/FragmentId";
+import type { GraphIndices } from "../../domain/services/GraphIndices";
 
 export interface TraceTab {
   readonly key: string;
@@ -10,7 +13,7 @@ export interface TraceTab {
   readonly optimizationSourceFile?: string;
 }
 
-/** Project files and stored OS modules get separate views without inventing source documents. */
+/** Creates source and optimization tabs for each file, plus OS and startup tabs. */
 export function buildTraceTabs(trace: CompilationTrace): readonly TraceTab[] {
   const sourceRepresentations = new Map<string, Representation[]>();
   const supportingTabs: TraceTab[] = [];
@@ -37,14 +40,93 @@ export function buildTraceTabs(trace: CompilationTrace): readonly TraceTab[] {
       });
     }
   }
-  const sourceTabs: TraceTab[] = [...sourceRepresentations].map(
-    ([sourceFile, representations]) => ({
-      key: `source:${sourceFile}`,
-      label: sourceFile,
-      representations,
-    }),
+  const optimizedSourceFiles = new Set(
+    trace.optimizationSteps.map((optimizationStep) => optimizationStep.sourceFile),
   );
+  const sourceTabs: TraceTab[] = [];
+  for (const [sourceFile, representations] of sourceRepresentations) {
+    sourceTabs.push({ key: `source:${sourceFile}`, label: sourceFile, representations });
+    // Only files with optimization steps need a comparison tab.
+    if (optimizedSourceFiles.has(sourceFile)) {
+      sourceTabs.push({
+        key: `optimization:${sourceFile}`,
+        label: `Optimizations: ${sourceFile}`,
+        representations: [],
+        optimizationSourceFile: sourceFile,
+      });
+    }
+  }
   return [...sourceTabs, ...supportingTabs];
+}
+
+/** Finds the tab for a fragment's source file or VM module. */
+export function resolveFragmentTraceTabKey(
+  fragmentId: FragmentId,
+  traceTabs: readonly TraceTab[],
+  graphIndices: GraphIndices,
+): string | undefined {
+  const tabKeyByRepresentationId = new Map(
+    traceTabs.flatMap((traceTab) =>
+      traceTab.representations.map((representation) => [representation.id, traceTab.key] as const),
+    ),
+  );
+  const visitedFragmentIds = new Set<FragmentId>();
+  let pendingFragmentIds: readonly FragmentId[] = [fragmentId];
+  while (pendingFragmentIds.length > 0) {
+    const ownerTabKeys = findFragmentOwnerTabs(
+      pendingFragmentIds,
+      tabKeyByRepresentationId,
+      graphIndices,
+    );
+    // Return a tab only when all matching fragments belong to the same tab.
+    if (ownerTabKeys.size > 0) {
+      return ownerTabKeys.size === 1 ? ownerTabKeys.values().next().value : undefined;
+    }
+    pendingFragmentIds = collectIncomingFragments(
+      pendingFragmentIds,
+      visitedFragmentIds,
+      graphIndices,
+    );
+  }
+  return undefined;
+}
+
+/** Finds the tabs that contain the given source or VM fragments. */
+function findFragmentOwnerTabs(
+  fragmentIds: readonly FragmentId[],
+  tabKeyByRepresentationId: ReadonlyMap<RepresentationId, string>,
+  graphIndices: GraphIndices,
+): ReadonlySet<string> {
+  const ownerTabKeys = new Set<string>();
+  for (const fragmentId of fragmentIds) {
+    const representation = graphIndices.representationByFragmentId.get(fragmentId);
+    const ownerTabKey = representation && tabKeyByRepresentationId.get(representation.id);
+    // HACK and BINARY are shared by all tabs and cannot identify a file.
+    if (ownerTabKey !== undefined) {
+      ownerTabKeys.add(ownerTabKey);
+    }
+  }
+  return ownerTabKeys;
+}
+
+/** Follows incoming links to find the next fragments to check. */
+function collectIncomingFragments(
+  fragmentIds: readonly FragmentId[],
+  visitedFragmentIds: Set<FragmentId>,
+  graphIndices: GraphIndices,
+): readonly FragmentId[] {
+  const incomingFragmentIds = new Set<FragmentId>();
+  for (const fragmentId of fragmentIds) {
+    // Skip fragments already checked to avoid following the same links again.
+    if (visitedFragmentIds.has(fragmentId)) {
+      continue;
+    }
+    visitedFragmentIds.add(fragmentId);
+    for (const relation of graphIndices.incomingRelations.get(fragmentId) ?? []) {
+      relation.sources.forEach((sourceFragmentId) => incomingFragmentIds.add(sourceFragmentId));
+    }
+  }
+  return [...incomingFragmentIds].filter((fragmentId) => !visitedFragmentIds.has(fragmentId));
 }
 
 /** Shared machine output stays complete. A tab adds only its own available source stages. */

@@ -45,19 +45,6 @@
   color: var(--syntax-neutral);
 }
 
-.representation-tree__icon-mask {
-  display: inline-block;
-  width: 0.875rem;
-  height: 0.875rem;
-  background-color: currentColor;
-  mask-repeat: no-repeat;
-  mask-position: center;
-  mask-size: contain;
-  -webkit-mask-repeat: no-repeat;
-  -webkit-mask-position: center;
-  -webkit-mask-size: contain;
-}
-
 .representation-tree__icon--string {
   color: var(--syntax-string);
 }

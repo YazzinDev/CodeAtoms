@@ -1,43 +1,70 @@
 .ui-button {
-  cursor: pointer;
-}
-.ui-button--toolbar {
-  height: 28px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  font-size: 12px;
-  font-weight: 500;
-  padding: 0 10px;
-  border-radius: 4px;
-  transition: all 0.15s ease;
+  justify-content: center;
+  gap: 6px;
+  min-height: var(--ui-control-height);
+  padding: 5px 10px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  background: var(--ui-surface-subtle);
+  color: var(--ui-text);
+  font: var(--ui-text-control);
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
 }
-.ui-button--toolbar:hover {
-  background: #f1f5f9;
-  border-color: #94a3b8;
-  color: #0f172a;
+.ui-button:enabled:hover {
+  background: var(--ui-hover);
+  border-color: var(--ui-border-strong);
 }
-.ui-button--restore {
-  background: #e2e8f0;
-  border: 1px solid #cbd5e1;
-  color: #334155;
-  font-size: 12px;
-  padding: 4px 10px;
-  border-radius: 4px;
-}
-.ui-button--restore:hover {
-  background: #cbd5e1;
+.ui-button:enabled:active {
+  background: var(--ui-pressed);
 }
 .ui-button--plain {
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
+  border-color: transparent;
+  background: transparent;
+}
+.ui-button--primary {
+  background: var(--ui-accent);
+  border-color: var(--ui-accent);
+  color: var(--ui-on-accent);
+}
+.ui-button--primary:enabled:hover,
+.ui-button--primary:enabled:active {
+  background: var(--ui-accent-hover);
+  border-color: var(--ui-accent-hover);
+}
+.ui-button--danger {
+  background: var(--ui-danger);
+  border-color: var(--ui-danger);
+  color: var(--ui-on-danger);
+}
+.ui-button--danger:enabled:hover {
+  background: var(--ui-danger-hover);
+  border-color: var(--ui-danger-hover);
+}
+.ui-button--danger:enabled:active {
+  background: var(--ui-danger-pressed);
+  border-color: var(--ui-danger-pressed);
+}
+.ui-button:disabled,
+[inert] .ui-button {
+  background: var(--ui-disabled-surface);
+  border-color: var(--ui-border);
+  color: var(--ui-disabled-text);
+  cursor: not-allowed;
 }
 .ui-button:focus-visible {
-  outline: 2px solid #0ea5e9;
-  outline-offset: -3px;
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-button {
+    transition: none;
+  }
 }

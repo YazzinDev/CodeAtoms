@@ -1,23 +1,29 @@
 import type { CompilationDiagnostic } from "../../../application/model/CompilationDiagnostic";
+import { DismissibleNotice } from "./DismissibleNotice";
 import "./ProjectDiagnostics.css";
 
 interface ProjectDiagnosticsProps {
   readonly errorMessage: string | null;
   readonly diagnostics: readonly CompilationDiagnostic[];
+  readonly onDismiss: () => void;
 }
 
 /** Failed compilation explains the rejected input while the existing trace remains available. */
-export function ProjectDiagnostics({ errorMessage, diagnostics }: ProjectDiagnosticsProps) {
+export function ProjectDiagnostics({
+  errorMessage,
+  diagnostics,
+  onDismiss,
+}: ProjectDiagnosticsProps) {
+  // Keep the workbench clear when there are no errors.
+  if (!errorMessage && diagnostics.length === 0) {
+    return null;
+  }
+
   return (
-    <>
-      {errorMessage && (
-        <p className="project-error" role="alert">
-          Could not open project. {errorMessage}
-        </p>
-      )}
-      {diagnostics.length > 0 && (
-        <div className="project-error" role="alert">
-          <p>Could not open project.</p>
+    <DismissibleNotice onDismiss={onDismiss}>
+      <div className="project-error">
+        <p>Could not open project.{errorMessage ? ` ${errorMessage}` : ""}</p>
+        {diagnostics.length > 0 && (
           <ul>
             {diagnostics.map((diagnostic, diagnosticIndex) => (
               <li key={`${diagnostic.code}-${diagnosticIndex}`}>
@@ -29,8 +35,8 @@ export function ProjectDiagnostics({ errorMessage, diagnostics }: ProjectDiagnos
               </li>
             ))}
           </ul>
-        </div>
-      )}
-    </>
+        )}
+      </div>
+    </DismissibleNotice>
   );
 }

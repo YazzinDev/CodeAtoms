@@ -1,0 +1,9 @@
+.compiler-explorer__project-actions {
+  display: contents;
+}
+.compiler-explorer__header[data-compact="true"] .compiler-explorer__project-actions > .ui-button {
+  width: 100%;
+  min-height: 36px;
+  justify-content: flex-start;
+  padding: 8px;
+}

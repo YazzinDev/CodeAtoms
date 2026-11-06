@@ -1,33 +1,28 @@
-import type { MouseEvent } from "react";
-import { Button } from "./Button";
+import type { MouseEventHandler } from "react";
+import { IconButton } from "./IconButton";
+import { SvgIcon } from "./SvgIcon";
+import closeIconUrl from "../../assets/icons/controls/close.svg";
 import "./CloseButton.css";
 
 interface CloseButtonProps {
   readonly label: string;
   readonly className?: string;
-  readonly onClose: () => void;
+  readonly onClose: MouseEventHandler<HTMLButtonElement>;
   readonly disabled?: boolean;
 }
 
-/** Every close action needs a readable name and must preserve the current fragment selection. */
+/** Gives close actions a consistent symbol and a readable name. */
 export function CloseButton({ label, className = "", onClose, disabled }: CloseButtonProps) {
-  function handleClose(clickEvent: MouseEvent<HTMLButtonElement>): void {
-    // Closing a view must not reach the document's deselection listener.
-    clickEvent.stopPropagation();
-    onClose();
-  }
   return (
-    <Button
+    <IconButton
       appearance="plain"
       className={`ui-close-button ${className}`.trim()}
-      aria-label={label}
+      label={label}
       title={label}
       disabled={disabled}
-      onClick={handleClose}
+      onClick={onClose}
     >
-      <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
-        <path d="M2 2L10 10M10 2L2 10" stroke="currentColor" strokeWidth="1.5" />
-      </svg>
-    </Button>
+      <SvgIcon iconUrl={closeIconUrl} size={12} />
+    </IconButton>
   );
 }

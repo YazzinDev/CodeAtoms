@@ -1,4 +1,4 @@
-import { useCallback, useMemo, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useMemo, type CSSProperties } from "react";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
 import type { Representation } from "../../../../domain/model/representation/Representation";
@@ -9,7 +9,7 @@ import { TextRepresentationViewer } from "../TextRepresentationViewer";
 import { TreeRepresentationViewer } from "../TreeRepresentationViewer";
 import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHeader";
 import "./RepresentationPanel.css";
-import { representationUnwrappedWidth } from "./representationUnwrappedWidth";
+import { representationContentWidth } from "./representationContentWidth";
 
 interface RepresentationPanelProps {
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
@@ -23,7 +23,6 @@ interface RepresentationPanelProps {
   readonly hoveredFragmentId?: FragmentId | null;
   readonly originRepresentationId?: RepresentationId | null;
   readonly onHideRepresentation?: () => void;
-  readonly headerAction?: ReactNode;
   readonly title?: string;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly onFragmentClick: (
@@ -42,10 +41,10 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
   const content: RepresentationContent = representation.content;
 
   // Code and tree labels determine the width, including rows outside the visible area.
-  const unwrappedWidth = useMemo(() => representationUnwrappedWidth(content), [content]);
+  const contentWidth = useMemo(() => representationContentWidth(content), [content]);
   const panelWidthStyle = {
     // RepresentationPanel.css uses this preferred width to distribute space between panels.
-    "--panel-unwrapped-width": unwrappedWidth,
+    "--panel-content-width": contentWidth,
   } as CSSProperties;
 
   // The panel where selection started keeps its scroll position while related panels follow it.
@@ -65,7 +64,6 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
       <RepresentationPanelHeader
         stage={representation.stage}
         onHideRepresentation={props.onHideRepresentation}
-        headerAction={props.headerAction}
         title={props.title}
       />
 

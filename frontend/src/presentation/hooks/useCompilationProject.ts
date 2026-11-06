@@ -30,13 +30,18 @@ export function useCompilationProject(repository: WorkspaceRepository) {
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
 
+  /** Clears error messages while keeping the current project. */
+  const dismissErrors = useCallback((): void => {
+    setDiagnostics([]);
+    setErrorMessage(null);
+  }, []);
+
   const cancelCompilation = useCallback((): void => {
     pendingRequest.current?.abort();
     pendingRequest.current = null;
     setBusyMessage(null);
-    setDiagnostics([]);
-    setErrorMessage(null);
-  }, []);
+    dismissErrors();
+  }, [dismissErrors]);
 
   const displayTrace = useCallback(
     (selectedTrace: CompilationTrace): void => {
@@ -167,6 +172,7 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     applyOptimizationRules,
     diagnostics,
     errorMessage,
+    dismissErrors,
     busyMessage,
     cancelCompilation,
     compileJackFiles,

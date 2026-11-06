@@ -19,7 +19,7 @@
   cursor: pointer;
   padding: 0.0625rem 0.25rem;
   border-radius: 3px;
-  color: #1e293b;
+  color: var(--ui-text);
 }
 
 .representation-tree__row:hover .representation-tree__label,

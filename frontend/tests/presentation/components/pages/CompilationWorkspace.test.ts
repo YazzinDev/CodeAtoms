@@ -1,13 +1,14 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import { deserializeCompilationTrace } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import twoFilesResponse from "../../../fixtures/live-compilation/two-files/response.json";
 import osResponse from "../../../fixtures/live-compilation/os-standalone/response.json";
 import { renderStatic } from "../../support/renderStatic";
+import { stubResizeObserver } from "../../support/resizeObserver";
 import type {
   WorkspaceRepository,
   WorkspaceRestoreResult,
@@ -44,7 +45,7 @@ it("keeps the header visible and workspace controls unavailable during restorati
   const loadingStatus = view.getByRole("status");
   expect(loadingStatus.textContent).toBe("Restoring workspace…");
   expect(header.contains(loadingStatus)).toBe(false);
-  expect(view.getByRole("combobox", { name: "Open example" })).toHaveProperty("disabled", true);
+  expect(view.getByRole("button", { name: "Open example" })).toHaveProperty("disabled", true);
   expect(view.getByLabelText("Workspace").getAttribute("aria-busy")).toBe("true");
   expect(view.getByLabelText("Workspace").querySelector(".throbber")).not.toBeNull();
   expect(view.queryByRole("tablist")).toBeNull();
@@ -95,7 +96,13 @@ it.each(["saved", "empty", "failure"] as const)(
   },
 );
 
-afterEach(cleanup);
+beforeEach(() => {
+  stubResizeObserver();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 it("opens the example in named file tabs when browser storage has no project", async () => {
   // Arrange

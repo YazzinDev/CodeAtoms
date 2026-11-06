@@ -1,4 +1,5 @@
 import "./AstNodeIcon.css";
+import { SvgIcon } from "../atoms/SvgIcon";
 import { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import classIconUrl from "../../assets/icons/ast/class.svg";
 import subroutineIconUrl from "../../assets/icons/ast/subroutine.svg";
@@ -132,14 +133,7 @@ export function AstNodeIcon(props: AstNodeIconProps) {
       className={`representation-tree__icon ${iconDefinition.modifierClassName}`}
       title={iconDefinition.title}
     >
-      <span
-        className="representation-tree__icon-mask"
-        style={{
-          maskImage: `url("${iconDefinition.iconUrl}")`,
-          WebkitMaskImage: `url("${iconDefinition.iconUrl}")`,
-        }}
-        aria-hidden="true"
-      />
+      <SvgIcon iconUrl={iconDefinition.iconUrl} size="0.875rem" />
     </span>
   );
 }

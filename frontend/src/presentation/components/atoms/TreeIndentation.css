@@ -3,7 +3,7 @@
   display: inline-block;
   width: var(--tree-indent-width);
   height: 100%;
-  border-right: 1px solid #e2e8f0;
+  border-right: 1px solid var(--ui-border-subtle);
   box-sizing: border-box;
   flex-shrink: 0;
 }

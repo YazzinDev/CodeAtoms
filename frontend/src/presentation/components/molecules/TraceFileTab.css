@@ -1,37 +1,38 @@
 .compiler-explorer__file-tab {
-  display: flex;
-  align-items: center;
+  position: relative;
   flex-shrink: 0;
   min-width: 140px;
-  background: #e2e8f0;
-  color: #475569;
-  border: 1px solid #cbd5e1;
-  border-bottom: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-border);
   border-radius: 7px 7px 0 0;
-}
-.compiler-explorer__file-tab[data-selected="false"]:hover {
-  background: #f1f5f9;
-}
-.compiler-explorer__file-tab[data-selected="true"] {
-  background: #fff;
-  border-bottom: 0;
-  padding-bottom: 1px;
-  position: relative;
-  z-index: 1;
+  background: var(--ui-hover);
 }
 .compiler-explorer__file-tab [role="tab"] {
-  padding: 11px 14px;
-  font: inherit;
-  font-size: 13px;
-  font-weight: 500;
-  flex: 1;
-  text-align: left;
-  white-space: nowrap;
+  width: 100%;
+  min-height: 38px;
+  padding: 9px 36px 9px 12px;
+  border: 0;
+  border-radius: 6px 6px 0 0;
+  justify-content: flex-start;
+  color: var(--ui-text-muted);
+  font: var(--ui-text-control);
 }
-.compiler-explorer__file-tab[data-selected="true"] [role="tab"] {
-  color: #0f172a;
-  font-weight: 600;
+.compiler-explorer__file-tab[data-selected="false"] [role="tab"]:hover {
+  background: var(--ui-pressed);
 }
-.compiler-explorer__file-tab .compiler-explorer__file-close {
-  margin-right: 5px;
+.compiler-explorer__file-tab[data-selected="true"] {
+  border-bottom-color: var(--ui-surface);
+  background: var(--ui-surface);
+}
+.compiler-explorer__file-tab[data-selected="true"] [role="tab"],
+.compiler-explorer__file-tab[data-selected="true"] [role="tab"]:hover,
+.compiler-explorer__file-tab[data-selected="true"] [role="tab"]:active {
+  background: var(--ui-surface);
+  color: var(--ui-text-strong);
+  font: var(--ui-text-label);
+}
+.compiler-explorer__file-close {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
 }

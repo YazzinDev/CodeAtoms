@@ -8,10 +8,95 @@ import {
   buildTraceTabs,
   belongsToTraceTab,
   selectMainViewRepresentations,
+  resolveFragmentTraceTabKey,
 } from "../../../src/application/services/TraceTabService";
 import { resolveRepresentationFragments } from "../../../src/application/services/TraceFocusService";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
+
+describe("Machine fragment tab ownership", () => {
+  it("leaves shared provenance without an arbitrary owning tab", () => {
+    // Arrange
+    const compiledTrace = osModuleTrace();
+    const vmFragmentIds = compiledTrace.representations
+      .filter((representation) => representation.stage === "VM")
+      .map((representation) => representation.fragments[0].id);
+    const trace = {
+      ...compiledTrace,
+      relations: [
+        ...compiledTrace.relations,
+        {
+          id: "shared-machine-provenance",
+          type: RelationType.MAPS_TO,
+          sources: new Set(vmFragmentIds),
+          targets: new Set(["H_78"]),
+        },
+      ],
+    };
+
+    // Act
+    const tabKey = resolveFragmentTraceTabKey(
+      "H_78",
+      buildTraceTabs(trace),
+      buildGraphIndices(trace),
+    );
+
+    // Assert
+    expect(tabKey).toBeUndefined();
+  });
+
+  it.each([
+    { fragmentId: "H_1797", expectedTabKey: "VM_OS_Math" },
+    { fragmentId: "B_4450", expectedTabKey: "VM_OS_Math" },
+    { fragmentId: "H_78", expectedTabKey: "source:Helper.jack" },
+    { fragmentId: "B_1798", expectedTabKey: "source:Helper.jack" },
+  ])("resolves $fragmentId to $expectedTabKey", ({ fragmentId, expectedTabKey }) => {
+    // Arrange
+    const trace = osModuleTrace();
+    const graphIndices = buildGraphIndices(trace);
+
+    // Act
+    const tabKey = resolveFragmentTraceTabKey(fragmentId, buildTraceTabs(trace), graphIndices);
+
+    // Assert
+    expect(tabKey).toBe(expectedTabKey);
+  });
+
+  it("resolves bootstrap instructions without attributing them to Main", () => {
+    // Arrange
+    const trace = bootstrapTrace();
+
+    // Act
+    const tabKey = resolveFragmentTraceTabKey(
+      "H_51",
+      buildTraceTabs(trace),
+      buildGraphIndices(trace),
+    );
+
+    // Assert
+    expect(tabKey).toBe("VM_BOOTSTRAP");
+  });
+
+  it("keeps machine fragments without incoming provenance in the current tab", () => {
+    // Arrange
+    const compiledTrace = bootstrapTrace();
+    const trace = {
+      ...compiledTrace,
+      relations: compiledTrace.relations.filter((relation) => !relation.targets.has("H_40")),
+    };
+
+    // Act
+    const tabKey = resolveFragmentTraceTabKey(
+      "H_40",
+      buildTraceTabs(trace),
+      buildGraphIndices(trace),
+    );
+
+    // Assert
+    expect(tabKey).toBeUndefined();
+  });
+});
 
 describe("OS and bootstrap tabs", () => {
   it.each([

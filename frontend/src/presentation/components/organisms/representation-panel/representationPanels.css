@@ -1,17 +1,44 @@
+.representation-panel-strip {
+  container: representations / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  gap: 8px;
+}
+.representation-panels__navigation {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+.representation-panels__navigation > .ui-dropdown {
+  flex: 1;
+}
 .representation-panels {
   --panel-gap: 0.5rem;
-  /* Equal share is the row width minus all gaps, divided by the number of panels.
-     RepresentationPanel.css uses it to limit each panel's minimum width so the row fits.
-     It does not assign equal final widths or cap how wide a panel can grow. */
+  /* Wider rows share spare room. Each panel also keeps a readable minimum. */
   --panel-equal-share: calc(
     (100% - (var(--panel-count) - 1) * var(--panel-gap)) / var(--panel-count)
   );
 
   display: flex;
+  position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
   gap: var(--panel-gap);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x proximity;
   align-items: stretch;
+}
+
+/* Two 320px panels and their gap need 648px to remain side by side. */
+@container representations (width < 648px) {
+  .representation-panels > .representation-panel {
+    flex: 0 0 100%;
+    min-width: 100%;
+  }
 }

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { representationUnwrappedWidth } from "../../../../../src/presentation/components/organisms/representation-panel/representationUnwrappedWidth";
+import { representationContentWidth } from "../../../../../src/presentation/components/organisms/representation-panel/representationContentWidth";
 
 const longLineComment = "//" + "x".repeat(500);
 const multilineComment = `/*${"long comment\n".repeat(100)}*/`;
 const stringWithCommentMarkers = 'do Output.printString("https://example.org/*text*/");';
 
-describe("Representation unwrapped width", () => {
+describe("Representation content width", () => {
   it.each([
     {
       scenario: "ignores standalone and trailing comments",
@@ -72,7 +72,7 @@ describe("Representation unwrapped width", () => {
     const content = { text: source, fragmentMappings: [] };
 
     // Act
-    const width = representationUnwrappedWidth(content);
+    const width = representationContentWidth(content);
 
     // Assert
     expect(width).toBe(
@@ -92,7 +92,7 @@ describe("Representation unwrapped width", () => {
     };
 
     // Act
-    const width = representationUnwrappedWidth({ roots: [nested] });
+    const width = representationContentWidth({ roots: [nested] });
 
     // Assert
     expect(width).toBe(
@@ -105,7 +105,7 @@ describe("Representation unwrapped width", () => {
     const content = { roots: [] };
 
     // Act
-    const width = representationUnwrappedWidth(content);
+    const width = representationContentWidth(content);
 
     // Assert
     expect(width).toBe("0ch");

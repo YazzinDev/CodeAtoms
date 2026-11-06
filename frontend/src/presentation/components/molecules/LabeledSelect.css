@@ -4,7 +4,6 @@
   gap: 6px;
 }
 .labeled-select label {
-  font-size: 12px;
-  font-weight: 600;
-  color: #475569;
+  font: var(--ui-text-label);
+  color: var(--ui-text-muted);
 }

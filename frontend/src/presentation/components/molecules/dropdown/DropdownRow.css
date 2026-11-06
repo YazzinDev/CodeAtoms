@@ -1,0 +1,35 @@
+.ui-dropdown__row {
+  display: flex;
+  width: 100%;
+  min-height: 30px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--ui-text);
+  text-align: left;
+  font: var(--ui-text-control);
+  user-select: none;
+  cursor: pointer;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.ui-dropdown__row[aria-pressed="true"] {
+  color: var(--ui-accent);
+  background: var(--ui-accent-soft);
+}
+.ui-dropdown__row:not(:disabled):hover {
+  background: var(--ui-hover);
+}
+.ui-dropdown__row:not(:disabled):active {
+  background: var(--ui-pressed);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ui-dropdown__row {
+    transition: none;
+  }
+}

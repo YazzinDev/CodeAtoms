@@ -7,3 +7,13 @@
   padding: 8px;
   overflow: hidden;
 }
+
+@container workbench (width < 648px) {
+  .optimization-comparison {
+    flex-direction: column;
+  }
+  .optimization-comparison__steps {
+    flex: 0 1 25%;
+    min-height: 100px;
+  }
+}

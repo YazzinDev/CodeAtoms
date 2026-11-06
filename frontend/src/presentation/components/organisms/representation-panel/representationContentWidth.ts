@@ -5,15 +5,15 @@ import type { TreeNode } from "../../../../domain/model/representation/content/T
  * Returns the panel width needed to show code without comments or complete AST labels.
  * Includes line numbers, tree indentation and the spacing configured in RepresentationPanel.css.
  */
-export function representationUnwrappedWidth(content: RepresentationContent): string {
+export function representationContentWidth(content: RepresentationContent): string {
   if ("text" in content) {
-    return textUnwrappedWidth(content.text);
+    return textContentWidth(content.text);
   }
-  return treeUnwrappedWidth(content.roots);
+  return treeContentWidth(content.roots);
 }
 
 /** Includes line numbers, editor padding and scrollbar space beside the longest code line. */
-function textUnwrappedWidth(sourceText: string): string {
+function textContentWidth(sourceText: string): string {
   const sourceLines = maskComments(sourceText).split(/\r\n?|\n/);
   let longestCodeLineWidthInCharacters = 0;
   for (const sourceLine of sourceLines) {
@@ -50,7 +50,7 @@ function maskComments(sourceText: string): string {
 }
 
 /** Includes nesting guides, icons and label padding for every AST row. */
-function treeUnwrappedWidth(roots: readonly TreeNode[]): string {
+function treeContentWidth(roots: readonly TreeNode[]): string {
   const pendingNodes = roots.map((node) => ({ node, depth: 0 }));
   const longestLabelByDepth = new Map<number, number>();
   while (pendingNodes.length > 0) {

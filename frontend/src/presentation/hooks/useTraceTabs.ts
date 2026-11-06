@@ -1,26 +1,29 @@
-import { useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
-import { buildTraceTabs, type TraceTab } from "../../application/services/TraceTabService";
+import { buildTraceTabs } from "../../application/services/TraceTabService";
 
 /** Keeps file visibility and selection scoped to the displayed trace. */
 export function useTraceTabs(trace: CompilationTrace) {
   const [previousTrace, setPreviousTrace] = useState(trace);
   const [closedTabKeys, setClosedTabKeys] = useState<ReadonlySet<string>>(new Set());
   const [focusedTabKey, setFocusedTabKey] = useState<string | null>(null);
-  const [optimizationTabs, setOptimizationTabs] = useState<readonly TraceTab[]>([]);
 
   // Tab keys may overlap between projects, so visibility belongs to one trace only.
   if (trace !== previousTrace) {
     setPreviousTrace(trace);
     setClosedTabKeys(new Set());
     setFocusedTabKey(null);
-    setOptimizationTabs([]);
   }
 
-  const sourceTabs = useMemo(() => buildTraceTabs(trace), [trace]);
-  const traceTabs = [...sourceTabs, ...optimizationTabs];
-  const openTraceTabs = traceTabs.filter((traceTab) => !closedTabKeys.has(traceTab.key));
-  const closedTraceTabs = traceTabs.filter((traceTab) => closedTabKeys.has(traceTab.key));
+  const traceTabs = useMemo(() => buildTraceTabs(trace), [trace]);
+  const openTraceTabs = useMemo(
+    () => traceTabs.filter((traceTab) => !closedTabKeys.has(traceTab.key)),
+    [traceTabs, closedTabKeys],
+  );
+  const closedTraceTabs = useMemo(
+    () => traceTabs.filter((traceTab) => closedTabKeys.has(traceTab.key)),
+    [traceTabs, closedTabKeys],
+  );
   const activeTraceTab =
     openTraceTabs.find((traceTab) => traceTab.key === focusedTabKey) ?? openTraceTabs[0];
 
@@ -42,42 +45,23 @@ export function useTraceTabs(trace: CompilationTrace) {
     setClosedTabKeys((previousClosedKeys) => new Set([...previousClosedKeys, tabKey]));
   }
 
-  function reopenTraceTab(tabKey: string): void {
+  /** Opens and selects a tab without clearing the selected fragment. */
+  const reopenTraceTab = useCallback((tabKey: string): void => {
     setClosedTabKeys((previousClosedKeys) => {
       const remainingClosedKeys = new Set(previousClosedKeys);
       remainingClosedKeys.delete(tabKey);
       return remainingClosedKeys;
     });
     setFocusedTabKey(tabKey);
-  }
-
-  function openOptimizationTab(sourceFile: string): void {
-    const tabKey = `optimization:${sourceFile}`;
-    // Both optimized panels reuse this tab, including after it has been closed.
-    setOptimizationTabs((previousTabs) => {
-      if (previousTabs.some((traceTab) => traceTab.key === tabKey)) {
-        return previousTabs;
-      }
-      return [
-        ...previousTabs,
-        {
-          key: tabKey,
-          label: `Optimizations: ${sourceFile}`,
-          representations: [],
-          optimizationSourceFile: sourceFile,
-        },
-      ];
-    });
-    reopenTraceTab(tabKey);
-  }
+  }, []);
 
   return {
+    traceTabs,
     openTraceTabs,
     closedTraceTabs,
     activeTraceTab,
     selectTraceTab: setFocusedTabKey,
     closeTraceTab,
     reopenTraceTab,
-    openOptimizationTab,
   };
 }

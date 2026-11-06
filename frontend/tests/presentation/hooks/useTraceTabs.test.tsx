@@ -1,75 +1,83 @@
 // @vitest-environment jsdom
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { optimizationStatesTrace } from "../../fixtures/live-compilation/compilationTraces";
+import {
+  optimizationStatesTrace,
+  osModuleTrace,
+} from "../../fixtures/live-compilation/compilationTraces";
 import { useTraceTabs } from "../../../src/presentation/hooks/useTraceTabs";
 
 afterEach(cleanup);
 
 function mountTabs() {
-  const trace = optimizationStatesTrace();
   return renderHook(({ compilationTrace }) => useTraceTabs(compilationTrace), {
-    initialProps: { compilationTrace: trace },
+    initialProps: { compilationTrace: optimizationStatesTrace() },
   });
 }
 
 describe("Optimization tabs", () => {
-  it("reuses one class tab when it is opened twice", () => {
+  it("provides one history tab directly after its source", () => {
     // Arrange
-    const tabs = mountTabs();
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
+    const compilationTrace = optimizationStatesTrace();
 
     // Act
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
+    const tabs = renderHook(() => useTraceTabs(compilationTrace));
 
     // Assert
-    expect(
-      tabs.result.current.openTraceTabs.filter((tab) => tab.key === "optimization:Main.jack"),
-    ).toHaveLength(1);
-    expect(tabs.result.current.activeTraceTab?.key).toBe("optimization:Main.jack");
+    expect(tabs.result.current.openTraceTabs.map((traceTab) => traceTab.key)).toEqual([
+      "source:Main.jack",
+      "optimization:Main.jack",
+      "source:Helper.jack",
+    ]);
+    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
   });
 
-  it("returns to the source tab after closing its optimization tab", () => {
+  it("returns to the source after closing its selected history", () => {
     // Arrange
     const tabs = mountTabs();
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
+    act(() => tabs.result.current.selectTraceTab("optimization:Main.jack"));
 
     // Act
     act(() => tabs.result.current.closeTraceTab("optimization:Main.jack"));
 
     // Assert
     expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
-    expect(tabs.result.current.openTraceTabs.map((tab) => tab.key)).not.toContain(
+    expect(tabs.result.current.closedTraceTabs.map((traceTab) => traceTab.key)).toEqual([
       "optimization:Main.jack",
-    );
+    ]);
   });
 
-  it("reopens a closed optimization tab", () => {
+  it("restores a closed history to its original position", () => {
     // Arrange
     const tabs = mountTabs();
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
     act(() => tabs.result.current.closeTraceTab("optimization:Main.jack"));
 
     // Act
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
+    act(() => tabs.result.current.reopenTraceTab("optimization:Main.jack"));
 
     // Assert
     expect(tabs.result.current.activeTraceTab?.key).toBe("optimization:Main.jack");
+    expect(tabs.result.current.openTraceTabs.map((traceTab) => traceTab.key)).toEqual([
+      "source:Main.jack",
+      "optimization:Main.jack",
+      "source:Helper.jack",
+    ]);
   });
 
-  it("clears optimization tabs when a new trace replaces the current trace", () => {
+  it("derives tabs and resets closed state for a replacement project", () => {
     // Arrange
     const tabs = mountTabs();
-    act(() => tabs.result.current.openOptimizationTab("Main.jack"));
-    const replacementTrace = optimizationStatesTrace();
+    act(() => tabs.result.current.closeTraceTab("source:Helper.jack"));
 
     // Act
-    tabs.rerender({ compilationTrace: replacementTrace });
+    tabs.rerender({ compilationTrace: osModuleTrace() });
 
     // Assert
-    expect(tabs.result.current.openTraceTabs.map((tab) => tab.key)).not.toContain(
-      "optimization:Main.jack",
-    );
-    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
+    expect(tabs.result.current.openTraceTabs.map((traceTab) => traceTab.key)).toEqual([
+      "source:Helper.jack",
+      "VM_OS_Math",
+    ]);
+    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Helper.jack");
+    expect(tabs.result.current.closedTraceTabs).toEqual([]);
   });
 });

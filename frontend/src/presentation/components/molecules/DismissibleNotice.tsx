@@ -1,17 +1,20 @@
-import { CloseButton } from "../atoms/CloseButton";
+import type { ReactNode } from "react";
+import { Button } from "../atoms/Button";
 import "./DismissibleNotice.css";
 
 interface DismissibleNoticeProps {
-  readonly message: string;
+  readonly children: ReactNode;
   readonly onDismiss: () => void;
 }
 
-/** Import errors stay visible until dismissed or replaced by a successful import. */
-export function DismissibleNotice({ message, onDismiss }: DismissibleNoticeProps) {
+/** Shows an error with a dismiss button below its scrollable details. */
+export function DismissibleNotice({ children, onDismiss }: DismissibleNoticeProps) {
   return (
     <div className="dismissible-notice" role="alert">
-      <span>{message}</span>
-      <CloseButton label="Dismiss error banner" onClose={onDismiss} />
+      <div className="dismissible-notice__content">{children}</div>
+      <Button appearance="danger" onClick={onDismiss}>
+        Dismiss
+      </Button>
     </div>
   );
 }

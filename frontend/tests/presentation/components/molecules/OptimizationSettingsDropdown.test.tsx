@@ -53,7 +53,7 @@ async function renderSettings() {
   await act(async () => {
     view = render(<ProjectHarness />);
   });
-  const trigger = view.getByText("Optimizations");
+  const trigger = view.getByRole("button", { name: "Toggle Optimizations" });
   fireEvent.click(trigger);
   return {
     ...view,
@@ -131,7 +131,7 @@ describe("Optimization settings and explicit project compilation", () => {
       "UNREACHABLE_CODE_ELIMINATION",
     ]);
     expect(view.project.selectedOptimizationRules).toEqual(submittedBody.enabledOptimizationRules);
-    expect(view.trigger.closest("details")!.open).toBe(false);
+    expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(view.trigger);
   });
 
@@ -241,7 +241,7 @@ describe("Optimization settings and explicit project compilation", () => {
     await act(async () => fireEvent.click(view.getByRole("button", { name: "Apply" })));
 
     // Assert
-    expect(view.trigger.closest("details")!.open).toBe(true);
+    expect(view.trigger.getAttribute("aria-expanded")).toBe("true");
     expect((view.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
     expect(view.project.trace).toBe(displayedTrace);
   });
@@ -260,7 +260,7 @@ describe("Optimization settings and explicit project compilation", () => {
 
     // Assert
     expect(view.project.trace).not.toBe(displayedTrace);
-    expect(view.trigger.closest("details")!.open).toBe(false);
+    expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(view.trigger);
   });
 
@@ -274,7 +274,7 @@ describe("Optimization settings and explicit project compilation", () => {
     fireEvent.keyDown(checkbox, { key: "Escape" });
 
     // Assert
-    expect(view.trigger.closest("details")!.open).toBe(false);
+    expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(view.trigger);
   });
 });

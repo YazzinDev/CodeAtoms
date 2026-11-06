@@ -2,7 +2,7 @@ import type { MouseEvent } from "react";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import type { ProjectedTreeNode } from "../../../application/services/TreeRowProjectionService";
-import { AstNodeIcon } from "../atoms/AstNodeIcon";
+import { AstNodeIcon } from "./AstNodeIcon";
 import { TreeIndentation } from "../atoms/TreeIndentation";
 import "./TreeRowItem.css";
 

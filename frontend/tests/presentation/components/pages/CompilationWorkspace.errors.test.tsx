@@ -1,0 +1,100 @@
+// @vitest-environment jsdom
+import { createElement, forwardRef } from "react";
+import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
+import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
+import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
+import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
+import { stubResizeObserver } from "../../support/resizeObserver";
+
+vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
+  ...(await importOriginal()),
+  default: forwardRef<ReactCodeMirrorRef, ReactCodeMirrorProps>(({ value }, _ref) =>
+    createElement("pre", null, value),
+  ),
+}));
+
+beforeEach(() => {
+  stubResizeObserver();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+describe("Dismissible project errors", () => {
+  it.each([
+    { failureKind: "compiler", message: "Missing closing brace." },
+    { failureKind: "connection", message: "Spring backend is unreachable." },
+  ])(
+    "dismisses a $failureKind error and displays a later failure",
+    async ({ failureKind, message }) => {
+      // Arrange
+      const repository: WorkspaceRepository = {
+        loadWorkspace: async () => ({
+          workspace: {
+            sources: [],
+            selectedOptimizationRules: [],
+            trace: demoTrace,
+          },
+        }),
+        saveWorkspace: async () => {},
+      };
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async () => {
+          if (failureKind === "connection") {
+            throw new Error("Connection refused");
+          }
+          return new Response(
+            JSON.stringify({
+              diagnostics: [
+                { code: "SYNTAX_ERROR", message, sourceFileName: "Broken.jack", line: 1 },
+              ],
+            }),
+            { status: 422 },
+          );
+        }),
+      );
+      const brokenSourceFile = new File(["class Broken {"], "Broken.jack");
+      Object.defineProperty(brokenSourceFile, "text", { value: async () => "class Broken {" });
+      let view!: ReturnType<typeof render>;
+      await act(async () => {
+        view = render(<CompilationWorkspace repository={repository} />);
+      });
+      const displayedWorkbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
+      const stageTitles = within(displayedWorkbench)
+        .getAllByRole("heading")
+        .map((heading) => heading.textContent);
+      const fileInput = view.getByLabelText("Open JACK files");
+      await act(async () => {
+        fireEvent.change(fileInput, { target: { files: [brokenSourceFile] } });
+      });
+      const errorNotice = view.getByRole("alert");
+      expect(errorNotice.textContent).toContain(message);
+
+      // Act
+      fireEvent.click(within(errorNotice).getByRole("button", { name: "Dismiss" }));
+
+      // Assert
+      expect(view.queryByRole("alert")).toBeNull();
+      expect(view.getByRole("region", { name: "Compiler Pipeline Workbench" })).toBe(
+        displayedWorkbench,
+      );
+      expect(
+        within(displayedWorkbench)
+          .getAllByRole("heading")
+          .map((heading) => heading.textContent),
+      ).toEqual(stageTitles);
+      await act(async () => {
+        fireEvent.change(fileInput, { target: { files: [brokenSourceFile] } });
+      });
+      expect(view.getByRole("alert").textContent).toContain(message);
+      expect(
+        within(view.getByRole("alert")).getAllByRole("button", { name: "Dismiss" }),
+      ).toHaveLength(1);
+    },
+  );
+});

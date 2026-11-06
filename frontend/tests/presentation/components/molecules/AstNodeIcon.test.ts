@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderStatic } from "../../support/renderStatic";
 import { describe, expect, it } from "vitest";
 import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
-import { AstNodeIcon } from "../../../../src/presentation/components/atoms/AstNodeIcon";
+import { AstNodeIcon } from "../../../../src/presentation/components/molecules/AstNodeIcon";
 
 describe("AST node icons", () => {
   it.each([

@@ -1,20 +1,18 @@
+.ui-icon-button.ui-close-button {
+  width: 20px;
+  height: 20px;
+  min-height: 20px;
+}
 .ui-close-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 4px;
-  font-size: 18px;
-  line-height: 1;
-  color: #94a3b8;
+  border: 0;
+  color: var(--ui-close-icon);
+  transition: none;
 }
-.ui-close-button:not(:disabled):hover {
-  color: #ef4444;
-  background: #fee2e2;
+.ui-close-button:enabled:hover,
+.ui-close-button:enabled:active {
+  background: var(--ui-close-hover);
 }
-.ui-close-button:disabled {
-  opacity: 0.4;
-  cursor: default;
+.ui-close-button:disabled,
+[inert] .ui-close-button {
+  background: transparent;
 }

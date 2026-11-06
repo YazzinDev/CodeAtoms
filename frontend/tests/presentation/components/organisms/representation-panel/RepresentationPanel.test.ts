@@ -60,9 +60,10 @@ describe("Representation panel", () => {
     expect(panel.getByRole("heading", { name: "JACK", level: 2 })).toBeDefined();
   });
 
-  it("requests hiding when its named hide control is clicked", () => {
+  it("requests hiding without clearing the selected fragment", () => {
     // Arrange
     const onHideRepresentation = vi.fn();
+    const clearFragmentSelection = vi.fn();
     const panel = render(
       createElement(RepresentationPanel, {
         ...panelProps(treeRepresentation()),
@@ -71,10 +72,13 @@ describe("Representation panel", () => {
     );
 
     // Act
+    document.addEventListener("click", clearFragmentSelection);
     fireEvent.click(panel.getByRole("button", { name: "Hide AST panel" }));
+    document.removeEventListener("click", clearFragmentSelection);
 
     // Assert
     expect(onHideRepresentation).toHaveBeenCalledOnce();
+    expect(clearFragmentSelection).not.toHaveBeenCalled();
   });
 
   it("offers no hide control when hiding is unavailable", () => {

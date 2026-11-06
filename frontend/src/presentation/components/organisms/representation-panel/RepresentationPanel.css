@@ -1,7 +1,7 @@
 /* Representation Panel */
 .representation-panel {
-  /* Space beside the text for editor padding, line-number spacing and the scrollbar. */
-  --text-panel-extra-width: 2.25rem;
+  /* Editor padding and borders need 19px, with another 17px reserved for the scrollbar. */
+  --text-panel-extra-width: 36px;
   /* Space beside AST labels for row padding, icons and the scrollbar. */
   --tree-panel-extra-width: 4.5rem;
   --tree-indent-width: 1rem;
@@ -14,16 +14,14 @@
   /* The starting width fits code without comments or AST labels, including their spacing.
      Flex shares surplus space equally and removes missing space in proportion to starting widths.
      Panels stop shrinking at their minimum, leaving the others to absorb the remaining shortage. */
-  flex: 1 1 var(--panel-unwrapped-width);
-  /* The minimum is the smaller of the content width and the equal share from representationPanels.css.
-     Equal share is not a maximum. The final width can exceed it after flex distributes the space.
-     Content wider than the final width scrolls inside the panel's viewer. */
-  min-width: min(var(--panel-unwrapped-width), var(--panel-equal-share));
-  height: 100%;
+  flex: 1 1 var(--panel-content-width);
+  /* Short content can use less room. Longer content keeps at least 320px for reading. */
+  min-width: min(100%, var(--panel-content-width), max(320px, var(--panel-equal-share)));
+  scroll-snap-align: start;
   min-height: 0;
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--ui-border);
   border-radius: 4px;
-  background: #ffffff;
+  background: var(--ui-surface);
   overflow: hidden;
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
 }

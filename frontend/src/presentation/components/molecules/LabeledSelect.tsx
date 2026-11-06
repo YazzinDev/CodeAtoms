@@ -1,12 +1,15 @@
-import { useId } from "react";
-import { SelectInput, type SelectChoice } from "../atoms/SelectInput";
+import { useContext, useId } from "react";
+import { DropdownLayoutContext } from "./dropdown/DropdownLayoutContext";
+import { SelectionDropdown, type SelectChoice } from "./dropdown/SelectionDropdown";
 import "./LabeledSelect.css";
 
 interface LabeledSelectProps<ChoiceValue extends string> {
   readonly label: string;
+  readonly sectionLabel?: string;
   readonly accessibleLabel?: string;
   readonly disabled?: boolean;
   readonly value: ChoiceValue;
+  readonly placeholder?: string;
   readonly choices: readonly SelectChoice<ChoiceValue>[];
   readonly onValueChange: (chosenValue: ChoiceValue) => void;
 }
@@ -14,13 +17,22 @@ interface LabeledSelectProps<ChoiceValue extends string> {
 /** Each picker owns its label association so callers cannot reuse an input ID by mistake. */
 export function LabeledSelect<ChoiceValue extends string>({
   label,
+  sectionLabel,
   ...selectProps
 }: LabeledSelectProps<ChoiceValue>) {
   const inputId = useId();
+  const isInline = useContext(DropdownLayoutContext) === "inline";
   return (
     <div className="labeled-select">
-      <label htmlFor={inputId}>{label}</label>
-      <SelectInput {...selectProps} inputId={inputId} />
+      <label htmlFor={inputId} hidden={isInline}>
+        {label}
+      </label>
+      <SelectionDropdown
+        {...selectProps}
+        sectionLabel={isInline ? (sectionLabel ?? label.replace(/:\s*$/, "")) : undefined}
+        accessibleLabel={selectProps.accessibleLabel ?? label}
+        inputId={inputId}
+      />
     </div>
   );
 }

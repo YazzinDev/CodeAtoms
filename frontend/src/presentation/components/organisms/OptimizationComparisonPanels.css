@@ -6,3 +6,9 @@
 .optimization-comparison__panels .optimization-change--after {
   background-color: var(--code-added);
 }
+.optimization-comparison__panels {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}

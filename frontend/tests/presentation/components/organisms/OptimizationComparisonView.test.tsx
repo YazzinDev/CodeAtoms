@@ -3,7 +3,8 @@ import { createElement, forwardRef, useState } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { renderStatic } from "../../support/renderStatic";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubResizeObserver } from "../../support/resizeObserver";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlFlowTrace } from "../../../fixtures/live-compilation/compilationTraces";
 import { buildGraphIndices } from "../../../../src/domain/services/GraphIndexBuilder";
 import { OptimizationComparisonView } from "../../../../src/presentation/components/organisms/OptimizationComparisonView";
@@ -55,7 +56,13 @@ function collectOptimizationChangedAstLabels(
     .map((astLabel) => astLabel.textContent ?? "");
 }
 
-afterEach(cleanup);
+beforeEach(() => {
+  stubResizeObserver();
+});
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("Optimization comparison view", () => {
   it("shows the first step selected beside its four representations", () => {
@@ -68,7 +75,7 @@ describe("Optimization comparison view", () => {
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Optimizations", "JACK before", "AST before", "AST after", "JACK after"]);
+    ).toEqual(["Optimizations", "JACK before", "JACK after", "AST before", "AST after"]);
     const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));
     expect(stepList.getAllByRole("button")).toHaveLength(4);
     expect(
@@ -127,12 +134,7 @@ describe("Optimization comparison view", () => {
     const view = render(<CompilerExplorerPage trace={controlFlowTrace()} />);
 
     // Act
-    fireEvent.click(
-      within(view.getByRole("heading", { name: "OPTIMIZED_JACK" }).closest("section")!).getByRole(
-        "button",
-        { name: "Optimizations" },
-      ),
-    );
+    fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
 
     // Assert
     const legend = within(view.getByRole("contentinfo"));
@@ -145,22 +147,12 @@ describe("Optimization comparison view", () => {
   it("reuses the class tab and restores its selected step after switching views", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={controlFlowTrace()} />);
-    fireEvent.click(
-      within(view.getByRole("heading", { name: "OPTIMIZED_JACK" }).closest("section")!).getByRole(
-        "button",
-        { name: "Optimizations" },
-      ),
-    );
+    fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
     fireEvent.click(view.getByRole("button", { name: /^3\. Dead Assignment Elimination/ }));
     fireEvent.click(view.getByRole("tab", { name: "Main.jack" }));
 
     // Act
-    fireEvent.click(
-      within(view.getByRole("heading", { name: "OPTIMIZED_JACK" }).closest("section")!).getByRole(
-        "button",
-        { name: "Optimizations" },
-      ),
-    );
+    fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
 
     // Assert
     expect(view.getAllByRole("tab")).toHaveLength(2);

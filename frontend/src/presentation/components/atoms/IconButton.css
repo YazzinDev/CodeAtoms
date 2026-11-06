@@ -1,0 +1,13 @@
+.ui-icon-button {
+  width: 26px;
+  height: 26px;
+  min-height: 26px;
+  flex-shrink: 0;
+  padding: 0;
+}
+.ui-icon-button--round {
+  border-radius: 50%;
+}
+.ui-icon-button--round:where(.ui-button--default) {
+  background: var(--ui-surface);
+}

@@ -1,0 +1,167 @@
+import {
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type ReactNode,
+} from "react";
+import { IconButton } from "../../atoms/IconButton";
+import { SvgIcon } from "../../atoms/SvgIcon";
+import chevronLeftIconUrl from "../../../assets/icons/navigation/chevron-left.svg";
+import chevronRightIconUrl from "../../../assets/icons/navigation/chevron-right.svg";
+import { SelectionDropdown } from "../../molecules/dropdown/SelectionDropdown";
+import type { SelectChoice } from "../../molecules/dropdown/SelectionDropdown";
+import "./representationPanels.css";
+
+interface RepresentationPanelsProps {
+  readonly label: string;
+  readonly choices: readonly SelectChoice<string>[];
+  readonly children: ReactNode;
+}
+
+/** Keeps panels readable and provides direct access to views outside the visible row. */
+export function RepresentationPanels({ label, choices, children }: RepresentationPanelsProps) {
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const requestedScrollLeftRef = useRef<number | null>(null);
+  const selectionId = useId();
+  const [selectedPanelId, setSelectedPanelId] = useState(choices[0]?.value ?? "");
+  const [hasOverflow, setHasOverflow] = useState(false);
+  const selectedPanelIndex = Math.max(
+    0,
+    choices.findIndex((choice) => choice.value === selectedPanelId),
+  );
+
+  useLayoutEffect(() => {
+    const panels = panelsRef.current;
+    // The row must be mounted before its visible panels can be measured.
+    if (panels === null) {
+      return;
+    }
+
+    /** Shows navigation when the panels extend beyond the visible row. */
+    const measureOverflow = (): void => {
+      // Compare the whole panel row with its visible width, not the code width inside a panel.
+      // Allow one pixel for browser rounding when checking the scroll limits.
+      setHasOverflow(panels.scrollWidth - panels.clientWidth > 1);
+    };
+
+    /** Follows manual scrolling without replacing an explicitly chosen representation. */
+    const selectVisiblePanel = (): void => {
+      // A requested panel remains selected even when the row reaches its scroll limit.
+      if (requestedScrollLeftRef.current !== null) {
+        return;
+      }
+      const panelElements = Array.from(panels.children) as HTMLElement[];
+      let panelIndex = 0;
+      let nearestDistance = Number.POSITIVE_INFINITY;
+      for (const [candidateIndex, panel] of panelElements.entries()) {
+        // Both positions are measured from the row's start, locating the nearest left panel edge.
+        const distance = Math.abs(panel.offsetLeft - panels.scrollLeft);
+        // The closest panel names the view reached by scrolling.
+        if (distance < nearestDistance) {
+          nearestDistance = distance;
+          panelIndex = candidateIndex;
+        }
+      }
+      setSelectedPanelId(choices[panelIndex]?.value ?? "");
+    };
+
+    /** Allows manual scrolling to select a panel after an animation ends or is interrupted. */
+    const clearRequestedScroll = (): void => {
+      requestedScrollLeftRef.current = null;
+    };
+
+    setSelectedPanelId((previousPanelId) =>
+      choices.some((choice) => choice.value === previousPanelId)
+        ? previousPanelId
+        : (choices[0]?.value ?? ""),
+    );
+    measureOverflow();
+    panels.addEventListener("scroll", selectVisiblePanel);
+    panels.addEventListener("scrollend", clearRequestedScroll);
+    panels.addEventListener("wheel", clearRequestedScroll, { passive: true });
+    panels.addEventListener("pointerdown", clearRequestedScroll);
+    panels.addEventListener("keydown", clearRequestedScroll);
+    const resizeObserver = new ResizeObserver(measureOverflow);
+    resizeObserver.observe(panels);
+    Array.from(panels.children).forEach((panel) => resizeObserver.observe(panel));
+    return () => {
+      panels.removeEventListener("scroll", selectVisiblePanel);
+      panels.removeEventListener("scrollend", clearRequestedScroll);
+      panels.removeEventListener("wheel", clearRequestedScroll);
+      panels.removeEventListener("pointerdown", clearRequestedScroll);
+      panels.removeEventListener("keydown", clearRequestedScroll);
+      resizeObserver.disconnect();
+      clearRequestedScroll();
+    };
+  }, [choices]);
+
+  /** Selects the requested panel and scrolls toward it without moving the surrounding page. */
+  function showPanel(panelIndex: number): void {
+    const panels = panelsRef.current;
+    const targetPanel = panels?.children[panelIndex] as HTMLElement | undefined;
+    // Only mounted panels can be selected and scrolled into view.
+    if (panels === null || targetPanel === undefined) {
+      return;
+    }
+    setSelectedPanelId(choices[panelIndex].value);
+    // Align the panel's left edge with the visible row's left edge, up to the scroll limit.
+    // Several panels can share the same reachable position near the end of a wide row.
+    const targetScrollLeft = Math.min(
+      targetPanel.offsetLeft,
+      Math.max(0, panels.scrollWidth - panels.clientWidth),
+    );
+    requestedScrollLeftRef.current = targetScrollLeft;
+    panels.scrollTo({
+      left: targetScrollLeft,
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        ? "instant"
+        : "smooth",
+    });
+  }
+
+  return (
+    <div className="representation-panel-strip" role="region" aria-label={label}>
+      {hasOverflow && choices.length > 1 && (
+        <div
+          className="representation-panels__navigation"
+          role="group"
+          aria-label="Representations"
+          onClick={(clickEvent) => clickEvent.stopPropagation()}
+        >
+          <IconButton
+            label="Previous representation"
+            disabled={selectedPanelIndex === 0}
+            onClick={() => showPanel(selectedPanelIndex - 1)}
+          >
+            <SvgIcon iconUrl={chevronLeftIconUrl} size={16} />
+          </IconButton>
+          <SelectionDropdown
+            inputId={selectionId}
+            accessibleLabel="Show representation"
+            value={choices[selectedPanelIndex]?.value ?? ""}
+            choices={choices}
+            onValueChange={(representationId) =>
+              showPanel(choices.findIndex((choice) => choice.value === representationId))
+            }
+          />
+          <IconButton
+            label="Next representation"
+            disabled={selectedPanelIndex === choices.length - 1}
+            onClick={() => showPanel(selectedPanelIndex + 1)}
+          >
+            <SvgIcon iconUrl={chevronRightIconUrl} size={16} />
+          </IconButton>
+        </div>
+      )}
+      <div
+        className="representation-panels"
+        ref={panelsRef}
+        style={{ "--panel-count": choices.length || 1 } as CSSProperties}
+      >
+        {children}
+      </div>
+    </div>
+  );
+}

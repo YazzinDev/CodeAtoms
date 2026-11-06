@@ -70,10 +70,8 @@ describe("Compiler explorer page", () => {
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
     // Assert
-    expect(view.getByRole("combobox", { name: "Open example" })).toBeDefined();
-    expect(view.getByRole("combobox", { name: /Preset/ })).toBeDefined();
-    expect(view.getByRole("option", { name: "Array assignment" })).toBeDefined();
-    expect(view.getByRole("option", { name: "Constant folding" })).toBeDefined();
+    expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
+    expect(view.getByRole("button", { name: /Preset/ })).toBeDefined();
   });
 
   it("defaults to the saved two-file example", () => {
@@ -95,16 +93,14 @@ describe("Compiler explorer page", () => {
     {
       sourceFile: "Main.jack",
       expectedStages: ["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"],
-      canCompare: true,
     },
     {
       sourceFile: "Helper.jack",
       expectedStages: ["JACK", "AST", "VM", "HACK", "BINARY"],
-      canCompare: false,
     },
   ])(
-    "shows only the final states and applicable presets of $sourceFile",
-    ({ sourceFile, expectedStages, canCompare }) => {
+    "shows final stages for $sourceFile beside the available history tabs",
+    ({ sourceFile, expectedStages }) => {
       // Arrange
       const trace = deserializeCompilationTrace(JSON.stringify(optimizationResponse.trace));
       const activeFileFirst = {
@@ -126,12 +122,7 @@ describe("Compiler explorer page", () => {
       expect(
         view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
       ).toEqual(expectedStages);
-      expect(view.queryAllByRole("option", { name: "Optimization Comparison" })).toHaveLength(
-        canCompare ? 1 : 0,
-      );
-      expect(view.queryAllByRole("button", { name: "Optimizations" })).toHaveLength(
-        canCompare ? 2 : 0,
-      );
+      expect(view.getByRole("tab", { name: "Optimizations: Main.jack" })).toBeDefined();
     },
   );
 });

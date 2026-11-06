@@ -24,7 +24,7 @@
 
 .compiler-explorer__legend-box--contextual {
   border: 1px dashed var(--code-context);
-  background: white;
+  background: var(--ui-surface);
 }
 
 .compiler-explorer__legend-box--removed {

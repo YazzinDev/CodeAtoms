@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { MouseEvent } from "react";
 import type { Stage } from "../../../domain/model/representation/Stage";
 import { CloseButton } from "../atoms/CloseButton";
 import "./RepresentationPanelHeader.css";
@@ -6,7 +6,6 @@ import "./RepresentationPanelHeader.css";
 interface RepresentationPanelHeaderProps {
   readonly stage: Stage;
   readonly onHideRepresentation?: () => void;
-  readonly headerAction?: ReactNode;
   readonly title?: string;
 }
 
@@ -14,17 +13,21 @@ interface RepresentationPanelHeaderProps {
 export function RepresentationPanelHeader({
   stage,
   onHideRepresentation,
-  headerAction,
   title,
 }: RepresentationPanelHeaderProps) {
+  /** Hides the panel without clearing the selected fragment. */
+  function handleHideRepresentation(clickEvent: MouseEvent<HTMLButtonElement>): void {
+    clickEvent.stopPropagation();
+    onHideRepresentation?.();
+  }
+
   return (
     <header className="representation-panel__header">
       <div className="representation-panel__header-info">
-        <h2>{title ?? stage}</h2>
-        {headerAction}
+        <h2 title={title ?? stage}>{title ?? stage}</h2>
       </div>
       {onHideRepresentation && (
-        <CloseButton label={`Hide ${stage} panel`} onClose={onHideRepresentation} />
+        <CloseButton label={`Hide ${stage} panel`} onClose={handleHideRepresentation} />
       )}
     </header>
   );

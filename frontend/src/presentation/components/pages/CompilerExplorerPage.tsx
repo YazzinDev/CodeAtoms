@@ -1,7 +1,8 @@
-import { useCallback, useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useId, useMemo, useState, type ReactNode } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace.ts";
 import type { Representation } from "../../../domain/model/representation/Representation.ts";
 import type { RepresentationId } from "../../../domain/model/representation/RepresentationId.ts";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import { buildGraphIndices } from "../../../domain/services/GraphIndexBuilder.ts";
 import type { GraphIndices } from "../../../domain/services/GraphIndices.ts";
 import { compiledExampleTrace } from "../../../infrastructure/demo/compiledExampleTrace";
@@ -14,12 +15,11 @@ import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
 import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
 import {
   PIPELINE_PRESETS,
-  type PipelinePreset,
   type PresetKey,
 } from "../../../application/services/PipelinePresetService.ts";
 import { RepresentationPanel } from "../organisms/representation-panel/RepresentationPanel.tsx";
+import { RepresentationPanels } from "../organisms/representation-panel/RepresentationPanels";
 import { Throbber } from "../atoms/Throbber";
-import { Button } from "../atoms/Button";
 import { ExplorerHeader, type ExampleSelectionKey } from "../organisms/ExplorerHeader";
 import { TraceTabBar } from "../organisms/TraceTabBar";
 import { ExplorerFooter } from "../organisms/ExplorerFooter";
@@ -33,11 +33,15 @@ import {
   resolveFragmentDepths,
 } from "../../../application/services/TraceFocusService";
 
-import { selectMainViewRepresentations } from "../../../application/services/TraceTabService";
+import {
+  selectMainViewRepresentations,
+  resolveFragmentTraceTabKey,
+} from "../../../application/services/TraceTabService";
 
 interface CompilerExplorerPageProps {
   readonly loadingMessage?: string;
   readonly fileActions?: ReactNode;
+  readonly compilationStatus?: ReactNode;
   readonly notice?: ReactNode;
   readonly onDisplayTrace?: (trace: CompilationTrace) => void;
   readonly trace?: CompilationTrace;
@@ -86,13 +90,13 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const fileTabId = useId();
   const workbenchId = useId();
   const {
+    traceTabs,
     openTraceTabs,
     closedTraceTabs,
     activeTraceTab,
     selectTraceTab,
     closeTraceTab,
     reopenTraceTab,
-    openOptimizationTab,
   } = useTraceTabs(activeTrace);
   const graphIndices: GraphIndices = useMemo(() => buildGraphIndices(activeTrace), [activeTrace]);
 
@@ -107,6 +111,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const fragmentDepths = useMemo(() => resolveFragmentDepths(graphIndices), [graphIndices]);
 
   const fragmentSelection: FragmentSelection = useFragmentSelection(graphIndices);
+  const selectFragment = fragmentSelection.onFragmentClick;
 
   const relatedFragments: RelatedFragments = useRelatedFragments(
     graphIndices,
@@ -124,16 +129,6 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     () => selectMainViewRepresentations(activeTrace, activeTraceTab),
     [activeTrace, activeTraceTab],
   );
-  const applicablePresets: readonly PipelinePreset[] = useMemo(
-    () =>
-      PIPELINE_PRESETS.filter((candidatePreset: PipelinePreset) =>
-        candidatePreset.isApplicableToRepresentations(tabRepresentations),
-      ),
-    [tabRepresentations],
-  );
-  const displayedPresetKey = applicablePresets.some((preset) => preset.key === activePresetKey)
-    ? activePresetKey
-    : "all";
 
   function handleExampleSelection(exampleKey: ExampleSelectionKey): void {
     // Custom labels an existing compiled trace and does not select an example.
@@ -198,15 +193,31 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     closeTraceTab(traceTabKey);
   }
 
-  function handleReopenTraceTab(traceTabKey: string): void {
-    handleRestoreAllRepresentations();
-    reopenTraceTab(traceTabKey);
-  }
+  const handleReopenTraceTab = useCallback(
+    (traceTabKey: string): void => {
+      handleRestoreAllRepresentations();
+      reopenTraceTab(traceTabKey);
+    },
+    [handleRestoreAllRepresentations, reopenTraceTab],
+  );
 
-  function handleOpenOptimizations(sourceFile: string): void {
-    handleRestoreAllRepresentations();
-    openOptimizationTab(sourceFile);
-  }
+  /** Selects a fragment and opens its tab when HACK or BINARY code is clicked. */
+  const handleFragmentClick = useCallback(
+    (targetFragmentId: FragmentId, sourceRepresentationId?: RepresentationId): void => {
+      selectFragment(targetFragmentId, sourceRepresentationId);
+      const selectedStage = graphIndices.representationByFragmentId.get(targetFragmentId)?.stage;
+      // Clicks in source code or optimization steps should keep the current tab.
+      if (selectedStage !== Stage.HACK && selectedStage !== Stage.BINARY) {
+        return;
+      }
+      const targetTabKey = resolveFragmentTraceTabKey(targetFragmentId, traceTabs, graphIndices);
+      // Keep the current tab when no single matching tab is found.
+      if (targetTabKey !== undefined && targetTabKey !== activeTraceTab?.key) {
+        handleReopenTraceTab(targetTabKey);
+      }
+    },
+    [selectFragment, graphIndices, traceTabs, activeTraceTab?.key, handleReopenTraceTab],
+  );
 
   function handleSelectOptimizationStep(sourceFile: string, relationId: string): void {
     // Keep each file's selected step when switching between tabs.
@@ -226,20 +237,30 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       }),
     [tabRepresentations, hiddenRepresentationIds],
   );
+  const hiddenRepresentations: readonly Representation[] = tabRepresentations.filter(
+    (representation) => hiddenRepresentationIds.has(representation.id),
+  );
+  const representationChoices = useMemo(
+    () =>
+      visibleRepresentations.map((representation) => ({
+        value: representation.id,
+        label: representation.stage,
+      })),
+    [visibleRepresentations],
+  );
 
   return (
     <main className="compiler-explorer">
       <ExplorerHeader
         fileActions={props.fileActions}
+        compilationStatus={props.compilationStatus}
         isBusy={Boolean(props.loadingMessage)}
         selectedExampleKey={selectedExampleKey}
-        activePresetKey={displayedPresetKey}
-        applicablePresets={applicablePresets}
-        hiddenRepresentationCount={hiddenRepresentationIds.size}
+        activePresetKey={activePresetKey}
+        pipelinePresets={PIPELINE_PRESETS}
         showPipelineControls={!activeTraceTab?.optimizationSourceFile}
         onSelectExample={handleExampleSelection}
         onSelectPipelinePreset={handlePipelinePresetSelection}
-        onRestoreAllRepresentations={handleRestoreAllRepresentations}
       />
       {props.loadingMessage ? (
         <div className="compiler-explorer__loading" aria-busy="true" aria-label="Workspace">
@@ -255,9 +276,11 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
             tabIdPrefix={fileTabId}
             panelId={workbenchId}
             closedTabs={closedTraceTabs}
+            hiddenRepresentations={hiddenRepresentations}
             onSelectTraceTab={handleSelectTraceTab}
             onReopenTraceTab={handleReopenTraceTab}
             onCloseTraceTab={handleCloseTraceTab}
+            onReopenRepresentation={handleToggleRepresentationVisibility}
           />
           <div
             className="compiler-explorer__file-window"
@@ -283,48 +306,37 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                 }
               />
             ) : (
-              <div
-                className="compiler-explorer__workbench representation-panels"
-                style={{ "--panel-count": visibleRepresentations.length || 1 } as CSSProperties}
-                role="region"
-                aria-label="Compiler Pipeline Workbench"
-              >
-                {visibleRepresentations.map((representation) => (
-                  <RepresentationPanel
-                    key={representation.id}
-                    representation={representation}
-                    fragmentById={graphIndices.fragmentById}
-                    fragmentDepths={fragmentDepths}
-                    sourceFileFragments={
-                      representation.stage === Stage.HACK || representation.stage === Stage.BINARY
-                        ? focusedTabFragments
-                        : undefined
-                    }
-                    selectedDirectFragmentIds={relatedFragments.directFragmentIds}
-                    selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
-                    previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
-                    previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
-                    hoveredFragmentId={fragmentSelection.hoveredFragmentId}
-                    originRepresentationId={fragmentSelection.originRepresentationId}
-                    onHideRepresentation={() =>
-                      handleToggleRepresentationVisibility(representation.id)
-                    }
-                    headerAction={
-                      (representation.stage === Stage.OPTIMIZED_AST ||
-                        representation.stage === Stage.OPTIMIZED_JACK) &&
-                      representation.sourceFile &&
-                      activeTrace.optimizationSteps.some(
-                        (step) => step.sourceFile === representation.sourceFile,
-                      ) ? (
-                        <Button onClick={() => handleOpenOptimizations(representation.sourceFile!)}>
-                          Optimizations
-                        </Button>
-                      ) : undefined
-                    }
-                    onFragmentClick={fragmentSelection.onFragmentClick}
-                    onFragmentHover={fragmentSelection.onFragmentHover}
-                  />
-                ))}
+              <div className="compiler-explorer__workbench">
+                <RepresentationPanels
+                  key={activeTraceTab?.key}
+                  label="Compiler Pipeline Workbench"
+                  choices={representationChoices}
+                >
+                  {visibleRepresentations.map((representation) => (
+                    <RepresentationPanel
+                      key={representation.id}
+                      representation={representation}
+                      fragmentById={graphIndices.fragmentById}
+                      fragmentDepths={fragmentDepths}
+                      sourceFileFragments={
+                        representation.stage === Stage.HACK || representation.stage === Stage.BINARY
+                          ? focusedTabFragments
+                          : undefined
+                      }
+                      selectedDirectFragmentIds={relatedFragments.directFragmentIds}
+                      selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
+                      previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
+                      previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
+                      hoveredFragmentId={fragmentSelection.hoveredFragmentId}
+                      originRepresentationId={fragmentSelection.originRepresentationId}
+                      onHideRepresentation={() =>
+                        handleToggleRepresentationVisibility(representation.id)
+                      }
+                      onFragmentClick={handleFragmentClick}
+                      onFragmentHover={fragmentSelection.onFragmentHover}
+                    />
+                  ))}
+                </RepresentationPanels>
               </div>
             )}
           </div>

@@ -1,179 +1,116 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import type { KeyboardEvent } from "react";
 import type { TraceTab } from "../../../application/services/TraceTabService";
+import type { Representation } from "../../../domain/model/representation/Representation";
+import type { RepresentationId } from "../../../domain/model/representation/RepresentationId";
+import { useTraceTabOverflow } from "../../hooks/useTraceTabOverflow";
 import { TraceFileTab } from "../molecules/TraceFileTab";
-import { Button } from "../atoms/Button";
+import { ReopenViewsDropdown } from "../molecules/dropdown/ReopenViewsDropdown";
+import { IconButton } from "../atoms/IconButton";
+import { SvgIcon } from "../atoms/SvgIcon";
+import chevronLeftIconUrl from "../../assets/icons/navigation/chevron-left.svg";
+import chevronRightIconUrl from "../../assets/icons/navigation/chevron-right.svg";
 import "./TraceTabBar.css";
 
 interface TraceTabBarProps {
   readonly tabs: readonly TraceTab[];
   readonly closedTabs: readonly TraceTab[];
+  readonly hiddenRepresentations: readonly Representation[];
   readonly activeTabKey: string | undefined;
   readonly tabIdPrefix: string;
   readonly panelId: string;
   readonly onSelectTraceTab: (tabKey: string) => void;
   readonly onCloseTraceTab: (tabKey: string) => void;
   readonly onReopenTraceTab: (tabKey: string) => void;
+  readonly onReopenRepresentation: (representationId: RepresentationId) => void;
 }
 
-/** Keep keyboard focus inside this tab list while the page owns the selected file. */
-export function TraceTabBar({
-  tabs,
-  closedTabs,
-  activeTabKey,
-  tabIdPrefix,
-  panelId,
-  onSelectTraceTab,
-  onCloseTraceTab,
-  onReopenTraceTab,
-}: TraceTabBarProps) {
-  const tabListRef = useRef<HTMLDivElement>(null);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const restoreButtonRef = useRef<HTMLButtonElement>(null);
-  const restoreMenuRef = useRef<HTMLDivElement>(null);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const [menuPosition, setMenuPosition] = useState({ left: 0, top: 0 });
-  const showRestoreButton = closedTabs.length > 0 || tabs.length === 0;
+/** Shows tabs and scroll buttons. A menu reopens closed tabs and hidden representations. */
+export function TraceTabBar(props: TraceTabBarProps) {
+  const {
+    tabListRef,
+    canScrollLeft,
+    canScrollRight,
+    showLeftScrollButton,
+    showRightScrollButton,
+    measureScrollEdges,
+    scrollTabs,
+  } = useTraceTabOverflow(props.tabs, props.activeTabKey);
 
-  useLayoutEffect(() => {
-    // The menu only has dimensions while it is open.
-    if (!dropdownOpen) {
-      return;
-    }
-
-    function positionRestoreMenu(): void {
-      const buttonBounds = restoreButtonRef.current?.getBoundingClientRect();
-      const menuBounds = restoreMenuRef.current?.getBoundingClientRect();
-      // Measuring both elements is required before the menu can be aligned.
-      if (!buttonBounds || !menuBounds) {
-        return;
-      }
-      const viewportPadding = 8;
-      // Center under the button, then keep the menu within the viewport margins.
-      const centeredLeft = buttonBounds.left + buttonBounds.width / 2 - menuBounds.width / 2;
-      const maximumLeft = Math.max(
-        viewportPadding,
-        window.innerWidth - menuBounds.width - viewportPadding,
-      );
-      setMenuPosition({
-        left: Math.min(Math.max(centeredLeft, viewportPadding), maximumLeft),
-        top: buttonBounds.bottom,
-      });
-    }
-
-    positionRestoreMenu();
-    window.addEventListener("resize", positionRestoreMenu);
-    window.addEventListener("scroll", positionRestoreMenu, true);
-    return () => {
-      window.removeEventListener("resize", positionRestoreMenu);
-      window.removeEventListener("scroll", positionRestoreMenu, true);
-    };
-  }, [dropdownOpen]);
-
-  useEffect(() => {
-    function closeDropdownOnOutsideClick(event: MouseEvent): void {
-      // An outside click dismisses the list without affecting tab selection.
-      if (!dropdownRef.current?.contains(event.target as Node)) {
-        setDropdownOpen(false);
-      }
-    }
-    function closeDropdownOnEscape(event: globalThis.KeyboardEvent): void {
-      // Escape lets keyboard users dismiss the list without reopening a tab.
-      if (event.key === "Escape") {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("click", closeDropdownOnOutsideClick);
-    document.addEventListener("keydown", closeDropdownOnEscape);
-    return () => {
-      document.removeEventListener("click", closeDropdownOnOutsideClick);
-      document.removeEventListener("keydown", closeDropdownOnEscape);
-    };
-  }, []);
-
+  /** Selects and focuses tabs with the arrow, Home and End keys. */
   function handleTabKeyDown(
     keyboardEvent: KeyboardEvent<HTMLButtonElement>,
     tabIndex: number,
   ): void {
     const tabTargets: Readonly<Record<string, number>> = {
-      // Wrap at either end so every visible tab stays reachable by keyboard.
-      ArrowRight: (tabIndex + 1) % tabs.length,
-      ArrowLeft: (tabIndex + tabs.length - 1) % tabs.length,
+      // After the last tab, ArrowRight selects the first. ArrowLeft does the reverse.
+      ArrowRight: (tabIndex + 1) % props.tabs.length,
+      ArrowLeft: (tabIndex + props.tabs.length - 1) % props.tabs.length,
       Home: 0,
-      End: tabs.length - 1,
+      End: props.tabs.length - 1,
     };
     const targetIndex = tabTargets[keyboardEvent.key];
-    // Other keys retain their native button behavior.
+    // Leave other keys to the browser.
     if (targetIndex === undefined) {
       return;
     }
     keyboardEvent.preventDefault();
-    onSelectTraceTab(tabs[targetIndex].key);
-    const tabButtons = tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]');
-    tabButtons?.[targetIndex]?.focus();
+    props.onSelectTraceTab(props.tabs[targetIndex].key);
+    tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[targetIndex]?.focus();
   }
 
   return (
     <div className="compiler-explorer__file-bar">
       <div
-        ref={tabListRef}
-        className="compiler-explorer__file-tabs"
-        role="tablist"
-        aria-label="Trace source files"
+        className="compiler-explorer__tab-scroll"
+        data-overflow-left={canScrollLeft}
+        data-overflow-right={canScrollRight}
       >
-        {tabs.map((traceTab, tabIndex) => (
-          <TraceFileTab
-            key={traceTab.key}
-            label={traceTab.label}
-            tabId={`${tabIdPrefix}-${tabIndex}`}
-            panelId={panelId}
-            selected={traceTab.key === activeTabKey}
-            canClose={tabs.length > 1}
-            onSelectTraceTab={() => onSelectTraceTab(traceTab.key)}
-            onCloseTraceTab={() => onCloseTraceTab(traceTab.key)}
-            onKeyDown={(keyboardEvent) => handleTabKeyDown(keyboardEvent, tabIndex)}
-          />
-        ))}
-      </div>
-      {showRestoreButton && (
-        <div className="compiler-explorer__tab-restore" ref={dropdownRef}>
-          <Button
-            ref={restoreButtonRef}
-            appearance="plain"
-            className="compiler-explorer__tab-restore-button"
-            aria-label="Reopen tabs"
-            aria-expanded={dropdownOpen}
-            onClick={() => setDropdownOpen(!dropdownOpen)}
-          >
-            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path d="M6 1V11M1 6H11" stroke="currentColor" strokeWidth="1.5" />
-            </svg>
-          </Button>
-          {dropdownOpen && (
-            <div
-              ref={restoreMenuRef}
-              className="compiler-explorer__tab-restore-menu"
-              style={menuPosition}
-            >
-              {closedTabs.length === 0 ? (
-                <span>No tabs available</span>
-              ) : (
-                closedTabs.map((traceTab) => (
-                  <Button
-                    appearance="plain"
-                    key={traceTab.key}
-                    onClick={() => {
-                      onReopenTraceTab(traceTab.key);
-                      setDropdownOpen(false);
-                    }}
-                  >
-                    {traceTab.label}
-                  </Button>
-                ))
-              )}
-            </div>
-          )}
+        <div
+          ref={tabListRef}
+          className="compiler-explorer__file-tabs"
+          role="tablist"
+          aria-label="Trace source files"
+          onScroll={measureScrollEdges}
+        >
+          {props.tabs.map((traceTab, tabIndex) => (
+            <TraceFileTab
+              key={traceTab.key}
+              label={traceTab.label}
+              tabId={`${props.tabIdPrefix}-${tabIndex}`}
+              panelId={props.panelId}
+              selected={traceTab.key === props.activeTabKey}
+              canClose={props.tabs.length > 1}
+              onSelectTraceTab={() => props.onSelectTraceTab(traceTab.key)}
+              onCloseTraceTab={() => props.onCloseTraceTab(traceTab.key)}
+              onKeyDown={(keyboardEvent) => handleTabKeyDown(keyboardEvent, tabIndex)}
+            />
+          ))}
         </div>
-      )}
+        {showLeftScrollButton && (
+          <IconButton
+            className="compiler-explorer__tab-scroll-button compiler-explorer__tab-scroll-button--left"
+            label="Scroll tabs left"
+            onClick={() => scrollTabs("left")}
+          >
+            <SvgIcon iconUrl={chevronLeftIconUrl} size={14} />
+          </IconButton>
+        )}
+        {showRightScrollButton && (
+          <IconButton
+            className="compiler-explorer__tab-scroll-button compiler-explorer__tab-scroll-button--right"
+            label="Scroll tabs right"
+            onClick={() => scrollTabs("right")}
+          >
+            <SvgIcon iconUrl={chevronRightIconUrl} size={14} />
+          </IconButton>
+        )}
+      </div>
+      <ReopenViewsDropdown
+        closedTabs={props.closedTabs}
+        hiddenRepresentations={props.hiddenRepresentations}
+        onReopenTraceTab={props.onReopenTraceTab}
+        onReopenRepresentation={props.onReopenRepresentation}
+      />
     </div>
   );
 }

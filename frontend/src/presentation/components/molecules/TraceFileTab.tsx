@@ -1,4 +1,4 @@
-import type { KeyboardEventHandler } from "react";
+import type { KeyboardEventHandler, MouseEvent } from "react";
 import { Button } from "../atoms/Button";
 import { CloseButton } from "../atoms/CloseButton";
 import "./TraceFileTab.css";
@@ -25,6 +25,12 @@ export function TraceFileTab({
   onCloseTraceTab,
   onKeyDown,
 }: TraceFileTabProps) {
+  /** Closes the tab without clearing the selected fragment. */
+  function handleCloseTraceTab(clickEvent: MouseEvent<HTMLButtonElement>): void {
+    clickEvent.stopPropagation();
+    onCloseTraceTab();
+  }
+
   return (
     <div className="compiler-explorer__file-tab" data-selected={selected}>
       <Button
@@ -43,7 +49,7 @@ export function TraceFileTab({
         className="compiler-explorer__file-close"
         label={`Close ${label} tab`}
         disabled={!canClose}
-        onClose={onCloseTraceTab}
+        onClose={handleCloseTraceTab}
       />
     </div>
   );

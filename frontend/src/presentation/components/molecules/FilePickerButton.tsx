@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useRef, type ChangeEvent } from "react";
 import { Button } from "../atoms/Button";
 import { FileInput } from "../atoms/FileInput";
 
@@ -8,22 +8,41 @@ interface FilePickerButtonProps {
   readonly title?: string;
   readonly accept: string;
   readonly multiple?: boolean;
+  readonly disabled?: boolean;
   readonly onFilesSelected: (selectedFiles: readonly File[]) => void;
 }
 
-/** Both file-opening actions share the same picker and input lifecycle. */
+/** Opens the file picker and forwards the selected files for compilation. */
 export function FilePickerButton({
   label,
   inputLabel,
   title,
   accept,
   multiple,
+  disabled,
   onFilesSelected,
 }: FilePickerButtonProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  /** Reports a file selection and resets the input so those files can be chosen again. */
+  function handleFilesSelected(fileEvent: ChangeEvent<HTMLInputElement>): void {
+    const selectedFiles: File[] = Array.from(fileEvent.currentTarget.files ?? []);
+    fileEvent.currentTarget.value = "";
+    // Cancelling the picker leaves the displayed project and any pending request alone.
+    if (selectedFiles.length === 0) {
+      return;
+    }
+    onFilesSelected(selectedFiles);
+  }
+
   return (
     <>
-      <Button title={title} onClick={() => fileInputRef.current?.click()}>
+      <Button
+        appearance="primary"
+        title={title}
+        disabled={disabled}
+        onClick={() => fileInputRef.current?.click()}
+      >
         {label}
       </Button>
       <FileInput
@@ -31,7 +50,7 @@ export function FilePickerButton({
         label={inputLabel}
         accept={accept}
         multiple={multiple}
-        onFilesSelected={onFilesSelected}
+        onChange={handleFilesSelected}
       />
     </>
   );

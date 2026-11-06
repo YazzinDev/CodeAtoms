@@ -1,4 +1,4 @@
-import { useMemo, type CSSProperties } from "react";
+import { useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
@@ -10,6 +10,7 @@ import { resolveFragmentDepths } from "../../../application/services/TraceFocusS
 import { useFragmentSelection } from "../../hooks/useFragmentSelection";
 import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
+import { RepresentationPanels } from "./representation-panel/RepresentationPanels";
 import "./OptimizationComparisonPanels.css";
 import "./representation-panel/representationPanels.css";
 
@@ -60,6 +61,14 @@ export function OptimizationComparisonPanels({
         },
       },
       {
+        representation: optimizationComparison.afterJack,
+        title: "JACK after",
+        optimizationChangeHighlight: {
+          changedFragmentIds: optimizationComparison.afterFragments,
+          className: "optimization-change--after",
+        },
+      },
+      {
         representation: optimizationComparison.beforeAst,
         title: "AST before",
         optimizationChangeHighlight: {
@@ -75,41 +84,39 @@ export function OptimizationComparisonPanels({
           className: "optimization-change--after",
         },
       },
-      {
-        representation: optimizationComparison.afterJack,
-        title: "JACK after",
-        optimizationChangeHighlight: {
-          changedFragmentIds: optimizationComparison.afterFragments,
-          className: "optimization-change--after",
-        },
-      },
     ],
     [optimizationComparison],
   );
+  const comparisonChoices = useMemo(
+    () =>
+      comparisonPanels.map((comparisonPanel) => ({
+        value: comparisonPanel.representation.id,
+        label: comparisonPanel.title,
+      })),
+    [comparisonPanels],
+  );
   return (
-    <div
-      className="optimization-comparison__panels representation-panels"
-      style={{ "--panel-count": comparisonPanels.length } as CSSProperties}
-      aria-label="Before and after comparison"
-    >
-      {comparisonPanels.map((comparisonPanel) => (
-        <RepresentationPanel
-          key={comparisonPanel.representation.id}
-          representation={comparisonPanel.representation}
-          fragmentById={scopedComparisonGraphIndices.fragmentById}
-          title={comparisonPanel.title}
-          optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
-          fragmentDepths={fragmentDepths}
-          selectedDirectFragmentIds={scopedComparisonRelatedFragments.directFragmentIds}
-          selectedContextualFragmentIds={scopedComparisonRelatedFragments.contextualFragmentIds}
-          previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
-          previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
-          hoveredFragmentId={comparisonSelection.hoveredFragmentId}
-          originRepresentationId={comparisonSelection.originRepresentationId}
-          onFragmentClick={comparisonSelection.onFragmentClick}
-          onFragmentHover={comparisonSelection.onFragmentHover}
-        />
-      ))}
+    <div className="optimization-comparison__panels">
+      <RepresentationPanels label="Before and after comparison" choices={comparisonChoices}>
+        {comparisonPanels.map((comparisonPanel) => (
+          <RepresentationPanel
+            key={comparisonPanel.representation.id}
+            representation={comparisonPanel.representation}
+            fragmentById={scopedComparisonGraphIndices.fragmentById}
+            title={comparisonPanel.title}
+            optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
+            fragmentDepths={fragmentDepths}
+            selectedDirectFragmentIds={scopedComparisonRelatedFragments.directFragmentIds}
+            selectedContextualFragmentIds={scopedComparisonRelatedFragments.contextualFragmentIds}
+            previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
+            previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
+            hoveredFragmentId={comparisonSelection.hoveredFragmentId}
+            originRepresentationId={comparisonSelection.originRepresentationId}
+            onFragmentClick={comparisonSelection.onFragmentClick}
+            onFragmentHover={comparisonSelection.onFragmentHover}
+          />
+        ))}
+      </RepresentationPanels>
     </div>
   );
 }
