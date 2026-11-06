@@ -4,7 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { IndexedDbWorkspaceRepository } from "../../../src/infrastructure/persistence/IndexedDbWorkspaceRepository";
 import { openWorkspaceDatabase } from "../../../src/infrastructure/persistence/workspaceDatabase";
 import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspace";
+import type { WorkspaceRestoreResult } from "../../../src/application/ports/WorkspaceRepository";
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 
 function savedWorkspace(): SavedWorkspace {
   return {
@@ -31,9 +33,69 @@ afterEach(() => {
     database.close();
   }
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Browser workspace repository", () => {
+  it.each(["saved", "restored"])(
+    "saves checkbox selections without mapping or writing the %s trace",
+    async (workspaceOrigin) => {
+      // Arrange
+      const repository = new IndexedDbWorkspaceRepository();
+      const workspace = savedWorkspace();
+      await repository.saveWorkspace(workspace);
+      const workspaceRestoreResult: WorkspaceRestoreResult =
+        workspaceOrigin === "restored" ? await repository.loadWorkspace() : { workspace };
+      const workspaceToEdit: SavedWorkspace = workspaceRestoreResult.workspace!;
+      const editedWorkspace: SavedWorkspace = {
+        ...workspaceToEdit,
+        selectedOptimizationRules: ["CONSTANT_FOLDING"],
+      };
+      const traceMappingSpy = vi.spyOn(CompilationTraceDbMapper, "toDbDto");
+      const databaseWriteSpy = vi.spyOn(IDBObjectStore.prototype, "put");
+
+      // Act
+      await repository.saveWorkspace(editedWorkspace);
+
+      // Assert
+      expect(traceMappingSpy).not.toHaveBeenCalled();
+      expect(databaseWriteSpy).toHaveBeenCalledExactlyOnceWith(
+        {
+          sources: workspace.sources,
+          selectedOptimizationRules: ["CONSTANT_FOLDING"],
+        },
+        "current",
+      );
+      const reloadedWorkspaceRepository = new IndexedDbWorkspaceRepository();
+      const reloadedWorkspaceResult = await reloadedWorkspaceRepository.loadWorkspace();
+      expect(reloadedWorkspaceResult.workspace).toEqual(editedWorkspace);
+    },
+  );
+
+  it("persists trace removal after saving checkbox selections", async () => {
+    // Arrange
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace = savedWorkspace();
+    await repository.saveWorkspace(workspace);
+    const selectedWorkspace: SavedWorkspace = {
+      ...workspace,
+      selectedOptimizationRules: ["CONSTANT_FOLDING"],
+    };
+    await repository.saveWorkspace(selectedWorkspace);
+    const workspaceWithoutTrace: SavedWorkspace = { ...selectedWorkspace, trace: null };
+
+    // Act
+    await repository.saveWorkspace(workspaceWithoutTrace);
+
+    // Assert
+    const reloadedWorkspaceRepository = new IndexedDbWorkspaceRepository();
+    const reloadedWorkspaceResult = await reloadedWorkspaceRepository.loadWorkspace();
+    expect(reloadedWorkspaceResult.workspace).toEqual(workspaceWithoutTrace);
+    const database = await openTestDatabase();
+    const storedTraceRecord = await database.get("traces", "current");
+    expect(storedTraceRecord).toBeNull();
+  });
+
   it("shares one pending load between concurrent workspace readers", async () => {
     // Arrange
     const repository = new IndexedDbWorkspaceRepository();

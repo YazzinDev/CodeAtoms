@@ -17,7 +17,7 @@ export const CompilationTraceDbMapper = {
       ),
     };
   },
-  toDto(trace: CompilationTrace): CompilationTraceDbDto {
+  toDbDto(trace: CompilationTrace): CompilationTraceDbDto {
     return {
       representations: trace.representations.map((representation) =>
         RepresentationDbMapper.toDto(representation),

@@ -1,28 +1,34 @@
 import type { SavedWorkspace } from "../../../application/model/SavedWorkspace";
 import type { WorkspaceRestoreResult } from "../../../application/ports/WorkspaceRepository";
 import { validateCompilationTrace } from "../../../domain/services/TraceValidator";
-import { ProjectDbDtoSchema } from "../dto/workspace/ProjectDbDto";
+import { ProjectDbDtoSchema, type ProjectDbDto } from "../dto/workspace/ProjectDbDto";
 import { TraceRecordDbDtoSchema } from "../dto/workspace/TraceRecordDbDto";
 import type { WorkspaceDbDto } from "../dto/workspace/WorkspaceDbDto";
 import { CompilationTraceDbMapper } from "./CompilationTraceDbMapper";
 
 /** Maps browser records to application state and keeps usable sources when a saved trace is invalid. */
 export const WorkspaceDbMapper = {
-  /** Converts the open project into separate database records for sources, selection and trace. */
-  toDto(workspace: SavedWorkspace): WorkspaceDbDto {
+  /** Converts sources and selected rules without traversing the compiled trace. */
+  toProjectDbDto(workspace: SavedWorkspace): ProjectDbDto {
     return {
-      project: {
-        sources: workspace.sources.map((source) => ({
-          sourceFileName: source.sourceFileName,
-          sourceCode: source.sourceCode,
-        })),
-        selectedOptimizationRules: [...workspace.selectedOptimizationRules],
-      },
+      sources: workspace.sources.map((compilationSource) => ({
+        sourceFileName: compilationSource.sourceFileName,
+        sourceCode: compilationSource.sourceCode,
+      })),
+      selectedOptimizationRules: [...workspace.selectedOptimizationRules],
+    };
+  },
+
+  /** Converts the open project into separate database records for sources, selection and trace. */
+  toDbDto(workspace: SavedWorkspace): WorkspaceDbDto {
+    const projectRecord: ProjectDbDto = this.toProjectDbDto(workspace);
+    return {
+      project: projectRecord,
       trace:
         workspace.trace === null
           ? null
           : {
-              trace: CompilationTraceDbMapper.toDto(workspace.trace),
+              trace: CompilationTraceDbMapper.toDbDto(workspace.trace),
             },
     };
   },

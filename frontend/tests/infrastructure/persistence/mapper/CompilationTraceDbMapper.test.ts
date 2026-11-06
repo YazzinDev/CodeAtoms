@@ -17,7 +17,7 @@ describe("Database trace mapping", () => {
     };
 
     // Act
-    const storedTrace = CompilationTraceDbMapper.toDto(traceWithDisplayState);
+    const storedTrace = CompilationTraceDbMapper.toDbDto(traceWithDisplayState);
 
     // Assert
     expect(storedTrace.representations).toHaveLength(demoTraceFull.representations.length);
@@ -31,7 +31,7 @@ describe("Database trace mapping", () => {
     const originalTrace = structuredClone(demoTraceFull);
 
     // Act
-    const storedTrace = CompilationTraceDbMapper.toDto(originalTrace);
+    const storedTrace = CompilationTraceDbMapper.toDbDto(originalTrace);
     const validatedTrace = CompilationTraceDbDtoSchema.parse(structuredClone(storedTrace));
     const restoredTrace = CompilationTraceDbMapper.toDomain(validatedTrace);
 
