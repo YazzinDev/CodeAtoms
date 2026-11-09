@@ -43,6 +43,7 @@ function panelProps(
     previewContextualFragmentIds: new Set(),
     onFragmentClick: vi.fn(),
     onFragmentHover: vi.fn(),
+    onFragmentKeyboardPreview: vi.fn(),
   };
 }
 
@@ -81,6 +82,26 @@ describe("Representation panel", () => {
     expect(clearFragmentSelection).not.toHaveBeenCalled();
   });
 
+  it("moves focus to the adjacent representation when hiding a panel", () => {
+    const ast = treeRepresentation();
+    const optimizedAst = { ...treeRepresentation(), stage: Stage.OPTIMIZED_AST };
+    const view = render(
+      createElement(
+        "div",
+        null,
+        createElement(RepresentationPanel, { ...panelProps(ast), onHideRepresentation: vi.fn() }),
+        createElement(RepresentationPanel, {
+          ...panelProps(optimizedAst),
+          onHideRepresentation: vi.fn(),
+        }),
+      ),
+    );
+    fireEvent.click(view.getByRole("button", { name: "Hide AST panel" }));
+    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "OPTIMIZED_AST" }));
+    fireEvent.click(view.getByRole("button", { name: "Hide OPTIMIZED_AST panel" }));
+    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "AST" }));
+  });
+
   it("offers no hide control when hiding is unavailable", () => {
     // Arrange
     const props = panelProps();
@@ -100,7 +121,13 @@ describe("Representation panel", () => {
     const panel = renderStatic(createElement(RepresentationPanel, props));
 
     // Assert
-    expect(panel.getByRole("tree")).toBeDefined();
-    expect(panel.getByRole("treeitem").textContent).toContain("Class Main");
+    expect(panel.getByRole("listbox", { name: "AST" })).toBeDefined();
+    expect(panel.getByRole("option").textContent).toContain("Class Main");
+  });
+
+  it("names the optimized AST separately", () => {
+    const representation = { ...treeRepresentation(), stage: Stage.OPTIMIZED_AST };
+    const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
+    expect(panel.getByRole("listbox", { name: "OPTIMIZED_AST" })).toBeDefined();
   });
 });

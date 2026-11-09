@@ -22,6 +22,13 @@
   color: var(--ui-text);
 }
 
+.representation-tree-viewport:focus-visible
+  .representation-tree__row--focused
+  .representation-tree__label {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+}
+
 .representation-tree__row:hover .representation-tree__label,
 .representation-tree__label:hover {
   text-decoration: underline;

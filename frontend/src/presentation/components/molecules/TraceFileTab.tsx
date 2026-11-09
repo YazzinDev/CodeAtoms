@@ -39,7 +39,6 @@ export function TraceFileTab({
         id={tabId}
         aria-controls={panelId}
         aria-selected={selected}
-        tabIndex={selected ? 0 : -1}
         onClick={onSelectTraceTab}
         onKeyDown={onKeyDown}
       >

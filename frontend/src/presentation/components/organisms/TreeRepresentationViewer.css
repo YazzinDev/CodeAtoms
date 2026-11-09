@@ -1,4 +1,10 @@
-/* Virtualized AST Tree structure */
+.representation-tree-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
 .representation-tree-viewport {
   height: 100%;
   flex: 1;
@@ -11,15 +17,11 @@
   outline: none;
 }
 
-.representation-tree-viewport:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--ui-focus);
-  border-radius: 4px;
-}
-
 .representation-tree__virtual-container {
   position: relative;
   isolation: isolate;
   box-sizing: border-box;
-  min-width: 100%;
+  /* Reserve the full tree width even when deep rows are not rendered yet. */
+  min-width: max(100%, var(--panel-content-width, 0px));
   width: max-content;
 }

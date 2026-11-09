@@ -1,16 +1,16 @@
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import { OptimizationRule } from "../../../domain/model/compilation/OptimizationStep";
-import { Button } from "../atoms/Button";
-import "./OptimizationStepButton.css";
+import "./OptimizationStepOption.css";
 
-interface OptimizationStepButtonProps {
+interface OptimizationStepOptionProps {
   readonly optimizationStep: OptimizationStep;
   readonly stepNumber: number;
+  readonly optionId: string;
   readonly isSelected: boolean;
   readonly onSelectOptimizationStep: (relationId: string) => void;
 }
 
-// The trace stores rule identifiers while the button shows readable names.
+// The trace stores rule identifiers while the option shows readable names.
 const ruleNames: Record<OptimizationRule, string> = {
   [OptimizationRule.CONSTANT_FOLDING]: "Constant Folding",
   [OptimizationRule.UNREACHABLE_CODE_ELIMINATION]: "Dead Code Elimination",
@@ -19,23 +19,25 @@ const ruleNames: Record<OptimizationRule, string> = {
 };
 
 /** Shows the rule and explanation for one selectable optimization step. */
-export function OptimizationStepButton({
+export function OptimizationStepOption({
   optimizationStep,
   stepNumber,
+  optionId,
   isSelected,
   onSelectOptimizationStep,
-}: OptimizationStepButtonProps) {
+}: OptimizationStepOptionProps) {
   return (
-    <Button
-      appearance="plain"
+    <div
+      id={optionId}
+      role="option"
       className="optimization-comparison__step"
-      aria-pressed={isSelected}
+      aria-selected={isSelected}
       onClick={() => onSelectOptimizationStep(optimizationStep.relationId)}
     >
       <strong>
         {stepNumber}. {ruleNames[optimizationStep.rule]}
       </strong>
       <span>{optimizationStep.explanation}</span>
-    </Button>
+    </div>
   );
 }

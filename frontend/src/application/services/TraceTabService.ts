@@ -13,6 +13,19 @@ export interface TraceTab {
   readonly optimizationSourceFile?: string;
 }
 
+/** Finds the next open tab, or the previous one when closing the last tab. */
+export function findAdjacentTraceTab(
+  tabs: readonly TraceTab[],
+  tabKey: string,
+): TraceTab | undefined {
+  const closingIndex = tabs.findIndex((traceTab) => traceTab.key === tabKey);
+  // A missing or sole tab has no replacement.
+  if (closingIndex < 0 || tabs.length < 2) {
+    return undefined;
+  }
+  return tabs[closingIndex + 1] ?? tabs[closingIndex - 1];
+}
+
 /** Creates source and optimization tabs for each file, plus OS and startup tabs. */
 export function buildTraceTabs(trace: CompilationTrace): readonly TraceTab[] {
   const sourceRepresentations = new Map<string, Representation[]>();

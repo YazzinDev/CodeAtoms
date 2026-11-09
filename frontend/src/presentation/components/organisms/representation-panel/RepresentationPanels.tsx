@@ -1,5 +1,6 @@
 import {
   useId,
+  useCallback,
   useLayoutEffect,
   useRef,
   useState,
@@ -98,28 +99,64 @@ export function RepresentationPanels({ label, choices, children }: Representatio
   }, [choices]);
 
   /** Selects the requested panel and scrolls toward it without moving the surrounding page. */
-  function showPanel(panelIndex: number): void {
-    const panels = panelsRef.current;
-    const targetPanel = panels?.children[panelIndex] as HTMLElement | undefined;
-    // Only mounted panels can be selected and scrolled into view.
-    if (panels === null || targetPanel === undefined) {
-      return;
+  const showPanel = useCallback(
+    (panelIndex: number): void => {
+      const panels = panelsRef.current;
+      const targetPanel = panels?.children[panelIndex] as HTMLElement | undefined;
+      // Only mounted panels can be selected and scrolled into view.
+      if (panels === null || targetPanel === undefined) {
+        return;
+      }
+      setSelectedPanelId(choices[panelIndex].value);
+      // Align the panel's left edge with the visible row's left edge, up to the scroll limit.
+      // Several panels can share the same reachable position near the end of a wide row.
+      const targetScrollLeft = Math.min(
+        targetPanel.offsetLeft,
+        Math.max(0, panels.scrollWidth - panels.clientWidth),
+      );
+      requestedScrollLeftRef.current = targetScrollLeft;
+      panels.scrollTo({
+        left: targetScrollLeft,
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    },
+    [choices],
+  );
+
+  useLayoutEffect(() => {
+    function handlePanelShortcut(event: KeyboardEvent): void {
+      const panels = panelsRef.current;
+      if (
+        panels === null ||
+        !hasOverflow ||
+        !event.altKey ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        (event.key !== "PageUp" && event.key !== "PageDown")
+      ) {
+        return;
+      }
+      const focusedElement = document.activeElement;
+      if (
+        focusedElement instanceof HTMLElement &&
+        panels.contains(focusedElement) &&
+        focusedElement.closest(".representation-tree-viewport, .cm-content") !== null
+      ) {
+        return;
+      }
+      event.preventDefault();
+      event.stopPropagation();
+      if (!event.repeat) {
+        showPanel(selectedPanelIndex + (event.key === "PageDown" ? 1 : -1));
+      }
     }
-    setSelectedPanelId(choices[panelIndex].value);
-    // Align the panel's left edge with the visible row's left edge, up to the scroll limit.
-    // Several panels can share the same reachable position near the end of a wide row.
-    const targetScrollLeft = Math.min(
-      targetPanel.offsetLeft,
-      Math.max(0, panels.scrollWidth - panels.clientWidth),
-    );
-    requestedScrollLeftRef.current = targetScrollLeft;
-    panels.scrollTo({
-      left: targetScrollLeft,
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "instant"
-        : "smooth",
-    });
-  }
+
+    window.addEventListener("keydown", handlePanelShortcut, true);
+    return () => window.removeEventListener("keydown", handlePanelShortcut, true);
+  }, [hasOverflow, selectedPanelIndex, showPanel]);
 
   return (
     <div className="representation-panel-strip" role="region" aria-label={label}>

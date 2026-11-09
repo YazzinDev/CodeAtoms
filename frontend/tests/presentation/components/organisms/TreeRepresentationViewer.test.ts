@@ -66,7 +66,7 @@ describe("Tree representation", () => {
 
     // Assert
     expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: 3 }]);
-    expect(view.getAllByRole("treeitem")).toHaveLength(3);
+    expect(view.getAllByRole("option")).toHaveLength(3);
   });
 
   it("keeps full context and optimization boxes around a selected child", () => {
@@ -121,6 +121,28 @@ describe("Tree representation", () => {
     expectHighlightRows(view.container, "direct", [{ startRow: 1, rowCount: 1 }]);
   });
 
+  it("exposes selected and preview relationship types on affected options", () => {
+    const view = renderStatic(
+      createElement(
+        TreeRepresentationViewer,
+        treeProps({
+          selectedDirectFragmentIds: new Set(["child"]),
+          selectedContextualFragmentIds: new Set(["parent"]),
+          previewContextualFragmentIds: new Set(["parent"]),
+        }),
+      ),
+    );
+    const parent = view.getByRole("option", { name: "Parent, depth 1" });
+    const child = view.getByRole("option", { name: "Child, depth 2" });
+    expect(parent.querySelector(".ui-accessible-text")?.id).toBe(
+      parent.getAttribute("aria-describedby"),
+    );
+    expect(parent.querySelector(".ui-accessible-text")?.textContent).toBe(
+      "Contextual relation. Contextual relation preview",
+    );
+    expect(child.querySelector(".ui-accessible-text")?.textContent).toBe("Direct transformation");
+  });
+
   it("covers the full subtree while only a window of its rows is rendered", () => {
     // Arrange
     const childCount = 100;
@@ -146,7 +168,14 @@ describe("Tree representation", () => {
 
     // Assert
     expectHighlightRows(view.container, "contextual", [{ startRow: 0, rowCount: childCount + 1 }]);
-    expect(view.getAllByRole("treeitem").length).toBeLessThan(childCount + 1);
+    const rows = view.getAllByRole("option");
+    expect(rows.length).toBeLessThan(childCount + 1);
+    expect(rows.map((row) => row.getAttribute("aria-posinset"))).toEqual(
+      rows.map((_, rowIndex) => String(rowIndex + 1)),
+    );
+    expect(rows.every((row) => row.getAttribute("aria-setsize") === String(childCount + 1))).toBe(
+      true,
+    );
   });
 
   it("exposes labels and nesting levels in depth-first order", () => {
@@ -157,9 +186,13 @@ describe("Tree representation", () => {
     const view = renderStatic(createElement(TreeRepresentationViewer, props));
 
     // Assert
-    const rows = view.getAllByRole("treeitem");
+    const rows = view.getAllByRole("option");
     expect(rows.map((row) => row.textContent)).toEqual(["Parent", "Child", "Sibling"]);
-    expect(rows.map((row) => row.getAttribute("aria-level"))).toEqual(["1", "2", "2"]);
+    expect(rows.map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Parent, depth 1",
+      "Child, depth 2",
+      "Sibling, depth 2",
+    ]);
     expectHighlightRows(view.container, "direct", []);
     expectHighlightRows(view.container, "contextual", []);
   });
@@ -172,7 +205,7 @@ describe("Tree representation", () => {
     const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));
 
     // Act
-    fireEvent.click(view.getByRole("treeitem", { name: "Child" }));
+    fireEvent.click(view.getByRole("option", { name: "Child, depth 2" }));
 
     // Assert
     expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
@@ -184,7 +217,7 @@ describe("Tree representation", () => {
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
     const onFragmentHover = vi.fn();
     const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentHover })));
-    const childRow = view.getByRole("treeitem", { name: "Child" });
+    const childRow = view.getByRole("option", { name: "Child, depth 2" });
 
     // Act
     fireEvent.mouseEnter(childRow);
@@ -192,5 +225,32 @@ describe("Tree representation", () => {
 
     // Assert
     expect(onFragmentHover.mock.calls).toEqual([["child"], [null]]);
+  });
+
+  it("moves focus vertically and selects only on Space", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
+    const onFragmentClick = vi.fn();
+    const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));
+    const tree = view.getByRole("listbox");
+    tree.focus();
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    expect(onFragmentClick).not.toHaveBeenCalled();
+    expect(tree.getAttribute("aria-activedescendant")).toBe(
+      view.getByRole("option", { name: "Child, depth 2" }).id,
+    );
+    fireEvent.keyDown(tree, { key: " " });
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
+  });
+
+  it("scrolls the focused tree horizontally without selecting a node", () => {
+    const onFragmentClick = vi.fn();
+    const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));
+    const tree = view.getByRole("listbox");
+    tree.focus();
+    fireEvent.keyDown(tree, { key: "PageDown", altKey: true });
+    expect(tree.scrollLeft).toBeGreaterThan(0);
+    expect(onFragmentClick).not.toHaveBeenCalled();
+    fireEvent.keyUp(tree, { key: "PageDown" });
   });
 });

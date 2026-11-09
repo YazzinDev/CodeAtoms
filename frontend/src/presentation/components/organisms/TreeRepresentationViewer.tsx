@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
@@ -12,7 +12,9 @@ import {
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import { TreeHighlightLayer } from "../molecules/TreeHighlightLayer";
 import { indexTreeSubtreeRowRanges } from "../../model/TreeHighlightRowRanges";
+import { describeFragmentRelations } from "../../model/fragmentRelationDescription";
 import { TreeRowItem } from "../molecules/TreeRowItem";
+import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
 import "./TreeRepresentationViewer.css";
 import {
   calculateTreeScrollTarget,
@@ -20,6 +22,7 @@ import {
 } from "../../../application/services/RepresentationScrollService";
 
 interface TreeRepresentationViewerProps {
+  readonly title?: string;
   readonly content: TreeContent;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
@@ -39,7 +42,18 @@ interface TreeRepresentationViewerProps {
  */
 export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const revealFocusedRow = useRef(false);
   const [focusedFragmentId, setFocusedFragmentId] = useState<FragmentId | null>(null);
+  const treeId = useId();
+  const hintId = `${treeId}-hint`;
+
+  useEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    if (scrollContainer === null) {
+      return;
+    }
+    return installKeyboardViewportScrolling(scrollContainer, scrollContainer);
+  }, []);
 
   // Re-flatten tree rows only when tree topology changes, not during hover previews.
   const projectedTreeRows: readonly ProjectedTreeNode[] = useMemo(
@@ -50,6 +64,9 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   const subtreeRowRangesByFragmentId = useMemo(
     () => indexTreeSubtreeRowRanges(projectedTreeRows),
     [projectedTreeRows],
+  );
+  const focusedRowIndex = projectedTreeRows.findIndex(
+    (treeRow) => treeRow.node.fragmentId === focusedFragmentId,
   );
 
   const rowVirtualizer = useVirtualizer({
@@ -105,100 +122,148 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   ]);
 
   const handleTreeKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
     handleTreeKeyboardNavigation(
       event,
       projectedTreeRows,
       focusedFragmentId,
       setFocusedFragmentId,
-      (targetIndex: number) => rowVirtualizer.scrollToIndex(targetIndex, { align: "auto" }),
+      (targetIndex: number) => {
+        revealFocusedRow.current = true;
+        rowVirtualizer.scrollToIndex(targetIndex, { align: "auto" });
+      },
       props.onFragmentClick,
     );
   };
 
   const virtualTreeRows = rowVirtualizer.getVirtualItems();
+  useLayoutEffect(() => {
+    const scrollContainer = scrollContainerRef.current;
+    const targetRow = document.getElementById(`${treeId}-row-${focusedRowIndex}`);
+    const targetLabel = targetRow?.querySelector<HTMLElement>(".representation-tree__label");
+    if (!revealFocusedRow.current || scrollContainer === null || !targetLabel) {
+      return;
+    }
+    const viewportBounds = scrollContainer.getBoundingClientRect();
+    const labelBounds = targetLabel.getBoundingClientRect();
+    if (labelBounds.left < viewportBounds.left) {
+      scrollContainer.scrollLeft -= viewportBounds.left - labelBounds.left;
+    } else if (labelBounds.right > viewportBounds.right) {
+      scrollContainer.scrollLeft += labelBounds.right - viewportBounds.right;
+    }
+    revealFocusedRow.current = false;
+  }, [focusedRowIndex, treeId, virtualTreeRows]);
   const renderedTreeRowRange = {
     startRowIndex: virtualTreeRows.at(0)?.index ?? 0,
     endRowIndex: (virtualTreeRows.at(-1)?.index ?? -1) + 1,
   };
 
   return (
-    <div
-      ref={scrollContainerRef}
-      className="representation-tree representation-tree-viewport"
-      style={{ "--tree-row-height": `${TREE_ROW_HEIGHT_PX}px` } as CSSProperties}
-      role="tree"
-      tabIndex={0}
-      aria-label="Abstract Syntax Tree"
-      onKeyDown={handleTreeKeyDown}
-    >
+    <div className="representation-tree-wrapper">
       <div
-        className="representation-tree__virtual-container"
-        style={{
-          height: `${rowVirtualizer.getTotalSize()}px`,
-          // Skipped rows reserve their height while rendered rows determine the shared content width.
-          paddingTop: virtualTreeRows.at(0)?.start ?? 0,
+        ref={scrollContainerRef}
+        className="representation-tree representation-tree-viewport"
+        style={{ "--tree-row-height": `${TREE_ROW_HEIGHT_PX}px` } as CSSProperties}
+        role="listbox"
+        aria-multiselectable="true"
+        tabIndex={0}
+        aria-label={props.title ?? "Abstract Syntax Tree"}
+        aria-describedby={hintId}
+        aria-activedescendant={
+          virtualTreeRows.some((treeRow) => treeRow.index === focusedRowIndex)
+            ? `${treeId}-row-${focusedRowIndex}`
+            : undefined
+        }
+        onFocus={() => {
+          if (focusedFragmentId === null && projectedTreeRows.length > 0) {
+            setFocusedFragmentId(projectedTreeRows[0].node.fragmentId);
+          }
         }}
+        onKeyDown={handleTreeKeyDown}
       >
-        {props.optimizationChangeHighlight && (
+        <div
+          className="representation-tree__virtual-container"
+          style={{
+            height: `${rowVirtualizer.getTotalSize()}px`,
+            // Skipped rows reserve their height while rendered rows determine the shared content width.
+            paddingTop: virtualTreeRows.at(0)?.start ?? 0,
+          }}
+        >
+          {props.optimizationChangeHighlight && (
+            <TreeHighlightLayer
+              subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+              highlightedFragmentIds={props.optimizationChangeHighlight.changedFragmentIds}
+              highlightKind="optimization-change"
+              optimizationChangeClassName={props.optimizationChangeHighlight.className}
+              renderedTreeRowRange={renderedTreeRowRange}
+            />
+          )}
           <TreeHighlightLayer
             subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
-            highlightedFragmentIds={props.optimizationChangeHighlight.changedFragmentIds}
-            highlightKind="optimization-change"
-            optimizationChangeClassName={props.optimizationChangeHighlight.className}
+            highlightedFragmentIds={props.previewContextualFragmentIds}
+            highlightKind="preview-contextual"
             renderedTreeRowRange={renderedTreeRowRange}
           />
-        )}
-        <TreeHighlightLayer
-          subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
-          highlightedFragmentIds={props.previewContextualFragmentIds}
-          highlightKind="preview-contextual"
-          renderedTreeRowRange={renderedTreeRowRange}
-        />
-        <TreeHighlightLayer
-          subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
-          highlightedFragmentIds={props.previewDirectFragmentIds}
-          highlightKind="preview-direct"
-          renderedTreeRowRange={renderedTreeRowRange}
-        />
-        <TreeHighlightLayer
-          subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
-          highlightedFragmentIds={props.selectedDirectFragmentIds}
-          highlightKind="direct"
-          renderedTreeRowRange={renderedTreeRowRange}
-        />
-        <TreeHighlightLayer
-          subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
-          highlightedFragmentIds={props.selectedContextualFragmentIds}
-          highlightKind="contextual"
-          renderedTreeRowRange={renderedTreeRowRange}
-        />
-        {virtualTreeRows.map((virtualTreeRow) => {
-          // Data mapping: Retrieve the linearized AST node model for this virtual window slice.
-          const projectedTreeRow: ProjectedTreeNode = projectedTreeRows[virtualTreeRow.index];
+          <TreeHighlightLayer
+            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            highlightedFragmentIds={props.previewDirectFragmentIds}
+            highlightKind="preview-direct"
+            renderedTreeRowRange={renderedTreeRowRange}
+          />
+          <TreeHighlightLayer
+            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            highlightedFragmentIds={props.selectedDirectFragmentIds}
+            highlightKind="direct"
+            renderedTreeRowRange={renderedTreeRowRange}
+          />
+          <TreeHighlightLayer
+            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            highlightedFragmentIds={props.selectedContextualFragmentIds}
+            highlightKind="contextual"
+            renderedTreeRowRange={renderedTreeRowRange}
+          />
+          {virtualTreeRows.map((virtualTreeRow) => {
+            const projectedTreeRow: ProjectedTreeNode = projectedTreeRows[virtualTreeRow.index];
 
-          // Semantic categorization: Lookup the AST fragment type to select the appropriate icon.
-          const fragmentType: FragmentType | undefined = props.fragmentById?.get(
-            projectedTreeRow.node.fragmentId,
-          )?.type;
+            const fragmentType: FragmentType | undefined = props.fragmentById?.get(
+              projectedTreeRow.node.fragmentId,
+            )?.type;
 
-          return (
-            <TreeRowItem
-              key={projectedTreeRow.node.fragmentId}
-              projectedTreeRow={projectedTreeRow}
-              fragmentType={fragmentType}
-              onFragmentClick={props.onFragmentClick}
-              onFragmentHover={props.onFragmentHover}
-              onFocusFragment={setFocusedFragmentId}
-            />
-          );
-        })}
+            return (
+              <TreeRowItem
+                key={projectedTreeRow.node.fragmentId}
+                projectedTreeRow={projectedTreeRow}
+                rowId={`${treeId}-row-${virtualTreeRow.index}`}
+                isFocused={projectedTreeRow.node.fragmentId === focusedFragmentId}
+                isSelected={props.selectedDirectFragmentIds.has(projectedTreeRow.node.fragmentId)}
+                positionInSet={virtualTreeRow.index + 1}
+                setSize={projectedTreeRows.length}
+                relationDescription={describeFragmentRelations(
+                  projectedTreeRow.node.fragmentId,
+                  props,
+                  true,
+                )}
+                fragmentType={fragmentType}
+                onFragmentClick={props.onFragmentClick}
+                onFragmentHover={props.onFragmentHover}
+                onFocusFragment={setFocusedFragmentId}
+              />
+            );
+          })}
+        </div>
+      </div>
+      <div id={hintId} className="ui-accessible-text">
+        Up and down: nodes. Space: select. Page Up and Page Down: scroll vertically. Alt and Page Up
+        or Page Down: scroll horizontally.
       </div>
     </div>
   );
 }
 
 /**
- * Handles keyboard interaction conforming to WAI-ARIA Tree View practices.
+ * Moves through tree nodes without changing the confirmed selection.
  */
 function handleTreeKeyboardNavigation(
   event: KeyboardEvent<HTMLDivElement>,
@@ -231,30 +296,6 @@ function handleTreeKeyboardNavigation(
       const previousIndex = Math.max(activeRowIndex - 1, 0);
       setFocusedFragmentId(projectedTreeRows[previousIndex].node.fragmentId);
       scrollToIndex(previousIndex);
-      break;
-    }
-    case "ArrowRight": {
-      event.preventDefault();
-      if (activeRow.hasChildren) {
-        const nextChildIndex = activeRowIndex + 1;
-        if (nextChildIndex < projectedTreeRows.length) {
-          setFocusedFragmentId(projectedTreeRows[nextChildIndex].node.fragmentId);
-          scrollToIndex(nextChildIndex);
-        }
-      }
-      break;
-    }
-    case "ArrowLeft": {
-      event.preventDefault();
-      if (activeRow.parentFragmentId !== null) {
-        const parentIndex = projectedTreeRows.findIndex(
-          (candidateRow) => candidateRow.node.fragmentId === activeRow.parentFragmentId,
-        );
-        if (parentIndex >= 0) {
-          setFocusedFragmentId(projectedTreeRows[parentIndex].node.fragmentId);
-          scrollToIndex(parentIndex);
-        }
-      }
       break;
     }
     case "Enter":

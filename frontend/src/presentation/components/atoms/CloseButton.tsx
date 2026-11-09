@@ -22,7 +22,9 @@ export function CloseButton({ label, className = "", onClose, disabled }: CloseB
       disabled={disabled}
       onClick={onClose}
     >
-      <SvgIcon iconUrl={closeIconUrl} size={12} />
+      <span className="ui-close-button__symbol">
+        <SvgIcon iconUrl={closeIconUrl} size={12} />
+      </span>
     </IconButton>
   );
 }

@@ -27,10 +27,23 @@
 }
 
 .representation-panel__content {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   min-width: 0;
   overflow: hidden;
   display: flex;
   flex-direction: column;
+}
+
+.representation-panel__content:has(.cm-editor.cm-focused)::after,
+.representation-panel__content:has(.representation-tree-viewport:focus-visible)::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  border: 2px solid var(--ui-focus);
+  border-radius: 0 0 3px 3px;
+  pointer-events: none;
 }

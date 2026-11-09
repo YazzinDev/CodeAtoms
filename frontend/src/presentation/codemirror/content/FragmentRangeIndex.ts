@@ -12,6 +12,12 @@ class FragmentRangeValue extends RangeValue {
   }
 }
 
+interface MatchedFragmentRange {
+  readonly fragmentId: FragmentId;
+  readonly startOffset: number;
+  readonly endOffset: number;
+}
+
 /**
  * Indexes text ranges for efficient fragment lookup by document offset.
  */
@@ -39,7 +45,12 @@ export class FragmentRangeIndex {
    * Finds the smallest fragment range containing the given offset.
    */
   findMostSpecificFragmentIdAt(offset: number): FragmentId | undefined {
-    let smallestFragmentId: FragmentId | undefined;
+    return this.findMostSpecificFragmentRangeAt(offset)?.fragmentId;
+  }
+
+  /** Returns the same fragment and its inclusive text bounds for navigation. */
+  findMostSpecificFragmentRangeAt(offset: number): MatchedFragmentRange | undefined {
+    let smallestFragmentRange: MatchedFragmentRange | undefined;
     let smallestRangeLength: number = Infinity;
     let deepestFragmentDepth = -1;
 
@@ -58,10 +69,14 @@ export class FragmentRangeIndex {
       ) {
         deepestFragmentDepth = candidateDepth;
         smallestRangeLength = rangeLength;
-        smallestFragmentId = value.fragmentId;
+        smallestFragmentRange = {
+          fragmentId: value.fragmentId,
+          startOffset: from,
+          endOffset: to - 1,
+        };
       }
     });
 
-    return smallestFragmentId;
+    return smallestFragmentRange;
   }
 }

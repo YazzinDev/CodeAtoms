@@ -30,7 +30,7 @@ function renderOverflowingTabs(scrollLeft: number) {
       tabIdPrefix="tab"
       panelId="panel"
       onSelectTraceTab={vi.fn()}
-      onCloseTraceTab={vi.fn()}
+      onCloseTraceTab={vi.fn((tabKey: string) => (tabKey === "main" ? "helper" : "main"))}
       onReopenTraceTab={vi.fn()}
     />,
   );
@@ -47,6 +47,62 @@ function renderOverflowingTabs(scrollLeft: number) {
 }
 
 describe("Trace tab strip", () => {
+  it("keeps every open tab reachable by keyboard and selects the requested tab", () => {
+    const selectTab = vi.fn();
+    const view = render(
+      <TraceTabBar
+        tabs={sourceTabs}
+        hiddenRepresentations={[]}
+        onReopenRepresentation={vi.fn()}
+        closedTabs={[]}
+        activeTabKey="main"
+        tabIdPrefix="tab"
+        panelId="panel"
+        onSelectTraceTab={selectTab}
+        onCloseTraceTab={vi.fn()}
+        onReopenTraceTab={vi.fn()}
+      />,
+    );
+    const tabs = view.getAllByRole("tab");
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, 0]);
+
+    tabs[1].focus();
+    fireEvent.click(tabs[1]);
+    expect(selectTab).toHaveBeenCalledExactlyOnceWith("helper");
+  });
+
+  it("selects and focuses another tab with the arrow keys", () => {
+    const selectTab = vi.fn();
+    const view = render(
+      <TraceTabBar
+        tabs={sourceTabs}
+        hiddenRepresentations={[]}
+        onReopenRepresentation={vi.fn()}
+        closedTabs={[]}
+        activeTabKey="main"
+        tabIdPrefix="tab"
+        panelId="panel"
+        onSelectTraceTab={selectTab}
+        onCloseTraceTab={vi.fn()}
+        onReopenTraceTab={vi.fn()}
+      />,
+    );
+    const mainTab = view.getByRole("tab", { name: "Main.jack" });
+    const helperTab = view.getByRole("tab", { name: "Helper.jack" });
+    mainTab.focus();
+    fireEvent.keyDown(mainTab, { key: "ArrowRight" });
+    expect(selectTab).toHaveBeenCalledExactlyOnceWith("helper");
+    expect(document.activeElement).toBe(helperTab);
+  });
+
+  it("focuses the next tab, or the previous tab when closing the last one", () => {
+    const { view } = renderOverflowingTabs(0);
+    fireEvent.click(view.getByRole("button", { name: "Close Main.jack tab" }));
+    expect(document.activeElement).toBe(view.getByRole("tab", { name: "Helper.jack" }));
+    fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
+    expect(document.activeElement).toBe(view.getByRole("tab", { name: "Main.jack" }));
+  });
+
   it("keeps tab selection and its overlaid close action independent", () => {
     // Arrange
     const selectTab = vi.fn();

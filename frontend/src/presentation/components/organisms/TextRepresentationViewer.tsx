@@ -4,10 +4,10 @@ import { representationSyntaxExtension } from "../../codemirror/syntax/represent
 import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
 import { sourceFileFocusExtension } from "../../codemirror/highlighting/sourceFileFocusExtension";
 import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
-import type { EditorView } from "@codemirror/view";
+import { EditorView } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../domain/model/fragment/Fragment";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
@@ -19,6 +19,10 @@ import {
 import { calculateTextScrollTarget } from "../../../application/services/RepresentationScrollService";
 import { optimizationChangeHighlightExtension } from "../../codemirror/highlighting/optimizationChangeHighlightExtension";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
+import {
+  fragmentKeyboardNavigation,
+  setKeyboardFragmentRelations,
+} from "../../codemirror/interaction/fragmentKeyboardNavigation";
 
 // Keep CodeMirror's setup stable across hover-driven React renders.
 const editorBasicSetup = {
@@ -28,10 +32,12 @@ const editorBasicSetup = {
   highlightActiveLineGutter: false,
   autocompletion: false,
   closeBrackets: false,
+  bracketMatching: false,
 };
 
 interface TextRepresentationViewerProps {
   readonly stage: Stage;
+  readonly title?: string;
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
@@ -45,6 +51,7 @@ interface TextRepresentationViewerProps {
   readonly isSelectionOrigin?: boolean;
   readonly onFragmentClick: (targetFragmentId: FragmentId) => void;
   readonly onFragmentHover: (targetFragmentId: FragmentId | null) => void;
+  readonly onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void;
 }
 
 /**
@@ -61,9 +68,60 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     isSelectionOrigin,
     onFragmentClick,
     onFragmentHover,
+    onFragmentKeyboardPreview,
   } = props;
   const content = useMemo(() => projectEditorTextContent(sourceContent), [sourceContent]);
   const [editorView, setEditorView] = useState<EditorView | null>(null);
+  const keyboardHintId = useId();
+  const relationSummaryId = useId();
+  const representationLabel = props.title ?? props.stage;
+  const mappedFragments = useMemo(
+    () => new Set(content.fragmentMappings.map((mapping) => mapping.fragmentId)),
+    [content],
+  );
+  const relationSummary = useMemo(() => {
+    const countMapped = (fragmentIds: ReadonlySet<FragmentId>): number =>
+      [...fragmentIds].filter((fragmentId) => mappedFragments.has(fragmentId)).length;
+    const directCount = countMapped(selectedDirectFragmentIds);
+    const contextualCount = countMapped(selectedContextualFragmentIds);
+    const previewDirectCount = countMapped(previewDirectFragmentIds);
+    const previewContextualCount = countMapped(previewContextualFragmentIds);
+    if (directCount + contextualCount + previewDirectCount + previewContextualCount === 0) {
+      return "";
+    }
+    return `In this representation: ${directCount} directly related fragments, ${contextualCount} contextually related fragments. Preview: ${previewDirectCount} direct, ${previewContextualCount} contextual.`;
+  }, [
+    mappedFragments,
+    selectedDirectFragmentIds,
+    selectedContextualFragmentIds,
+    previewDirectFragmentIds,
+    previewContextualFragmentIds,
+  ]);
+  const keyboardExtension = useMemo(
+    () => [
+      EditorView.contentAttributes.of({
+        tabindex: "0",
+        "aria-label": representationLabel,
+        "aria-describedby": `${keyboardHintId} ${relationSummaryId}`,
+      }),
+      fragmentKeyboardNavigation(
+        content,
+        onFragmentClick,
+        representationLabel,
+        onFragmentKeyboardPreview,
+        props.fragmentDepths,
+      ),
+    ],
+    [
+      content,
+      onFragmentClick,
+      onFragmentKeyboardPreview,
+      representationLabel,
+      keyboardHintId,
+      relationSummaryId,
+      props.fragmentDepths,
+    ],
+  );
 
   /**
    * Caches the click and hover interaction extension and its fragment range index.
@@ -85,13 +143,21 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   useEffect(() => {
     if (editorView !== null && editorView.state.field(highlightExtension, false) !== undefined) {
       editorView.dispatch({
-        effects: setFragmentHighlights.of({
-          selectedDirectFragmentIds,
-          selectedContextualFragmentIds,
-          previewDirectFragmentIds,
-          previewContextualFragmentIds,
-          hoveredFragmentId: hoveredFragmentId ?? null,
-        }),
+        effects: [
+          setFragmentHighlights.of({
+            selectedDirectFragmentIds,
+            selectedContextualFragmentIds,
+            previewDirectFragmentIds,
+            previewContextualFragmentIds,
+            hoveredFragmentId: hoveredFragmentId ?? null,
+          }),
+          setKeyboardFragmentRelations.of({
+            selectedDirectFragmentIds,
+            selectedContextualFragmentIds,
+            previewDirectFragmentIds,
+            previewContextualFragmentIds,
+          }),
+        ],
       });
     }
   }, [
@@ -173,6 +239,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     () => [
       syntaxExtension,
       interactionExtension,
+      keyboardExtension,
       highlightExtension,
       sourceFocusExtension,
       optimizationChangeExtension,
@@ -181,6 +248,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [
       syntaxExtension,
       interactionExtension,
+      keyboardExtension,
       highlightExtension,
       sourceFocusExtension,
       optimizationChangeExtension,
@@ -188,15 +256,25 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   );
 
   return (
-    <CodeMirror
-      className="representation-editor"
-      value={content.text}
-      extensions={extensions}
-      readOnly={true}
-      editable={false}
-      theme="light"
-      basicSetup={editorBasicSetup}
-      onCreateEditor={setEditorView}
-    />
+    <div className="representation-editor-wrapper">
+      <CodeMirror
+        className="representation-editor"
+        value={content.text}
+        extensions={extensions}
+        readOnly={true}
+        editable={false}
+        theme="light"
+        basicSetup={editorBasicSetup}
+        onCreateEditor={setEditorView}
+      />
+      <div id={keyboardHintId} className="ui-accessible-text">
+        Left and right: fragments. Up and down: nearest fragment on the next mapped line. Space:
+        select. Page Up and Page Down: scroll vertically. Alt and Page Up or Page Down: scroll
+        horizontally.
+      </div>
+      <div id={relationSummaryId} className="ui-accessible-text">
+        {relationSummary}
+      </div>
+    </div>
   );
 }

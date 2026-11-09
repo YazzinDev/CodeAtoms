@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
-import { buildTraceTabs } from "../../application/services/TraceTabService";
+import { buildTraceTabs, findAdjacentTraceTab } from "../../application/services/TraceTabService";
+import type { TraceTab } from "../../application/services/TraceTabService";
 
 /** Keeps file visibility and selection scoped to the displayed trace. */
 export function useTraceTabs(trace: CompilationTrace) {
@@ -27,22 +28,18 @@ export function useTraceTabs(trace: CompilationTrace) {
   const activeTraceTab =
     openTraceTabs.find((traceTab) => traceTab.key === focusedTabKey) ?? openTraceTabs[0];
 
-  function closeTraceTab(tabKey: string): void {
-    // Keep at least one tab available for traces that provide file tabs.
-    if (openTraceTabs.length <= 1) {
-      return;
+  function closeTraceTab(tabKey: string): TraceTab | undefined {
+    const replacementTab = findAdjacentTraceTab(openTraceTabs, tabKey);
+    // Keep at least one tab available and ignore keys that are not open.
+    if (replacementTab === undefined) {
+      return undefined;
     }
-    // Closing a comparison returns to its source when that tab is still open.
-    const closingTab = openTraceTabs.find((traceTab) => traceTab.key === tabKey);
-    const sourceTabKey = `source:${closingTab?.optimizationSourceFile}`;
-    if (
-      closingTab?.optimizationSourceFile &&
-      activeTraceTab?.key === tabKey &&
-      openTraceTabs.some((traceTab) => traceTab.key === sourceTabKey)
-    ) {
-      setFocusedTabKey(sourceTabKey);
-    }
+    // Closing an inactive tab keeps the current tab selected and focused.
+    const nextActiveTab =
+      activeTraceTab && activeTraceTab.key !== tabKey ? activeTraceTab : replacementTab;
+    setFocusedTabKey(nextActiveTab.key);
     setClosedTabKeys((previousClosedKeys) => new Set([...previousClosedKeys, tabKey]));
+    return nextActiveTab;
   }
 
   /** Opens and selects a tab without clearing the selected fragment. */

@@ -23,6 +23,7 @@ import { Throbber } from "../atoms/Throbber";
 import { ExplorerHeader, type ExampleSelectionKey } from "../organisms/ExplorerHeader";
 import { TraceTabBar } from "../organisms/TraceTabBar";
 import { ExplorerFooter } from "../organisms/ExplorerFooter";
+import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
 import { OptimizationComparisonView } from "../organisms/OptimizationComparisonView";
 import "./CompilerExplorerPage.css";
 import "../organisms/representation-panel/representationPanels.css";
@@ -185,12 +186,13 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     selectTraceTab(traceTabKey);
   }
 
-  function handleCloseTraceTab(traceTabKey: string): void {
-    // Closing the active file selects another file with its own available stages.
-    if (traceTabKey === activeTraceTab?.key) {
+  function handleCloseTraceTab(traceTabKey: string): string | undefined {
+    const replacementTab = closeTraceTab(traceTabKey);
+    // A different file can have different stages and presets.
+    if (replacementTab && replacementTab.key !== activeTraceTab?.key) {
       handleRestoreAllRepresentations();
     }
-    closeTraceTab(traceTabKey);
+    return replacementTab?.key;
   }
 
   const handleReopenTraceTab = useCallback(
@@ -251,6 +253,13 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   return (
     <main className="compiler-explorer">
+      {!activeTraceTab?.optimizationSourceFile && (
+        <FragmentSelectionStatus
+          selectedFragmentId={fragmentSelection.selectedFragmentId}
+          relatedFragments={relatedFragments}
+          graphIndices={graphIndices}
+        />
+      )}
       <ExplorerHeader
         fileActions={props.fileActions}
         compilationStatus={props.compilationStatus}
@@ -334,17 +343,16 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                       }
                       onFragmentClick={handleFragmentClick}
                       onFragmentHover={fragmentSelection.onFragmentHover}
+                      onFragmentKeyboardPreview={fragmentSelection.onFragmentKeyboardPreview}
                     />
                   ))}
                 </RepresentationPanels>
               </div>
             )}
           </div>
-          <ExplorerFooter
-            showOptimizationChanges={Boolean(activeTraceTab?.optimizationSourceFile)}
-          />
         </>
       )}
+      <ExplorerFooter showOptimizationChanges={Boolean(activeTraceTab?.optimizationSourceFile)} />
     </main>
   );
 }

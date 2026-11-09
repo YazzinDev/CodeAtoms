@@ -4,7 +4,10 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import type { RepresentationPanel } from "../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
-import { osModuleTrace } from "../../../fixtures/live-compilation/compilationTraces";
+import {
+  optimizationStatesTrace,
+  osModuleTrace,
+} from "../../../fixtures/live-compilation/compilationTraces";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
 vi.mock(
@@ -49,6 +52,7 @@ describe("Machine fragment tab navigation", () => {
       expect(view.getByRole("tab", { name: "Math (OS)" }).getAttribute("aria-selected")).toBe(
         "true",
       );
+      expect(document.activeElement).toBe(view.getByRole("tab", { name: "Math (OS)" }));
 
       // Act
       fireEvent.click(view.getByRole("button", { name: `Select ${fragmentId}` }));
@@ -60,6 +64,42 @@ describe("Machine fragment tab navigation", () => {
       expect(
         view.getByRole("button", { name: `Select ${fragmentId}` }).getAttribute("aria-pressed"),
       ).toBe("true");
+      const announcement = view.container.querySelector('main > [aria-live="polite"]');
+      expect(announcement?.textContent).toContain("selected.");
+      expect(announcement?.textContent).toContain("directly related");
+      expect(announcement?.textContent).toContain("contextually related");
     },
   );
+
+  it("focuses and keeps the active neighbor when closing an inactive tab", () => {
+    const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
+    fireEvent.click(view.getByRole("button", { name: "Close Math (OS) tab" }));
+    const helperTab = view.getByRole("tab", { name: "Helper.jack" });
+    expect(helperTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(helperTab);
+  });
+
+  it("keeps the active tab and preset when closing a different tab", () => {
+    const view = render(<CompilerExplorerPage trace={optimizationStatesTrace()} />);
+    const preset = view.getByRole("button", { name: "Select preset" });
+    fireEvent.click(preset);
+    fireEvent.click(view.getByRole("button", { name: "Backend (VM → BINARY)" }));
+    fireEvent.click(view.getByRole("button", { name: "Close Optimizations: Main.jack tab" }));
+    const mainTab = view.getByRole("tab", { name: "Main.jack" });
+    expect(mainTab.getAttribute("aria-selected")).toBe("true");
+    expect(document.activeElement).toBe(mainTab);
+    expect(preset.textContent).toContain("Backend");
+    expect(view.queryByRole("tab", { name: "Optimizations: Main.jack" })).toBeNull();
+  });
+
+  it("resets the preset when closing a tab opens a different neighbor", () => {
+    const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
+    const preset = view.getByRole("button", { name: "Select preset" });
+    fireEvent.click(preset);
+    fireEvent.click(view.getByRole("button", { name: "Backend (VM → BINARY)" }));
+    expect(preset.textContent).toContain("Backend");
+    fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
+    expect(preset.textContent).toContain("All Stages");
+    expect(document.activeElement).toBe(view.getByRole("tab", { name: "Math (OS)" }));
+  });
 });

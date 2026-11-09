@@ -1,4 +1,27 @@
-/* CodeMirror Text Representation Editor */
+.representation-editor-wrapper {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.representation-editor .fragment-navigation-layer {
+  pointer-events: none;
+}
+
+.representation-editor .cm-focused .fragment-navigation-target {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+
+.fragment-navigation-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 .representation-editor {
   height: 100%;
   flex: 1;
@@ -14,9 +37,17 @@
   user-select: none;
 }
 
-/* Fragment highlights identify the selection without a second frame around the viewer. */
 .representation-editor .cm-editor.cm-focused {
   outline: none;
+}
+
+.representation-editor .cm-content {
+  caret-color: transparent;
+  user-select: none;
+}
+
+.representation-editor .cm-cursorLayer {
+  display: none;
 }
 
 .representation-editor .cm-scroller {
@@ -51,7 +82,7 @@
   border-radius: 3px;
 }
 .representation-editor .fragment-preview-contextual {
-  outline: 2px dashed var(--code-context-preview);
+  outline: 2px dotted var(--code-context-preview);
   border-radius: 3px;
   outline-offset: 1px;
 }

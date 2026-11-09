@@ -12,6 +12,12 @@ interface TreeRowItemProps {
   readonly onFragmentClick?: (targetFragmentId: FragmentId) => void;
   readonly onFragmentHover?: (targetFragmentId: FragmentId | null) => void;
   readonly onFocusFragment: (targetFragmentId: FragmentId) => void;
+  readonly rowId: string;
+  readonly isFocused: boolean;
+  readonly isSelected: boolean;
+  readonly positionInSet: number;
+  readonly setSize: number;
+  readonly relationDescription?: string;
 }
 
 /** A row combines its nesting guides, icon and label while the viewer owns scrolling. */
@@ -37,9 +43,14 @@ export function TreeRowItem(props: TreeRowItemProps) {
 
   return (
     <div
-      className="representation-tree__row"
-      role="treeitem"
-      aria-level={projectedTreeRow.depth + 1}
+      id={props.rowId}
+      className={`representation-tree__row${props.isFocused ? " representation-tree__row--focused" : ""}`}
+      role="option"
+      aria-label={`${projectedTreeRow.node.label}, depth ${projectedTreeRow.depth + 1}`}
+      aria-selected={props.isSelected}
+      aria-posinset={props.positionInSet}
+      aria-setsize={props.setSize}
+      aria-describedby={props.relationDescription ? `${props.rowId}-relation` : undefined}
       onClick={handleFragmentClick}
       onMouseEnter={handleFragmentHoverStart}
       onMouseLeave={handleFragmentHoverEnd}
@@ -51,6 +62,11 @@ export function TreeRowItem(props: TreeRowItemProps) {
       <span className="representation-tree__label" onClick={handleFragmentClick}>
         {projectedTreeRow.node.label}
       </span>
+      {props.relationDescription && (
+        <span id={`${props.rowId}-relation`} className="ui-accessible-text">
+          {props.relationDescription}
+        </span>
+      )}
     </div>
   );
 }

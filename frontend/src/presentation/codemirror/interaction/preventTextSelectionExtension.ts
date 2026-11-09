@@ -1,12 +1,23 @@
 import { EditorState, type Transaction } from "@codemirror/state";
+import { EditorView } from "@codemirror/view";
 
 // Text selections would obscure the highlights that show related compiler fragments.
-export const preventTextSelectionExtension = EditorState.transactionFilter.of(
-  (transaction: Transaction) => {
+export const preventTextSelectionExtension = [
+  EditorState.transactionFilter.of((transaction: Transaction) => {
     if (transaction.newSelection.ranges.every((selectionRange) => selectionRange.empty)) {
       return transaction;
     }
 
     return [transaction, { selection: { anchor: transaction.newSelection.main.head } }];
-  },
-);
+  }),
+  EditorView.domEventHandlers({
+    mousedown(event, view) {
+      if (event.button !== 0) {
+        return false;
+      }
+      view.focus();
+      event.preventDefault();
+      return true;
+    },
+  }),
+];

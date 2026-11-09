@@ -11,6 +11,7 @@ import { useFragmentSelection } from "../../hooks/useFragmentSelection";
 import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
 import { RepresentationPanels } from "./representation-panel/RepresentationPanels";
+import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
 import "./OptimizationComparisonPanels.css";
 import "./representation-panel/representationPanels.css";
 
@@ -97,6 +98,11 @@ export function OptimizationComparisonPanels({
   );
   return (
     <div className="optimization-comparison__panels">
+      <FragmentSelectionStatus
+        selectedFragmentId={comparisonSelection.selectedFragmentId}
+        relatedFragments={scopedComparisonRelatedFragments}
+        graphIndices={scopedComparisonGraphIndices}
+      />
       <RepresentationPanels label="Before and after comparison" choices={comparisonChoices}>
         {comparisonPanels.map((comparisonPanel) => (
           <RepresentationPanel
@@ -114,6 +120,7 @@ export function OptimizationComparisonPanels({
             originRepresentationId={comparisonSelection.originRepresentationId}
             onFragmentClick={comparisonSelection.onFragmentClick}
             onFragmentHover={comparisonSelection.onFragmentHover}
+            onFragmentKeyboardPreview={comparisonSelection.onFragmentKeyboardPreview}
           />
         ))}
       </RepresentationPanels>

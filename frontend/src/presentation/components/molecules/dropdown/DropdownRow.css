@@ -28,6 +28,19 @@
 .ui-dropdown__row:not(:disabled):active {
   background: var(--ui-pressed);
 }
+.ui-dropdown__row:has(.ui-checkbox:focus-visible) {
+  background: var(--ui-hover);
+  outline: 2px solid var(--ui-focus);
+  outline-offset: -2px;
+}
+.ui-dropdown__row .ui-checkbox:focus-visible {
+  outline: none;
+}
+@media (forced-colors: active) {
+  .ui-dropdown__row:has(.ui-checkbox:focus-visible) {
+    outline-color: Highlight;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ui-dropdown__row {
     transition: none;

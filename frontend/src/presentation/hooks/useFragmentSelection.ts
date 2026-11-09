@@ -15,10 +15,11 @@ export interface FragmentSelection {
     sourceRepresentationId?: RepresentationId | null,
   ) => void;
   readonly onFragmentHover: (fragmentId: FragmentId | null) => void;
+  readonly onFragmentKeyboardPreview: (fragmentId: FragmentId | null) => void;
 }
 
 /**
- * Derives the next click target (previewFragmentId) from the hovered fragment
+ * Derives the next click target (previewFragmentId) from the previewed fragment
  * and the current selection. Also manages selection, expansion and deselection.
  */
 export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelection {
@@ -27,6 +28,9 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
     null,
   );
   const [hoveredFragmentId, setHoveredFragmentId] = useState<FragmentId | null>(null);
+  const [keyboardPreviewFragmentId, setKeyboardPreviewFragmentId] = useState<FragmentId | null>(
+    null,
+  );
 
   const selectedDirectFragmentIds: ReadonlySet<FragmentId> = useMemo(() => {
     if (selectedFragmentId === null) {
@@ -40,18 +44,19 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
    * Uses the click target as the preview and recalculates it after selection
    * changes, even when the pointer remains over the same fragment.
    */
+  const previewSourceFragmentId = keyboardPreviewFragmentId ?? hoveredFragmentId;
   const previewFragmentId: FragmentId | null = useMemo(
     () =>
-      hoveredFragmentId === null
+      previewSourceFragmentId === null
         ? null
         : getNextSelectedFragmentId(
-            hoveredFragmentId,
+            previewSourceFragmentId,
             selectedFragmentId,
             graphIndices.parentByFragmentId,
             selectedDirectFragmentIds,
             graphIndices,
           ),
-    [hoveredFragmentId, selectedFragmentId, graphIndices, selectedDirectFragmentIds],
+    [previewSourceFragmentId, selectedFragmentId, graphIndices, selectedDirectFragmentIds],
   );
 
   /**
@@ -60,6 +65,15 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
    */
   const handleFragmentHover = useCallback((fragmentId: FragmentId | null): void => {
     setHoveredFragmentId(fragmentId);
+    // Scrolling can report null to clear the mouse hover while keyboard navigation is still active.
+    // Only a hovered fragment replaces the keyboard preview.
+    if (fragmentId !== null) {
+      setKeyboardPreviewFragmentId(null);
+    }
+  }, []);
+
+  const handleFragmentKeyboardPreview = useCallback((fragmentId: FragmentId | null): void => {
+    setKeyboardPreviewFragmentId(fragmentId);
   }, []);
 
   /**
@@ -95,6 +109,7 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
     setSelectedFragmentId(null);
     setOriginRepresentationId(null);
     setHoveredFragmentId(null);
+    setKeyboardPreviewFragmentId(null);
   }
 
   /**
@@ -106,6 +121,7 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
       setSelectedFragmentId(null);
       setOriginRepresentationId(null);
       setHoveredFragmentId(null);
+      setKeyboardPreviewFragmentId(null);
     };
 
     document.addEventListener("click", clearFragmentSelectionOnDocumentClick);
@@ -119,8 +135,9 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
     selectedFragmentId,
     originRepresentationId,
     previewFragmentId,
-    hoveredFragmentId,
+    hoveredFragmentId: previewSourceFragmentId,
     onFragmentClick: handleFragmentClick,
     onFragmentHover: handleFragmentHover,
+    onFragmentKeyboardPreview: handleFragmentKeyboardPreview,
   };
 }

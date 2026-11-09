@@ -65,6 +65,42 @@ afterEach(() => {
 });
 
 describe("Optimization comparison view", () => {
+  it("announces fragment relationships within the optimization comparison", () => {
+    const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
+    const ast = view.getByRole("listbox", { name: "AST before" });
+    fireEvent.focus(ast);
+    fireEvent.keyDown(ast, { key: " " });
+    const announcement = view.container.querySelector('[aria-live="polite"]');
+    expect(announcement?.textContent).toContain("selected.");
+    expect(announcement?.textContent).toContain("directly related");
+    expect(announcement?.textContent).toContain("contextually related");
+  });
+  it("selects steps with arrow keys while focus stays on the list", () => {
+    const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
+    const stepList = within(
+      view.getByRole("complementary", { name: "Optimization steps" }),
+    ).getByRole("listbox");
+    const steps = within(stepList).getAllByRole("option");
+    stepList.focus();
+
+    fireEvent.keyDown(stepList, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(stepList);
+    expect(steps[1].getAttribute("aria-selected")).toBe("true");
+    expect(stepList.getAttribute("aria-activedescendant")).toBe(steps[1].id);
+    expect([...view.container.querySelectorAll("pre")][0].textContent).toContain("let x = 1;");
+
+    fireEvent.keyDown(stepList, { key: "ArrowRight" });
+    expect(steps[2].getAttribute("aria-selected")).toBe("true");
+    expect([...view.container.querySelectorAll("pre")][1].textContent).not.toContain("let x = 1;");
+    fireEvent.keyDown(stepList, { key: "ArrowLeft" });
+    expect(steps[1].getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(stepList, { key: "ArrowUp" });
+    fireEvent.keyDown(stepList, { key: "ArrowUp" });
+    expect(steps[0].getAttribute("aria-selected")).toBe("true");
+    fireEvent.keyDown(stepList, { key: "ArrowDown", shiftKey: true });
+    expect(steps[0].getAttribute("aria-selected")).toBe("true");
+    expect(steps.every((step) => step.tabIndex === -1)).toBe(true);
+  });
   it("shows the first step selected beside its four representations", () => {
     // Arrange
     const trace = controlFlowTrace();
@@ -77,26 +113,28 @@ describe("Optimization comparison view", () => {
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
     ).toEqual(["Optimizations", "JACK before", "JACK after", "AST before", "AST after"]);
     const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));
-    expect(stepList.getAllByRole("button")).toHaveLength(4);
+    expect(stepList.getAllByRole("option")).toHaveLength(4);
     expect(
       stepList
-        .getByRole("button", { name: /^1\. Dead Code Elimination/ })
-        .getAttribute("aria-pressed"),
+        .getByRole("option", { name: /^1\. Dead Code Elimination/ })
+        .getAttribute("aria-selected"),
     ).toBe("true");
   });
 
   it("selects an assignment removal and shows the corresponding before and after text", () => {
     // Arrange
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
-    const stepButton = view.getByRole("button", { name: /^3\. Dead Assignment Elimination/ });
+    const stepButton = view.getByRole("option", { name: /^3\. Dead Assignment Elimination/ });
 
     // Act
     fireEvent.click(stepButton);
 
     // Assert
-    expect(stepButton.getAttribute("aria-pressed")).toBe("true");
+    expect(stepButton.getAttribute("aria-selected")).toBe("true");
     expect(
-      view.getByRole("button", { name: /^1\. Dead Code Elimination/ }).getAttribute("aria-pressed"),
+      view
+        .getByRole("option", { name: /^1\. Dead Code Elimination/ })
+        .getAttribute("aria-selected"),
     ).toBe("false");
     const [beforeJack, afterJack] = [...view.container.querySelectorAll("pre")].map(
       (codeView) => codeView.textContent,
@@ -111,7 +149,8 @@ describe("Optimization comparison view", () => {
 
     // Act
     const view = renderStatic(<ComparisonHarness trace={trace} />);
-    const [beforeAst, afterAst] = view.getAllByRole("tree");
+    const beforeAst = view.getByRole("listbox", { name: "AST before" });
+    const afterAst = view.getByRole("listbox", { name: "AST after" });
     const beforeChangedLabels = collectOptimizationChangedAstLabels(
       beforeAst,
       "optimization-change--before",
@@ -148,7 +187,7 @@ describe("Optimization comparison view", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={controlFlowTrace()} />);
     fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
-    fireEvent.click(view.getByRole("button", { name: /^3\. Dead Assignment Elimination/ }));
+    fireEvent.click(view.getByRole("option", { name: /^3\. Dead Assignment Elimination/ }));
     fireEvent.click(view.getByRole("tab", { name: "Main.jack" }));
 
     // Act
@@ -158,8 +197,8 @@ describe("Optimization comparison view", () => {
     expect(view.getAllByRole("tab")).toHaveLength(2);
     expect(
       view
-        .getByRole("button", { name: /^3\. Dead Assignment Elimination/ })
-        .getAttribute("aria-pressed"),
+        .getByRole("option", { name: /^3\. Dead Assignment Elimination/ })
+        .getAttribute("aria-selected"),
     ).toBe("true");
   });
 });

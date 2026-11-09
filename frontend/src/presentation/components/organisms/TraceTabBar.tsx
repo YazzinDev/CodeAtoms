@@ -19,7 +19,7 @@ interface TraceTabBarProps {
   readonly tabIdPrefix: string;
   readonly panelId: string;
   readonly onSelectTraceTab: (tabKey: string) => void;
-  readonly onCloseTraceTab: (tabKey: string) => void;
+  readonly onCloseTraceTab: (tabKey: string) => string | undefined;
   readonly onReopenTraceTab: (tabKey: string) => void;
   readonly onReopenRepresentation: (representationId: RepresentationId) => void;
 }
@@ -58,6 +58,19 @@ export function TraceTabBar(props: TraceTabBarProps) {
     tabListRef.current?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[targetIndex]?.focus();
   }
 
+  function handleCloseTraceTab(tabKey: string): void {
+    const replacementTabKey = props.onCloseTraceTab(tabKey);
+    if (replacementTabKey === undefined) {
+      return;
+    }
+    const replacementIndex = props.tabs.findIndex((traceTab) => traceTab.key === replacementTabKey);
+    // Focus the surviving tab before removing the currently focused close button.
+    const replacementButton = tabListRef.current
+      ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
+      .item(replacementIndex);
+    replacementButton?.focus();
+  }
+
   return (
     <div className="compiler-explorer__file-bar">
       <div
@@ -81,7 +94,7 @@ export function TraceTabBar(props: TraceTabBarProps) {
               selected={traceTab.key === props.activeTabKey}
               canClose={props.tabs.length > 1}
               onSelectTraceTab={() => props.onSelectTraceTab(traceTab.key)}
-              onCloseTraceTab={() => props.onCloseTraceTab(traceTab.key)}
+              onCloseTraceTab={() => handleCloseTraceTab(traceTab.key)}
               onKeyDown={(keyboardEvent) => handleTabKeyDown(keyboardEvent, tabIndex)}
             />
           ))}

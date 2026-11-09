@@ -53,7 +53,7 @@ async function renderSettings() {
   await act(async () => {
     view = render(<ProjectHarness />);
   });
-  const trigger = view.getByRole("button", { name: "Toggle Optimizations" });
+  const trigger = view.getByRole("button", { name: "Toggle optimizations" });
   fireEvent.click(trigger);
   return {
     ...view,

@@ -30,7 +30,7 @@
 }
 
 .tree-highlight-layer--preview-contextual .tree-highlight-layer__region {
-  border: 2px dashed var(--code-context-preview);
+  border: 2px dotted var(--code-context-preview);
 }
 
 .tree-highlight-layer--direct {

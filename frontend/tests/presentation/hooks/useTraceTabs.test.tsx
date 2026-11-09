@@ -32,18 +32,43 @@ describe("Optimization tabs", () => {
     expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
   });
 
-  it("returns to the source after closing its selected history", () => {
+  it("opens the next tab after closing the selected history", () => {
     // Arrange
     const tabs = mountTabs();
     act(() => tabs.result.current.selectTraceTab("optimization:Main.jack"));
 
     // Act
-    act(() => tabs.result.current.closeTraceTab("optimization:Main.jack"));
+    let replacementKey: string | undefined;
+    act(() => {
+      replacementKey = tabs.result.current.closeTraceTab("optimization:Main.jack")?.key;
+    });
 
     // Assert
-    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
+    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Helper.jack");
+    expect(replacementKey).toBe(tabs.result.current.activeTraceTab?.key);
     expect(tabs.result.current.closedTraceTabs.map((traceTab) => traceTab.key)).toEqual([
       "optimization:Main.jack",
+    ]);
+  });
+
+  it("opens the previous tab when closing the last tab", () => {
+    const tabs = mountTabs();
+    act(() => tabs.result.current.selectTraceTab("source:Helper.jack"));
+    act(() => tabs.result.current.closeTraceTab("source:Helper.jack"));
+    expect(tabs.result.current.activeTraceTab?.key).toBe("optimization:Main.jack");
+  });
+
+  it("keeps the selected tab when closing an inactive tab", () => {
+    const tabs = mountTabs();
+    let focusedTabKey: string | undefined;
+    act(() => {
+      focusedTabKey = tabs.result.current.closeTraceTab("optimization:Main.jack")?.key;
+    });
+    expect(tabs.result.current.activeTraceTab?.key).toBe("source:Main.jack");
+    expect(focusedTabKey).toBe("source:Main.jack");
+    expect(tabs.result.current.openTraceTabs.map((traceTab) => traceTab.key)).toEqual([
+      "source:Main.jack",
+      "source:Helper.jack",
     ]);
   });
 

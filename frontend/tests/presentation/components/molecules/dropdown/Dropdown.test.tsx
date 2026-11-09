@@ -7,6 +7,42 @@ import { OptimizationSettingsDropdown } from "../../../../../src/presentation/co
 afterEach(cleanup);
 
 describe("Shared dropdown choices", () => {
+  it("focuses the selected choice when opened and follows a later selection", () => {
+    const choices = [
+      { value: "all", label: "All Stages" },
+      { value: "frontend", label: "Frontend" },
+      { value: "backend", label: "Backend" },
+    ] as const;
+    const selectPreset = vi.fn();
+    const view = render(
+      <SelectionDropdown
+        inputId="preset"
+        accessibleLabel="Preset"
+        value="backend"
+        choices={choices}
+        onValueChange={selectPreset}
+      />,
+    );
+    const trigger = view.getByRole("button", { name: "Preset" });
+    fireEvent.click(trigger);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Backend" }));
+    expect(selectPreset).not.toHaveBeenCalled();
+    fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Frontend" }));
+    fireEvent.keyDown(document.activeElement!, { key: "Escape" });
+    view.rerender(
+      <SelectionDropdown
+        inputId="preset"
+        accessibleLabel="Preset"
+        value="frontend"
+        choices={choices}
+        onValueChange={selectPreset}
+      />,
+    );
+    fireEvent.keyDown(trigger, { key: "ArrowDown" });
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Frontend" }));
+  });
+
   it("shows a placeholder only on the trigger and selects a complete choice row", () => {
     // Arrange
     const selectExample = vi.fn();
@@ -27,6 +63,7 @@ describe("Shared dropdown choices", () => {
 
     // Act
     fireEvent.click(trigger);
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Array assignment" }));
     const exampleChoices = view.getByRole("group", { name: "Open example" });
     const choiceLabels = Array.from(exampleChoices.querySelectorAll("button")).map(
       (choiceButton) => choiceButton.textContent,
@@ -85,7 +122,7 @@ describe("Shared dropdown choices", () => {
         onApplyOptimizationRules={applyRules}
       />,
     );
-    fireEvent.click(view.getByRole("button", { name: "Toggle Optimizations" }));
+    fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
 
     // Act
     fireEvent.click(view.getByText("Constant Folding"));
@@ -94,7 +131,7 @@ describe("Shared dropdown choices", () => {
     expect(selectRules).toHaveBeenCalledExactlyOnceWith(["CONSTANT_FOLDING"]);
     expect(applyRules).not.toHaveBeenCalled();
     expect(
-      view.getByRole("button", { name: "Toggle Optimizations" }).getAttribute("aria-expanded"),
+      view.getByRole("button", { name: "Toggle optimizations" }).getAttribute("aria-expanded"),
     ).toBe("true");
   });
 });

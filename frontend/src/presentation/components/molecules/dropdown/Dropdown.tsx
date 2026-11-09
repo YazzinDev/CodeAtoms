@@ -80,7 +80,11 @@ export function Dropdown({
     }
 
     positionDropdown();
-    panelRef.current?.querySelector<HTMLElement>("button:enabled, input:enabled")?.focus();
+    // Start at the selected choice when the menu represents a single selection.
+    const initialFocus =
+      panelRef.current?.querySelector<HTMLElement>('button[aria-pressed="true"]:enabled') ??
+      panelRef.current?.querySelector<HTMLElement>("button:enabled, input:enabled");
+    initialFocus?.focus();
     window.addEventListener("resize", positionDropdown);
     window.addEventListener("scroll", positionDropdown, true);
     return () => {

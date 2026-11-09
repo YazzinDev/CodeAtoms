@@ -48,6 +48,32 @@ function renderPanels() {
 }
 
 describe("Representation panel navigation", () => {
+  it("switches to adjacent representations with Alt and page keys", () => {
+    const view = renderPanels();
+    const selection = view.getByRole("button", { name: "Show representation" });
+    fireEvent.keyDown(document.body, { key: "PageDown", altKey: true });
+    expect(selection.textContent).toBe("AST");
+    expect(view.scrollTo).toHaveBeenLastCalledWith({ left: 308, behavior: "instant" });
+    fireEvent.keyDown(document.body, { key: "PageDown", altKey: true, repeat: true });
+    expect(selection.textContent).toBe("AST");
+    fireEvent.keyDown(document.body, { key: "PageDown", altKey: true });
+    expect(selection.textContent).toBe("VM");
+    fireEvent.keyDown(document.body, { key: "PageUp", altKey: true });
+    expect(selection.textContent).toBe("AST");
+    expect(view.scrollTo).toHaveBeenLastCalledWith({ left: 308, behavior: "instant" });
+  });
+
+  it("leaves page keys to the focused representation", () => {
+    const view = renderPanels();
+    const tree = document.createElement("div");
+    tree.className = "representation-tree-viewport";
+    tree.tabIndex = 0;
+    view.panels.firstElementChild!.append(tree);
+    tree.focus();
+    fireEvent.keyDown(tree, { key: "PageDown", altKey: true });
+    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
+    expect(view.scrollTo).not.toHaveBeenCalled();
+  });
   it("keeps navigation clicks from reaching document selection clearing", () => {
     const view = renderPanels();
     const clearFragmentSelection = vi.fn();

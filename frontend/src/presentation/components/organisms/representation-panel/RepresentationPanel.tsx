@@ -30,6 +30,7 @@ interface RepresentationPanelProps {
     sourceRepresentationId?: RepresentationId,
   ) => void;
   readonly onFragmentHover: (targetFragmentId: FragmentId | null) => void;
+  readonly onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void;
 }
 
 /**
@@ -74,6 +75,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
           <TextRepresentationViewer
             key={content.text}
             stage={representation.stage}
+            title={props.title}
             content={content}
             fragmentById={props.fragmentById}
             fragmentDepths={props.fragmentDepths}
@@ -87,9 +89,11 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             isSelectionOrigin={isSelectionOrigin}
             onFragmentClick={handleFragmentClick}
             onFragmentHover={props.onFragmentHover}
+            onFragmentKeyboardPreview={props.onFragmentKeyboardPreview}
           />
         ) : (
           <TreeRepresentationViewer
+            title={props.title ?? representation.stage}
             content={content}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
