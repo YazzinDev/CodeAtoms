@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
+import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
 import { renderStatic } from "../../support/renderStatic";
 
 type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
@@ -55,6 +56,34 @@ afterEach(() => {
 });
 
 describe("Tree representation", () => {
+  it("displays AST labels and exposes them to screen readers", () => {
+    const labels = [
+      { id: "method", label: "Method UPPER.RUN", type: FragmentType.SUBROUTINE_NODE },
+      { id: "local", label: "Local int VALUE", type: FragmentType.VAR_DEC_NODE },
+      { id: "operator", label: "Operator Less than", type: FragmentType.OPERATOR_NODE },
+      { id: "keyword", label: "Keyword True", type: FragmentType.KEYWORD_CONSTANT_NODE },
+      { id: "string", label: 'String "LOCAL METHOD"', type: FragmentType.STRING_CONSTANT_NODE },
+    ];
+    const view = renderStatic(
+      createElement(
+        TreeRepresentationViewer,
+        treeProps({
+          content: {
+            roots: labels.map(({ id, label }) => ({ fragmentId: id, label, children: [] })),
+          },
+          fragmentById: new Map(labels.map(({ id, type }) => [id, { id, type }])),
+        }),
+      ),
+    );
+    expect(view.getAllByRole("option").map((row) => row.getAttribute("aria-label"))).toEqual([
+      "Method UPPER.RUN, depth 1",
+      "Local int VALUE, depth 1",
+      "Operator Less than, depth 1",
+      "Keyword True, depth 1",
+      'String "LOCAL METHOD", depth 1',
+    ]);
+  });
+
   it("merges the parent and selected descendants into one context box", () => {
     // Arrange
     const props = treeProps({

@@ -8,6 +8,32 @@ import { controlFlowTrace } from "../../../fixtures/live-compilation/compilation
 afterEach(cleanup);
 
 describe("fragment selection announcement", () => {
+  it("announces AST categories with the same label shown in the tree", () => {
+    const graphIndices = buildGraphIndices(controlFlowTrace());
+    const astRepresentation = [...graphIndices.representationByFragmentId.values()].find(
+      (representation) => representation.stage === "AST" && "roots" in representation.content,
+    );
+    if (!astRepresentation || !("roots" in astRepresentation.content)) {
+      throw new Error("Expected an AST representation");
+    }
+    const subroutine = astRepresentation.content.roots[0].children.find((node) =>
+      node.label.startsWith("Function "),
+    );
+    if (!subroutine) {
+      throw new Error("Expected a subroutine node");
+    }
+    const view = render(
+      <FragmentSelectionStatus
+        selectedFragmentId={subroutine.fragmentId}
+        graphIndices={graphIndices}
+        relatedFragments={{ directFragmentIds: new Set(), contextualFragmentIds: new Set() }}
+      />,
+    );
+    expect(view.container.querySelector('[aria-live="polite"]')?.textContent).toContain(
+      "AST: Function Main.value selected.",
+    );
+  });
+
   it("announces the selected fragment and related counts without counting the origin as a relation", () => {
     const graphIndices = buildGraphIndices(controlFlowTrace());
     const [selectedFragmentId, relatedFragmentId, contextualFragmentId] = [

@@ -50,8 +50,8 @@ describe("Dismissible project errors", () => {
     expect(notice.textContent).toContain("Binary output is unavailable.");
     expect(notice.textContent).not.toContain("Could not open project");
     const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
-    expect(within(workbench).getAllByText("HACK").length).toBeGreaterThan(0);
-    expect(within(workbench).queryByText("BINARY")).toBeNull();
+    expect(within(workbench).getAllByText("Hack").length).toBeGreaterThan(0);
+    expect(within(workbench).queryByText("Binary")).toBeNull();
   });
   it.each([
     { failureKind: "compiler", message: "Missing closing brace." },

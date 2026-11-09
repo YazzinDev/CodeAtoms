@@ -24,7 +24,7 @@ public final class TraceDtoTestFactory {
     /** Allows absent, valid and deliberately blank filenames at the DTO validation boundary. */
     public static RepresentationDto representationWithSourceFile(String sourceFile) {
         TreeContentDto content = new TreeContentDto(List.of());
-        return new RepresentationDto("AST_MAIN", "AST", 1, content, List.of(), sourceFile);
+        return new RepresentationDto("AST_MAIN", "AST", "AST", 1, content, List.of(), sourceFile);
     }
 
     /** Places a negative text offset in a nested mapping to check recursive validation. */
@@ -34,7 +34,8 @@ public final class TraceDtoTestFactory {
                 List.of(new FragmentTextMappingDto(
                         JACK_TARGET.value(), List.of(new TextRangeDto(NEGATIVE_OFFSET, FIRST_CHARACTER_OFFSET)))));
         return new CompilationTraceDto(
-                List.of(new RepresentationDto("JACK", "JACK", INITIAL_SEQUENCE, invalidContent, List.of(), null)),
+                List.of(new RepresentationDto(
+                        "JACK", "JACK", "Jack", INITIAL_SEQUENCE, invalidContent, List.of(), null)),
                 List.of(),
                 List.of());
     }

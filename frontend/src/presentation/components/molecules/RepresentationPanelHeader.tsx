@@ -1,17 +1,16 @@
 import type { MouseEvent } from "react";
-import type { Stage } from "../../../domain/model/representation/Stage";
 import { CloseButton } from "../atoms/CloseButton";
 import "./RepresentationPanelHeader.css";
 
 interface RepresentationPanelHeaderProps {
-  readonly stage: Stage;
+  readonly displayName: string;
   readonly onHideRepresentation?: () => void;
   readonly title?: string;
 }
 
 /** Stage titles and hiding use the same controls across text and tree panels. */
 export function RepresentationPanelHeader({
-  stage,
+  displayName,
   onHideRepresentation,
   title,
 }: RepresentationPanelHeaderProps) {
@@ -38,10 +37,13 @@ export function RepresentationPanelHeader({
   return (
     <header className="representation-panel__header">
       <div className="representation-panel__header-info">
-        <h2 title={title ?? stage}>{title ?? stage}</h2>
+        <h2 title={title ?? displayName}>{title ?? displayName}</h2>
       </div>
       {onHideRepresentation && (
-        <CloseButton label={`Hide ${stage} panel`} onClose={handleHideRepresentation} />
+        <CloseButton
+          label={`Hide ${title ?? displayName} panel`}
+          onClose={handleHideRepresentation}
+        />
       )}
     </header>
   );

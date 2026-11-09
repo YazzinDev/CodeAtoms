@@ -14,7 +14,9 @@ describe("Compiler explorer page", () => {
     { scenario: "optimization", trace: demoTraceFull },
   ])("renders the supplied $scenario stages in trace order", ({ trace }) => {
     // Arrange
-    const suppliedStages = trace.representations.map((representation) => representation.stage);
+    const suppliedStages = trace.representations.map(
+      (representation) => representation.displayName,
+    );
 
     // Act
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
@@ -46,7 +48,7 @@ describe("Compiler explorer page", () => {
     // Assert
     const hideControls = view.getAllByRole("button", { name: /^Hide .* panel$/ });
     expect(hideControls.map((button) => button.getAttribute("aria-label"))).toEqual(
-      trace.representations.map((representation) => `Hide ${representation.stage} panel`),
+      trace.representations.map((representation) => `Hide ${representation.displayName} panel`),
     );
   });
 
@@ -71,7 +73,7 @@ describe("Compiler explorer page", () => {
 
     // Assert
     expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
-    expect(view.getByRole("button", { name: /Preset/ })).toBeDefined();
+    expect(view.getByRole("button", { name: "Select preset" })).toBeDefined();
   });
 
   it("defaults to the saved two-file example", () => {
@@ -86,17 +88,17 @@ describe("Compiler explorer page", () => {
     expect(view.getByRole("tab", { name: "Helper.jack" })).toBeDefined();
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["JACK", "AST", "VM", "HACK", "BINARY"]);
+    ).toEqual(["Jack", "AST", "VM", "Hack", "Binary"]);
   });
 
   it.each([
     {
       sourceFile: "Main.jack",
-      expectedStages: ["JACK", "AST", "OPTIMIZED_AST", "OPTIMIZED_JACK", "VM", "HACK", "BINARY"],
+      expectedStages: ["Jack", "AST", "Optimized AST", "Optimized Jack", "VM", "Hack", "Binary"],
     },
     {
       sourceFile: "Helper.jack",
-      expectedStages: ["JACK", "AST", "VM", "HACK", "BINARY"],
+      expectedStages: ["Jack", "AST", "VM", "Hack", "Binary"],
     },
   ])(
     "shows final stages for $sourceFile beside the available history tabs",

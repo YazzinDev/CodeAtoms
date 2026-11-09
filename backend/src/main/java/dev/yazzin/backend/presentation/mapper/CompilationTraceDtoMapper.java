@@ -5,12 +5,15 @@ import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentType;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.RepresentationContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
 import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.presentation.dto.trace.relation.RelationDto;
+import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.RepresentationContentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
@@ -35,6 +38,23 @@ import org.mapstruct.SubclassMapping;
         subclassExhaustiveStrategy = SubclassExhaustiveStrategy.RUNTIME_EXCEPTION)
 public interface CompilationTraceDtoMapper {
     CompilationTraceDto toDto(CompilationTrace trace);
+
+    @Mapping(target = "displayName", source = "stage", qualifiedByName = "stageDisplayName")
+    RepresentationDto toDto(Representation representation);
+
+    /** Provides the user-facing name while keeping stage identifiers stable. */
+    @Named("stageDisplayName")
+    default String stageDisplayName(Stage stage) {
+        return switch (stage) {
+            case JACK -> "Jack";
+            case AST -> "AST";
+            case OPTIMIZED_AST -> "Optimized AST";
+            case OPTIMIZED_JACK -> "Optimized Jack";
+            case VM -> "VM";
+            case HACK -> "Hack";
+            case BINARY -> "Binary";
+        };
+    }
 
     /** Omits the source filename for representations shared by the whole program. */
     default String sourceFileToDto(Optional<String> sourceFile) {

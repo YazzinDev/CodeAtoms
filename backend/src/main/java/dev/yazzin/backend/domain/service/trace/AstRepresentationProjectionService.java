@@ -10,6 +10,7 @@ import dev.yazzin.backend.domain.observation.trace.AstFragment;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
@@ -59,11 +60,11 @@ public final class AstRepresentationProjectionService {
         return switch (node) {
             case ClassNode root -> "Class " + root.name();
             case SubroutineNode subroutine ->
-                subroutine.subroutineSymbol().kind()
+                displayCategory(subroutine.subroutineSymbol().kind())
                         + " "
                         + subroutine.subroutineSymbol().qualifiedName();
             case VariableDeclarationNode declaration ->
-                declaration.variableSymbol().kind()
+                displayCategory(declaration.variableSymbol().kind())
                         + " "
                         + declaration.variableSymbol().type().name()
                         + " "
@@ -82,10 +83,16 @@ public final class AstRepresentationProjectionService {
             case SubroutineCallNode call -> "Call " + call.targetSubroutine().qualifiedName();
             case VariableReferenceNode reference ->
                 "Variable " + reference.variableSymbol().variableName();
-            case OperatorNode operator -> "Operator " + operator.operator();
+            case OperatorNode operator -> "Operator " + displayCategory(operator.operator());
             case IntegerLiteralNode literal -> "Integer " + literal.literalValue();
             case StringLiteralNode literal -> "String \"" + literal.literalValue() + "\"";
-            case KeywordConstantNode keyword -> "Keyword " + keyword.constant();
+            case KeywordConstantNode keyword -> "Keyword " + displayCategory(keyword.constant());
         };
+    }
+
+    /** Makes compiler categories readable while preserving source identifiers and literals. */
+    private String displayCategory(Enum<?> category) {
+        String words = category.name().toLowerCase(Locale.ROOT).replace('_', ' ');
+        return Character.toUpperCase(words.charAt(0)) + words.substring(1);
     }
 }

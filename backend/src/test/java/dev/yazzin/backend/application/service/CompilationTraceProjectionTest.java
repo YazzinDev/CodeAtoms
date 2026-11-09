@@ -32,6 +32,63 @@ class CompilationTraceProjectionTest {
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
+    @DisplayName("AST labels use readable categories and preserve source names and strings")
+    void projectsReadableAstLabels() {
+        // Arrange
+        SourceDocument source = new SourceDocument("UPPER.jack", """
+                class UPPER {
+                    static int TOTAL;
+                    field int VALUE;
+                    constructor UPPER NEW() { return this; }
+                    method boolean RUN(int ARG) {
+                        var int LOCAL;
+                        let LOCAL = ARG + 1;
+                        if (true) { let VALUE = LOCAL; }
+                        do Output.printString("LOCAL METHOD");
+                        return ARG < 5;
+                    }
+                    function void MAIN() { return; }
+                }
+                """);
+
+        // Act
+        CompilationTrace trace = successfulTrace(compile(List.of(source)));
+
+        // Assert
+        List<Representation> astStates = trace.representations().stream()
+                .filter(representation ->
+                        representation.stage() == Stage.AST || representation.stage() == Stage.OPTIMIZED_AST)
+                .toList();
+        assertThat(astStates).extracting(Representation::stage).contains(Stage.AST, Stage.OPTIMIZED_AST);
+        List<TreeNode> nodes =
+                new ArrayList<>(((TreeContent) astStates.getFirst().content()).roots());
+        for (int nodeIndex = 0; nodeIndex < nodes.size(); nodeIndex++) {
+            nodes.addAll(nodes.get(nodeIndex).children());
+        }
+        assertThat(nodes)
+                .extracting(TreeNode::label)
+                .contains(
+                        "Class UPPER",
+                        "Static int TOTAL",
+                        "Field int VALUE",
+                        "Constructor UPPER.NEW",
+                        "Method UPPER.RUN",
+                        "Argument int ARG",
+                        "Local int LOCAL",
+                        "Function UPPER.MAIN",
+                        "Operator Add",
+                        "Operator Less than",
+                        "Keyword True",
+                        "String \"LOCAL METHOD\"");
+        List<TreeNode> optimizedNodes =
+                new ArrayList<>(((TreeContent) astStates.getLast().content()).roots());
+        for (int nodeIndex = 0; nodeIndex < optimizedNodes.size(); nodeIndex++) {
+            optimizedNodes.addAll(optimizedNodes.get(nodeIndex).children());
+        }
+        assertThat(optimizedNodes).extracting(TreeNode::label).contains("Method UPPER.RUN", "Local int LOCAL");
+    }
+
+    @Test
     @DisplayName("An unchanged class maps original AST fragments directly to VM")
     void projectsUnchangedFinalState() {
         // Arrange

@@ -17,6 +17,16 @@ import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
 import { getNextSelectedFragmentId } from "../../../src/application/services/FragmentSelectionService";
 
 describe("Live Spring traces through binary", () => {
+  it("preserves backend representation names alongside their stage identifiers", () => {
+    const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));
+    expect(
+      trace.representations.map(({ stage, displayName }) => [stage, displayName]),
+    ).toContainEqual(["JACK", "Jack"]);
+    expect(
+      trace.representations.map(({ stage, displayName }) => [stage, displayName]),
+    ).toContainEqual(["HACK", "Hack"]);
+  });
+
   it("expands a binary word through its Hack block and continues to its parent", () => {
     // Arrange
     const trace = deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace));

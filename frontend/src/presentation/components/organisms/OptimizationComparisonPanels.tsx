@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
+import { Stage } from "../../../domain/model/representation/Stage";
 import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
@@ -49,13 +50,19 @@ export function OptimizationComparisonPanels({
     scopedComparisonGraphIndices,
     comparisonSelection.previewFragmentId,
   );
+  const jackDisplayName =
+    trace.representations.find((representation) => representation.stage === Stage.JACK)
+      ?.displayName ?? "JACK";
+  const astDisplayName =
+    trace.representations.find((representation) => representation.stage === Stage.AST)
+      ?.displayName ?? "AST";
 
   // Before and after panels share their side's changed fragments.
   const comparisonPanels = useMemo(
     () => [
       {
         representation: optimizationComparison.beforeJack,
-        title: "JACK before",
+        title: `${jackDisplayName} before`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
@@ -63,7 +70,7 @@ export function OptimizationComparisonPanels({
       },
       {
         representation: optimizationComparison.afterJack,
-        title: "JACK after",
+        title: `${jackDisplayName} after`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
@@ -71,7 +78,7 @@ export function OptimizationComparisonPanels({
       },
       {
         representation: optimizationComparison.beforeAst,
-        title: "AST before",
+        title: `${astDisplayName} before`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
@@ -79,14 +86,14 @@ export function OptimizationComparisonPanels({
       },
       {
         representation: optimizationComparison.afterAst,
-        title: "AST after",
+        title: `${astDisplayName} after`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
         },
       },
     ],
-    [optimizationComparison],
+    [optimizationComparison, jackDisplayName, astDisplayName],
   );
   const comparisonChoices = useMemo(
     () =>

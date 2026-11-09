@@ -4,6 +4,7 @@
     {
       "id": "ORIGINAL",
       "stage": "AST",
+      "displayName": "AST",
       "sequenceNumber": 0,
       "content": {
         "roots": [
@@ -52,6 +53,7 @@
     {
       "id": "OPTIMIZED",
       "stage": "OPTIMIZED_AST",
+      "displayName": "Optimized AST",
       "sequenceNumber": 1,
       "content": {
         "roots": [

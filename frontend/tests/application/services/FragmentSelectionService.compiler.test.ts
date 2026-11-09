@@ -115,7 +115,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
   it.each(["function Example.run 2", "push argument 0", "pop pointer 0"])(
     "%s reaches only the subroutine as context until expanded",
     (command) => {
-      const subroutineId = findAstFragmentIdByLabel("METHOD Example.run");
+      const subroutineId = findAstFragmentIdByLabel("Method Example.run");
       const subroutineGroup = findVmGroupIdForAstFragment(subroutineId);
       const instructionId = findVmInstructionFragmentIdInGroup(command, subroutineGroup);
       const selection = traverseRepresentationsBreadthFirst(instructionId, graphIndices);
@@ -169,7 +169,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     expect(selectContextualFinalAstFragmentIds(callSelection)).toEqual([callId]);
     const returnInstruction = findVmInstructionFragmentIdInGroup(
       "return",
-      findVmGroupIdForAstFragment(findAstFragmentIdByLabel("METHOD Example.consume")),
+      findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Method Example.consume")),
     );
     const returnSelection = traverseRepresentationsBreadthFirst(returnInstruction, graphIndices);
     expect(selectDirectFinalAstFragmentIds(returnSelection)).toEqual([]);
@@ -276,8 +276,8 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     const selection = traverseRepresentationsBreadthFirst(declarationId, graphIndices);
     expect(new Set(selectDirectFinalAstFragmentIds(selection))).toEqual(
       new Set([
-        findAstFragmentIdByLabel("LOCAL int first"),
-        findAstFragmentIdByLabel("LOCAL int second"),
+        findAstFragmentIdByLabel("Local int first"),
+        findAstFragmentIdByLabel("Local int second"),
       ]),
     );
   });

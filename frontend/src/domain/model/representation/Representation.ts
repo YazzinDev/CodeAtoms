@@ -7,6 +7,7 @@ export interface Representation {
   readonly id: RepresentationId;
   readonly sourceFile?: string;
   readonly stage: Stage;
+  readonly displayName?: string;
   readonly sequenceNumber: number;
   readonly content: RepresentationContent;
   readonly fragments: readonly Fragment[];

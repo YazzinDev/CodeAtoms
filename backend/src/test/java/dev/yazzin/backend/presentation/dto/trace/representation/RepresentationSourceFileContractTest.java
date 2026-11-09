@@ -16,6 +16,7 @@ import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EmptySource;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -35,6 +36,27 @@ class RepresentationSourceFileContractTest {
 
     @Autowired
     private Validator validator;
+
+    @ParameterizedTest
+    @CsvSource({
+        "JACK, Jack",
+        "AST, AST",
+        "OPTIMIZED_AST, Optimized AST",
+        "OPTIMIZED_JACK, Optimized Jack",
+        "VM, VM",
+        "HACK, Hack",
+        "BINARY, Binary"
+    })
+    @DisplayName("Representation names are readable while stage identifiers stay unchanged")
+    void mapsStageDisplayName(Stage stage, String expectedDisplayName) {
+        Representation representation = new Representation(
+                new RepresentationId("test"), stage, 0, new TreeContent(List.of()), List.of(), Optional.empty());
+
+        RepresentationDto mappedRepresentation = mapper.toDto(representation);
+
+        assertThat(mappedRepresentation.stage()).isEqualTo(stage.name());
+        assertThat(mappedRepresentation.displayName()).isEqualTo(expectedDisplayName);
+    }
 
     @Test
     @DisplayName("Two files can export AST representations at the same sequence without merging")

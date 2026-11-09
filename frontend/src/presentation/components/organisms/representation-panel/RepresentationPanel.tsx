@@ -40,6 +40,7 @@ interface RepresentationPanelProps {
 export function RepresentationPanel(props: RepresentationPanelProps) {
   const representation: Representation = props.representation;
   const content: RepresentationContent = representation.content;
+  const displayName = props.title ?? representation.displayName ?? representation.stage;
 
   // Code and tree labels determine the width, including rows outside the visible area.
   const contentWidth = useMemo(() => representationContentWidth(content), [content]);
@@ -63,7 +64,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
   return (
     <section className="representation-panel" style={panelWidthStyle}>
       <RepresentationPanelHeader
-        stage={representation.stage}
+        displayName={displayName}
         onHideRepresentation={props.onHideRepresentation}
         title={props.title}
       />
@@ -75,7 +76,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
           <TextRepresentationViewer
             key={content.text}
             stage={representation.stage}
-            title={props.title}
+            title={displayName}
             content={content}
             fragmentById={props.fragmentById}
             fragmentDepths={props.fragmentDepths}
@@ -93,7 +94,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
           />
         ) : (
           <TreeRepresentationViewer
-            title={props.title ?? representation.stage}
+            title={displayName}
             content={content}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}

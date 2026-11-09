@@ -111,7 +111,7 @@ describe("Optimization comparison view", () => {
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Optimizations", "JACK before", "JACK after", "AST before", "AST after"]);
+    ).toEqual(["Optimizations", "Jack before", "Jack after", "AST before", "AST after"]);
     const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));
     expect(stepList.getAllByRole("option")).toHaveLength(4);
     expect(
@@ -162,7 +162,7 @@ describe("Optimization comparison view", () => {
 
     // Assert
     expect(beforeChangedLabels).toEqual(
-      expect.arrayContaining(["If", "Keyword TRUE", "Integer 1", "Integer 2", "Integer 3"]),
+      expect.arrayContaining(["If", "Keyword True", "Integer 1", "Integer 2", "Integer 3"]),
     );
     expect(afterChangedLabels).toEqual(expect.arrayContaining(["Integer 1", "Integer 2"]));
     expect(beforeChangedLabels).not.toContain("Return");

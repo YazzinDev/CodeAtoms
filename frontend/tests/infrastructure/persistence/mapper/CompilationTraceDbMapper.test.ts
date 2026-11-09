@@ -6,6 +6,27 @@ import { WorkspaceDbMapper } from "../../../../src/infrastructure/persistence/ma
 import compiledExampleTrace from "../../../../src/infrastructure/demo/compiledExample.trace.json";
 
 describe("Database trace mapping", () => {
+  it("restores traces saved before representation names were introduced", () => {
+    const savedTrace = CompilationTraceDbMapper.toDbDto(demoTraceFull);
+    const legacyTrace = {
+      ...savedTrace,
+      representations: savedTrace.representations.map((representation) => {
+        const legacyRepresentation = { ...representation };
+        delete legacyRepresentation.displayName;
+        return legacyRepresentation;
+      }),
+    };
+    const restored = CompilationTraceDbMapper.toDomain(
+      CompilationTraceDbDtoSchema.parse(legacyTrace),
+    );
+    expect(restored.representations.map((representation) => representation.stage)).toEqual(
+      demoTraceFull.representations.map((representation) => representation.stage),
+    );
+    expect(
+      restored.representations.every((representation) => representation.displayName === undefined),
+    ).toBe(true);
+  });
+
   it("stores only declared representation fields", () => {
     // Arrange
     const traceWithDisplayState = {

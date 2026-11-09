@@ -149,7 +149,7 @@ describe("Live trace workbench", () => {
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["JACK", "AST", "VM", "HACK", "BINARY"]);
+    ).toEqual(["Jack", "AST", "VM", "Hack", "Binary"]);
     expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();
   });
 });

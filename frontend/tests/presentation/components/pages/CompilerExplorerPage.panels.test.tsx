@@ -28,7 +28,7 @@ describe("Representation restoration", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={demoTrace} />);
     expect(view.queryByRole("button", { name: "Reopen tabs and representations" })).toBeNull();
-    fireEvent.click(view.getByRole("button", { name: "Hide JACK panel" }));
+    fireEvent.click(view.getByRole("button", { name: "Hide Jack panel" }));
     fireEvent.click(view.getByRole("button", { name: "Hide VM panel" }));
     const reopenButton = view.getByRole("button", {
       name: "Reopen tabs and representations",
@@ -39,11 +39,11 @@ describe("Representation restoration", () => {
     const representationChoices = within(view.getByRole("group", { name: "Representations" }));
     expect(
       representationChoices.getAllByRole("button").map((button) => button.textContent),
-    ).toEqual(["JACK", "VM"]);
-    fireEvent.click(representationChoices.getByRole("button", { name: "JACK" }));
+    ).toEqual(["Jack", "VM"]);
+    fireEvent.click(representationChoices.getByRole("button", { name: "Jack" }));
 
     // Assert
-    expect(view.getByRole("heading", { name: "JACK" })).toBeDefined();
+    expect(view.getByRole("heading", { name: "Jack" })).toBeDefined();
     expect(view.queryByRole("heading", { name: "VM" })).toBeNull();
     expect(reopenButton.getAttribute("aria-expanded")).toBe("false");
     expect(view.getByRole("button", { name: "Reopen tabs and representations" })).toBe(
@@ -58,16 +58,16 @@ describe("Representation restoration", () => {
   it("offers preset-hidden stages for individual restoration", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={demoTrace} />);
-    fireEvent.click(view.getByRole("button", { name: "Preset:" }));
+    fireEvent.click(view.getByRole("button", { name: "Select preset" }));
     fireEvent.click(view.getByRole("button", { name: /Backend/ }));
 
     // Act
     fireEvent.click(view.getByRole("button", { name: "Reopen tabs and representations" }));
-    fireEvent.click(view.getByRole("button", { name: "JACK" }));
+    fireEvent.click(view.getByRole("button", { name: "Jack" }));
 
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["JACK", "VM", "HACK", "BINARY"]);
+    ).toEqual(["Jack", "VM", "Hack", "Binary"]);
   });
 });

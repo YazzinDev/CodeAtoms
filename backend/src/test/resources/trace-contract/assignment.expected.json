@@ -4,6 +4,7 @@
     {
       "id": "JACK",
       "stage": "JACK",
+      "displayName": "Jack",
       "sequenceNumber": 0,
       "content": {
         "text": "// contract fixture\r\nvar int x;\r\nlet x = 2 + 3;\r\nreturn;\r\n",
@@ -134,6 +135,7 @@
     {
       "id": "AST",
       "stage": "AST",
+      "displayName": "AST",
       "sequenceNumber": 1,
       "content": {
         "roots": [
@@ -230,6 +232,7 @@
     {
       "id": "VM",
       "stage": "VM",
+      "displayName": "VM",
       "sequenceNumber": 2,
       "content": {
         "text": "push constant 2\npush constant 3\nadd\npop local 0\npush constant 0\nreturn\n",

@@ -21,6 +21,7 @@ export const demoTrace: CompilationTrace = {
     {
       id: "REP_JACK",
       stage: Stage.JACK,
+      displayName: "Jack",
       sequenceNumber: 0,
       content: {
         text: "let a[i] = 5;",
@@ -54,6 +55,7 @@ export const demoTrace: CompilationTrace = {
     {
       id: "REP_AST",
       stage: Stage.AST,
+      displayName: "AST",
       sequenceNumber: 1,
       content: {
         roots: [
@@ -92,6 +94,7 @@ export const demoTrace: CompilationTrace = {
     {
       id: "REP_VM",
       stage: Stage.VM,
+      displayName: "VM",
       sequenceNumber: 2,
       content: {
         text:
@@ -495,6 +498,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     return {
       id: `REP_${stage}`,
       stage,
+      displayName: binary ? "Binary" : "Hack",
       sequenceNumber: 3 + stageIndex,
       content: { text: lines.join("\n"), fragmentMappings },
       fragments,

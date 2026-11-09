@@ -19,6 +19,7 @@ export const RepresentationDbDtoSchema = z.object({
     .refine((sourceFile: string) => sourceFile.trim().length > 0)
     .optional(),
   stage: StageDbDtoSchema,
+  displayName: z.string().trim().min(1).optional(),
   sequenceNumber: z.number().int(),
   content: RepresentationContentDbDtoSchema,
   fragments: z.array(FragmentDbDtoSchema),

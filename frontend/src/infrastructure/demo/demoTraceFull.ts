@@ -41,6 +41,7 @@ function createFragmentRelation(
 function createTextRepresentation(
   id: string,
   stage: Stage,
+  displayName: string,
   sequenceNumber: number,
   text: string,
   entries: readonly (readonly [FragmentId, FragmentType, number, number])[],
@@ -48,6 +49,7 @@ function createTextRepresentation(
   return {
     id,
     stage,
+    displayName,
     sequenceNumber,
     sourceFile: "Main.jack",
     content: {
@@ -67,7 +69,7 @@ function createTreeNode(fragmentId: FragmentId, label: string, ...children: Tree
 
 function createConstantFoldingDemoTrace(): CompilationTrace {
   const relations: Relation[] = [];
-  const jack = createTextRepresentation("REP_JACK", Stage.JACK, 0, "let x = 2 + 3;", [
+  const jack = createTextRepresentation("REP_JACK", Stage.JACK, "Jack", 0, "let x = 2 + 3;", [
     ["J_LET", FragmentType.LET_STATEMENT, 0, 13],
     ["J_TARGET", FragmentType.ASSIGNMENT_TARGET, 4, 4],
     ["J_EXPRESSION", FragmentType.BINARY_EXPRESSION, 8, 12],
@@ -78,6 +80,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   const ast: Representation = {
     id: "REP_AST",
     stage: Stage.AST,
+    displayName: "AST",
     sequenceNumber: 0,
     sourceFile: "Main.jack",
     content: {
@@ -108,6 +111,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   const optimizedAst: Representation = {
     id: "REP_OPTIMIZED_AST_1",
     stage: Stage.OPTIMIZED_AST,
+    displayName: "Optimized AST",
     sequenceNumber: 1,
     sourceFile: "Main.jack",
     content: {
@@ -129,6 +133,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   const optimizedJack = createTextRepresentation(
     "REP_OPTIMIZED_JACK_1",
     Stage.OPTIMIZED_JACK,
+    "Optimized Jack",
     1,
     "let x = 5;",
     [
@@ -137,7 +142,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       ["OJ_VALUE", FragmentType.INTEGER_CONSTANT, 8, 8],
     ],
   );
-  const vm = createTextRepresentation("REP_VM", Stage.VM, 2, "push constant 5\npop local 0", [
+  const vm = createTextRepresentation("REP_VM", Stage.VM, "VM", 2, "push constant 5\npop local 0", [
     ["V_LET", FragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
     ["V_VALUE", FragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
     ["V_TARGET", FragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
@@ -437,6 +442,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       {
         id: "REP_HACK",
         stage: Stage.HACK,
+        displayName: "Hack",
         sequenceNumber: 3,
         content: hackContent,
         fragments: hackFragments,
@@ -444,6 +450,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       {
         id: "REP_BINARY",
         stage: Stage.BINARY,
+        displayName: "Binary",
         sequenceNumber: 4,
         content: binaryContent,
         fragments: binaryFragments,

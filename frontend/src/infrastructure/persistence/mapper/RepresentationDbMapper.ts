@@ -12,6 +12,9 @@ export const RepresentationDbMapper = {
         ? { sourceFile: storedRepresentation.sourceFile }
         : {}),
       stage: storedRepresentation.stage,
+      ...(storedRepresentation.displayName !== undefined
+        ? { displayName: storedRepresentation.displayName }
+        : {}),
       sequenceNumber: storedRepresentation.sequenceNumber,
       content: RepresentationContentDbMapper.toDomain(storedRepresentation.content),
       fragments: storedRepresentation.fragments.map((fragment) =>
@@ -25,6 +28,9 @@ export const RepresentationDbMapper = {
       id: representation.id,
       ...(representation.sourceFile !== undefined ? { sourceFile: representation.sourceFile } : {}),
       stage: representation.stage,
+      ...(representation.displayName !== undefined
+        ? { displayName: representation.displayName }
+        : {}),
       sequenceNumber: representation.sequenceNumber,
       content: RepresentationContentDbMapper.toDto(representation.content),
       fragments: representation.fragments.map((fragment) => FragmentDbMapper.toDto(fragment)),

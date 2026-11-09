@@ -4,6 +4,7 @@
       {
         "id": "JACK_0",
         "stage": "JACK",
+        "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
           "text": "class Main { function int value() { return (1 + 2) + 3; } }",
@@ -160,6 +161,7 @@
       {
         "id": "AST_0",
         "stage": "AST",
+        "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
           "roots": [
@@ -169,7 +171,7 @@
               "children": [
                 {
                   "fragmentId": "A_20",
-                  "label": "FUNCTION Main.value",
+                  "label": "Function Main.value",
                   "children": [
                     {
                       "fragmentId": "A_19",
@@ -194,7 +196,7 @@
                                     },
                                     {
                                       "fragmentId": "A_9",
-                                      "label": "Operator ADD",
+                                      "label": "Operator Add",
                                       "children": []
                                     },
                                     {
@@ -206,7 +208,7 @@
                                 },
                                 {
                                   "fragmentId": "A_14",
-                                  "label": "Operator ADD",
+                                  "label": "Operator Add",
                                   "children": []
                                 },
                                 {
@@ -277,6 +279,7 @@
       {
         "id": "OPTIMIZED_AST_0",
         "stage": "OPTIMIZED_AST",
+        "displayName": "Optimized AST",
         "sequenceNumber": 2,
         "content": {
           "roots": [
@@ -286,7 +289,7 @@
               "children": [
                 {
                   "fragmentId": "OA_33",
-                  "label": "FUNCTION Main.value",
+                  "label": "Function Main.value",
                   "children": [
                     {
                       "fragmentId": "OA_34",
@@ -307,7 +310,7 @@
                                 },
                                 {
                                   "fragmentId": "OA_38",
-                                  "label": "Operator ADD",
+                                  "label": "Operator Add",
                                   "children": []
                                 },
                                 {
@@ -366,6 +369,7 @@
       {
         "id": "OPTIMIZED_JACK_0",
         "stage": "OPTIMIZED_JACK",
+        "displayName": "Optimized Jack",
         "sequenceNumber": 2,
         "content": {
           "text": "class Main {\n\n    function int value() {\n        return (3 + 3);\n    }\n}",
@@ -483,6 +487,7 @@
       {
         "id": "OPTIMIZED_AST_0_1",
         "stage": "OPTIMIZED_AST",
+        "displayName": "Optimized AST",
         "sequenceNumber": 3,
         "content": {
           "roots": [
@@ -492,7 +497,7 @@
               "children": [
                 {
                   "fragmentId": "OA_41",
-                  "label": "FUNCTION Main.value",
+                  "label": "Function Main.value",
                   "children": [
                     {
                       "fragmentId": "OA_42",
@@ -544,6 +549,7 @@
       {
         "id": "OPTIMIZED_JACK_0_1",
         "stage": "OPTIMIZED_JACK",
+        "displayName": "Optimized Jack",
         "sequenceNumber": 3,
         "content": {
           "text": "class Main {\n\n    function int value() {\n        return 6;\n    }\n}",
@@ -622,6 +628,7 @@
       {
         "id": "VM_0",
         "stage": "VM",
+        "displayName": "VM",
         "sequenceNumber": 4,
         "content": {
           "text": "function Main.value 0\npush constant 6\nreturn",
@@ -713,6 +720,7 @@
       {
         "id": "JACK_1",
         "stage": "JACK",
+        "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
           "text": "class Helper { function int value() { return 7; } }",
@@ -791,6 +799,7 @@
       {
         "id": "AST_1",
         "stage": "AST",
+        "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
           "roots": [
@@ -800,7 +809,7 @@
               "children": [
                 {
                   "fragmentId": "A_30",
-                  "label": "FUNCTION Helper.value",
+                  "label": "Function Helper.value",
                   "children": [
                     {
                       "fragmentId": "A_29",
@@ -852,6 +861,7 @@
       {
         "id": "VM_1",
         "stage": "VM",
+        "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
           "text": "function Helper.value 0\npush constant 7\nreturn",
@@ -943,6 +953,7 @@
       {
         "id": "HACK",
         "stage": "HACK",
+        "displayName": "Hack",
         "sequenceNumber": 5,
         "content": {
           "text": "(Main.value)\n@0\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@6\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP\n(Helper.value)\n@0\nD=A\n@R13\nM=D\n(INIT_1)\n@R13\nD=M\n@DONE_1\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_1\n0;JMP\n(DONE_1)\n@7\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
@@ -5531,6 +5542,7 @@
       {
         "id": "BINARY",
         "stage": "BINARY",
+        "displayName": "Binary",
         "sequenceNumber": 6,
         "content": {
           "text": "0000000000000000\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000000010001\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000000000100\n1110101010000111\n0000000000000110\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111\n0000000000000000\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000001010011\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000001000110\n1110101010000111\n0000000000000111\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111",

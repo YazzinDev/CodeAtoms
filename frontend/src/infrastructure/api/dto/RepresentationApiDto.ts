@@ -19,6 +19,7 @@ export const RepresentationApiDtoSchema = z.object({
     .refine((sourceFile: string) => sourceFile.trim().length > 0)
     .optional(),
   stage: StageApiDtoSchema,
+  displayName: z.string().trim().min(1).optional(),
   sequenceNumber: z.number().int(),
   content: RepresentationContentApiDtoSchema,
   fragments: z.array(FragmentApiDtoSchema),
