@@ -7,6 +7,7 @@ import type { WorkspaceRepository } from "../../../../src/application/ports/Work
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
 import { stubResizeObserver } from "../../support/resizeObserver";
+import { responseWithoutBinary } from "../../../fixtures/live-compilation/two-files/responseWithoutBinary";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -25,6 +26,33 @@ afterEach(() => {
 });
 
 describe("Dismissible project errors", () => {
+  it("shows a ROM warning while displaying the new trace through Hack", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify(responseWithoutBinary))),
+    );
+    const sourceFile = new File(["class Main {}"], "Main.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+
+    await act(async () => {
+      fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
+    });
+
+    const notice = view.getByRole("alert");
+    expect(notice.textContent).toContain("Binary output is unavailable.");
+    expect(notice.textContent).not.toContain("Could not open project");
+    const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
+    expect(within(workbench).getAllByText("HACK").length).toBeGreaterThan(0);
+    expect(within(workbench).queryByText("BINARY")).toBeNull();
+  });
   it.each([
     { failureKind: "compiler", message: "Missing closing brace." },
     { failureKind: "connection", message: "Spring backend is unreachable." },

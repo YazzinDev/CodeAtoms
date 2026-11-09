@@ -1,5 +1,6 @@
 package dev.yazzin.backend.domain.compiler.binary;
 
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryEncodingResult;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
 import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
@@ -10,10 +11,13 @@ import java.util.List;
 /** Resolves labels before encoding A and C instructions in their original order. */
 public final class BinaryCompiler {
 
-    /** Uses typed instructions directly so each binary word retains its exact assembly source. */
-    public List<BinaryInstruction> compile(RenderedHackProgram program, CompilationObserver observer) {
+    /** Returns machine words with their assembly origins or reports the Hack ROM limit. */
+    public BinaryEncodingResult compile(RenderedHackProgram program, CompilationObserver observer) {
         List<HackInstruction> instructions = program.instructions();
         HackAssemblySymbols hackAssemblySymbols = new HackAssemblySymbols(instructions);
+        if (hackAssemblySymbols.romLimitExceeded()) {
+            return new BinaryEncodingResult.RomLimitExceeded();
+        }
         List<BinaryInstruction> words = new ArrayList<>();
         List<HackInstruction.Label> labelsAwaitingInstruction = new ArrayList<>();
         for (HackInstruction instruction : instructions) {
@@ -33,7 +37,7 @@ public final class BinaryCompiler {
             }
             labelsAwaitingInstruction.clear();
         }
-        return List.copyOf(words);
+        return new BinaryEncodingResult.Success(words);
     }
 
     /** Combines the fixed instruction prefix with the resolved address or C instruction fields. */
@@ -88,9 +92,15 @@ public final class BinaryCompiler {
     /** Selects the registers written by the ALU result. */
     private int destinationBits(String destination) {
         int bits = 0;
-        if (destination.contains("A")) bits |= 0b100;
-        if (destination.contains("D")) bits |= 0b010;
-        if (destination.contains("M")) bits |= 0b001;
+        if (destination.contains("A")) {
+            bits |= 0b100;
+        }
+        if (destination.contains("D")) {
+            bits |= 0b010;
+        }
+        if (destination.contains("M")) {
+            bits |= 0b001;
+        }
         return bits;
     }
 

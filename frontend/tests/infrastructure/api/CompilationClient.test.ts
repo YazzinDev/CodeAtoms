@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { compileJackSources } from "../../../src/infrastructure/api/CompilationClient";
 import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
+import { responseWithoutBinary } from "../../fixtures/live-compilation/two-files/responseWithoutBinary";
 import requestPayload from "../../fixtures/live-compilation/two-files/request.json";
 import malformedResponse from "../../fixtures/http-contract/invalid-responses/malformed.txt?raw";
 import missingTraceResponse from "../../fixtures/http-contract/invalid-responses/missing-trace.json?raw";
@@ -39,6 +40,35 @@ describe("Spring compilation HTTP boundary", () => {
     }
     expect(result.trace.relations).toContainEqual(expectedClassContainment);
     expect(result.trace.representations.at(-1)?.stage).toBe("BINARY");
+  });
+
+  it("accepts a trace through Hack with a ROM warning", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify(responseWithoutBinary))),
+    );
+
+    const result = await compileJackSources(requestPayload.sources, new AbortController().signal);
+
+    expect(result.kind).toBe("success");
+    if (result.kind !== "success") {
+      throw new Error("Expected compiled trace");
+    }
+    expect(result.trace.representations.at(-1)?.stage).toBe("HACK");
+    expect(result.warnings).toEqual(responseWithoutBinary.warnings);
+  });
+
+  it("rejects a successful response without the warnings field", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(new Response(JSON.stringify({ trace: responseWithoutBinary.trace }))),
+    );
+
+    const compilation = compileJackSources(requestPayload.sources, new AbortController().signal);
+
+    await expect(compilation).rejects.toThrow("invalid compilation trace");
   });
 
   it.each([400, 422, 500])("preserves diagnostics returned with HTTP %i", async (status) => {

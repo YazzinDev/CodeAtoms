@@ -46,7 +46,7 @@ public class CompilationController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
     @ApiResponse(
             responseCode = "200",
-            description = "Complete compilation trace",
+            description = "Compilation trace and warnings",
             content =
                     @Content(
                             schema = @Schema(implementation = CompilationTraceResponse.class),
@@ -89,7 +89,9 @@ public class CompilationController {
                 .collect(Collectors.toUnmodifiableSet());
         CompilationOutcome outcome = compilationService.compile(sources, List.of(), enabledOptimizationRules);
         return switch (outcome) {
-            case Success success -> ResponseEntity.ok(new CompilationTraceResponse(traceMapper.toDto(success.trace())));
+            case Success success ->
+                ResponseEntity.ok(new CompilationTraceResponse(
+                        traceMapper.toDto(success.trace()), diagnosticMapper.toApiDto(success.warnings())));
             case Failure failure -> compilationFailure(failure);
         };
     }
@@ -99,8 +101,7 @@ public class CompilationController {
         boolean syntaxFailure = failure.diagnostics().stream()
                 .anyMatch(diagnostic -> diagnostic.phase() != CompilationPhase.SEMANTIC_ANALYSIS);
         HttpStatus status = syntaxFailure ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT;
-        List<CompilationDiagnosticDto> diagnostics =
-                failure.diagnostics().stream().map(diagnosticMapper::toDto).toList();
+        List<CompilationDiagnosticDto> diagnostics = diagnosticMapper.toDiagnosticApiDtos(failure.diagnostics());
         return ResponseEntity.status(status).body(new CompilationErrorResponse(diagnostics));
     }
 }

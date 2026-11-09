@@ -11,6 +11,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.application.model.CompilationOutcome.Success;
+import dev.yazzin.backend.application.model.CompilationWarning;
 import dev.yazzin.backend.application.service.CompilationService;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
@@ -72,7 +73,7 @@ class CompilationControllerTest {
                 new SourceDocument("Main.jack", "\r\n" + JackSourceTestFactory.assignment() + "\r\n"),
                 new SourceDocument("Helper.jack", "class Helper { function int value() { return 7; } }\n"));
         when(compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
-                .thenReturn(new Success(TraceContractFixtures.assignmentTrace()));
+                .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of()));
         JsonNode expectedTrace =
                 TraceContractJson.expectedDocuments(objectMapper).get("assignment.expected.json");
 
@@ -83,9 +84,30 @@ class CompilationControllerTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
         assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_JSON_VALUE);
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
-                .containsOnlyTrace(expectedTrace);
+                .containsTraceWithoutWarnings(expectedTrace);
         verify(compilationService).compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
         verifyNoMoreInteractions(compilationService);
+    }
+
+    @Test
+    @DisplayName("Returns compilation warnings alongside the trace")
+    void returnsTraceWithWarning() throws Exception {
+        CompilationRequest request = CompilationHttpTestFactory.validRequest();
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        CompilationWarning warning = new CompilationWarning("HACK_ROM_LIMIT_EXCEEDED", "Binary output is unavailable.");
+        when(compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of(warning)));
+
+        MockHttpServletResponse response = submit(request);
+
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
+        JsonNode body = objectMapper.readTree(response.getContentAsString());
+        assertThat(body.has("trace")).isTrue();
+        assertThat(body.required("warnings").get(0).required("code").asString()).isEqualTo(warning.code());
+        assertThat(body.required("warnings").get(0).required("message").asString())
+                .isEqualTo(warning.message());
     }
 
     @Test
@@ -271,7 +293,7 @@ class CompilationControllerTest {
         String requestJson = readLfText(REQUEST_FIXTURES + "valid/" + fixtureName + ".json");
         List<SourceDocument> expectedSources = List.of(new SourceDocument("Example.jack", "class Example {}"));
         when(compilationService.compile(expectedSources, List.of(), expectedRules))
-                .thenReturn(new Success(TraceContractFixtures.assignmentTrace()));
+                .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of()));
 
         // Act
         MockHttpServletResponse response = submitJson(requestJson);

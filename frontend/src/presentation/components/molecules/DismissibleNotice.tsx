@@ -5,14 +5,15 @@ import "./DismissibleNotice.css";
 interface DismissibleNoticeProps {
   readonly children: ReactNode;
   readonly onDismiss: () => void;
+  readonly severity: "error" | "warning";
 }
 
-/** Shows an error with a dismiss button below its scrollable details. */
-export function DismissibleNotice({ children, onDismiss }: DismissibleNoticeProps) {
+/** Keeps compilation messages readable and dismissible. */
+export function DismissibleNotice({ children, onDismiss, severity }: DismissibleNoticeProps) {
   return (
-    <div className="dismissible-notice" role="alert">
+    <div className={`dismissible-notice dismissible-notice--${severity}`} role="alert">
       <div className="dismissible-notice__content">{children}</div>
-      <Button appearance="danger" onClick={onDismiss}>
+      <Button appearance={severity === "error" ? "danger" : "default"} onClick={onDismiss}>
         Dismiss
       </Button>
     </div>

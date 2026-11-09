@@ -21,12 +21,13 @@ public final class CompilationResponseJsonAssert extends AbstractAssert<Compilat
     }
 
     /**
-     * Compares response.trace with an independent expected trace and rejects additional root fields.
+     * Compares the response trace and checks that it has no warnings.
      */
-    public CompilationResponseJsonAssert containsOnlyTrace(JsonNode expectedTrace) {
+    public CompilationResponseJsonAssert containsTraceWithoutWarnings(JsonNode expectedTrace) {
         isNotNull();
-        assertThat(actual.propertyNames()).containsExactly("trace");
+        assertThat(actual.propertyNames()).containsExactly("trace", "warnings");
         assertThat(actual.required("trace")).isEqualTo(expectedTrace);
+        assertThat(actual.required("warnings").isEmpty()).isTrue();
         return this;
     }
 

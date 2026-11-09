@@ -3,6 +3,7 @@ package dev.yazzin.backend.domain.service.binary;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.compiler.binary.BinaryCompiler;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
@@ -49,7 +50,9 @@ class HackBinaryRuntimeTest {
         RenderedHackProgram assembly = new RenderedHackProgram(instructions, "", false);
 
         // Act
-        RenderedBinaryProgram binary = assembler.compile(assembly, CompilationObserver.NONE);
+        BinaryCompilationResult result = assembler.compile(assembly, CompilationObserver.NONE);
+        assertThat(result).isInstanceOf(BinaryCompilationResult.Success.class);
+        RenderedBinaryProgram binary = ((BinaryCompilationResult.Success) result).binaryProgram();
 
         List<Integer> observedRamValues =
                 hackProgramTestRunner.runBinary(directory, binary.text(), Map.of(), List.of(100, 123), 100);

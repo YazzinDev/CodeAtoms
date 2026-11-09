@@ -7,21 +7,21 @@ import { TextRangeApiDtoSchema } from "./dto/RepresentationContentApiDto";
 import { CompilationTraceApiMapper } from "./mapper/CompilationTraceApiMapper";
 import { validateCompilationTrace } from "../../domain/services/TraceValidator";
 
-const successResponseSchema = z.object({ trace: CompilationTraceApiDtoSchema });
+const diagnosticSchema = z.object({
+  code: z.string(),
+  message: z.string(),
+  phase: z.string().optional(),
+  sourceFileName: z.string().optional(),
+  range: TextRangeApiDtoSchema.optional(),
+  line: z.number().int().positive().optional(),
+  column: z.number().int().positive().optional(),
+});
+const successResponseSchema = z.object({
+  trace: CompilationTraceApiDtoSchema,
+  warnings: z.array(diagnosticSchema),
+});
 const diagnosticResponseSchema = z.object({
-  diagnostics: z
-    .array(
-      z.object({
-        code: z.string(),
-        message: z.string(),
-        phase: z.string().optional(),
-        sourceFileName: z.string().optional(),
-        range: TextRangeApiDtoSchema.optional(),
-        line: z.number().int().positive().optional(),
-        column: z.number().int().positive().optional(),
-      }),
-    )
-    .min(1),
+  diagnostics: z.array(diagnosticSchema).min(1),
 });
 
 /** Keeps HTTP envelopes outside the trace model and rejects incomplete or malformed responses. */
@@ -65,11 +65,11 @@ export async function compileJackSources(
     throw new Error(`Compilation request failed (HTTP ${compilationResponse.status}).`);
   }
   const successfulResponse = successResponseSchema.safeParse(responsePayload);
-  // A partial or incompatible response must never replace a complete trace.
+  // Only responses matching the compilation contract can replace the displayed trace.
   if (!successfulResponse.success) {
     throw new Error("The backend returned an invalid compilation trace.");
   }
   const trace = CompilationTraceApiMapper.toDomain(successfulResponse.data.trace);
   validateCompilationTrace(trace);
-  return { kind: "success", trace };
+  return { kind: "success", trace, warnings: successfulResponse.data.warnings };
 }

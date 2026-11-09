@@ -1,10 +1,8 @@
 package dev.yazzin.backend.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
@@ -17,9 +15,12 @@ import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -245,17 +246,50 @@ class CompilationTraceProjectionTest {
         "Square, Main.jack Square.jack SquareGame.jack",
         "Pong, Main.jack Ball.jack Bat.jack PongGame.jack"
     })
-    @DisplayName("Oversized official programs report the ROM limit instead of returning partial traces")
-    void rejectsProgramsBeyondRom(String program, String fileNames) {
+    @DisplayName("Oversized official programs return a validated trace through Hack with a warning")
+    void returnsProgramsBeyondRom(String program, String fileNames) {
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
 
         // Act
-        Throwable failure =
-                catchThrowable(() -> service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)));
+        CompilationOutcome.Success outcome =
+                (CompilationOutcome.Success) service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         // Assert
-        assertThat(failure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("32768 ROM");
+        assertThat(outcome.warnings())
+                .singleElement()
+                .satisfies(warning -> assertThat(warning.code()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED"));
+        assertThat(outcome.trace().representations().getLast().stage()).isEqualTo(Stage.HACK);
+        assertThat(outcome.trace().representations())
+                .noneMatch(representation -> representation.stage() == Stage.BINARY);
+    }
+
+    @Test
+    @DisplayName("A label after the last ROM word returns a trace through Hack with a warning")
+    void returnsTraceForUnaddressableLabel() {
+        SourceDocument source = new SourceDocument("Example.jack", "class Example { function void run() { return; } }");
+        List<String> returnInstructions = new ArrayList<>(Collections.nCopies(32767, "@0"));
+        returnInstructions.add("(END)");
+        List<VmHackMapping> replacements = List.of(
+                new VmHackMapping("function {name} {count}", List.of("({name})")),
+                new VmHackMapping("push constant {value}", List.of("@{value}")),
+                new VmHackMapping("return", returnInstructions));
+
+        CompilationOutcome.Success outcome =
+                (CompilationOutcome.Success) service.compile(List.of(source), replacements, Set.of());
+
+        CompilationTrace trace = outcome.trace();
+        Representation hack = trace.representations().getLast();
+        String hackText = ((TextContent) hack.content()).text();
+        assertThat(hack.stage()).isEqualTo(Stage.HACK);
+        assertThat(hackText.lines().filter(line -> !line.startsWith("(")).count())
+                .isEqualTo(32768);
+        assertThat(hackText).endsWith("(END_0)");
+        assertThat(trace.representations()).noneMatch(representation -> representation.stage() == Stage.BINARY);
+        assertThat(outcome.warnings()).singleElement().satisfies(warning -> {
+            assertThat(warning.code()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED");
+            assertThat(warning.message()).contains("label", "32767");
+        });
     }
 
     @Test

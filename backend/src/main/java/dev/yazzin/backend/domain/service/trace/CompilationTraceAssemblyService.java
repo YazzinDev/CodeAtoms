@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
@@ -15,6 +16,7 @@ import java.util.HashMap;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.NonNull;
@@ -23,7 +25,7 @@ import lombok.RequiredArgsConstructor;
 /**
  * Builds a CompilationTrace from the compiler output and collected fragments and relations.
  * Each submitted JACK file gets JACK, AST and VM representations, plus changed optimization states.
- * The trace also includes OS and bootstrap VM when needed, plus Hack and binary for the complete program.
+ * The trace includes OS and bootstrap VM when needed.
  */
 @RequiredArgsConstructor
 public final class CompilationTraceAssemblyService {
@@ -45,7 +47,7 @@ public final class CompilationTraceAssemblyService {
     @NonNull
     private final BinaryRepresentationProjectionService binaryRepresentationProjectionService;
 
-    /** Returns the complete CompilationTrace after compilation succeeds, including VM, Hack and binary output. */
+    /** Returns a CompilationTrace with the available compiler representations and their relations. */
     public CompilationTrace assemble(CollectedCompilation collectedCompilation) {
         // JACK, AST, optimized states and project VM
         List<Representation> sourceRepresentations = projectSourceRepresentations(collectedCompilation);
@@ -60,8 +62,14 @@ public final class CompilationTraceAssemblyService {
                 hackRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 1);
 
         // BINARY
-        Representation binaryRepresentation = binaryRepresentationProjectionService.project(
-                collectedCompilation, hackRepresentation.sequenceNumber() + 1);
+        Optional<Representation> binaryRepresentation = switch (collectedCompilation.binaryResult()) {
+            case BinaryCompilationResult.Success success ->
+                Optional.of(binaryRepresentationProjectionService.project(
+                        success.binaryProgram(),
+                        collectedCompilation.observations(),
+                        hackRepresentation.sequenceNumber() + 1));
+            case BinaryCompilationResult.RomLimitExceeded ignored -> Optional.empty();
+        };
 
         // Complete trace
         List<Representation> representations = assembleRepresentations(
@@ -158,11 +166,11 @@ public final class CompilationTraceAssemblyService {
             List<Representation> sourceRepresentations,
             List<Representation> supportVmRepresentations,
             Representation hackRepresentation,
-            Representation binaryRepresentation) {
+            Optional<Representation> binaryRepresentation) {
         List<Representation> representations = new ArrayList<>(sourceRepresentations);
         representations.addAll(supportVmRepresentations);
         representations.add(hackRepresentation);
-        representations.add(binaryRepresentation);
+        binaryRepresentation.ifPresent(representations::add);
         return List.copyOf(representations);
     }
 

@@ -24,15 +24,17 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedOptimizationRules: rules }));
   }, []);
   const [diagnostics, setDiagnostics] = useState<readonly CompilationDiagnostic[]>([]);
+  const [warnings, setWarnings] = useState<readonly CompilationDiagnostic[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [busyMessage, setBusyMessage] = useState<string | null>(null);
   const pendingRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
 
-  /** Clears error messages while keeping the current project. */
-  const dismissErrors = useCallback((): void => {
+  /** Clears compilation messages while keeping the current project. */
+  const dismissCompilationMessages = useCallback((): void => {
     setDiagnostics([]);
+    setWarnings([]);
     setErrorMessage(null);
   }, []);
 
@@ -40,8 +42,8 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     pendingRequest.current?.abort();
     pendingRequest.current = null;
     setBusyMessage(null);
-    dismissErrors();
-  }, [dismissErrors]);
+    dismissCompilationMessages();
+  }, [dismissCompilationMessages]);
 
   const displayTrace = useCallback(
     (selectedTrace: CompilationTrace): void => {
@@ -72,6 +74,7 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         return;
       }
       if (compilationResult.kind === "success") {
+        setWarnings(compilationResult.warnings);
         setWorkspace((savedWorkspace) => ({
           ...savedWorkspace,
           trace: compilationResult.trace,
@@ -171,8 +174,9 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     setSelectedOptimizationRules,
     applyOptimizationRules,
     diagnostics,
+    warnings,
     errorMessage,
-    dismissErrors,
+    dismissCompilationMessages,
     busyMessage,
     cancelCompilation,
     compileJackFiles,

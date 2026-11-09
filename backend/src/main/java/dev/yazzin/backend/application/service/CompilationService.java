@@ -2,9 +2,10 @@ package dev.yazzin.backend.application.service;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.application.model.CompilationWarning;
 import dev.yazzin.backend.application.port.VmHackMappingSource;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
@@ -29,7 +30,7 @@ import java.util.Set;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-/** Compiles submitted JACK files through binary and returns a validated CompilationTrace or source diagnostics. */
+/** Compiles submitted JACK files and returns a validated CompilationTrace or source diagnostics. */
 @RequiredArgsConstructor
 public class CompilationService {
     @NonNull
@@ -59,7 +60,7 @@ public class CompilationService {
     @NonNull
     private final CompilationTraceValidationService compilationTraceValidationService;
 
-    /** Compiles the submitted JACK files through binary and returns a validated trace or source diagnostics. */
+    /** Returns a validated trace and warnings or source diagnostics for the submitted JACK files. */
     public CompilationOutcome compile(
             @NonNull List<SourceDocument> sourceDocuments,
             @NonNull List<VmHackMapping> vmHackMappingReplacements,
@@ -96,10 +97,10 @@ public class CompilationService {
                 compilationTraceObserver);
 
         // Hack -> Binary
-        RenderedBinaryProgram renderedBinaryProgram =
+        BinaryCompilationResult binaryCompilationResult =
                 binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
 
-        // Build and validate the complete trace.
+        // Build and validate the available trace.
         CompilationObservations compilationObservations = compilationTraceObserver.assembleCompilationObservations();
         CollectedCompilation collectedCompilation = new CollectedCompilation(
                 sourceDocuments,
@@ -108,10 +109,18 @@ public class CompilationService {
                 renderedOptimizedJackClasses,
                 preparedVmProgram,
                 renderedHackProgram,
-                renderedBinaryProgram,
+                binaryCompilationResult,
                 compilationObservations);
         CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(collectedCompilation);
         compilationTraceValidationService.validate(compilationTrace);
-        return new CompilationOutcome.Success(compilationTrace);
+        List<CompilationWarning> warnings = switch (binaryCompilationResult) {
+            case BinaryCompilationResult.Success ignored -> List.of();
+            case BinaryCompilationResult.RomLimitExceeded ignored ->
+                List.of(
+                        new CompilationWarning(
+                                "HACK_ROM_LIMIT_EXCEEDED",
+                                "The program exceeds the Hack ROM capacity of 32768 instructions or has a label beyond address 32767. Binary output is unavailable."));
+        };
+        return new CompilationOutcome.Success(compilationTrace, warnings);
     }
 }

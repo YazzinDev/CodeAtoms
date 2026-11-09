@@ -547,7 +547,8 @@ class BackendApplicationTests {
     private void assertSuccessfulTrace(
             CompilationRequest request, MockHttpServletResponse response, JsonNode directTrace) throws Exception {
         JsonNode responseJson = objectMapper.readTree(response.getContentAsString());
-        assertThat(responseJson.propertyNames()).containsExactly("trace");
+        assertThat(responseJson.propertyNames()).containsExactly("trace", "warnings");
+        assertThat(responseJson.required("warnings").isEmpty()).isTrue();
         List<JsonNode> representations =
                 responseJson.path("trace").path("representations").valueStream().toList();
         assertThat(representations).anySatisfy(representation -> {
@@ -617,7 +618,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("A program exceeding ROM returns HTTP 422 without a partial successful trace")
+    @DisplayName("A program exceeding ROM returns a trace through Hack and an HTTP warning")
     void reportsRomOverflow() throws Exception {
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram("Average", "Main.jack");
@@ -629,15 +630,18 @@ class BackendApplicationTests {
         MockHttpServletResponse response = submit(request);
 
         // Assert
-        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getStatus()).isEqualTo(200);
         JsonNode json = objectMapper.readTree(response.getContentAsString());
-        assertThat(json.has("trace")).isFalse();
-        assertThat(json.path("diagnostics").valueStream().toList())
-                .singleElement()
-                .satisfies(diagnostic -> {
-                    assertThat(diagnostic.path("code").asString()).isEqualTo("INVALID_HACK_PROGRAM");
-                    assertThat(diagnostic.path("message").asString()).contains("32768 ROM");
-                });
+        List<JsonNode> representations =
+                json.path("trace").path("representations").valueStream().toList();
+        assertThat(representations.getLast().path("stage").asString()).isEqualTo("HACK");
+        assertThat(representations)
+                .noneMatch(representation ->
+                        representation.path("stage").asString().equals("BINARY"));
+        assertThat(json.path("warnings").valueStream().toList()).singleElement().satisfies(warning -> {
+            assertThat(warning.path("code").asString()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED");
+            assertThat(warning.path("message").asString()).contains("32768");
+        });
     }
 
     /**

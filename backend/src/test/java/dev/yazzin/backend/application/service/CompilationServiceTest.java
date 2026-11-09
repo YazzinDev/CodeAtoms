@@ -22,6 +22,7 @@ import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
@@ -87,7 +88,7 @@ class CompilationServiceTest {
 
     @BeforeEach
     void assemblyWithoutBootstrap() {
-        when(binary.compile(any(), any())).thenReturn(renderedBinaryProgram);
+        when(binary.compile(any(), any())).thenReturn(new BinaryCompilationResult.Success(renderedBinaryProgram));
         when(astOptimizationService.optimize(any(), any(), any())).thenAnswer(invocation -> {
             List<ClassNode> checkedClassNodes = invocation.getArgument(0);
             return new AstOptimizationResult(checkedClassNodes);
@@ -205,10 +206,11 @@ class CompilationServiceTest {
                 .containsExactlyElementsOf(renderedOptimizedJackClasses);
         assertThat(collectedCompilation.preparedVmProgram()).isSameAs(prepared);
         assertThat(collectedCompilation.hackProgram()).isSameAs(executable);
-        assertThat(collectedCompilation.binaryProgram()).isSameAs(renderedBinaryProgram);
+        assertThat(collectedCompilation.binaryResult())
+                .isEqualTo(new BinaryCompilationResult.Success(renderedBinaryProgram));
         stages.verify(validation).validate(same(trace));
         stages.verifyNoMoreInteractions();
-        assertThat(result).isEqualTo(new CompilationOutcome.Success(trace));
+        assertThat(result).isEqualTo(new CompilationOutcome.Success(trace, List.of()));
     }
 
     @Test
@@ -258,7 +260,7 @@ class CompilationServiceTest {
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
-        HackAssemblyException failure = new HackAssemblyException("Hack program exceeds 32768 ROM instructions.");
+        HackAssemblyException failure = new HackAssemblyException("Duplicate Hack label.");
         when(compilerService.compile(same(sources), any())).thenReturn(compiled);
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
         VmBootstrap bootstrap = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
@@ -292,7 +294,7 @@ class CompilationServiceTest {
         CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         // Assert
-        assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace));
+        assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace, List.of()));
         verify(validation).validate(same(trace));
         verify(compilerService).compile(same(sources), any(CompilationObserver.class));
         verify(binary).compile(any(RenderedHackProgram.class), any(CompilationObserver.class));

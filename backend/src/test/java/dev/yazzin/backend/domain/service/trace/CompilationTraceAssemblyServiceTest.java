@@ -7,6 +7,7 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.ast.JackAstBuilder;
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
@@ -113,7 +114,7 @@ class CompilationTraceAssemblyServiceTest {
                 renderedOptimizedJack,
                 new PreparedVmProgram(List.of(renderedVmModule), false),
                 new RenderedHackProgram(List.of(), "", false),
-                new RenderedBinaryProgram(List.of(), ""),
+                new BinaryCompilationResult.Success(new RenderedBinaryProgram(List.of(), "")),
                 observer.assembleCompilationObservations());
     }
 

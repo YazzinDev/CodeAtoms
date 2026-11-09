@@ -1,12 +1,13 @@
 package dev.yazzin.backend.domain.service.trace;
 
+import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
 import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.BinaryInstructionFragment;
-import dev.yazzin.backend.domain.observation.trace.CollectedCompilation;
+import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import java.util.List;
 import java.util.Optional;
 
@@ -16,21 +17,23 @@ import java.util.Optional;
  */
 public final class BinaryRepresentationProjectionService {
     /** Returns the complete binary text with instruction, field and line address fragments. */
-    public Representation project(CollectedCompilation collectedCompilation, int sequenceNumber) {
-        List<Fragment> fragments = collectedCompilation.observations().binaryInstructions().stream()
+    public Representation project(
+            RenderedBinaryProgram binaryProgram, CompilationObservations compilationObservations, int sequenceNumber) {
+        List<Fragment> fragments = compilationObservations.binaryInstructions().stream()
                 .map(BinaryInstructionFragment::fragment)
                 .toList();
-        TextContent content = projectText(collectedCompilation);
+        TextContent content = projectText(binaryProgram, compilationObservations);
         RepresentationId id = new RepresentationId("BINARY");
         return new Representation(id, Stage.BINARY, sequenceNumber, content, fragments, Optional.empty());
     }
 
     /** Returns the generated binary text with fragment ranges, keeping instructions in their output order. */
-    private TextContent projectText(CollectedCompilation collectedCompilation) {
-        List<FragmentTextMapping> mappings = collectedCompilation.observations().binaryInstructions().stream()
+    private TextContent projectText(
+            RenderedBinaryProgram binaryProgram, CompilationObservations compilationObservations) {
+        List<FragmentTextMapping> mappings = compilationObservations.binaryInstructions().stream()
                 .map(this::textMapping)
                 .toList();
-        return new TextContent(collectedCompilation.binaryProgram().text(), mappings);
+        return new TextContent(binaryProgram.text(), mappings);
     }
 
     /** Links a binary instruction or field fragment to the text range measured during rendering. */

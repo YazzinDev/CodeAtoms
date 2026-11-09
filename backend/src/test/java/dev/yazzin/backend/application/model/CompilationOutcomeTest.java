@@ -24,7 +24,7 @@ class CompilationOutcomeTest {
         CompilationTrace missingTrace = null;
 
         // Act
-        Throwable failure = catchThrowable(() -> new Success(missingTrace));
+        Throwable failure = catchThrowable(() -> new Success(missingTrace, List.of()));
 
         // Assert
         assertThat(failure).isInstanceOf(NullPointerException.class).hasMessageContaining("trace");

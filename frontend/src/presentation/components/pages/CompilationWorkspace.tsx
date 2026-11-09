@@ -39,7 +39,8 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
         <ProjectDiagnostics
           errorMessage={project.errorMessage}
           diagnostics={project.diagnostics}
-          onDismiss={project.dismissErrors}
+          warnings={project.warnings}
+          onDismiss={project.dismissCompilationMessages}
         />
       }
     />

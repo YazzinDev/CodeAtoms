@@ -23,7 +23,8 @@ final class CompilationExamples {
                   {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]}
                 ],
                 "optimizationSteps": []
-              }
+              },
+              "warnings": []
             }
             """;
     static final String SYNTAX_ERROR = """

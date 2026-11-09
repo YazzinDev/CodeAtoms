@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.*;
@@ -31,7 +32,7 @@ class BinaryCompilerTest {
         RenderedHackProgram program = program(List.of(new HackInstruction.Address(address)));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(program, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.text()).isEqualTo(expected);
@@ -74,7 +75,7 @@ class BinaryCompilerTest {
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute("", computation, "")));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(program, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.text()).isEqualTo(expected);
@@ -88,7 +89,7 @@ class BinaryCompilerTest {
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute(destination, "0", "")));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(program, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.text()).isEqualTo("1110101010" + expected + "000");
@@ -102,7 +103,7 @@ class BinaryCompilerTest {
         RenderedHackProgram program = program(List.of(new HackInstruction.Compute("", "0", jump)));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(program, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.text()).isEqualTo("1110101010000" + expected);
@@ -120,7 +121,8 @@ class BinaryCompilerTest {
                 new HackInstruction.Address("START"), new HackInstruction.Address("ALIAS"));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program(instructions), CompilationObserver.NONE);
+        RenderedBinaryProgram binary =
+                successfulBinary(compiler.compile(program(instructions), CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.instructions())
@@ -142,7 +144,8 @@ class BinaryCompilerTest {
         instructions.add(new HackInstruction.Address("Main.0"));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program(instructions), CompilationObserver.NONE);
+        RenderedBinaryProgram binary =
+                successfulBinary(compiler.compile(program(instructions), CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.instructions())
@@ -173,11 +176,11 @@ class BinaryCompilerTest {
         };
 
         // Act
-        RenderedBinaryProgram binary =
-                compiler.compile(program(List.of(first, new HackInstruction.Label("END"), second)), observer);
+        RenderedBinaryProgram binary = successfulBinary(
+                compiler.compile(program(List.of(first, new HackInstruction.Label("END"), second)), observer));
 
-        RenderedBinaryProgram unobserved = compiler.compile(
-                program(List.of(first, new HackInstruction.Label("END"), second)), CompilationObserver.NONE);
+        RenderedBinaryProgram unobserved = successfulBinary(compiler.compile(
+                program(List.of(first, new HackInstruction.Label("END"), second)), CompilationObserver.NONE));
 
         // Assert
         assertThat(causes).hasSize(2);
@@ -209,7 +212,7 @@ class BinaryCompilerTest {
         HackInstruction.Label endLabel = new HackInstruction.Label("END");
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(
                 program(List.of(
                         startLabel,
                         aliasLabel,
@@ -217,7 +220,7 @@ class BinaryCompilerTest {
                         nextLabel,
                         new HackInstruction.Address("0"),
                         endLabel)),
-                observer);
+                observer));
 
         // Assert
         assertThat(observedLabels).containsExactly(startLabel, aliasLabel, nextLabel);
@@ -235,7 +238,7 @@ class BinaryCompilerTest {
         RenderedHackProgram labels = program(List.of(new HackInstruction.Label("EMPTY")));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(labels, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(labels, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.instructions()).isEmpty();
@@ -243,8 +246,8 @@ class BinaryCompilerTest {
     }
 
     @Test
-    @DisplayName("A label beyond the last ROM address cannot be encoded as an A operand")
-    void rejectsUnaddressableLabel() {
+    @DisplayName("A label beyond the last ROM address leaves binary output unavailable")
+    void omitsBinaryForUnaddressableLabel() {
         // Arrange
         List<HackInstruction> instructions = new ArrayList<>();
         for (int index = 0; index < 32768; index++) {
@@ -253,13 +256,10 @@ class BinaryCompilerTest {
         instructions.add(new HackInstruction.Label("OUTSIDE"));
 
         // Act
-        Throwable failure = catchThrowable(() -> compiler.compile(program(instructions), CompilationObserver.NONE));
+        BinaryCompilationResult binary = compiler.compile(program(instructions), CompilationObserver.NONE);
 
         // Assert
-        assertThat(failure)
-                .isInstanceOf(HackAssemblyException.class)
-                .hasMessageContaining("OUTSIDE")
-                .hasMessageContaining("32767");
+        assertThat(binary).isInstanceOf(BinaryCompilationResult.RomLimitExceeded.class);
     }
 
     @Test
@@ -272,7 +272,7 @@ class BinaryCompilerTest {
 
         // Act
         compiler.compile(first, CompilationObserver.NONE);
-        RenderedBinaryProgram binary = compiler.compile(second, CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(second, CompilationObserver.NONE));
 
         // Assert
         assertThat(binary.instructions()).extracting(BinaryInstruction::value).containsExactly(16);
@@ -292,15 +292,56 @@ class BinaryCompilerTest {
         overflow.add(new HackInstruction.Address("0"));
 
         // Act
-        RenderedBinaryProgram binary = compiler.compile(program(full), CompilationObserver.NONE);
+        RenderedBinaryProgram binary = successfulBinary(compiler.compile(program(full), CompilationObserver.NONE));
 
-        Throwable romOverflowFailure =
-                catchThrowable(() -> compiler.compile(program(overflow), CompilationObserver.NONE));
+        BinaryCompilationResult overflowBinary = compiler.compile(program(overflow), CompilationObserver.NONE);
 
         // Assert
         assertThat(binary.instructions()).hasSize(32768);
         assertThat(binary.instructions().getLast().value()).isEqualTo(32767);
-        assertThat(romOverflowFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("32768 ROM");
+        assertThat(overflowBinary).isInstanceOf(BinaryCompilationResult.RomLimitExceeded.class);
+    }
+
+    @Test
+    @DisplayName("An oversized program still reports duplicate labels and emits no partial binary")
+    void checksSymbolsWhenRomIsExceeded() {
+        List<HackInstruction> instructions = new ArrayList<>();
+        for (int index = 0; index < 32769; index++) {
+            instructions.add(new HackInstruction.Address("0"));
+        }
+        List<BinaryInstruction> emitted = new ArrayList<>();
+        CompilationObserver observer = new CompilationObserver() {
+            @Override
+            public void binaryInstructionEmitted(HackInstruction cause, BinaryInstruction instruction) {
+                emitted.add(instruction);
+            }
+        };
+        assertThat(compiler.compile(program(instructions), observer))
+                .isInstanceOf(BinaryCompilationResult.RomLimitExceeded.class);
+        assertThat(emitted).isEmpty();
+
+        instructions.add(new HackInstruction.Label("END"));
+        instructions.add(new HackInstruction.Label("END"));
+        Throwable failure = catchThrowable(() -> compiler.compile(program(instructions), observer));
+
+        assertThat(failure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("END");
+        assertThat(emitted).isEmpty();
+    }
+
+    @Test
+    @DisplayName("An oversized program returns no binary without allocating RAM variables")
+    void skipsRamAllocationWhenRomIsExceeded() {
+        List<HackInstruction> instructions = new ArrayList<>();
+        for (int index = 0; index < 16369; index++) {
+            instructions.add(new HackInstruction.Address("value" + index));
+        }
+        while (instructions.size() <= 32768) {
+            instructions.add(new HackInstruction.Address("0"));
+        }
+
+        BinaryCompilationResult binary = compiler.compile(program(instructions), CompilationObserver.NONE);
+
+        assertThat(binary).isInstanceOf(BinaryCompilationResult.RomLimitExceeded.class);
     }
 
     @Test
@@ -330,7 +371,7 @@ class BinaryCompilerTest {
 
         // Act
         RenderedBinaryProgram full =
-                compiler.compile(program(instructions.subList(0, 16368)), CompilationObserver.NONE);
+                successfulBinary(compiler.compile(program(instructions.subList(0, 16368)), CompilationObserver.NONE));
 
         Throwable ramOverflowFailure =
                 catchThrowable(() -> compiler.compile(program(instructions), CompilationObserver.NONE));
@@ -338,6 +379,12 @@ class BinaryCompilerTest {
         // Assert
         assertThat(full.instructions().getLast().value()).isEqualTo(16383);
         assertThat(ramOverflowFailure).isInstanceOf(HackAssemblyException.class).hasMessageContaining("RAM");
+    }
+
+    /** Extracts the rendered binary after checking that compilation succeeded. */
+    private RenderedBinaryProgram successfulBinary(BinaryCompilationResult result) {
+        assertThat(result).isInstanceOf(BinaryCompilationResult.Success.class);
+        return ((BinaryCompilationResult.Success) result).binaryProgram();
     }
 
     /** Supplies typed assembly without parsing text produced by the same compiler. */
