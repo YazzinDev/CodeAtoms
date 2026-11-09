@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { demoTraceFull } from "../../../../src/infrastructure/demo/demoTraceFull";
@@ -9,6 +11,19 @@ import { deserializeCompilationTrace } from "../../../../src/infrastructure/seri
 import { renderStatic } from "../../support/renderStatic";
 
 describe("Compiler explorer page", () => {
+  it("displays a backend trace with an unfamiliar stage", () => {
+    const customStageJson = readFileSync(
+      resolve("../backend/src/test/resources/trace-contract/custom-stage.expected.json"),
+      "utf8",
+    );
+    const trace = deserializeCompilationTrace(customStageJson);
+
+    const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
+
+    expect(view.getByRole("tab", { name: "Example.pas" })).toBeDefined();
+    expect(view.getByRole("heading", { name: "PASCAL_SOURCE" })).toBeDefined();
+  });
+
   it.each([
     { scenario: "assignment", trace: demoTrace },
     { scenario: "optimization", trace: demoTraceFull },

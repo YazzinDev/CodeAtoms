@@ -2,7 +2,7 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
-import { Stage } from "../../domain/model/representation/Stage";
+import { JackStage } from "../../domain/model/representation/JackStage";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
 
@@ -39,13 +39,13 @@ export function buildTraceTabs(trace: CompilationTrace): readonly TraceTab[] {
       continue;
     }
     // Stored VM modules have no submitted JACK source. Their trace IDs identify OS and startup modules.
-    if (representation.stage === Stage.VM && representation.id.startsWith("VM_OS_")) {
+    if (representation.stage === JackStage.VM && representation.id.startsWith("VM_OS_")) {
       supportingTabs.push({
         key: representation.id,
         label: `${representation.id.slice(6)} (OS)`,
         representations: [representation],
       });
-    } else if (representation.stage === Stage.VM && representation.id === "VM_BOOTSTRAP") {
+    } else if (representation.stage === JackStage.VM && representation.id === "VM_BOOTSTRAP") {
       supportingTabs.push({
         key: representation.id,
         label: "Bootstrap",
@@ -145,8 +145,8 @@ function collectIncomingFragments(
 /** Shared machine output stays complete. A tab adds only its own available source stages. */
 export function belongsToTraceTab(representation: Representation, traceTab: TraceTab): boolean {
   return (
-    representation.stage === Stage.HACK ||
-    representation.stage === Stage.BINARY ||
+    representation.stage === JackStage.HACK ||
+    representation.stage === JackStage.BINARY ||
     traceTab.representations.includes(representation)
   );
 }
@@ -168,8 +168,8 @@ export function selectMainViewRepresentations(
     }
     // Source, VM and machine stages do not have intermediate optimization states.
     if (
-      representation.stage !== Stage.OPTIMIZED_AST &&
-      representation.stage !== Stage.OPTIMIZED_JACK
+      representation.stage !== JackStage.OPTIMIZED_AST &&
+      representation.stage !== JackStage.OPTIMIZED_JACK
     ) {
       return true;
     }

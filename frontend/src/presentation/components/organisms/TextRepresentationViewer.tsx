@@ -1,5 +1,4 @@
 import "./TextRepresentationViewer.css";
-import type { Stage } from "../../../domain/model/representation/Stage";
 import { representationSyntaxExtension } from "../../codemirror/syntax/representationSyntaxExtension";
 import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
 import { sourceFileFocusExtension } from "../../codemirror/highlighting/sourceFileFocusExtension";
@@ -36,7 +35,7 @@ const editorBasicSetup = {
 };
 
 interface TextRepresentationViewerProps {
-  readonly stage: Stage;
+  readonly stage: string;
   readonly title?: string;
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;

@@ -2,6 +2,7 @@ package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
@@ -145,19 +146,19 @@ public final class CompilationTraceAssemblyService {
             int stateIndex,
             RelationId relationId) {
         RepresentationId beforeAst = stateIndex == 0
-                ? sourceRepresentationId(Stage.AST, sourceIndex)
-                : optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex - 1);
+                ? sourceRepresentationId(JackCompilationStages.AST, sourceIndex)
+                : optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex - 1);
         RepresentationId beforeJack = stateIndex == 0
-                ? sourceRepresentationId(Stage.JACK, sourceIndex)
-                : optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex - 1);
+                ? sourceRepresentationId(JackCompilationStages.JACK, sourceIndex)
+                : optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex - 1);
         return new OptimizationStep(
                 step.rule(),
                 step.explanation(),
                 collectedCompilation.sourceDocuments().get(sourceIndex).sourceFileName(),
                 beforeAst,
                 beforeJack,
-                optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
-                optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex),
+                optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
                 relationId);
     }
 
@@ -202,14 +203,16 @@ public final class CompilationTraceAssemblyService {
 
         // JACK
         Representation jackRepresentation = jackRepresentationProjectionService.project(
-                sourceDocument, sourceRepresentationId(Stage.JACK, sourceIndex), observations.jackSourceFragments());
+                sourceDocument,
+                sourceRepresentationId(JackCompilationStages.JACK, sourceIndex),
+                observations.jackSourceFragments());
 
         // AST
         Representation astRepresentation = astRepresentationProjectionService.project(
                 originalClassNode,
                 sourceDocument,
-                sourceRepresentationId(Stage.AST, sourceIndex),
-                Stage.AST,
+                sourceRepresentationId(JackCompilationStages.AST, sourceIndex),
+                JackCompilationStages.AST,
                 1,
                 observations.astFragments());
 
@@ -225,7 +228,7 @@ public final class CompilationTraceAssemblyService {
         Representation vmRepresentation = vmRepresentationProjectionService.project(
                 renderedVmModule,
                 sourceDocument,
-                sourceRepresentationId(Stage.VM, sourceIndex),
+                sourceRepresentationId(JackCompilationStages.VM, sourceIndex),
                 vmSequenceNumber,
                 observations);
 
@@ -261,8 +264,8 @@ public final class CompilationTraceAssemblyService {
             Representation optimizedAstRepresentation = astRepresentationProjectionService.project(
                     classNodeToProject,
                     sourceDocument,
-                    optimizationRepresentationId(Stage.OPTIMIZED_AST, sourceIndex, stateIndex),
-                    Stage.OPTIMIZED_AST,
+                    optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex),
+                    JackCompilationStages.OPTIMIZED_AST,
                     sequenceNumber,
                     observations.optimizedAstFragmentsFor(classNodeToProject));
 
@@ -270,7 +273,7 @@ public final class CompilationTraceAssemblyService {
             Representation optimizedJackRepresentation = optimizedJackRepresentationProjectionService.project(
                     renderedOptimizedJack,
                     sourceDocument,
-                    optimizationRepresentationId(Stage.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                    optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
                     sequenceNumber,
                     observations.optimizedJackFragments());
 
@@ -300,14 +303,14 @@ public final class CompilationTraceAssemblyService {
     }
 
     /** Distinguishes each state while preserving the existing identifier for the first state. */
-    private RepresentationId optimizationRepresentationId(Stage stage, int sourceIndex, int stateIndex) {
+    private RepresentationId optimizationRepresentationId(String stage, int sourceIndex, int stateIndex) {
         String suffix = stateIndex == 0 ? "" : "_" + stateIndex;
-        return new RepresentationId(stage.name() + "_" + sourceIndex + suffix);
+        return new RepresentationId(stage + "_" + sourceIndex + suffix);
     }
 
     /** The source index keeps representation IDs unique even when filenames differ from class names. */
-    private RepresentationId sourceRepresentationId(Stage stage, int sourceIndex) {
-        return new RepresentationId(stage.name() + "_" + sourceIndex);
+    private RepresentationId sourceRepresentationId(String stage, int sourceIndex) {
+        return new RepresentationId(stage + "_" + sourceIndex);
     }
 
     /** Finds the VM output for a class by its name, which may differ from the submitted filename. */
@@ -323,7 +326,7 @@ public final class CompilationTraceAssemblyService {
     /** Returns the highest VM sequence number so Hack and binary can be placed after all submitted classes. */
     private int findProjectVmSequenceNumber(List<Representation> sourceRepresentations) {
         return sourceRepresentations.stream()
-                .filter(representation -> representation.stage() == Stage.VM)
+                .filter(representation -> JackCompilationStages.VM.equals(representation.stage()))
                 .mapToInt(Representation::sequenceNumber)
                 .max()
                 .orElseThrow();

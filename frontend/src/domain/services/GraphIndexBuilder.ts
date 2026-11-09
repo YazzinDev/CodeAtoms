@@ -5,7 +5,7 @@ import type { FragmentIdSet } from "../model/fragment/FragmentIdSet";
 import type { Relation } from "../model/relation/Relation";
 import type { Representation } from "../model/representation/Representation";
 import type { TreeNode } from "../model/representation/content/TreeNode";
-import { Stage } from "../model/representation/Stage";
+import { JackStage } from "../model/representation/JackStage";
 import type { GraphIndices } from "./GraphIndices";
 import { RelationType } from "../model/relation/RelationType.ts";
 
@@ -112,8 +112,8 @@ function indexContainmentRelations(
 }
 
 /**
- * Indexes AST node IDs from the regular AST representation (Stage.AST).
- * Note: Only Stage.AST is used (not Stage.OPTIMIZED_AST) because syntax folding
+ * Indexes AST node IDs from the regular AST representation (JackStage.AST).
+ * Note: Only JackStage.AST is used (not JackStage.OPTIMIZED_AST) because syntax folding
  * semantics are anchored to the structure of the regular syntax tree.
  */
 function indexAstFragments(
@@ -122,7 +122,7 @@ function indexAstFragments(
 ): ReadonlySet<FragmentId> {
   const astFragmentIds = new Set<FragmentId>();
   for (const repr of representations) {
-    if (repr.stage !== Stage.AST) {
+    if (repr.stage !== JackStage.AST) {
       continue;
     }
     if ("roots" in repr.content) {

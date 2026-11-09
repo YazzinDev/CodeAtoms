@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
 import { PIPELINE_PRESETS } from "../../../src/application/services/PipelinePresetService";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 
 describe("Pipeline presets", () => {
   it("offers all stages and the two compiler stage groups", () => {
@@ -17,10 +17,15 @@ describe("Pipeline presets", () => {
 
   it.each([
     { key: "all", hiddenStages: [] },
-    { key: "frontend", hiddenStages: [Stage.HACK, Stage.BINARY] },
+    { key: "frontend", hiddenStages: [JackStage.HACK, JackStage.BINARY] },
     {
       key: "backend",
-      hiddenStages: [Stage.JACK, Stage.AST, Stage.OPTIMIZED_AST, Stage.OPTIMIZED_JACK],
+      hiddenStages: [
+        JackStage.JACK,
+        JackStage.AST,
+        JackStage.OPTIMIZED_AST,
+        JackStage.OPTIMIZED_JACK,
+      ],
     },
   ])("hides exactly the stages outside the $key view", ({ key, hiddenStages }) => {
     // Arrange

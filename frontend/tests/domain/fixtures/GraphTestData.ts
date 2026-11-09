@@ -5,7 +5,7 @@ import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 
 /**
  * Provides reusable compilation traces for domain graph tests.
@@ -28,7 +28,7 @@ export class GraphTestData {
       representations: [
         {
           id: "REP_JACK",
-          stage: Stage.JACK,
+          stage: JackStage.JACK,
           sequenceNumber: 0,
           content: {
             text: "2+3",
@@ -60,7 +60,7 @@ export class GraphTestData {
         },
         {
           id: "REP_AST",
-          stage: Stage.AST,
+          stage: JackStage.AST,
           sequenceNumber: 1,
           content: {
             roots: [
@@ -123,7 +123,7 @@ export class GraphTestData {
 
     representations.push({
       id: "REP_VM",
-      stage: Stage.VM,
+      stage: JackStage.VM,
       sequenceNumber: 2,
       content: {
         text: "push constant 2\npush constant 3\nadd",
@@ -223,7 +223,7 @@ export class GraphTestData {
       representations: [
         {
           id: "REP_REWRITE_BEFORE",
-          stage: Stage.AST,
+          stage: JackStage.AST,
           sequenceNumber: 1,
           content: {
             roots: [
@@ -245,7 +245,7 @@ export class GraphTestData {
         },
         {
           id: "REP_REWRITE_AFTER",
-          stage: Stage.OPTIMIZED_AST,
+          stage: JackStage.OPTIMIZED_AST,
           sequenceNumber: 2,
           content: {
             roots: [
@@ -336,7 +336,7 @@ export class GraphTestData {
 
     representations.push({
       id: "REP_OPT_AST",
-      stage: Stage.OPTIMIZED_AST,
+      stage: JackStage.OPTIMIZED_AST,
       sequenceNumber: 2,
       content: {
         roots: [],
@@ -382,7 +382,7 @@ export class GraphTestData {
 
     representations.push({
       id: "REP_SIMPLIFICATION_VM",
-      stage: Stage.VM,
+      stage: JackStage.VM,
       sequenceNumber: 2,
       content: {
         text: "push constant 5",
@@ -428,7 +428,7 @@ export class GraphTestData {
       representations: [
         {
           id: "REP_VM_ADD",
-          stage: Stage.VM,
+          stage: JackStage.VM,
           sequenceNumber: 0,
           content: {
             text: "add",
@@ -443,7 +443,7 @@ export class GraphTestData {
         },
         {
           id: "REP_HACK_ADD",
-          stage: Stage.HACK,
+          stage: JackStage.HACK,
           sequenceNumber: 1,
           content: {
             text: "@SP\nAM=M-1\nD=M\nA=A-1\nM=M+D",
@@ -519,7 +519,7 @@ export class GraphTestData {
   static createMixedReachabilityTrace(): CompilationTrace {
     const jackRepresentation: Representation = {
       id: "REP_JACK_SIMPLIFICATION",
-      stage: Stage.JACK,
+      stage: JackStage.JACK,
       sequenceNumber: 0,
       content: {
         text: "5*1",
@@ -589,7 +589,7 @@ export class GraphTestData {
     )!;
     const target = trace.representations.find(
       (representation) =>
-        representation.stage === Stage.OPTIMIZED_AST &&
+        representation.stage === JackStage.OPTIMIZED_AST &&
         representation.sequenceNumber === source.sequenceNumber + 1,
     )!;
     const sourceFile = "Graph.jack";
@@ -603,7 +603,7 @@ export class GraphTestData {
     representations.push(
       {
         id: beforeJack,
-        stage: Stage.JACK,
+        stage: JackStage.JACK,
         sequenceNumber: 0,
         sourceFile,
         content: { text: "", fragmentMappings: [] },
@@ -611,7 +611,7 @@ export class GraphTestData {
       },
       {
         id: afterJack,
-        stage: Stage.OPTIMIZED_JACK,
+        stage: JackStage.OPTIMIZED_JACK,
         sequenceNumber: target.sequenceNumber,
         sourceFile,
         content: { text: "", fragmentMappings: [] },
@@ -644,7 +644,7 @@ export class GraphTestData {
   ): Representation {
     return {
       id: "REP_SIMPLIFICATION_BEFORE",
-      stage: Stage.AST,
+      stage: JackStage.AST,
       sequenceNumber,
       content: {
         roots: [
@@ -676,7 +676,7 @@ export class GraphTestData {
   ): Representation {
     return {
       id: "REP_SIMPLIFICATION_AFTER",
-      stage: Stage.OPTIMIZED_AST,
+      stage: JackStage.OPTIMIZED_AST,
       sequenceNumber,
       content: {
         roots: [{ fragmentId: "C_VALUE", label: "5", children: [] }],

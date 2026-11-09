@@ -1,13 +1,4 @@
 {
-  "stages": [
-    "JACK",
-    "AST",
-    "OPTIMIZED_AST",
-    "OPTIMIZED_JACK",
-    "VM",
-    "HACK",
-    "BINARY"
-  ],
   "fragmentTypes": [
     "CLASS",
     "CLASS_VAR_DEC",

@@ -7,6 +7,9 @@ import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspa
 import type { WorkspaceRestoreResult } from "../../../src/application/ports/WorkspaceRepository";
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
+import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
+import customStageJson from "../../../../backend/src/test/resources/trace-contract/custom-stage.expected.json?raw";
+import legacyTraceJson from "../../../src/infrastructure/demo/compiledExample.trace.json?raw";
 
 function savedWorkspace(): SavedWorkspace {
   return {
@@ -173,6 +176,37 @@ describe("Browser workspace repository", () => {
 
     // Assert
     expect(restored.workspace).toEqual(workspace);
+  });
+
+  it("restores a trace with a producer-defined stage", async () => {
+    const workspace: SavedWorkspace = {
+      ...savedWorkspace(),
+      trace: deserializeCompilationTrace(customStageJson),
+    };
+    await new IndexedDbWorkspaceRepository().saveWorkspace(workspace);
+
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    expect(restored.workspace).toEqual(workspace);
+    expect(restored.workspace?.trace?.representations[0].stage).toBe("PASCAL_SOURCE");
+  });
+
+  it("restores an existing saved trace without changing its stage identifiers", async () => {
+    const database = await openTestDatabase();
+    const workspace = savedWorkspace();
+    await database.put(
+      "projects",
+      {
+        sources: workspace.sources,
+        selectedOptimizationRules: workspace.selectedOptimizationRules,
+      },
+      "current",
+    );
+    await database.put("traces", { trace: JSON.parse(legacyTraceJson) }, "current");
+
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    expect(restored.workspace?.trace).toEqual(compiledExampleTrace);
   });
 
   it("restores source files but omits a trace with an incompatible database shape", async () => {

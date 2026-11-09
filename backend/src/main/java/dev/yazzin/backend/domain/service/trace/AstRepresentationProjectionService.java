@@ -25,7 +25,7 @@ public final class AstRepresentationProjectionService {
             ClassNode classNodeToProject,
             SourceDocument source,
             RepresentationId representationId,
-            Stage stage,
+            String stage,
             int sequenceNumber,
             List<AstFragment> observedFragments) {
         Map<AstNode, Fragment> fragmentsByNode = indexAstFragments(observedFragments);

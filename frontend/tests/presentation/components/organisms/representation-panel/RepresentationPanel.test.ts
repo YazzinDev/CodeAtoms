@@ -2,7 +2,7 @@
 import { createElement, type ComponentProps } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Stage } from "../../../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../../../src/domain/model/representation/JackStage";
 import { FragmentType } from "../../../../../src/domain/model/fragment/FragmentType";
 import type { Representation } from "../../../../../src/domain/model/representation/Representation";
 import { RepresentationPanel } from "../../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
@@ -11,7 +11,7 @@ import { renderStatic } from "../../../support/renderStatic";
 function textRepresentation(): Representation {
   return {
     id: "source",
-    stage: Stage.JACK,
+    stage: JackStage.JACK,
     sequenceNumber: 0,
     fragments: [{ id: "assignment", type: FragmentType.LET_STATEMENT }],
     content: {
@@ -24,7 +24,7 @@ function textRepresentation(): Representation {
 function treeRepresentation(): Representation {
   return {
     id: "syntax-tree",
-    stage: Stage.AST,
+    stage: JackStage.AST,
     sequenceNumber: 1,
     fragments: [{ id: "class-main", type: FragmentType.CLASS_NODE }],
     content: { roots: [{ fragmentId: "class-main", label: "Class Main", children: [] }] },
@@ -61,6 +61,14 @@ describe("Representation panel", () => {
     expect(panel.getByRole("heading", { name: "JACK", level: 2 })).toBeDefined();
   });
 
+  it("renders an unfamiliar stage using its identifier", () => {
+    const representation = { ...treeRepresentation(), stage: "PASCAL_PARSE_TREE" };
+    const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
+
+    expect(panel.getByRole("heading", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
+    expect(panel.getByRole("listbox", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
+  });
+
   it("requests hiding without clearing the selected fragment", () => {
     // Arrange
     const onHideRepresentation = vi.fn();
@@ -84,7 +92,7 @@ describe("Representation panel", () => {
 
   it("moves focus to the adjacent representation when hiding a panel", () => {
     const ast = treeRepresentation();
-    const optimizedAst = { ...treeRepresentation(), stage: Stage.OPTIMIZED_AST };
+    const optimizedAst = { ...treeRepresentation(), stage: JackStage.OPTIMIZED_AST };
     const view = render(
       createElement(
         "div",
@@ -126,7 +134,7 @@ describe("Representation panel", () => {
   });
 
   it("names the optimized AST separately", () => {
-    const representation = { ...treeRepresentation(), stage: Stage.OPTIMIZED_AST };
+    const representation = { ...treeRepresentation(), stage: JackStage.OPTIMIZED_AST };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
     expect(panel.getByRole("listbox", { name: "OPTIMIZED_AST" })).toBeDefined();
   });

@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -10,7 +11,6 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -70,7 +70,8 @@ public final class CompilationTraceValidationService {
                         "Optimization states are not consecutive for " + step.sourceFile());
             } else {
                 require(
-                        representations.get(step.beforeAst()).stage() == Stage.AST,
+                        JackCompilationStages.AST.equals(
+                                representations.get(step.beforeAst()).stage()),
                         "First optimization must start at original AST");
             }
         }
@@ -84,7 +85,8 @@ public final class CompilationTraceValidationService {
 
         // Every optimized representation must be the result of an actual step.
         for (Representation representation : trace.representations()) {
-            if (representation.stage() != Stage.OPTIMIZED_AST && representation.stage() != Stage.OPTIMIZED_JACK) {
+            if (!JackCompilationStages.OPTIMIZED_AST.equals(representation.stage())
+                    && !JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage())) {
                 continue;
             }
             require(
@@ -101,7 +103,8 @@ public final class CompilationTraceValidationService {
                 continue;
             }
             // Original AST and JACK each occur once, independent of their sequence number.
-            int sequence = representation.stage() == Stage.AST || representation.stage() == Stage.JACK
+            int sequence = JackCompilationStages.AST.equals(representation.stage())
+                            || JackCompilationStages.JACK.equals(representation.stage())
                     ? 0
                     : representation.sequenceNumber();
             SourceState state =
@@ -111,14 +114,14 @@ public final class CompilationTraceValidationService {
     }
 
     /** Limits state uniqueness to the source and optimization representations. */
-    private boolean isSourceState(Stage stage) {
-        return stage == Stage.JACK
-                || stage == Stage.AST
-                || stage == Stage.OPTIMIZED_JACK
-                || stage == Stage.OPTIMIZED_AST;
+    private boolean isSourceState(String stage) {
+        return JackCompilationStages.JACK.equals(stage)
+                || JackCompilationStages.AST.equals(stage)
+                || JackCompilationStages.OPTIMIZED_JACK.equals(stage)
+                || JackCompilationStages.OPTIMIZED_AST.equals(stage);
     }
 
-    private record SourceState(String sourceFile, Stage stage, int sequenceNumber) {}
+    private record SourceState(String sourceFile, String stage, int sequenceNumber) {}
 
     /** Requires each step to refer to its own source, matching twin states and actual rewrite relation. */
     private void validateOptimizationStep(
@@ -137,16 +140,17 @@ public final class CompilationTraceValidationService {
 
         // A step starts at the original views or a matching optimized pair.
         require(
-                (beforeAst.stage() == Stage.AST && beforeJack.stage() == Stage.JACK)
-                        || (beforeAst.stage() == Stage.OPTIMIZED_AST
-                                && beforeJack.stage() == Stage.OPTIMIZED_JACK
+                (JackCompilationStages.AST.equals(beforeAst.stage())
+                                && JackCompilationStages.JACK.equals(beforeJack.stage()))
+                        || (JackCompilationStages.OPTIMIZED_AST.equals(beforeAst.stage())
+                                && JackCompilationStages.OPTIMIZED_JACK.equals(beforeJack.stage())
                                 && beforeAst.sequenceNumber() == beforeJack.sequenceNumber()),
                 "Invalid optimization before state");
 
         // The resulting views share the next AST state sequence.
         require(
-                afterAst.stage() == Stage.OPTIMIZED_AST
-                        && afterJack.stage() == Stage.OPTIMIZED_JACK
+                JackCompilationStages.OPTIMIZED_AST.equals(afterAst.stage())
+                        && JackCompilationStages.OPTIMIZED_JACK.equals(afterJack.stage())
                         && afterAst.sequenceNumber() == afterJack.sequenceNumber()
                         && afterAst.sequenceNumber() == beforeAst.sequenceNumber() + 1,
                 "Invalid optimization after state");

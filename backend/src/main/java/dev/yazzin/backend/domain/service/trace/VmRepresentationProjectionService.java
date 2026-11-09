@@ -1,5 +1,6 @@
 package dev.yazzin.backend.domain.service.trace;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -55,7 +56,7 @@ public final class VmRepresentationProjectionService {
         TextContent content = new TextContent(module.text(), mappings);
         return new Representation(
                 representationId,
-                Stage.VM,
+                JackCompilationStages.VM,
                 sequenceNumber,
                 content,
                 fragments,

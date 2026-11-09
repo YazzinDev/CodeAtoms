@@ -1,4 +1,4 @@
-import { Stage } from "../../domain/model/representation/Stage";
+import { JackStage } from "../../domain/model/representation/JackStage";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 
@@ -27,7 +27,7 @@ export const PIPELINE_PRESETS: readonly PipelinePreset[] = [
         representations
           .filter(
             (representation) =>
-              representation.stage === Stage.HACK || representation.stage === Stage.BINARY,
+              representation.stage === JackStage.HACK || representation.stage === JackStage.BINARY,
           )
           .map((representation) => representation.id),
       ),
@@ -40,9 +40,9 @@ export const PIPELINE_PRESETS: readonly PipelinePreset[] = [
         representations
           .filter(
             (representation) =>
-              representation.stage !== Stage.VM &&
-              representation.stage !== Stage.HACK &&
-              representation.stage !== Stage.BINARY,
+              representation.stage !== JackStage.VM &&
+              representation.stage !== JackStage.HACK &&
+              representation.stage !== JackStage.BINARY,
           )
           .map((representation) => representation.id),
       ),

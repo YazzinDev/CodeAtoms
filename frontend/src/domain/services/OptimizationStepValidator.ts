@@ -3,7 +3,7 @@ import type { OptimizationStep } from "../model/compilation/OptimizationStep";
 import type { FragmentId } from "../model/fragment/FragmentId";
 import { RelationType } from "../model/relation/RelationType";
 import type { Representation } from "../model/representation/Representation";
-import { Stage } from "../model/representation/Stage";
+import { JackStage } from "../model/representation/JackStage";
 import type { ValidationError } from "./TraceValidator";
 
 /** Checks that optimization history points to its actual source states and relation. */
@@ -132,7 +132,7 @@ function validateSourceStates(representations: readonly Representation[]): Valid
     }
     // Original AST and JACK each occur once, regardless of their sequence numbers.
     const sequence =
-      representation.stage === Stage.AST || representation.stage === Stage.JACK
+      representation.stage === JackStage.AST || representation.stage === JackStage.JACK
         ? 0
         : representation.sequenceNumber;
     const key = JSON.stringify([representation.sourceFile, representation.stage, sequence]);
@@ -151,25 +151,25 @@ function validateSourceStates(representations: readonly Representation[]): Valid
 }
 
 /** Source state uniqueness does not apply to VM or shared representations. */
-function isSourceStage(stage: Stage): boolean {
-  return stage === Stage.JACK || stage === Stage.AST || isOptimizedStage(stage);
+function isSourceStage(stage: string): boolean {
+  return stage === JackStage.JACK || stage === JackStage.AST || isOptimizedStage(stage);
 }
 
 /** Optimized AST and JACK share one sequence per optimization. */
-function isOptimizedStage(stage: Stage): boolean {
-  return stage === Stage.OPTIMIZED_AST || stage === Stage.OPTIMIZED_JACK;
+function isOptimizedStage(stage: string): boolean {
+  return stage === JackStage.OPTIMIZED_AST || stage === JackStage.OPTIMIZED_JACK;
 }
 
 /** Original JACK and AST are the starting pair for a module's first step. */
 function isOriginalPair(ast: Representation, jack: Representation): boolean {
-  return ast.stage === Stage.AST && jack.stage === Stage.JACK;
+  return ast.stage === JackStage.AST && jack.stage === JackStage.JACK;
 }
 
 /** Optimized AST and JACK twins share a state sequence number. */
 function isOptimizedPair(ast: Representation, jack: Representation): boolean {
   return (
-    ast.stage === Stage.OPTIMIZED_AST &&
-    jack.stage === Stage.OPTIMIZED_JACK &&
+    ast.stage === JackStage.OPTIMIZED_AST &&
+    jack.stage === JackStage.OPTIMIZED_JACK &&
     ast.sequenceNumber === jack.sequenceNumber
   );
 }

@@ -7,8 +7,9 @@ import static dev.yazzin.backend.support.trace.TraceContractSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.assertions.ValidationFailure;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
+import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
@@ -74,6 +75,22 @@ class CompilationTraceContractTest {
     }
 
     @Test
+    @DisplayName("A producer-defined stage passes domain and DTO validation")
+    void customStagePassesValidation() {
+        // Arrange
+        CompilationTrace trace = TraceContractFixtures.customStageTrace();
+
+        // Act
+        new CompilationTraceValidationService().validate(trace);
+        CompilationTraceDto traceDto = traceMapper.toDto(trace);
+
+        // Assert
+        assertThatViolations(validator.validate(traceDto)).hasNoViolations();
+        assertThat(traceDto.representations().getFirst().stage()).isEqualTo("PASCAL_SOURCE");
+        assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("PASCAL_SOURCE");
+    }
+
+    @Test
     @DisplayName("DTO validation allows empty optimization targets")
     void optimizationTracePassesDtoValidation() {
         // Arrange
@@ -126,8 +143,8 @@ class CompilationTraceContractTest {
                 .hasOnlyTraceFields()
                 .hasOnlyRelationFields()
                 .hasStringIds()
-                .hasTextRepresentationFields(Stage.JACK)
-                .hasTreeRepresentationFields(Stage.AST);
+                .hasTextRepresentationFields(JackCompilationStages.JACK)
+                .hasTreeRepresentationFields(JackCompilationStages.AST);
     }
 
     @Test
@@ -159,8 +176,9 @@ class CompilationTraceContractTest {
 
         // Assert
         assertThatTraceDto(traceDto)
-                .hasStageTextContaining(Stage.JACK, FIXTURE_COMMENT, WINDOWS_LINE_ENDING)
-                .hasFragmentTextRanges(Stage.JACK, JACK_TARGET, TARGET_TEXT)
-                .hasFragmentTextRanges(Stage.VM, VM_EXPRESSION, EXPRESSION_OPERANDS_TEXT, EXPRESSION_OPERATOR_TEXT);
+                .hasStageTextContaining(JackCompilationStages.JACK, FIXTURE_COMMENT, WINDOWS_LINE_ENDING)
+                .hasFragmentTextRanges(JackCompilationStages.JACK, JACK_TARGET, TARGET_TEXT)
+                .hasFragmentTextRanges(
+                        JackCompilationStages.VM, VM_EXPRESSION, EXPRESSION_OPERANDS_TEXT, EXPRESSION_OPERATOR_TEXT);
     }
 }

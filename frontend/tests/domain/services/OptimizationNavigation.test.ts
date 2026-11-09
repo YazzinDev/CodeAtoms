@@ -3,14 +3,14 @@ import response from "../../fixtures/live-compilation/optimization-provenance/re
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 
 it("keeps contextual navigation across optimization states through binary output", () => {
   // Arrange
   const trace = deserializeCompilationTrace(JSON.stringify(response.trace));
   const graphIndices = buildGraphIndices(trace);
   const source = trace.representations.find(
-    (representation) => representation.stage === Stage.JACK,
+    (representation) => representation.stage === JackStage.JACK,
   )!;
   if (!("text" in source.content)) {
     throw new Error("Expected JACK text");
@@ -33,11 +33,11 @@ it("keeps contextual navigation across optimization states through binary output
   // Assert
   expect([...contextualStages]).toEqual(
     expect.arrayContaining([
-      Stage.OPTIMIZED_AST,
-      Stage.OPTIMIZED_JACK,
-      Stage.VM,
-      Stage.HACK,
-      Stage.BINARY,
+      JackStage.OPTIMIZED_AST,
+      JackStage.OPTIMIZED_JACK,
+      JackStage.VM,
+      JackStage.HACK,
+      JackStage.BINARY,
     ]),
   );
 });

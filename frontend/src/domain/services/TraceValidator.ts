@@ -9,6 +9,7 @@ import type { TreeNode } from "../model/representation/content/TreeNode";
 import { validateOptimizationSteps } from "./OptimizationStepValidator";
 
 export const ValidationErrorCode = {
+  BLANK_STAGE: "BLANK_STAGE",
   BLANK_SOURCE_FILE: "BLANK_SOURCE_FILE",
   DUPLICATE_REPRESENTATION_ID: "DUPLICATE_REPRESENTATION_ID",
   DUPLICATE_FRAGMENT_ID: "DUPLICATE_FRAGMENT_ID",
@@ -71,6 +72,14 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
   // Identity and uniqueness guarantees
   const representationById = new Map<RepresentationId, Representation>();
   for (const representation of trace.representations) {
+    // A blank stage cannot identify the representation's compilation step.
+    if (representation.stage.trim().length === 0) {
+      errors.push({
+        code: ValidationErrorCode.BLANK_STAGE,
+        message: `Representation '${representation.id}' has a blank stage.`,
+        representationId: representation.id,
+      });
+    }
     // Shared representations omit the filename. Supplied filenames must identify a file.
     if (representation.sourceFile !== undefined && representation.sourceFile.trim().length === 0) {
       errors.push({

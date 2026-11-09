@@ -5,7 +5,7 @@ import type { FragmentId } from "../../../../src/domain/model/fragment/FragmentI
 import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../../src/domain/model/representation/Representation";
-import { Stage } from "../../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
 import type { FragmentTextMapping } from "../../../../src/domain/model/representation/content/FragmentTextMapping";
 import { buildGraphIndices } from "../../../../src/domain/services/GraphIndexBuilder";
@@ -20,9 +20,10 @@ import {
 import traceContractJson from "../../../../../backend/src/test/resources/trace-contract/assignment.expected.json?raw";
 import traceEdgeCasesJson from "../../../../../backend/src/test/resources/trace-contract/optimization.expected.json?raw";
 import traceEnumsJson from "../../../../../backend/src/test/resources/trace-contract/enums.expected.json?raw";
+import customStageJson from "../../../../../backend/src/test/resources/trace-contract/custom-stage.expected.json?raw";
 import { OptimizationRule } from "../../../../src/domain/model/compilation/OptimizationStep";
 
-function textContentAt(trace: CompilationTrace, stage: Stage): TextContent {
+function textContentAt(trace: CompilationTrace, stage: string): TextContent {
   const representation: Representation | undefined = trace.representations.find(
     (candidateRepresentation: Representation): boolean => candidateRepresentation.stage === stage,
   );
@@ -52,6 +53,14 @@ function selectedText(textContent: TextContent, fragmentId: FragmentId): readonl
 }
 
 describe("Java backend trace contract", () => {
+  it("validates and preserves a producer-defined stage from the backend", () => {
+    const trace = deserializeCompilationTrace(customStageJson);
+
+    expect(trace.representations[0].stage).toBe("PASCAL_SOURCE");
+    expect(trace.representations[0].displayName).toBe("PASCAL_SOURCE");
+    expect(JSON.parse(serializeCompilationTrace(trace))).toEqual(JSON.parse(customStageJson));
+  });
+
   it("keeps every backend enum value aligned with the frontend", () => {
     // Arrange
     const enumPayload = traceEnumsJson;
@@ -61,7 +70,6 @@ describe("Java backend trace contract", () => {
 
     // Assert
     expect(backendEnums).toEqual({
-      stages: Object.values(Stage),
       fragmentTypes: Object.values(FragmentType),
       relationTypes: Object.values(RelationType),
       optimizationRules: Object.values(OptimizationRule),
@@ -83,9 +91,9 @@ describe("Java backend trace contract", () => {
     ]);
     expect(traceContractJson).not.toMatch(/"(?:contentType|@class|@type|value)"\s*:/);
     expect(traceDto.representations.map((representationDto) => representationDto.stage)).toEqual([
-      Stage.JACK,
-      Stage.AST,
-      Stage.VM,
+      JackStage.JACK,
+      JackStage.AST,
+      JackStage.VM,
     ]);
     expect(
       traceDto.representations.map((representationDto) => representationDto.sequenceNumber),
@@ -124,8 +132,8 @@ describe("Java backend trace contract", () => {
 
     // Act
     const trace = deserializeCompilationTrace(sourceJson);
-    const jackContent: TextContent = textContentAt(trace, Stage.JACK);
-    const vmContent: TextContent = textContentAt(trace, Stage.VM);
+    const jackContent: TextContent = textContentAt(trace, JackStage.JACK);
+    const vmContent: TextContent = textContentAt(trace, JackStage.VM);
 
     // Assert
     expect(jackContent.text).toContain("contract fixture\r\n");

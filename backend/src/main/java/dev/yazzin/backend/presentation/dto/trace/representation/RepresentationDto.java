@@ -14,7 +14,7 @@ public record RepresentationDto(
         @Schema(description = "Representation identifier", example = "JACK_0") @NotNull
         String id,
 
-        @Schema(description = "Compilation stage", example = "JACK") @NotNull
+        @Schema(description = "Compilation stage", example = "JACK") @NotBlank
         String stage,
 
         @Schema(description = "Display name of the representation", example = "Jack") @NotBlank

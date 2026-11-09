@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -29,7 +30,12 @@ public final class HackRepresentationProjectionService {
         appendBlocks(collectedCompilation.observations().hackBlocks(), spans, fragments, mappings);
         TextContent content = new TextContent(collectedCompilation.hackProgram().text(), mappings);
         return new Representation(
-                new RepresentationId("HACK"), Stage.HACK, sequenceNumber, content, fragments, Optional.empty());
+                new RepresentationId("HACK"),
+                JackCompilationStages.HACK,
+                sequenceNumber,
+                content,
+                fragments,
+                Optional.empty());
     }
 
     /**
@@ -122,7 +128,7 @@ public final class HackRepresentationProjectionService {
                     module, compilationObservations.vmBootstrapRootFragment().orElseThrow(), fragments, mappings);
         }
         TextContent content = new TextContent(module.text(), mappings);
-        return new Representation(id, Stage.VM, sequenceNumber, content, fragments, Optional.empty());
+        return new Representation(id, JackCompilationStages.VM, sequenceNumber, content, fragments, Optional.empty());
     }
 
     /**

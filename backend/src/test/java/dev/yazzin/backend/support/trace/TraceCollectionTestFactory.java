@@ -1,5 +1,6 @@
 package dev.yazzin.backend.support.trace;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -9,7 +10,6 @@ import dev.yazzin.backend.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.FragmentTextMapping;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextRange;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
@@ -46,8 +46,8 @@ public final class TraceCollectionTestFactory {
      */
     public static Representation representationWithSequenceNumber(int sequenceNumber) {
         return new Representation(
-                new RepresentationId(Stage.AST.name()),
-                Stage.AST,
+                new RepresentationId(JackCompilationStages.AST),
+                JackCompilationStages.AST,
                 sequenceNumber,
                 new TreeContent(List.of(treeWithMutableChildren().treeNode())),
                 List.of(

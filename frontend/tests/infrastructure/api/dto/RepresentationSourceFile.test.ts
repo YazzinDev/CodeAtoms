@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
 import { RepresentationApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationApiMapper";
-import { Stage } from "../../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
 import type { RepresentationApiDto } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
 
 const sharedRepresentation: RepresentationApiDto = {
   id: "PROGRAM_BINARY",
-  stage: Stage.BINARY,
+  stage: JackStage.BINARY,
   sequenceNumber: 4,
   content: { text: "", fragmentMappings: [] },
   fragments: [],
@@ -21,7 +21,7 @@ describe("Representation source filenames", () => {
       ...sharedRepresentation,
       id: `AST_${sourceFile}`,
       sourceFile,
-      stage: Stage.AST,
+      stage: JackStage.AST,
       sequenceNumber: 1,
       content: { roots: [] },
     }));

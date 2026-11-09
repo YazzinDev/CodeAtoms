@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parser as jackParser } from "../../../../../src/presentation/codemirror/syntax/jack/jack.grammar";
-import { Stage } from "../../../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../../../src/domain/model/representation/JackStage";
 import {
   traceTextRepresentations,
   backendFixtures,
@@ -34,7 +34,8 @@ describe("JACK representation grammar", () => {
   it.each(
     traceTextRepresentations.filter(
       (representation) =>
-        representation.stage === Stage.JACK || representation.stage === Stage.OPTIMIZED_JACK,
+        representation.stage === JackStage.JACK ||
+        representation.stage === JackStage.OPTIMIZED_JACK,
     ),
   )("parses $representationId in $responsePath", ({ text }) => {
     // Arrange

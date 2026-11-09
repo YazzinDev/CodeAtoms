@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
-import { Stage } from "../../../domain/model/representation/Stage";
+import { JackStage } from "../../../domain/model/representation/JackStage";
 import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
@@ -51,10 +51,10 @@ export function OptimizationComparisonPanels({
     comparisonSelection.previewFragmentId,
   );
   const jackDisplayName =
-    trace.representations.find((representation) => representation.stage === Stage.JACK)
+    trace.representations.find((representation) => representation.stage === JackStage.JACK)
       ?.displayName ?? "JACK";
   const astDisplayName =
-    trace.representations.find((representation) => representation.stage === Stage.AST)
+    trace.representations.find((representation) => representation.stage === JackStage.AST)
       ?.displayName ?? "AST";
 
   // Before and after panels share their side's changed fragments.

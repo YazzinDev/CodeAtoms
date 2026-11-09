@@ -2,6 +2,7 @@ package dev.yazzin.backend.presentation.dto.trace.representation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
@@ -45,16 +46,17 @@ class RepresentationSourceFileContractTest {
         "OPTIMIZED_JACK, Optimized Jack",
         "VM, VM",
         "HACK, Hack",
-        "BINARY, Binary"
+        "BINARY, Binary",
+        "PASCAL_SOURCE, PASCAL_SOURCE"
     })
     @DisplayName("Representation names are readable while stage identifiers stay unchanged")
-    void mapsStageDisplayName(Stage stage, String expectedDisplayName) {
+    void mapsStageDisplayName(String stage, String expectedDisplayName) {
         Representation representation = new Representation(
                 new RepresentationId("test"), stage, 0, new TreeContent(List.of()), List.of(), Optional.empty());
 
         RepresentationDto mappedRepresentation = mapper.toDto(representation);
 
-        assertThat(mappedRepresentation.stage()).isEqualTo(stage.name());
+        assertThat(mappedRepresentation.stage()).isEqualTo(stage);
         assertThat(mappedRepresentation.displayName()).isEqualTo(expectedDisplayName);
     }
 
@@ -64,9 +66,19 @@ class RepresentationSourceFileContractTest {
         // Arrange
         TreeContent emptyTree = new TreeContent(List.of());
         Representation main = new Representation(
-                new RepresentationId("AST_MAIN"), Stage.AST, 1, emptyTree, List.of(), Optional.of("Main.jack"));
+                new RepresentationId("AST_MAIN"),
+                JackCompilationStages.AST,
+                1,
+                emptyTree,
+                List.of(),
+                Optional.of("Main.jack"));
         Representation helper = new Representation(
-                new RepresentationId("AST_HELPER"), Stage.AST, 1, emptyTree, List.of(), Optional.of("Helper.jack"));
+                new RepresentationId("AST_HELPER"),
+                JackCompilationStages.AST,
+                1,
+                emptyTree,
+                List.of(),
+                Optional.of("Helper.jack"));
         CompilationTrace trace = new CompilationTrace(List.of(main, helper), List.of(), List.of());
 
         // Act

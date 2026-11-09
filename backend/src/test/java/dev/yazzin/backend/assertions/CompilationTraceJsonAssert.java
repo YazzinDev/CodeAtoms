@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
 import tools.jackson.databind.JsonNode;
@@ -93,7 +92,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
      * @param stage the text representation to inspect
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasTextRepresentationFields(Stage stage) {
+    public CompilationTraceJsonAssert hasTextRepresentationFields(String stage) {
         JsonNode content = representation(stage).path(CONTENT);
         assertThat(content.propertyNames())
                 .as("text payload fields for %s", stage)
@@ -107,7 +106,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
      * @param stage the tree representation to inspect
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasTreeRepresentationFields(Stage stage) {
+    public CompilationTraceJsonAssert hasTreeRepresentationFields(String stage) {
         JsonNode content = representation(stage).path(CONTENT);
         assertThat(content.propertyNames())
                 .as("tree payload fields for %s", stage)
@@ -152,11 +151,11 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
         return this;
     }
 
-    private JsonNode representation(Stage stage) {
+    private JsonNode representation(String stage) {
         isNotNull();
         return actual.path(REPRESENTATIONS)
                 .valueStream()
-                .filter(representation -> representation.path(STAGE).asString().equals(stage.name()))
+                .filter(representation -> representation.path(STAGE).asString().equals(stage))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Missing representation: " + stage));
     }

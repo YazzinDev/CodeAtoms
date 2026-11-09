@@ -2,7 +2,7 @@ import { getStageTextContent } from "../support/traceText";
 import { describe, expect, it } from "vitest";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { checkCompilationTrace } from "../../../src/domain/services/TraceValidator";
@@ -26,19 +26,19 @@ describe("demoTraceFull", () => {
 
     // Assert
     expect(stages).toEqual([
-      [Stage.JACK, 0],
-      [Stage.AST, 0],
-      [Stage.OPTIMIZED_AST, 1],
-      [Stage.OPTIMIZED_JACK, 1],
-      [Stage.VM, 2],
-      [Stage.HACK, 3],
-      [Stage.BINARY, 4],
+      [JackStage.JACK, 0],
+      [JackStage.AST, 0],
+      [JackStage.OPTIMIZED_AST, 1],
+      [JackStage.OPTIMIZED_JACK, 1],
+      [JackStage.VM, 2],
+      [JackStage.HACK, 3],
+      [JackStage.BINARY, 4],
     ]);
   });
 
   it.each([
-    { stage: Stage.OPTIMIZED_JACK, expectedText: "let x = 5;" },
-    { stage: Stage.VM, expectedText: "push constant 5\npop local 0" },
+    { stage: JackStage.OPTIMIZED_JACK, expectedText: "let x = 5;" },
+    { stage: JackStage.VM, expectedText: "push constant 5\npop local 0" },
   ])("shows the folded result in $stage", ({ stage, expectedText }) => {
     // Arrange
     const trace = structuredClone(demoTraceFull);
@@ -162,8 +162,8 @@ describe("demoTraceFull", () => {
     const trace = structuredClone(demoTraceFull);
 
     // Act
-    const assembly = getStageTextContent(trace, Stage.HACK).text.split("\n");
-    const words = getStageTextContent(trace, Stage.BINARY).text.split("\n");
+    const assembly = getStageTextContent(trace, JackStage.HACK).text.split("\n");
+    const words = getStageTextContent(trace, JackStage.BINARY).text.split("\n");
 
     // Assert
     expectMatchingHackEncoding(assembly, words);
@@ -173,7 +173,7 @@ describe("demoTraceFull", () => {
     // Arrange
     const stackBase = 256;
     const localBase = 300;
-    const words = getStageTextContent(structuredClone(demoTraceFull), Stage.BINARY).text.split(
+    const words = getStageTextContent(structuredClone(demoTraceFull), JackStage.BINARY).text.split(
       "\n",
     );
     const ram = new Uint16Array(32768);

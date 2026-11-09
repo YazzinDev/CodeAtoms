@@ -4,7 +4,6 @@ import static dev.yazzin.backend.support.trace.TraceContractSamples.CONTRACT_RES
 
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import java.io.IOException;
 import java.io.InputStream;
@@ -25,6 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class TraceContractJson {
     private static final String ASSIGNMENT_EXPECTED = "assignment.expected.json";
     private static final String OPTIMIZATION_EXPECTED = "optimization.expected.json";
+    private static final String CUSTOM_STAGE_EXPECTED = "custom-stage.expected.json";
     private static final String ENUMS_EXPECTED = "enums.expected.json";
 
     private TraceContractJson() {}
@@ -43,8 +43,10 @@ public final class TraceContractJson {
         documents.put(
                 OPTIMIZATION_EXPECTED,
                 objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.optimizationTrace())));
+        documents.put(
+                CUSTOM_STAGE_EXPECTED,
+                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.customStageTrace())));
         Map<String, Object> enumCatalog = new LinkedHashMap<>();
-        enumCatalog.put("stages", List.of(Stage.values()));
         enumCatalog.put("fragmentTypes", TraceContractFixtures.fragmentTypes());
         enumCatalog.put("relationTypes", List.of(RelationType.values()));
         enumCatalog.put("optimizationRules", List.of(OptimizationRule.values()));
@@ -58,7 +60,7 @@ public final class TraceContractJson {
      */
     public static Map<String, JsonNode> expectedDocuments(ObjectMapper objectMapper) throws IOException {
         Map<String, JsonNode> documents = new LinkedHashMap<>();
-        for (String name : List.of(ASSIGNMENT_EXPECTED, OPTIMIZATION_EXPECTED, ENUMS_EXPECTED)) {
+        for (String name : List.of(ASSIGNMENT_EXPECTED, OPTIMIZATION_EXPECTED, CUSTOM_STAGE_EXPECTED, ENUMS_EXPECTED)) {
             try (InputStream fixture =
                     TraceContractJson.class.getResourceAsStream(CONTRACT_RESOURCE_DIRECTORY + name)) {
                 if (fixture == null) {

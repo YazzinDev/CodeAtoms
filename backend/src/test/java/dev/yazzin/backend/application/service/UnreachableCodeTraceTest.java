@@ -3,6 +3,7 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -12,7 +13,6 @@ import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
@@ -37,11 +37,11 @@ class UnreachableCodeTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
-                .filter(representation ->
-                        representation.stage() == Stage.AST || representation.stage() == Stage.OPTIMIZED_AST)
+                .filter(representation -> JackCompilationStages.AST.equals(representation.stage())
+                        || JackCompilationStages.OPTIMIZED_AST.equals(representation.stage()))
                 .toList();
         List<Representation> jackStates = trace.representations().stream()
-                .filter(representation -> representation.stage() == Stage.OPTIMIZED_JACK)
+                .filter(representation -> JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage()))
                 .toList();
         List<Relation> optimizations = trace.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
@@ -80,7 +80,7 @@ class UnreachableCodeTraceTest {
             });
         }
         Representation vm = trace.representations().stream()
-                .filter(representation -> representation.stage() == Stage.VM
+                .filter(representation -> JackCompilationStages.VM.equals(representation.stage())
                         && representation.sourceFile().isPresent())
                 .findFirst()
                 .orElseThrow();

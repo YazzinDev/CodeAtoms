@@ -8,12 +8,15 @@ import lombok.NonNull;
 
 public record Representation(
         @NonNull RepresentationId id,
-        @NonNull Stage stage,
+        @NonNull String stage,
         int sequenceNumber,
         @NonNull RepresentationContent content,
         @NonNull List<Fragment> fragments,
         @NonNull Optional<String> sourceFile) {
     public Representation {
+        if (stage.isBlank()) {
+            throw new IllegalArgumentException("stage must not be blank");
+        }
         if (sequenceNumber < 0) {
             throw new IllegalArgumentException("sequenceNumber must not be negative");
         }

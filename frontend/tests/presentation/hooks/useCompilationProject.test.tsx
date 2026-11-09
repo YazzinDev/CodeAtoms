@@ -8,7 +8,7 @@ import type {
   WorkspaceRepository,
   WorkspaceRestoreResult,
 } from "../../../src/application/ports/WorkspaceRepository";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
 
 let root: Root;
@@ -142,7 +142,7 @@ describe("Workspace restoration and saving", () => {
   it("restores sources, trace and selected rules without compiling", async () => {
     // Arrange
     const sources = compiledExampleTrace.representations
-      .filter((representation) => representation.stage === Stage.JACK)
+      .filter((representation) => representation.stage === JackStage.JACK)
       .map((representation) => ({
         sourceFileName: representation.sourceFile!,
         sourceCode: "text" in representation.content ? representation.content.text : "",

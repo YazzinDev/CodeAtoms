@@ -3,6 +3,7 @@ package dev.yazzin.backend.domain.model.trace.representation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import java.util.List;
 import java.util.Optional;
@@ -23,8 +24,8 @@ class RepresentationSourceFileTest {
         TextContent content = new TextContent("", List.of());
 
         // Act
-        Throwable failure = catchThrowable(
-                () -> new Representation(representationId, Stage.JACK, 0, content, List.of(), Optional.of(sourceFile)));
+        Throwable failure = catchThrowable(() -> new Representation(
+                representationId, JackCompilationStages.JACK, 0, content, List.of(), Optional.of(sourceFile)));
 
         // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("sourceFile");

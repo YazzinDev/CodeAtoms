@@ -1,5 +1,6 @@
 package dev.yazzin.backend.presentation.mapper;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentType;
@@ -7,7 +8,6 @@ import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.RepresentationContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
@@ -44,15 +44,16 @@ public interface CompilationTraceDtoMapper {
 
     /** Provides the user-facing name while keeping stage identifiers stable. */
     @Named("stageDisplayName")
-    default String stageDisplayName(Stage stage) {
+    default String stageDisplayName(String stage) {
         return switch (stage) {
-            case JACK -> "Jack";
-            case AST -> "AST";
-            case OPTIMIZED_AST -> "Optimized AST";
-            case OPTIMIZED_JACK -> "Optimized Jack";
-            case VM -> "VM";
-            case HACK -> "Hack";
-            case BINARY -> "Binary";
+            case JackCompilationStages.JACK -> "Jack";
+            case JackCompilationStages.AST -> "AST";
+            case JackCompilationStages.OPTIMIZED_AST -> "Optimized AST";
+            case JackCompilationStages.OPTIMIZED_JACK -> "Optimized Jack";
+            case JackCompilationStages.VM -> "VM";
+            case JackCompilationStages.HACK -> "Hack";
+            case JackCompilationStages.BINARY -> "Binary";
+            default -> stage;
         };
     }
 

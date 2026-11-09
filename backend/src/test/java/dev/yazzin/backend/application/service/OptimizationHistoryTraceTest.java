@@ -3,6 +3,7 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -10,7 +11,6 @@ import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.EnumSet;
@@ -65,7 +65,7 @@ class OptimizationHistoryTraceTest {
                 .toList();
         assertThat(unchangedRepresentations)
                 .extracting(Representation::stage)
-                .containsExactly(Stage.JACK, Stage.AST, Stage.VM);
+                .containsExactly(JackCompilationStages.JACK, JackCompilationStages.AST, JackCompilationStages.VM);
         Representation unchangedAst = unchangedRepresentations.get(1);
         Representation unchangedVm = unchangedRepresentations.get(2);
         assertThat(unchangedVm.sequenceNumber()).isEqualTo(unchangedAst.sequenceNumber() + 1);

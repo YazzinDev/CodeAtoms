@@ -28,7 +28,7 @@ import { OptimizationComparisonView } from "../organisms/OptimizationComparisonV
 import "./CompilerExplorerPage.css";
 import "../organisms/representation-panel/representationPanels.css";
 
-import { Stage } from "../../../domain/model/representation/Stage";
+import { JackStage } from "../../../domain/model/representation/JackStage";
 import {
   resolveRepresentationFragments,
   resolveFragmentDepths,
@@ -209,7 +209,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       selectFragment(targetFragmentId, sourceRepresentationId);
       const selectedStage = graphIndices.representationByFragmentId.get(targetFragmentId)?.stage;
       // Clicks in source code or optimization steps should keep the current tab.
-      if (selectedStage !== Stage.HACK && selectedStage !== Stage.BINARY) {
+      if (selectedStage !== JackStage.HACK && selectedStage !== JackStage.BINARY) {
         return;
       }
       const targetTabKey = resolveFragmentTraceTabKey(targetFragmentId, traceTabs, graphIndices);
@@ -328,7 +328,8 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                       fragmentById={graphIndices.fragmentById}
                       fragmentDepths={fragmentDepths}
                       sourceFileFragments={
-                        representation.stage === Stage.HACK || representation.stage === Stage.BINARY
+                        representation.stage === JackStage.HACK ||
+                        representation.stage === JackStage.BINARY
                           ? focusedTabFragments
                           : undefined
                       }

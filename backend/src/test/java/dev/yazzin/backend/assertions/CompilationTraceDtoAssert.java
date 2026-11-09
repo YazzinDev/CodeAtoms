@@ -3,7 +3,6 @@ package dev.yazzin.backend.assertions;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.FragmentTextMappingDto;
@@ -35,7 +34,7 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
      * @param expectedText strings that must remain in its text
      * @return this assertion for chaining
      */
-    public CompilationTraceDtoAssert hasStageTextContaining(Stage stage, String... expectedText) {
+    public CompilationTraceDtoAssert hasStageTextContaining(String stage, String... expectedText) {
         assertThat(textContent(stage).text())
                 .as("preserved source text for %s", stage)
                 .contains(expectedText);
@@ -53,7 +52,7 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
      * @return this assertion for chaining
      */
     public CompilationTraceDtoAssert hasFragmentTextRanges(
-            Stage stage, FragmentId fragmentId, String... expectedTexts) {
+            String stage, FragmentId fragmentId, String... expectedTexts) {
         TextContentDto content = textContent(stage);
         FragmentTextMappingDto mapping = content.fragmentMappings().stream()
                 .filter(candidateMapping -> candidateMapping.fragmentId().equals(fragmentId.value()))
@@ -69,11 +68,11 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
         return this;
     }
 
-    private TextContentDto textContent(Stage stage) {
+    private TextContentDto textContent(String stage) {
         isNotNull();
         RepresentationDto representation = actual.representations().stream()
                 .filter(candidateRepresentation ->
-                        candidateRepresentation.stage().equals(stage.name()))
+                        candidateRepresentation.stage().equals(stage))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Missing representation: " + stage));
         assertThat(representation.content()).as("text payload for %s", stage).isInstanceOf(TextContentDto.class);

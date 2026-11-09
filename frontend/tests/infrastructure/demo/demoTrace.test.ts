@@ -1,6 +1,6 @@
 import { getStageTextContent } from "../support/traceText";
 import { describe, expect, it } from "vitest";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
@@ -29,11 +29,11 @@ describe("array assignment demoTrace", () => {
     // Assert
     expect(validation).toMatchObject({ isValid: true, errors: [] });
     expect(trace.representations.map((representation) => representation.stage)).toEqual([
-      Stage.JACK,
-      Stage.AST,
-      Stage.VM,
-      Stage.HACK,
-      Stage.BINARY,
+      JackStage.JACK,
+      JackStage.AST,
+      JackStage.VM,
+      JackStage.HACK,
+      JackStage.BINARY,
     ]);
     expectMappedTextFragments(trace);
     expectBinaryFieldsPartitionWords(trace);
@@ -67,7 +67,7 @@ describe("array assignment demoTrace", () => {
     expect(address.contextualFragments).toContain("J_INDEX");
   });
 
-  it.each([Stage.HACK, Stage.BINARY])(
+  it.each([JackStage.HACK, JackStage.BINARY])(
     "keeps assignment target and value ranges separate in %s",
     (stage) => {
       // Arrange
@@ -96,8 +96,8 @@ describe("array assignment demoTrace", () => {
     const trace = structuredClone(demoTrace);
 
     // Act
-    const assembly = getStageTextContent(trace, Stage.HACK).text.split("\n");
-    const words = getStageTextContent(trace, Stage.BINARY).text.split("\n");
+    const assembly = getStageTextContent(trace, JackStage.HACK).text.split("\n");
+    const words = getStageTextContent(trace, JackStage.BINARY).text.split("\n");
 
     // Assert
     expectMatchingHackEncoding(assembly, words);
@@ -105,7 +105,9 @@ describe("array assignment demoTrace", () => {
 
   it.each([0, 3, 11])("executes a[%i] = 5 without changing other elements or locals", (index) => {
     // Arrange
-    const words = getStageTextContent(structuredClone(demoTrace), Stage.BINARY).text.split("\n");
+    const words = getStageTextContent(structuredClone(demoTrace), JackStage.BINARY).text.split(
+      "\n",
+    );
     const ram = new Uint16Array(32768);
     ram[0] = STACK_BASE;
     ram[1] = LOCAL_BASE;

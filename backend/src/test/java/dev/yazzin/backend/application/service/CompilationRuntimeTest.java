@@ -5,9 +5,9 @@ import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.HackProgramTestRunner;
@@ -49,13 +49,16 @@ class CompilationRuntimeTest {
 
         // Act
         CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
-        String assemblyText = compiledStageText(compilation, Stage.HACK);
+        String assemblyText = compiledStageText(compilation, JackCompilationStages.HACK);
         List<Integer> observedRamValues = hackProgramTestRunner.runAssembly(
                 directory, assemblyText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
 
         // Assert
         assertThat(observedRamValues).containsExactly(51, 9, 10);
-        assertThat(compiledStageText(compilation, Stage.BINARY).lines().count()).isLessThanOrEqualTo(ROM_WORD_CAPACITY);
+        assertThat(compiledStageText(compilation, JackCompilationStages.BINARY)
+                        .lines()
+                        .count())
+                .isLessThanOrEqualTo(ROM_WORD_CAPACITY);
     }
 
     @Test
@@ -67,7 +70,7 @@ class CompilationRuntimeTest {
 
         // Act
         CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
-        String binaryText = compiledStageText(compilation, Stage.BINARY);
+        String binaryText = compiledStageText(compilation, JackCompilationStages.BINARY);
         List<Integer> observedRamValues = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
 
@@ -93,7 +96,7 @@ class CompilationRuntimeTest {
 
         // Act
         CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
-        String binaryText = compiledStageText(compilation, Stage.BINARY);
+        String binaryText = compiledStageText(compilation, JackCompilationStages.BINARY);
         List<Integer> observedRamWords = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), observedRamAddresses, CHARACTER_OUTPUT_CPU_CYCLE_BUDGET);
 
@@ -105,12 +108,12 @@ class CompilationRuntimeTest {
     }
 
     /** Reads executable stage text from a successful compilation and reports fixture failures directly. */
-    private String compiledStageText(CompilationOutcome compilation, Stage stage) {
+    private String compiledStageText(CompilationOutcome compilation, String stage) {
         if (!(compilation instanceof CompilationOutcome.Success success)) {
             throw new AssertionError("Expected a compiled CPU program but received " + compilation);
         }
         Representation representation = success.trace().representations().stream()
-                .filter(candidate -> candidate.stage() == stage)
+                .filter(candidate -> stage.equals(candidate.stage()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Missing compiled stage " + stage));
         return ((TextContent) representation.content()).text();

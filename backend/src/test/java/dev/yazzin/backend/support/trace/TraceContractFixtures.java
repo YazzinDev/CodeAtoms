@@ -75,6 +75,11 @@ public final class TraceContractFixtures {
         return load(CONTRACT_RESOURCE_DIRECTORY + "optimization.input.json");
     }
 
+    /** Loads a producer-defined stage to exercise the shared trace contract. */
+    public static CompilationTrace customStageTrace() {
+        return load(CONTRACT_RESOURCE_DIRECTORY + "custom-stage.input.json");
+    }
+
     private static CompilationTrace load(String resourceName) {
         try (InputStream input = TraceContractFixtures.class.getResourceAsStream(resourceName)) {
             Objects.requireNonNull(input, "Missing JSON fixture: " + resourceName);

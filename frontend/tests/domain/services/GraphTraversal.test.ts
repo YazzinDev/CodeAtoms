@@ -11,7 +11,7 @@ import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
-import { Stage } from "../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../src/domain/model/representation/JackStage";
 
 describe("GraphTraversal BFS fragment matches", () => {
   it("reaches later representations from a source fragment", () => {
@@ -316,7 +316,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 function createRepresentation(representationId: string, fragmentIds: FragmentId[]): Representation {
   return {
     id: representationId,
-    stage: Stage.AST,
+    stage: JackStage.AST,
     sequenceNumber: 0,
     sourceFile: `${representationId}.jack`,
     content: {

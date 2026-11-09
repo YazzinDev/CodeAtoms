@@ -1,0 +1,19 @@
+{
+  "representations": [
+    {
+      "id": "SOURCE",
+      "stage": "PASCAL_SOURCE",
+      "sequenceNumber": 0,
+      "content": {
+        "text": "42",
+        "fragmentMappings": [
+          { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }
+        ]
+      },
+      "fragments": [{ "id": "VALUE", "type": "INTEGER_CONSTANT" }],
+      "sourceFile": "Example.pas"
+    }
+  ],
+  "relations": [],
+  "optimizationSteps": []
+}

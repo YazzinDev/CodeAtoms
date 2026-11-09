@@ -9,7 +9,7 @@ import type { Representation } from "../../domain/model/representation/Represent
 import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../domain/model/representation/content/TextContent";
 import type { TreeNode } from "../../domain/model/representation/content/TreeNode";
-import { Stage } from "../../domain/model/representation/Stage";
+import { JackStage } from "../../domain/model/representation/JackStage";
 
 /**
  * A hand-authored trace of a let statement assigning 2 + 3 to x through all seven stages.
@@ -40,7 +40,7 @@ function createFragmentRelation(
 /** Builds text mappings without maintaining duplicated absolute offsets. */
 function createTextRepresentation(
   id: string,
-  stage: Stage,
+  stage: string,
   displayName: string,
   sequenceNumber: number,
   text: string,
@@ -69,7 +69,7 @@ function createTreeNode(fragmentId: FragmentId, label: string, ...children: Tree
 
 function createConstantFoldingDemoTrace(): CompilationTrace {
   const relations: Relation[] = [];
-  const jack = createTextRepresentation("REP_JACK", Stage.JACK, "Jack", 0, "let x = 2 + 3;", [
+  const jack = createTextRepresentation("REP_JACK", JackStage.JACK, "Jack", 0, "let x = 2 + 3;", [
     ["J_LET", FragmentType.LET_STATEMENT, 0, 13],
     ["J_TARGET", FragmentType.ASSIGNMENT_TARGET, 4, 4],
     ["J_EXPRESSION", FragmentType.BINARY_EXPRESSION, 8, 12],
@@ -79,7 +79,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   ]);
   const ast: Representation = {
     id: "REP_AST",
-    stage: Stage.AST,
+    stage: JackStage.AST,
     displayName: "AST",
     sequenceNumber: 0,
     sourceFile: "Main.jack",
@@ -110,7 +110,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   };
   const optimizedAst: Representation = {
     id: "REP_OPTIMIZED_AST_1",
-    stage: Stage.OPTIMIZED_AST,
+    stage: JackStage.OPTIMIZED_AST,
     displayName: "Optimized AST",
     sequenceNumber: 1,
     sourceFile: "Main.jack",
@@ -132,7 +132,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   };
   const optimizedJack = createTextRepresentation(
     "REP_OPTIMIZED_JACK_1",
-    Stage.OPTIMIZED_JACK,
+    JackStage.OPTIMIZED_JACK,
     "Optimized Jack",
     1,
     "let x = 5;",
@@ -142,11 +142,18 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       ["OJ_VALUE", FragmentType.INTEGER_CONSTANT, 8, 8],
     ],
   );
-  const vm = createTextRepresentation("REP_VM", Stage.VM, "VM", 2, "push constant 5\npop local 0", [
-    ["V_LET", FragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
-    ["V_VALUE", FragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
-    ["V_TARGET", FragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
-  ]);
+  const vm = createTextRepresentation(
+    "REP_VM",
+    JackStage.VM,
+    "VM",
+    2,
+    "push constant 5\npop local 0",
+    [
+      ["V_LET", FragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
+      ["V_VALUE", FragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
+      ["V_TARGET", FragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
+    ],
+  );
 
   relations.push(
     createFragmentRelation(RelationType.CONTAINS, "J_LET", "J_TARGET", "J_EXPRESSION"),
@@ -441,7 +448,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       vm,
       {
         id: "REP_HACK",
-        stage: Stage.HACK,
+        stage: JackStage.HACK,
         displayName: "Hack",
         sequenceNumber: 3,
         content: hackContent,
@@ -449,7 +456,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       },
       {
         id: "REP_BINARY",
-        stage: Stage.BINARY,
+        stage: JackStage.BINARY,
         displayName: "Binary",
         sequenceNumber: 4,
         content: binaryContent,

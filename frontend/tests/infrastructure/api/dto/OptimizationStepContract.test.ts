@@ -6,7 +6,7 @@ import {
 } from "../../../../src/domain/model/compilation/OptimizationStep";
 import type { CompilationTrace } from "../../../../src/domain/model/compilation/CompilationTrace";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
-import { Stage } from "../../../../src/domain/model/representation/Stage";
+import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
 import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/api/dto/CompilationTraceApiDto";
 import { CompilationTraceApiMapper } from "../../../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
@@ -32,7 +32,7 @@ function traceWithOptimization(): CompilationTrace {
     representations: [
       {
         id: "JACK_0",
-        stage: Stage.JACK,
+        stage: JackStage.JACK,
         sequenceNumber: 0,
         sourceFile: "Main.jack",
         content: { text: "", fragmentMappings: [] },
@@ -40,7 +40,7 @@ function traceWithOptimization(): CompilationTrace {
       },
       {
         id: "AST_0",
-        stage: Stage.AST,
+        stage: JackStage.AST,
         sequenceNumber: 1,
         sourceFile: "Main.jack",
         content: { roots: [{ fragmentId: "A_0", label: "before", children: [] }] },
@@ -48,7 +48,7 @@ function traceWithOptimization(): CompilationTrace {
       },
       {
         id: "OPTIMIZED_AST_0",
-        stage: Stage.OPTIMIZED_AST,
+        stage: JackStage.OPTIMIZED_AST,
         sequenceNumber: 2,
         sourceFile: "Main.jack",
         content: { roots: [{ fragmentId: "A_1", label: "after", children: [] }] },
@@ -56,7 +56,7 @@ function traceWithOptimization(): CompilationTrace {
       },
       {
         id: "OPTIMIZED_JACK_0",
-        stage: Stage.OPTIMIZED_JACK,
+        stage: JackStage.OPTIMIZED_JACK,
         sequenceNumber: 2,
         sourceFile: "Main.jack",
         content: { text: "", fragmentMappings: [] },

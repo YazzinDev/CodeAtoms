@@ -1,5 +1,6 @@
 package dev.yazzin.backend.domain.service.trace;
 
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.*;
 import dev.yazzin.backend.domain.model.trace.relation.*;
@@ -27,7 +28,12 @@ final class TraceValidationTestFactory {
         FragmentTextMapping mapping = new FragmentTextMapping(VM, List.of(new TextRange(0, 5)));
         TextContent content = new TextContent("return\n", List.of(mapping));
         Representation vm = new Representation(
-                new RepresentationId("VM_MAIN"), Stage.VM, 2, content, List.of(instruction), Optional.of("Main.jack"));
+                new RepresentationId("VM_MAIN"),
+                JackCompilationStages.VM,
+                2,
+                content,
+                List.of(instruction),
+                Optional.of("Main.jack"));
         return new CompilationTrace(List.of(jack, vm), relations, List.of());
     }
 
@@ -43,7 +49,12 @@ final class TraceValidationTestFactory {
         TextContent content =
                 new TextContent("abc", includeChildMapping ? List.of(parent, child, third) : List.of(parent, third));
         return new Representation(
-                new RepresentationId("JACK_MAIN"), Stage.JACK, 0, content, fragments, Optional.of("Main.jack"));
+                new RepresentationId("JACK_MAIN"),
+                JackCompilationStages.JACK,
+                0,
+                content,
+                fragments,
+                Optional.of("Main.jack"));
     }
 
     /**
@@ -57,7 +68,7 @@ final class TraceValidationTestFactory {
         TreeContent content = new TreeContent(List.of(root));
         Representation ast = new Representation(
                 new RepresentationId("AST_MAIN"),
-                Stage.AST,
+                JackCompilationStages.AST,
                 1,
                 content,
                 List.of(parent, child),

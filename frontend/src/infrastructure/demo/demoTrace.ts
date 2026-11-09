@@ -5,7 +5,7 @@ import { FragmentType } from "../../domain/model/fragment/FragmentType";
 import type { Relation } from "../../domain/model/relation/Relation";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
-import { Stage } from "../../domain/model/representation/Stage";
+import { JackStage } from "../../domain/model/representation/JackStage";
 
 const machineTrace = createArrayAssignmentMachineTrace();
 
@@ -20,7 +20,7 @@ export const demoTrace: CompilationTrace = {
   representations: [
     {
       id: "REP_JACK",
-      stage: Stage.JACK,
+      stage: JackStage.JACK,
       displayName: "Jack",
       sequenceNumber: 0,
       content: {
@@ -54,7 +54,7 @@ export const demoTrace: CompilationTrace = {
     },
     {
       id: "REP_AST",
-      stage: Stage.AST,
+      stage: JackStage.AST,
       displayName: "AST",
       sequenceNumber: 1,
       content: {
@@ -93,7 +93,7 @@ export const demoTrace: CompilationTrace = {
     },
     {
       id: "REP_VM",
-      stage: Stage.VM,
+      stage: JackStage.VM,
       displayName: "VM",
       sequenceNumber: 2,
       content: {
@@ -363,8 +363,8 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     });
   }
 
-  const representations = ([Stage.HACK, Stage.BINARY] as const).map((stage, stageIndex) => {
-    const binary = stage === Stage.BINARY;
+  const representations = ([JackStage.HACK, JackStage.BINARY] as const).map((stage, stageIndex) => {
+    const binary = stage === JackStage.BINARY;
     const prefix = binary ? "B" : "H";
     const fragments: Fragment[] = [];
     const fragmentMappings: FragmentTextMapping[] = [];

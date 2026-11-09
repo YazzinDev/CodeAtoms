@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriter;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
@@ -18,7 +19,6 @@ import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.domain.service.trace.AstRepresentationProjectionService;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
@@ -181,7 +181,7 @@ class StatementOptimizationObservationTest {
                 result.originalClassNodes().getFirst(),
                 source,
                 new RepresentationId("AST"),
-                Stage.AST,
+                JackCompilationStages.AST,
                 1,
                 observations.astFragments()));
         OptimizedJackRepresentationProjectionService jackProjection =
@@ -193,7 +193,7 @@ class StatementOptimizationObservationTest {
                     state,
                     source,
                     new RepresentationId("AST_" + index),
-                    Stage.OPTIMIZED_AST,
+                    JackCompilationStages.OPTIMIZED_AST,
                     sequence,
                     observations.optimizedAstFragmentsFor(state)));
             representations.add(jackProjection.project(

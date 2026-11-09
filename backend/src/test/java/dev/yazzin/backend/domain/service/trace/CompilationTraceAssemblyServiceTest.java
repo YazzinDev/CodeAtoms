@@ -10,6 +10,7 @@ import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
@@ -19,7 +20,6 @@ import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.Stage;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TreeNode;
@@ -51,15 +51,19 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTrace trace = assembly.assemble(compilation);
 
         // Assert
-        assertThat(treeLabels(representation(trace, Stage.AST)))
+        assertThat(treeLabels(representation(trace, JackCompilationStages.AST)))
                 .contains("Binary expression", "Integer 2", "Integer 3")
                 .doesNotContain("Integer 5");
-        assertThat(treeLabels(representation(trace, Stage.OPTIMIZED_AST)))
+        assertThat(treeLabels(representation(trace, JackCompilationStages.OPTIMIZED_AST)))
                 .contains("Integer 5")
                 .doesNotContain("Binary expression", "Integer 2", "Integer 3");
-        assertThat(((TextContent) representation(trace, Stage.JACK).content()).text())
+        assertThat(((TextContent) representation(trace, JackCompilationStages.JACK)
+                                .content())
+                        .text())
                 .isEqualTo(originalSource.sourceCode());
-        assertThat(((TextContent) representation(trace, Stage.OPTIMIZED_JACK).content()).text())
+        assertThat(((TextContent) representation(trace, JackCompilationStages.OPTIMIZED_JACK)
+                                .content())
+                        .text())
                 .contains("return 5;")
                 .doesNotContain("2 + 3");
     }
@@ -79,18 +83,18 @@ class CompilationTraceAssemblyServiceTest {
         assertThat(trace.representations())
                 .extracting(Representation::stage)
                 .containsExactly(
-                        Stage.JACK,
-                        Stage.AST,
-                        Stage.OPTIMIZED_AST,
-                        Stage.OPTIMIZED_JACK,
-                        Stage.VM,
-                        Stage.HACK,
-                        Stage.BINARY);
+                        JackCompilationStages.JACK,
+                        JackCompilationStages.AST,
+                        JackCompilationStages.OPTIMIZED_AST,
+                        JackCompilationStages.OPTIMIZED_JACK,
+                        JackCompilationStages.VM,
+                        JackCompilationStages.HACK,
+                        JackCompilationStages.BINARY);
         assertThat(trace.representations())
                 .extracting(Representation::sequenceNumber)
                 .containsExactly(0, 1, 2, 2, 3, 4, 5);
-        assertThat(representation(trace, Stage.VM).sourceFile()).contains("Renamed.jack");
-        assertThat(representation(trace, Stage.VM).id().value()).isEqualTo("VM_0");
+        assertThat(representation(trace, JackCompilationStages.VM).sourceFile()).contains("Renamed.jack");
+        assertThat(representation(trace, JackCompilationStages.VM).id().value()).isEqualTo("VM_0");
     }
 
     /** Supplies a class whose submitted filename differs from its declared name. */
@@ -119,9 +123,9 @@ class CompilationTraceAssemblyServiceTest {
     }
 
     /** Selects the stage by its public identity so content checks do not depend on list positions. */
-    private Representation representation(CompilationTrace trace, Stage stage) {
+    private Representation representation(CompilationTrace trace, String stage) {
         return trace.representations().stream()
-                .filter(candidate -> candidate.stage() == stage)
+                .filter(candidate -> stage.equals(candidate.stage()))
                 .findFirst()
                 .orElseThrow();
     }

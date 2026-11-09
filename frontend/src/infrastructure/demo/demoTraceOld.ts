@@ -2,7 +2,7 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import { FragmentType } from "../../domain/model/fragment/FragmentType";
 import { RelationType } from "../../domain/model/relation/RelationType";
-import { Stage } from "../../domain/model/representation/Stage";
+import { JackStage } from "../../domain/model/representation/JackStage";
 
 /**
  * Demonstrates the translation of a let statement assigning 2 + 3 to x.
@@ -15,7 +15,7 @@ export const demoTraceOld: CompilationTrace = {
   representations: [
     {
       id: "REP_JACK",
-      stage: Stage.JACK,
+      stage: JackStage.JACK,
       sequenceNumber: 0,
       content: {
         text: "let x = 2 + 3;",
@@ -59,7 +59,7 @@ export const demoTraceOld: CompilationTrace = {
     },
     {
       id: "REP_AST",
-      stage: Stage.AST,
+      stage: JackStage.AST,
       sequenceNumber: 1,
       content: {
         roots: [
@@ -108,7 +108,7 @@ export const demoTraceOld: CompilationTrace = {
     },
     {
       id: "REP_VM",
-      stage: Stage.VM,
+      stage: JackStage.VM,
       sequenceNumber: 2,
       content: {
         text: "push constant 2\npush constant 3\nadd\npop local 0",
