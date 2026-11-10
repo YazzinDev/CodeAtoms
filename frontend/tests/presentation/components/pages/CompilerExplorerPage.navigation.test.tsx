@@ -145,27 +145,12 @@ describe("Machine fragment tab navigation", () => {
     expect(document.activeElement).toBe(helperTab);
   });
 
-  it("keeps the active tab and preset when closing a different tab", () => {
+  it("keeps the active tab when closing a different tab", () => {
     const view = render(<CompilerExplorerPage trace={optimizationStatesTrace()} />);
-    const preset = view.getByRole("button", { name: "Select preset" });
-    fireEvent.click(preset);
-    fireEvent.click(view.getByRole("button", { name: "Backend (VM → BINARY)" }));
     fireEvent.click(view.getByRole("button", { name: "Close Optimizations: Main.jack tab" }));
     const mainTab = view.getByRole("tab", { name: "Main.jack" });
     expect(mainTab.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(mainTab);
-    expect(preset.textContent).toContain("Backend");
     expect(view.queryByRole("tab", { name: "Optimizations: Main.jack" })).toBeNull();
-  });
-
-  it("resets the preset when closing a tab opens a different neighbor", () => {
-    const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
-    const preset = view.getByRole("button", { name: "Select preset" });
-    fireEvent.click(preset);
-    fireEvent.click(view.getByRole("button", { name: "Backend (VM → BINARY)" }));
-    expect(preset.textContent).toContain("Backend");
-    fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
-    expect(preset.textContent).toContain("All Stages");
-    expect(document.activeElement).toBe(view.getByRole("tab", { name: "Math (OS)" }));
   });
 });

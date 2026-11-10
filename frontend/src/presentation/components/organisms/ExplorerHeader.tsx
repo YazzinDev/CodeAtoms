@@ -1,8 +1,4 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import type {
-  PipelinePreset,
-  PresetKey,
-} from "../../../application/services/PipelinePresetService";
 import type { SelectChoice } from "../molecules/dropdown/SelectionDropdown";
 import { LabeledSelect } from "../molecules/LabeledSelect";
 import { IconButton } from "../atoms/IconButton";
@@ -19,11 +15,7 @@ interface ExplorerHeaderProps {
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
   readonly selectedExampleKey: ExampleSelectionKey;
-  readonly activePresetKey: PresetKey;
-  readonly pipelinePresets: readonly PipelinePreset[];
-  readonly showPipelineControls?: boolean;
   readonly onSelectExample: (chosenExample: ExampleSelectionKey) => void;
-  readonly onSelectPipelinePreset: (chosenPreset: PresetKey) => void;
 }
 
 const EXAMPLE_CHOICES: readonly SelectChoice<ExampleSelectionKey>[] = [
@@ -32,15 +24,12 @@ const EXAMPLE_CHOICES: readonly SelectChoice<ExampleSelectionKey>[] = [
   { value: "demo-folding", label: "Constant folding" },
 ];
 
-/** Group file actions and viewing actions without owning project or preset state. */
+/** Groups file actions and example selection without owning the project state. */
 export function ExplorerHeader(props: ExplorerHeaderProps) {
   const { headerRef, isCompact } = useCompactHeader();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const controlsId = useId();
-  const presetChoices: readonly SelectChoice<PresetKey>[] = props.pipelinePresets.map(
-    (pipelinePreset) => ({ value: pipelinePreset.key, label: pipelinePreset.label }),
-  );
 
   return (
     <header
@@ -97,17 +86,6 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
               choices={EXAMPLE_CHOICES}
               onValueChange={props.onSelectExample}
             />
-            {props.showPipelineControls !== false && (
-              <LabeledSelect
-                disabled={props.isBusy}
-                label="Preset:"
-                sectionLabel="Presets"
-                accessibleLabel="Select preset"
-                value={props.activePresetKey}
-                choices={presetChoices}
-                onValueChange={props.onSelectPipelinePreset}
-              />
-            )}
           </div>
         </div>
       </DropdownLayoutContext>

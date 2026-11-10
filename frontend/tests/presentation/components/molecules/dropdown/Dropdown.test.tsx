@@ -9,38 +9,38 @@ afterEach(cleanup);
 describe("Shared dropdown choices", () => {
   it("focuses the selected choice when opened and follows a later selection", () => {
     const choices = [
-      { value: "all", label: "All Stages" },
-      { value: "frontend", label: "Frontend" },
-      { value: "backend", label: "Backend" },
+      { value: "classes", label: "Two classes" },
+      { value: "array", label: "Array assignment" },
+      { value: "folding", label: "Constant folding" },
     ] as const;
-    const selectPreset = vi.fn();
+    const selectExample = vi.fn();
     const view = render(
       <SelectionDropdown
-        inputId="preset"
-        accessibleLabel="Preset"
-        value="backend"
+        inputId="example"
+        accessibleLabel="Example"
+        value="folding"
         choices={choices}
-        onValueChange={selectPreset}
+        onValueChange={selectExample}
       />,
     );
-    const trigger = view.getByRole("button", { name: "Preset" });
+    const trigger = view.getByRole("button", { name: "Example" });
     fireEvent.click(trigger);
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Backend" }));
-    expect(selectPreset).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Constant folding" }));
+    expect(selectExample).not.toHaveBeenCalled();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Frontend" }));
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Array assignment" }));
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     view.rerender(
       <SelectionDropdown
-        inputId="preset"
-        accessibleLabel="Preset"
-        value="frontend"
+        inputId="example"
+        accessibleLabel="Example"
+        value="array"
         choices={choices}
-        onValueChange={selectPreset}
+        onValueChange={selectExample}
       />,
     );
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Frontend" }));
+    expect(document.activeElement).toBe(view.getByRole("button", { name: "Array assignment" }));
   });
 
   it("shows a placeholder only on the trigger and selects a complete choice row", () => {
@@ -82,21 +82,21 @@ describe("Shared dropdown choices", () => {
     // Arrange
     const view = render(
       <SelectionDropdown
-        inputId="preset"
-        accessibleLabel="Preset"
-        value="all"
+        inputId="example"
+        accessibleLabel="Example"
+        value="classes"
         choices={[
-          { value: "all", label: "All Stages" },
-          { value: "frontend", label: "Frontend" },
+          { value: "classes", label: "Two classes" },
+          { value: "array", label: "Array assignment" },
         ]}
         onValueChange={vi.fn()}
       />,
     );
-    const trigger = view.getByRole("button", { name: "Preset" });
+    const trigger = view.getByRole("button", { name: "Example" });
 
     // Act
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    fireEvent.keyDown(view.getByRole("button", { name: "All Stages" }), { key: "ArrowDown" });
+    fireEvent.keyDown(view.getByRole("button", { name: "Two classes" }), { key: "ArrowDown" });
     const focusedChoice = document.activeElement?.textContent;
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     const focusAfterEscape = document.activeElement;
@@ -104,7 +104,7 @@ describe("Shared dropdown choices", () => {
     fireEvent.pointerDown(document.body);
 
     // Assert
-    expect(focusedChoice).toBe("Frontend");
+    expect(focusedChoice).toBe("Array assignment");
     expect(focusAfterEscape).toBe(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });

@@ -79,7 +79,7 @@ describe("Compiler explorer page", () => {
     expect(view.getByText("Contextual Relation")).toBeDefined();
   });
 
-  it("provides labeled example and preset controls", () => {
+  it("provides a labeled example control", () => {
     // Arrange
     const trace = demoTrace;
 
@@ -88,7 +88,6 @@ describe("Compiler explorer page", () => {
 
     // Assert
     expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
-    expect(view.getByRole("button", { name: "Select preset" })).toBeDefined();
   });
 
   it("defaults to the saved two-file example", () => {

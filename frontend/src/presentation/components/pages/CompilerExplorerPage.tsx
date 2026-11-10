@@ -13,10 +13,6 @@ import { useFragmentSelection } from "../../hooks/useFragmentSelection.ts";
 import type { FragmentSelection } from "../../hooks/useFragmentSelection.ts";
 import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
 import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
-import {
-  PIPELINE_PRESETS,
-  type PresetKey,
-} from "../../../application/services/PipelinePresetService.ts";
 import { RepresentationPanel } from "../organisms/representation-panel/RepresentationPanel.tsx";
 import { RepresentationPanels } from "../organisms/representation-panel/RepresentationPanels";
 import { Throbber } from "../atoms/Throbber";
@@ -49,7 +45,6 @@ interface CompilerExplorerPageProps {
 
 const EMPTY_TRACE: CompilationTrace = { representations: [], relations: [], optimizationSteps: [] };
 
-// Match supplied trace reference to known preset key
 function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSelectionKey {
   // Known examples are identified by their shared trace references.
   if (candidateTrace === compiledExampleTrace) {
@@ -71,7 +66,6 @@ function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSe
 export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const activeTrace = props.loadingMessage ? EMPTY_TRACE : (props.trace ?? compiledExampleTrace);
   const selectedExampleKey = resolveExampleSelectionKey(activeTrace);
-  const [activePresetKey, setActivePresetKey] = useState<PresetKey>("all");
   const [hiddenRepresentationIds, setHiddenRepresentationIds] = useState<
     ReadonlySet<RepresentationId>
   >(new Set());
@@ -83,7 +77,6 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   if (activeTrace !== previousTrace) {
     setPreviousTrace(activeTrace);
     setHiddenRepresentationIds(new Set());
-    setActivePresetKey("all");
     setSelectedOptimizationStepBySource(new Map());
   }
 
@@ -133,7 +126,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     fragmentSelection.previewFragmentId,
   );
 
-  // Presets and panels use the final views while graph navigation keeps the full trace.
+  // The main view shows final states while graph navigation keeps the full trace.
   const tabRepresentations = useMemo(
     () => selectMainViewRepresentations(activeTrace, activeTraceTab),
     [activeTrace, activeTraceTab],
@@ -152,20 +145,6 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     props.onDisplayTrace?.(exampleTraces[exampleKey]);
   }
 
-  const handlePipelinePresetSelection = useCallback(
-    (chosenPresetKey: PresetKey): void => {
-      setActivePresetKey(chosenPresetKey);
-      const targetPreset = PIPELINE_PRESETS.find(
-        (candidatePreset) => candidatePreset.key === chosenPresetKey,
-      );
-      if (targetPreset) {
-        const nextHiddenIds = targetPreset.getHiddenRepresentationIds(tabRepresentations);
-        setHiddenRepresentationIds(nextHiddenIds);
-      }
-    },
-    [tabRepresentations],
-  );
-
   const handleToggleRepresentationVisibility = useCallback(
     (representationId: RepresentationId): void => {
       setHiddenRepresentationIds((previousHiddenIds) => {
@@ -183,11 +162,10 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   const handleRestoreAllRepresentations = useCallback((): void => {
     setHiddenRepresentationIds(new Set());
-    setActivePresetKey("all");
   }, []);
 
   function handleSelectTraceTab(traceTabKey: string): void {
-    // A different file can have different stages and presets.
+    // Hidden panels apply only to the active tab.
     if (traceTabKey !== activeTraceTab?.key) {
       handleRestoreAllRepresentations();
     }
@@ -196,7 +174,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   function handleCloseTraceTab(traceTabKey: string): string | undefined {
     const replacementTab = closeTraceTab(traceTabKey);
-    // A different file can have different stages and presets.
+    // Hidden panels apply only to the active tab.
     if (replacementTab && replacementTab.key !== activeTraceTab?.key) {
       handleRestoreAllRepresentations();
     }
@@ -239,7 +217,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const visibleRepresentations: readonly Representation[] = useMemo(
     () =>
       tabRepresentations.filter((representation) => {
-        // Closed panels stay hidden independently of which source file is focused.
+        // Closed panels remain hidden until reopened or the active tab changes.
         if (hiddenRepresentationIds.has(representation.id)) {
           return false;
         }
@@ -273,11 +251,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         compilationStatus={props.compilationStatus}
         isBusy={Boolean(props.loadingMessage)}
         selectedExampleKey={selectedExampleKey}
-        activePresetKey={activePresetKey}
-        pipelinePresets={PIPELINE_PRESETS}
-        showPipelineControls={!activeTraceTab?.optimizationSourceFile}
         onSelectExample={handleExampleSelection}
-        onSelectPipelinePreset={handlePipelinePresetSelection}
       />
       {props.loadingMessage ? (
         <div className="compiler-explorer__loading" aria-busy="true" aria-label="Workspace">

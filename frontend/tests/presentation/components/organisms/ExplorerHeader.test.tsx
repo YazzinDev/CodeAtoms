@@ -3,7 +3,6 @@ import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExplorerHeader } from "../../../../src/presentation/components/organisms/ExplorerHeader";
 import { Button } from "../../../../src/presentation/components/atoms/Button";
-import { PIPELINE_PRESETS } from "../../../../src/application/services/PipelinePresetService";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
 let headerWidth: number;
@@ -47,10 +46,7 @@ function renderHeader() {
     fileActions: <Button>Open JACK files</Button>,
     compilationStatus: <Button>Cancel</Button>,
     selectedExampleKey: "example" as const,
-    activePresetKey: "all" as const,
-    pipelinePresets: PIPELINE_PRESETS,
     onSelectExample: selectExample,
-    onSelectPipelinePreset: vi.fn(),
   };
   const view = render(<ExplorerHeader {...headerProps} />);
   return { ...view, selectExample, headerProps };
@@ -68,7 +64,6 @@ describe("Compact explorer header", () => {
 
     expect(menu.getAttribute("aria-expanded")).toBe("true");
     expect(view.getByText("Examples")).toBeDefined();
-    expect(view.getByText("Presets")).toBeDefined();
     expect(view.getByRole("button", { name: "Open JACK files" })).toBeDefined();
   });
 
@@ -90,15 +85,14 @@ describe("Compact explorer header", () => {
     expect(document.activeElement).toBe(menu);
   });
 
-  it("keeps expanded sections open when focusing another section and selects an example", () => {
+  it("keeps examples open when focusing a file action and selects an example", () => {
     const view = renderHeader();
     fireEvent.click(view.getByRole("button", { name: "Header menu" }));
     const examples = view.getByRole("button", { name: "Examples" });
     fireEvent.click(examples);
-    const presets = view.getByRole("button", { name: "Presets" });
-    fireEvent.blur(examples, { relatedTarget: presets });
-    fireEvent.pointerDown(presets);
-    fireEvent.click(presets);
+    const fileAction = view.getByRole("button", { name: "Open JACK files" });
+    fireEvent.blur(examples, { relatedTarget: fileAction });
+    fireEvent.pointerDown(fileAction);
     expect(examples.getAttribute("aria-expanded")).toBe("true");
     fireEvent.click(view.getByRole("button", { name: "Constant folding" }));
     expect(view.selectExample).toHaveBeenCalledExactlyOnceWith("demo-folding");

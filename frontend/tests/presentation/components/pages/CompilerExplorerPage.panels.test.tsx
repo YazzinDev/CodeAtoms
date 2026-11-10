@@ -5,6 +5,7 @@ import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
+import { osModuleTrace } from "../../../fixtures/live-compilation/compilationTraces";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
@@ -24,6 +25,35 @@ afterEach(() => {
 });
 
 describe("Representation restoration", () => {
+  it("shows all representations for a source with unfamiliar stages", () => {
+    const trace = {
+      ...demoTrace,
+      representations: demoTrace.representations.map((representation, representationIndex) => ({
+        ...representation,
+        stage: `CUSTOM_${representationIndex}`,
+        displayName: `View ${representationIndex}`,
+        sources: ["Example.pas"],
+      })),
+    };
+
+    const view = render(<CompilerExplorerPage trace={trace} />);
+
+    expect(view.getByRole("tab", { name: "Example.pas" })).toBeDefined();
+    expect(
+      view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(trace.representations.map((representation) => representation.displayName));
+  });
+
+  it("shows a hidden shared representation again after switching tabs", () => {
+    const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
+    fireEvent.click(view.getByRole("button", { name: "Hide Hack panel" }));
+    expect(view.queryByRole("heading", { name: "Hack" })).toBeNull();
+
+    fireEvent.click(view.getByRole("tab", { name: "Math (OS)" }));
+
+    expect(view.getByRole("heading", { name: "Hack" })).toBeDefined();
+  });
+
   it("reopens only the chosen panel and hides the plus when every view is open", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={demoTrace} />);
@@ -53,21 +83,5 @@ describe("Representation restoration", () => {
     fireEvent.click(view.getByRole("button", { name: "VM" }));
     expect(view.getByRole("heading", { name: "VM" })).toBeDefined();
     expect(view.queryByRole("button", { name: "Reopen tabs and representations" })).toBeNull();
-  });
-
-  it("offers preset-hidden stages for individual restoration", () => {
-    // Arrange
-    const view = render(<CompilerExplorerPage trace={demoTrace} />);
-    fireEvent.click(view.getByRole("button", { name: "Select preset" }));
-    fireEvent.click(view.getByRole("button", { name: /Backend/ }));
-
-    // Act
-    fireEvent.click(view.getByRole("button", { name: "Reopen tabs and representations" }));
-    fireEvent.click(view.getByRole("button", { name: "Jack" }));
-
-    // Assert
-    expect(
-      view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Jack", "VM", "Hack", "Binary"]);
   });
 });
