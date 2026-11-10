@@ -173,10 +173,5 @@ export function scopeOptimizationGraph(
     outgoingRelations,
     parentByFragmentId,
     childrenByFragmentId,
-    astFragmentIds: new Set(
-      [...graphIndices.astFragmentIds].filter((fragmentId) =>
-        comparisonRepresentationFragmentIds.has(fragmentId),
-      ),
-    ),
   };
 }

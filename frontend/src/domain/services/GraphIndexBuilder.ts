@@ -4,8 +4,6 @@ import type { FragmentId } from "../model/fragment/FragmentId";
 import type { FragmentIdSet } from "../model/fragment/FragmentIdSet";
 import type { Relation } from "../model/relation/Relation";
 import type { Representation } from "../model/representation/Representation";
-import type { TreeNode } from "../model/representation/content/TreeNode";
-import { JackStage } from "../model/representation/JackStage";
 import type { GraphIndices } from "./GraphIndices";
 import { RelationType } from "../model/relation/RelationType.ts";
 
@@ -28,8 +26,6 @@ export function buildGraphIndices(trace: CompilationTrace): GraphIndices {
   indexRelations(trace.relations, incomingRelations, outgoingRelations);
   indexContainmentRelations(trace.relations, parentByFragmentId, childrenByFragmentId);
 
-  const astFragmentIds = indexAstFragments(trace.representations, fragmentById);
-
   return {
     fragmentById,
     representationByFragmentId,
@@ -37,7 +33,6 @@ export function buildGraphIndices(trace: CompilationTrace): GraphIndices {
     outgoingRelations,
     parentByFragmentId,
     childrenByFragmentId,
-    astFragmentIds,
   };
 }
 
@@ -108,50 +103,5 @@ function indexContainmentRelations(
     }
 
     childrenByFragmentId.set(parentId, children);
-  }
-}
-
-/**
- * Indexes AST node IDs from the regular AST representation (JackStage.AST).
- * Note: Only JackStage.AST is used (not JackStage.OPTIMIZED_AST) because syntax folding
- * semantics are anchored to the structure of the regular syntax tree.
- */
-function indexAstFragments(
-  representations: readonly Representation[],
-  fragmentById: ReadonlyMap<FragmentId, Fragment>,
-): ReadonlySet<FragmentId> {
-  const astFragmentIds = new Set<FragmentId>();
-  for (const repr of representations) {
-    if (repr.stage !== JackStage.AST) {
-      continue;
-    }
-    if ("roots" in repr.content) {
-      collectTreeFragmentIds(repr.content.roots, fragmentById, astFragmentIds);
-    } else {
-      for (const fragment of repr.fragments) {
-        astFragmentIds.add(fragment.id);
-      }
-    }
-  }
-  return astFragmentIds;
-}
-
-/**
- * Flattens hierarchical AST trees into a flat set, ensuring only nodes
- * actively present in both the tree structure and fragment index are included.
- */
-function collectTreeFragmentIds(
-  roots: readonly TreeNode[],
-  fragmentById: ReadonlyMap<FragmentId, Fragment>,
-  astFragmentIds: Set<FragmentId>,
-): void {
-  const pending = [...roots];
-  while (pending.length > 0) {
-    const node = pending.pop()!;
-    if (astFragmentIds.has(node.fragmentId) || !fragmentById.has(node.fragmentId)) {
-      continue;
-    }
-    astFragmentIds.add(node.fragmentId);
-    pending.push(...node.children);
   }
 }

@@ -15,6 +15,4 @@ export interface GraphIndices {
 
   readonly parentByFragmentId: ReadonlyMap<FragmentId, FragmentId>;
   readonly childrenByFragmentId: ReadonlyMap<FragmentId, readonly FragmentId[]>;
-
-  readonly astFragmentIds: ReadonlySet<FragmentId>;
 }

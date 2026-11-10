@@ -126,15 +126,4 @@ describe("Graph indexes", () => {
       ]),
     );
   });
-
-  it("identifies AST fragments without including JACK fragments", () => {
-    // Arrange
-    const trace = GraphTestData.createBaseTrace();
-
-    // Act
-    const indices = buildGraphIndices(trace);
-
-    // Assert
-    expect(indices.astFragmentIds).toEqual(new Set(["A_EXPR", "A_LEFT", "A_OP", "A_RIGHT"]));
-  });
 });
