@@ -16,8 +16,14 @@ describe("Graph indexes", () => {
     // Assert
     expect(indices.fragmentById.get("J_OP")).toMatchObject({ type: JackFragmentType.OPERATOR });
     expect(indices.fragmentById.get("A_OP")).toMatchObject({ type: AstFragmentType.OPERATOR_NODE });
-    expect(indices.representationByFragmentId.get("J_OP")).toMatchObject({ stage: JackStage.JACK });
-    expect(indices.representationByFragmentId.get("A_OP")).toMatchObject({ stage: JackStage.AST });
+    expect(indices.representationByFragmentId.get("J_OP")).toMatchObject({
+      sources: [],
+      stage: JackStage.JACK,
+    });
+    expect(indices.representationByFragmentId.get("A_OP")).toMatchObject({
+      sources: [],
+      stage: JackStage.AST,
+    });
     expect(indices.representationByFragmentId.get("J_OP")).toBe(trace.representations[0]);
   });
 

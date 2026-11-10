@@ -139,12 +139,22 @@ describe("Workspace restoration and saving", () => {
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
+  it("shows the default example when the restored project has no valid trace", async () => {
+    storedWorkspace = { ...earlierWorkspace(), trace: null };
+
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.currentSourceCount).toBe(1);
+    expect(repository.saveWorkspace).not.toHaveBeenCalled();
+  });
+
   it("restores sources, trace and selected rules without compiling", async () => {
     // Arrange
     const sources = compiledExampleTrace.representations
       .filter((representation) => representation.stage === JackStage.JACK)
       .map((representation) => ({
-        sourceFileName: representation.sourceFile!,
+        sourceFileName: representation.sources[0],
         sourceCode: "text" in representation.content ? representation.content.text : "",
       }));
     storedWorkspace = {

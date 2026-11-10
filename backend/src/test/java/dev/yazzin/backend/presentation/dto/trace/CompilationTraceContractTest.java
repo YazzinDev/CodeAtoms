@@ -9,8 +9,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.assertions.ValidationFailure;
 import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.presentation.dto.trace.fragment.FragmentDto;
+import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
@@ -89,9 +93,30 @@ class CompilationTraceContractTest {
         // Assert
         assertThatViolations(validator.validate(traceDto)).hasNoViolations();
         assertThat(traceDto.representations().getFirst().stage()).isEqualTo("PASCAL_SOURCE");
-        assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("PASCAL_SOURCE");
+        assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("Pascal source");
         assertThat(traceDto.representations().getFirst().fragments().getFirst().type())
                 .isEqualTo("PASCAL_INTEGER_LITERAL");
+    }
+
+    @Test
+    @DisplayName("Mapping keeps the display name supplied for a known stage")
+    void preservesDisplayNameForKnownStage() {
+        // Arrange
+        Representation representation = new Representation(
+                new RepresentationId("JACK_SOURCE"),
+                JackCompilationStages.JACK,
+                "Custom Jack name",
+                0,
+                new TreeContent(List.of()),
+                List.of(),
+                List.of());
+
+        // Act
+        RepresentationDto mappedRepresentation = traceMapper.toDto(representation);
+
+        // Assert
+        assertThat(mappedRepresentation.stage()).isEqualTo(JackCompilationStages.JACK);
+        assertThat(mappedRepresentation.displayName()).isEqualTo("Custom Jack name");
     }
 
     @Test

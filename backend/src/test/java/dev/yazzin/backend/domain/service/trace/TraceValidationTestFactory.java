@@ -7,7 +7,6 @@ import dev.yazzin.backend.domain.model.trace.relation.*;
 import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /** Small independent graphs whose invalid boundaries are controlled by each test. */
@@ -30,10 +29,11 @@ final class TraceValidationTestFactory {
         Representation vm = new Representation(
                 new RepresentationId("VM_MAIN"),
                 JackCompilationStages.VM,
+                "VM",
                 2,
                 content,
                 List.of(instruction),
-                Optional.of("Main.jack"));
+                List.of("Main.jack"));
         return new CompilationTrace(List.of(jack, vm), relations, List.of());
     }
 
@@ -51,10 +51,11 @@ final class TraceValidationTestFactory {
         return new Representation(
                 new RepresentationId("JACK_MAIN"),
                 JackCompilationStages.JACK,
+                "Jack",
                 0,
                 content,
                 fragments,
-                Optional.of("Main.jack"));
+                List.of("Main.jack"));
     }
 
     /**
@@ -69,10 +70,11 @@ final class TraceValidationTestFactory {
         Representation ast = new Representation(
                 new RepresentationId("AST_MAIN"),
                 JackCompilationStages.AST,
+                "AST",
                 1,
                 content,
                 List.of(parent, child),
-                Optional.of("Main.jack"));
+                List.of("Main.jack"));
         return new CompilationTrace(List.of(ast), relations, List.of());
     }
 

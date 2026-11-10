@@ -318,7 +318,7 @@ function createRepresentation(representationId: string, fragmentIds: FragmentId[
     id: representationId,
     stage: JackStage.AST,
     sequenceNumber: 0,
-    sourceFile: `${representationId}.jack`,
+    sources: [`${representationId}.jack`],
     content: {
       roots: fragmentIds.map((fragmentId) => ({ fragmentId, label: fragmentId, children: [] })),
     },

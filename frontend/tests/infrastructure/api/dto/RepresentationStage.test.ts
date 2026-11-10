@@ -4,6 +4,7 @@ import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/api/d
 import { RepresentationDbDtoSchema } from "../../../../src/infrastructure/persistence/dto/RepresentationDbDto";
 
 const representation = {
+  sources: [],
   id: "SOURCE",
   stage: "PASCAL_SOURCE",
   sequenceNumber: 0,

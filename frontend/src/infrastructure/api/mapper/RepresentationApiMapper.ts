@@ -10,7 +10,7 @@ export const RepresentationApiMapper = {
   toDomain(dto: RepresentationApiDto): Representation {
     return {
       id: dto.id,
-      ...(dto.sourceFile !== undefined ? { sourceFile: dto.sourceFile } : {}),
+      sources: [...dto.sources],
       stage: dto.stage,
       ...(dto.displayName !== undefined ? { displayName: dto.displayName } : {}),
       sequenceNumber: dto.sequenceNumber,
@@ -22,7 +22,7 @@ export const RepresentationApiMapper = {
   toDto(domain: Representation): RepresentationApiDto {
     return {
       id: domain.id,
-      ...(domain.sourceFile !== undefined ? { sourceFile: domain.sourceFile } : {}),
+      sources: [...domain.sources],
       stage: domain.stage,
       ...(domain.displayName !== undefined ? { displayName: domain.displayName } : {}),
       sequenceNumber: domain.sequenceNumber,

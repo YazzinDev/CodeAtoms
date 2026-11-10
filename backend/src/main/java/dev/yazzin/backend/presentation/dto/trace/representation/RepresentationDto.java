@@ -1,13 +1,11 @@
 package dev.yazzin.backend.presentation.dto.trace.representation;
 
-import com.fasterxml.jackson.annotation.JsonInclude;
 import dev.yazzin.backend.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.RepresentationContentDto;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.Pattern;
 import java.util.List;
 
 public record RepresentationDto(
@@ -28,11 +26,9 @@ public record RepresentationDto(
 
         @NotNull @Valid List<@NotNull FragmentDto> fragments,
 
-        @JsonInclude(JsonInclude.Include.NON_NULL)
-        @Pattern(regexp = "(?s).*\\S.*")
-        @Schema(description = "Source document name for file-specific representations", example = "Main.jack")
-        String sourceFile) {
+        @NotNull List<@NotBlank String> sources) {
     public RepresentationDto {
         fragments = List.copyOf(fragments);
+        sources = List.copyOf(sources);
     }
 }

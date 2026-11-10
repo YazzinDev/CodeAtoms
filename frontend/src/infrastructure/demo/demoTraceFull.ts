@@ -56,7 +56,7 @@ function createTextRepresentation(
     stage,
     displayName,
     sequenceNumber,
-    sourceFile: "Main.jack",
+    sources: ["Main.jack"],
     content: {
       text,
       fragmentMappings: entries.map(([fragmentId, , startOffset, endOffset]) => ({
@@ -87,7 +87,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     stage: JackStage.AST,
     displayName: "AST",
     sequenceNumber: 0,
-    sourceFile: "Main.jack",
+    sources: ["Main.jack"],
     content: {
       roots: [
         createTreeNode(
@@ -118,7 +118,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     stage: JackStage.OPTIMIZED_AST,
     displayName: "Optimized AST",
     sequenceNumber: 1,
-    sourceFile: "Main.jack",
+    sources: ["Main.jack"],
     content: {
       roots: [
         createTreeNode(
@@ -452,6 +452,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       optimizedJack,
       vm,
       {
+        sources: ["Main.jack"],
         id: "REP_HACK",
         stage: JackStage.HACK,
         displayName: "Hack",
@@ -460,6 +461,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         fragments: hackFragments,
       },
       {
+        sources: ["Main.jack"],
         id: "REP_BINARY",
         stage: JackStage.BINARY,
         displayName: "Binary",

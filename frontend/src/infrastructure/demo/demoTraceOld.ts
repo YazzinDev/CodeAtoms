@@ -16,6 +16,7 @@ export const demoTraceOld: CompilationTrace = {
   optimizationSteps: [],
   representations: [
     {
+      sources: [],
       id: "REP_JACK",
       stage: JackStage.JACK,
       sequenceNumber: 0,
@@ -60,6 +61,7 @@ export const demoTraceOld: CompilationTrace = {
       ],
     },
     {
+      sources: [],
       id: "REP_AST",
       stage: JackStage.AST,
       sequenceNumber: 1,
@@ -109,6 +111,7 @@ export const demoTraceOld: CompilationTrace = {
       ],
     },
     {
+      sources: [],
       id: "REP_VM",
       stage: JackStage.VM,
       sequenceNumber: 2,

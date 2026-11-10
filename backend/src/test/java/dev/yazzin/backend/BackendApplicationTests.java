@@ -553,13 +553,15 @@ class BackendApplicationTests {
                 responseJson.path("trace").path("representations").valueStream().toList();
         assertThat(representations).anySatisfy(representation -> {
             assertThat(representation.path("stage").asString()).isEqualTo("HACK");
-            assertThat(representation.hasNonNull("sourceFile")).isFalse();
+            assertThat(representation.path("sources").isArray()).isTrue();
         });
-        assertThat(representations.getLast().hasNonNull("sourceFile")).isFalse();
+        assertThat(representations.getLast().path("sources").isArray()).isTrue();
         for (CompilationSourceDto source : request.sources()) {
             List<JsonNode> fileRepresentations = representations.stream()
-                    .filter(representation ->
-                            representation.path("sourceFile").asString().equals(source.sourceFileName()))
+                    .filter(representation -> representation.path("sources").size() == 1
+                            && !representation.path("stage").asString().equals("HACK")
+                            && !representation.path("stage").asString().equals("BINARY")
+                            && representation.path("sources").get(0).asString().equals(source.sourceFileName()))
                     .toList();
             List<String> stages = fileRepresentations.stream()
                     .map(representation -> representation.path("stage").asString())
@@ -573,7 +575,7 @@ class BackendApplicationTests {
             }
             assertThat(fileRepresentations)
                     .allSatisfy(representation -> assertThat(
-                                    representation.path("sourceFile").asString())
+                                    representation.path("sources").get(0).asString())
                             .isEqualTo(source.sourceFileName()));
             assertThat(fileRepresentations
                             .getFirst()
@@ -605,7 +607,7 @@ class BackendApplicationTests {
                 .findFirst()
                 .orElseThrow();
         assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(4);
-        assertThat(binary.has("sourceFile")).isFalse();
+        assertThat(binary.path("sources").isArray()).isTrue();
         String text = binary.path("content").path("text").asString();
         assertThat(text).startsWith("0000000100000000\n");
         assertThat(text.lines()).allMatch(line -> line.matches("[01]{16}"));

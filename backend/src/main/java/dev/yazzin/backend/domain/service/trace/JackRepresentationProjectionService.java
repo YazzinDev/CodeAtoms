@@ -8,7 +8,6 @@ import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Builds a JACK representation for one submitted file from its original text and collected source fragments.
@@ -25,10 +24,11 @@ public final class JackRepresentationProjectionService {
         return new Representation(
                 representationId,
                 JackCompilationStages.JACK,
+                "Jack",
                 0,
                 content,
                 fragments,
-                Optional.of(source.sourceFileName()));
+                List.of(source.sourceFileName()));
     }
 
     /** Selects the fragments that belong to the given source document from the collected fragments of all files. */

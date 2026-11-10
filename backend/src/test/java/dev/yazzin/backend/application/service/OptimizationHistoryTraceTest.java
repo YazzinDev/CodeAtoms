@@ -58,10 +58,7 @@ class OptimizationHistoryTraceTest {
 
         // Unchanged modules use their original AST, even beside optimized modules.
         List<Representation> unchangedRepresentations = trace.representations().stream()
-                .filter(representation -> representation
-                        .sourceFile()
-                        .filter("Unchanged.jack"::equals)
-                        .isPresent())
+                .filter(representation -> representation.sources().equals(List.of("Unchanged.jack")))
                 .toList();
         assertThat(unchangedRepresentations)
                 .extracting(Representation::stage)

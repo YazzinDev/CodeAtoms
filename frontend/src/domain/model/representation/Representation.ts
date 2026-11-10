@@ -4,7 +4,7 @@ import type { RepresentationId } from "./RepresentationId";
 
 export interface Representation {
   readonly id: RepresentationId;
-  readonly sourceFile?: string;
+  readonly sources: readonly string[];
   readonly stage: string;
   readonly displayName?: string;
   readonly sequenceNumber: number;

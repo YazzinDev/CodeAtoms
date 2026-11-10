@@ -2,7 +2,7 @@
   "representations": [
     {
       "id": "JACK_0",
-      "stage": "JACK",
+      "stage": "JACK", "displayName": "Jack", "sources": ["Example.jack"],
       "displayName": "Jack",
       "sequenceNumber": 0,
       "content": {
@@ -947,12 +947,11 @@
           "id": "J_137",
           "type": "SUBROUTINE_CALL"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "AST_0",
-      "stage": "AST",
+      "stage": "AST", "displayName": "AST", "sources": ["Example.jack"],
       "displayName": "AST",
       "sequenceNumber": 1,
       "content": {
@@ -1632,12 +1631,11 @@
           "id": "A_138",
           "type": "SUBROUTINE_CALL_NODE"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "VM_0",
-      "stage": "VM",
+      "stage": "VM", "displayName": "VM", "sources": ["Example.jack"],
       "displayName": "VM",
       "sequenceNumber": 2,
       "content": {
@@ -2976,8 +2974,7 @@
           "id": "V_240",
           "type": "RETURN_INSTRUCTION"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     }
   ],
   "relations": [

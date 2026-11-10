@@ -1,6 +1,5 @@
 package dev.yazzin.backend.presentation.mapper;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentType;
@@ -18,7 +17,6 @@ import dev.yazzin.backend.presentation.dto.trace.representation.content.Represen
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -39,28 +37,7 @@ import org.mapstruct.SubclassMapping;
 public interface CompilationTraceDtoMapper {
     CompilationTraceDto toDto(CompilationTrace trace);
 
-    @Mapping(target = "displayName", source = "stage", qualifiedByName = "stageDisplayName")
     RepresentationDto toDto(Representation representation);
-
-    /** Provides the user-facing name while keeping stage identifiers stable. */
-    @Named("stageDisplayName")
-    default String stageDisplayName(String stage) {
-        return switch (stage) {
-            case JackCompilationStages.JACK -> "Jack";
-            case JackCompilationStages.AST -> "AST";
-            case JackCompilationStages.OPTIMIZED_AST -> "Optimized AST";
-            case JackCompilationStages.OPTIMIZED_JACK -> "Optimized Jack";
-            case JackCompilationStages.VM -> "VM";
-            case JackCompilationStages.HACK -> "Hack";
-            case JackCompilationStages.BINARY -> "Binary";
-            default -> stage;
-        };
-    }
-
-    /** Omits the source filename for representations shared by the whole program. */
-    default String sourceFileToDto(Optional<String> sourceFile) {
-        return sourceFile.orElse(null);
-    }
 
     @Mapping(target = "sources", qualifiedByName = "sortedFragmentIds")
     @Mapping(target = "targets", qualifiedByName = "sortedFragmentIds")

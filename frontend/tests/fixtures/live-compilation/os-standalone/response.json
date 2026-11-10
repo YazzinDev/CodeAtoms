@@ -4,6 +4,7 @@
       {
         "id": "JACK_0",
         "stage": "JACK",
+        "sources": ["Helper.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -129,12 +130,12 @@
             "id": "J_11",
             "type": "INTEGER_CONSTANT"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "AST_0",
         "stage": "AST",
+        "sources": ["Helper.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -228,12 +229,12 @@
             "id": "A_12",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "VM_0",
         "stage": "VM",
+        "sources": ["Helper.jack"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -359,12 +360,12 @@
             "id": "V_23",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "VM_OS_Math",
         "stage": "VM",
+        "sources": ["Math (OS)"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -1015,6 +1016,7 @@
       {
         "id": "HACK",
         "stage": "HACK",
+        "sources": ["Helper.jack", "Math (OS)"],
         "displayName": "Hack",
         "sequenceNumber": 3,
         "content": {
@@ -23414,6 +23416,7 @@
       {
         "id": "BINARY",
         "stage": "BINARY",
+        "sources": ["Helper.jack", "Math (OS)"],
         "displayName": "Binary",
         "sequenceNumber": 4,
         "content": {

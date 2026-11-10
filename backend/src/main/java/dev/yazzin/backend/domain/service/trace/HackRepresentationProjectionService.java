@@ -32,10 +32,11 @@ public final class HackRepresentationProjectionService {
         return new Representation(
                 new RepresentationId("HACK"),
                 JackCompilationStages.HACK,
+                "Hack",
                 sequenceNumber,
                 content,
                 fragments,
-                Optional.empty());
+                List.of());
     }
 
     /**
@@ -128,7 +129,7 @@ public final class HackRepresentationProjectionService {
                     module, compilationObservations.vmBootstrapRootFragment().orElseThrow(), fragments, mappings);
         }
         TextContent content = new TextContent(module.text(), mappings);
-        return new Representation(id, JackCompilationStages.VM, sequenceNumber, content, fragments, Optional.empty());
+        return new Representation(id, JackCompilationStages.VM, "VM", sequenceNumber, content, fragments, List.of());
     }
 
     /**

@@ -2,8 +2,8 @@
   "representations": [
     {
       "id": "SOURCE",
-      "stage": "PASCAL_SOURCE",
-      "displayName": "PASCAL_SOURCE",
+      "stage": "PASCAL_SOURCE", "sources": ["Example.pas"],
+      "displayName": "Pascal source",
       "sequenceNumber": 0,
       "content": {
         "text": "42",
@@ -11,8 +11,7 @@
           { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }
         ]
       },
-      "fragments": [{ "id": "VALUE", "type": "PASCAL_INTEGER_LITERAL" }],
-      "sourceFile": "Example.pas"
+      "fragments": [{ "id": "VALUE", "type": "PASCAL_INTEGER_LITERAL" }]
     }
   ],
   "relations": [],

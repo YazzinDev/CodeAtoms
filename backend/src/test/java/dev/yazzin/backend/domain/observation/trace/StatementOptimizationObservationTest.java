@@ -182,6 +182,7 @@ class StatementOptimizationObservationTest {
                 source,
                 new RepresentationId("AST"),
                 JackCompilationStages.AST,
+                "AST",
                 1,
                 observations.astFragments()));
         OptimizedJackRepresentationProjectionService jackProjection =
@@ -194,6 +195,7 @@ class StatementOptimizationObservationTest {
                     source,
                     new RepresentationId("AST_" + index),
                     JackCompilationStages.OPTIMIZED_AST,
+                    "Optimized AST",
                     sequence,
                     observations.optimizedAstFragmentsFor(state)));
             representations.add(jackProjection.project(

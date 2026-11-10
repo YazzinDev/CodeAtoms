@@ -57,7 +57,7 @@ describe("Java backend trace contract", () => {
     const trace = deserializeCompilationTrace(customStageJson);
 
     expect(trace.representations[0].stage).toBe("PASCAL_SOURCE");
-    expect(trace.representations[0].displayName).toBe("PASCAL_SOURCE");
+    expect(trace.representations[0].displayName).toBe("Pascal source");
     expect(trace.representations[0].fragments[0].type).toBe("PASCAL_INTEGER_LITERAL");
     expect(selectedText(textContentAt(trace, "PASCAL_SOURCE"), "VALUE")).toEqual(["42"]);
     expect(JSON.parse(serializeCompilationTrace(trace))).toEqual(JSON.parse(customStageJson));

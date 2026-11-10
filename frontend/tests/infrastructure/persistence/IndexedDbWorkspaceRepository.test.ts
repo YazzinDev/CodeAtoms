@@ -9,7 +9,6 @@ import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledE
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import customStageJson from "../../../../backend/src/test/resources/trace-contract/custom-stage.expected.json?raw";
-import legacyTraceJson from "../../../src/infrastructure/demo/compiledExample.trace.json?raw";
 
 function savedWorkspace(): SavedWorkspace {
   return {
@@ -194,24 +193,6 @@ describe("Browser workspace repository", () => {
     );
   });
 
-  it("restores an existing saved trace without changing its stage identifiers", async () => {
-    const database = await openTestDatabase();
-    const workspace = savedWorkspace();
-    await database.put(
-      "projects",
-      {
-        sources: workspace.sources,
-        selectedOptimizationRules: workspace.selectedOptimizationRules,
-      },
-      "current",
-    );
-    await database.put("traces", { trace: JSON.parse(legacyTraceJson) }, "current");
-
-    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
-
-    expect(restored.workspace?.trace).toEqual(compiledExampleTrace);
-  });
-
   it("restores source files but omits a trace with an incompatible database shape", async () => {
     // Arrange
     const workspace = savedWorkspace();
@@ -226,6 +207,27 @@ describe("Browser workspace repository", () => {
     // Assert
     expect(restored.workspace?.sources).toEqual(workspace.sources);
     expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
+  it("deletes an incompatible trace with the former source field", async () => {
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: Record<string, unknown>[] };
+    };
+    const firstRepresentation = traceRecord.trace.representations[0];
+    delete firstRepresentation.sources;
+    firstRepresentation.sourceFile = "Main.jack";
+    await database.put("traces", traceRecord, "current");
+
+    const restored = await repository.loadWorkspace();
+
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
   });
 
   it("rejects a corrupt project record and preserves its stored contents", async () => {
@@ -263,5 +265,6 @@ describe("Browser workspace repository", () => {
     // Assert
     expect(restored.workspace?.sources).toEqual(workspace.sources);
     expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
   });
 });

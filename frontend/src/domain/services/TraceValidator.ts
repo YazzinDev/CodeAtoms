@@ -10,7 +10,7 @@ import { validateOptimizationSteps } from "./OptimizationStepValidator";
 
 export const ValidationErrorCode = {
   BLANK_STAGE: "BLANK_STAGE",
-  BLANK_SOURCE_FILE: "BLANK_SOURCE_FILE",
+  INVALID_SOURCES: "INVALID_SOURCES",
   DUPLICATE_REPRESENTATION_ID: "DUPLICATE_REPRESENTATION_ID",
   DUPLICATE_FRAGMENT_ID: "DUPLICATE_FRAGMENT_ID",
   DUPLICATE_RELATION_ID: "DUPLICATE_RELATION_ID",
@@ -80,11 +80,14 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
         representationId: representation.id,
       });
     }
-    // Shared representations omit the filename. Supplied filenames must identify a file.
-    if (representation.sourceFile !== undefined && representation.sourceFile.trim().length === 0) {
+    // Source names identify tabs and must be nonblank and unique within a representation.
+    if (
+      representation.sources.some((sourceName) => sourceName.trim().length === 0) ||
+      new Set(representation.sources).size !== representation.sources.length
+    ) {
       errors.push({
-        code: ValidationErrorCode.BLANK_SOURCE_FILE,
-        message: `Representation '${representation.id}' has a blank sourceFile.`,
+        code: ValidationErrorCode.INVALID_SOURCES,
+        message: `Representation '${representation.id}' has blank or duplicate source names.`,
         representationId: representation.id,
       });
     }

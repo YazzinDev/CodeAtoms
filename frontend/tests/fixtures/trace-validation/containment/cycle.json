@@ -3,6 +3,7 @@
     {
       "id": "JACK_MAIN",
       "stage": "JACK",
+      "sources": [],
       "sequenceNumber": 0,
       "content": {
         "text": "xy",
@@ -54,6 +55,7 @@
     {
       "id": "VM_MAIN",
       "stage": "VM",
+      "sources": [],
       "sequenceNumber": 1,
       "content": {
         "text": "xy",

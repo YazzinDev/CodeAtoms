@@ -4,6 +4,7 @@ import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
+import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -57,7 +58,9 @@ class VmFragmentProjectionTest {
     private CompilationTrace selectSubmittedSourceTrace(CompilationTrace trace) {
         // Select representations tied to submitted files and collect their fragment IDs.
         List<Representation> representations = trace.representations().stream()
-                .filter(representation -> representation.sourceFile().isPresent())
+                .filter(representation -> !JackCompilationStages.HACK.equals(representation.stage())
+                        && !JackCompilationStages.BINARY.equals(representation.stage())
+                        && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .toList();
         Set<FragmentId> fragmentIds = representations.stream()
                 .flatMap(representation -> representation.fragments().stream())

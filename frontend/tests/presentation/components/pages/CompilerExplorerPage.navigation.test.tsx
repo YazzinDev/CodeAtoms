@@ -14,7 +14,10 @@ vi.mock(
   import("../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel"),
   () => ({
     RepresentationPanel: (props: ComponentProps<typeof RepresentationPanel>) => (
-      <section aria-label={props.representation.stage}>
+      <section
+        aria-label={props.representation.stage}
+        data-source-focus={props.sourceFileFragments !== undefined}
+      >
         {props.representation.fragments
           .filter((fragment) => ["H_78", "B_1798"].includes(fragment.id))
           .map((fragment) => (
@@ -40,6 +43,41 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+});
+
+describe("Source focus", () => {
+  it("focuses a representation with multiple sources even for an unknown stage", () => {
+    const trace = osModuleTrace();
+    const customTrace = {
+      ...trace,
+      representations: trace.representations.map((representation) =>
+        representation.id === "HACK"
+          ? { ...representation, stage: "CUSTOM_OUTPUT" }
+          : representation,
+      ),
+    };
+
+    const view = render(<CompilerExplorerPage trace={customTrace} />);
+
+    expect(view.getByLabelText("CUSTOM_OUTPUT").getAttribute("data-source-focus")).toBe("true");
+    expect(view.getByLabelText("JACK").getAttribute("data-source-focus")).toBe("false");
+  });
+
+  it("does not focus a representation with only one source", () => {
+    const trace = osModuleTrace();
+    const singleSourceTrace = {
+      ...trace,
+      representations: trace.representations.map((representation) =>
+        representation.id === "HACK"
+          ? { ...representation, sources: ["Helper.jack"] }
+          : representation,
+      ),
+    };
+
+    const view = render(<CompilerExplorerPage trace={singleSourceTrace} />);
+
+    expect(view.getByLabelText("HACK").getAttribute("data-source-focus")).toBe("false");
+  });
 });
 
 describe("Machine fragment tab navigation", () => {

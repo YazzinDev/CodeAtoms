@@ -124,10 +124,12 @@ describe("Compiler explorer page", () => {
         ...trace,
         representations: [
           ...trace.representations.filter(
-            (representation) => representation.sourceFile === sourceFile,
+            (representation) =>
+              representation.sources.length === 1 && representation.sources[0] === sourceFile,
           ),
           ...trace.representations.filter(
-            (representation) => representation.sourceFile !== sourceFile,
+            (representation) =>
+              !(representation.sources.length === 1 && representation.sources[0] === sourceFile),
           ),
         ],
       };

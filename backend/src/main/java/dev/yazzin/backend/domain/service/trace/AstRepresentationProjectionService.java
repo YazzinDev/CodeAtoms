@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
-import java.util.Optional;
 
 /**
  * Builds an AST or OPTIMIZED_AST tree representation for one class in the trace.
@@ -26,6 +25,7 @@ public final class AstRepresentationProjectionService {
             SourceDocument source,
             RepresentationId representationId,
             String stage,
+            String displayName,
             int sequenceNumber,
             List<AstFragment> observedFragments) {
         Map<AstNode, Fragment> fragmentsByNode = indexAstFragments(observedFragments);
@@ -33,7 +33,13 @@ public final class AstRepresentationProjectionService {
         TreeNode root = projectNode(classNodeToProject, fragmentsByNode, fragments);
         TreeContent content = new TreeContent(List.of(root));
         return new Representation(
-                representationId, stage, sequenceNumber, content, fragments, Optional.of(source.sourceFileName()));
+                representationId,
+                stage,
+                displayName,
+                sequenceNumber,
+                content,
+                fragments,
+                List.of(source.sourceFileName()));
     }
 
     /** Maps each AST node object to its fragment so nodes with equal values remain separate. */

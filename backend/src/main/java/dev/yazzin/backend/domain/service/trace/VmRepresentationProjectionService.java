@@ -15,7 +15,6 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -57,10 +56,11 @@ public final class VmRepresentationProjectionService {
         return new Representation(
                 representationId,
                 JackCompilationStages.VM,
+                "VM",
                 sequenceNumber,
                 content,
                 fragments,
-                Optional.of(sourceDocument.sourceFileName()));
+                List.of(sourceDocument.sourceFileName()));
     }
 
     /** Selects a module's observed instruction fragments so their text ranges stay within that module. */

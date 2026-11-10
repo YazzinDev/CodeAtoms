@@ -24,6 +24,7 @@ export const demoTrace: CompilationTrace = {
   optimizationSteps: [],
   representations: [
     {
+      sources: [],
       id: "REP_JACK",
       stage: JackStage.JACK,
       displayName: "Jack",
@@ -58,6 +59,7 @@ export const demoTrace: CompilationTrace = {
       ],
     },
     {
+      sources: [],
       id: "REP_AST",
       stage: JackStage.AST,
       displayName: "AST",
@@ -97,6 +99,7 @@ export const demoTrace: CompilationTrace = {
       ],
     },
     {
+      sources: [],
       id: "REP_VM",
       stage: JackStage.VM,
       displayName: "VM",
@@ -512,6 +515,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       );
     }
     return {
+      sources: [],
       id: `REP_${stage}`,
       stage,
       displayName: binary ? "Binary" : "Hack",

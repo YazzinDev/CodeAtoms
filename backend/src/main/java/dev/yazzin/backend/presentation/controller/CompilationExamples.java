@@ -8,16 +8,16 @@ final class CompilationExamples {
                 "representations": [
                   {"id":"JACK_0","stage":"JACK","displayName":"Jack","sequenceNumber":0,
                    "content":{"text":"class Main {}","fragmentMappings":[{"fragmentId":"J_0","ranges":[{"startOffset":0,"endOffset":12}]}]},
-                   "fragments":[{"id":"J_0","type":"CLASS"}],"sourceFile":"Main.jack"},
+                   "fragments":[{"id":"J_0","type":"CLASS"}],"sources":["Main.jack"]},
                   {"id":"AST_0","stage":"AST","displayName":"AST","sequenceNumber":1,
                    "content":{"roots":[{"fragmentId":"A_1","label":"Class Main","children":[]}]},
-                   "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sourceFile":"Main.jack"},
+                   "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sources":["Main.jack"]},
                   {"id":"VM_0","stage":"VM","displayName":"VM","sequenceNumber":2,
-                   "content":{"text":"","fragmentMappings":[]},"fragments":[],"sourceFile":"Main.jack"},
+                   "content":{"text":"","fragmentMappings":[]},"fragments":[],"sources":["Main.jack"]},
                   {"id":"HACK","stage":"HACK","displayName":"Hack","sequenceNumber":3,
-                   "content":{"text":"","fragmentMappings":[]},"fragments":[]},
+                   "content":{"text":"","fragmentMappings":[]},"fragments":[],"sources":["Main.jack"]},
                   {"id":"BINARY","stage":"BINARY","displayName":"Binary","sequenceNumber":4,
-                   "content":{"text":"","fragmentMappings":[]},"fragments":[]}
+                   "content":{"text":"","fragmentMappings":[]},"fragments":[],"sources":["Main.jack"]}
                 ],
                 "relations":[
                   {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]}

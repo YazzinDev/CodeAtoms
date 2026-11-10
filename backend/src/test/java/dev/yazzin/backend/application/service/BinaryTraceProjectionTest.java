@@ -41,7 +41,7 @@ class BinaryTraceProjectionTest {
                         || fragment.type() == HackFragmentType.C_INSTRUCTION)
                 .toList();
         assertThat(binary.sequenceNumber()).isEqualTo(4);
-        assertThat(binary.sourceFile()).isEmpty();
+        assertThat(binary.sources()).contains("Start.jack");
         List<Fragment> words = binary.fragments().stream()
                 .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_INSTRUCTION)
                 .toList();

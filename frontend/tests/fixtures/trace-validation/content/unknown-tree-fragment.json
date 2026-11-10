@@ -3,6 +3,7 @@
     {
       "id": "AST_MAIN",
       "stage": "AST",
+      "sources": [],
       "sequenceNumber": 1,
       "content": {
         "roots": [

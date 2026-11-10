@@ -11,6 +11,7 @@ import { renderStatic } from "../../../support/renderStatic";
 
 function textRepresentation(): Representation {
   return {
+    sources: [],
     id: "source",
     stage: JackStage.JACK,
     sequenceNumber: 0,
@@ -24,6 +25,7 @@ function textRepresentation(): Representation {
 
 function treeRepresentation(): Representation {
   return {
+    sources: [],
     id: "syntax-tree",
     stage: JackStage.AST,
     sequenceNumber: 1,

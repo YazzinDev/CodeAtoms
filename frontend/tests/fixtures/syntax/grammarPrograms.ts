@@ -18,6 +18,7 @@ export const traceTextRepresentations = traceResponses.flatMap((responsePath) =>
     "text" in representation.content && representation.stage !== JackStage.BINARY
       ? [
           {
+            sources: [],
             responsePath,
             representationId: representation.id,
             stage: representation.stage,

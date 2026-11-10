@@ -4,6 +4,7 @@
       {
         "id": "JACK_0",
         "stage": "JACK",
+        "sources": ["Main.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -155,12 +156,12 @@
             "id": "J_15",
             "type": "INTEGER_CONSTANT"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "AST_0",
         "stage": "AST",
+        "sources": ["Main.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -273,12 +274,12 @@
             "id": "A_16",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0",
         "stage": "OPTIMIZED_AST",
+        "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 2,
         "content": {
@@ -363,12 +364,12 @@
             "id": "OA_39",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 2,
         "content": {
@@ -481,12 +482,12 @@
             "id": "OJ_52",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_1",
         "stage": "OPTIMIZED_AST",
+        "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 3,
         "content": {
@@ -543,12 +544,12 @@
             "id": "OA_44",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_1",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 3,
         "content": {
@@ -622,12 +623,12 @@
             "id": "OJ_57",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "VM_0",
         "stage": "VM",
+        "sources": ["Main.jack"],
         "displayName": "VM",
         "sequenceNumber": 4,
         "content": {
@@ -714,12 +715,12 @@
             "id": "V_60",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "JACK_1",
         "stage": "JACK",
+        "sources": ["Helper.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -793,12 +794,12 @@
             "id": "J_26",
             "type": "INTEGER_CONSTANT"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "AST_1",
         "stage": "AST",
+        "sources": ["Helper.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -855,12 +856,12 @@
             "id": "A_27",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "VM_1",
         "stage": "VM",
+        "sources": ["Helper.jack"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -947,12 +948,12 @@
             "id": "V_66",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "Helper.jack"
+        ]
       },
       {
         "id": "HACK",
         "stage": "HACK",
+        "sources": ["Main.jack", "Helper.jack"],
         "displayName": "Hack",
         "sequenceNumber": 5,
         "content": {
@@ -5542,6 +5543,7 @@
       {
         "id": "BINARY",
         "stage": "BINARY",
+        "sources": ["Main.jack", "Helper.jack"],
         "displayName": "Binary",
         "sequenceNumber": 6,
         "content": {

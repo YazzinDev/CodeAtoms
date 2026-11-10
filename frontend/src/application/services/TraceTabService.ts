@@ -26,69 +26,56 @@ export function findAdjacentTraceTab(
   return tabs[closingIndex + 1] ?? tabs[closingIndex - 1];
 }
 
-/** Creates source and optimization tabs for each file, plus OS and startup tabs. */
+/** Builds tabs from the source names assigned to each representation. */
 export function buildTraceTabs(trace: CompilationTrace): readonly TraceTab[] {
-  const sourceRepresentations = new Map<string, Representation[]>();
-  const supportingTabs: TraceTab[] = [];
+  const representationsBySource = new Map<string, Representation[]>();
   for (const representation of trace.representations) {
-    // All stages of a submitted file share one tab.
-    if (representation.sourceFile !== undefined) {
-      const fileRepresentations = sourceRepresentations.get(representation.sourceFile) ?? [];
-      fileRepresentations.push(representation);
-      sourceRepresentations.set(representation.sourceFile, fileRepresentations);
-      continue;
-    }
-    // Stored VM modules have no submitted JACK source. Their trace IDs identify OS and startup modules.
-    if (representation.stage === JackStage.VM && representation.id.startsWith("VM_OS_")) {
-      supportingTabs.push({
-        key: representation.id,
-        label: `${representation.id.slice(6)} (OS)`,
-        representations: [representation],
-      });
-    } else if (representation.stage === JackStage.VM && representation.id === "VM_BOOTSTRAP") {
-      supportingTabs.push({
-        key: representation.id,
-        label: "Bootstrap",
-        representations: [representation],
-      });
+    for (const sourceName of representation.sources) {
+      const sourceRepresentations = representationsBySource.get(sourceName) ?? [];
+      sourceRepresentations.push(representation);
+      representationsBySource.set(sourceName, sourceRepresentations);
     }
   }
-  const optimizedSourceFiles = new Set(
-    trace.optimizationSteps.map((optimizationStep) => optimizationStep.sourceFile),
-  );
-  const sourceTabs: TraceTab[] = [];
-  for (const [sourceFile, representations] of sourceRepresentations) {
-    sourceTabs.push({ key: `source:${sourceFile}`, label: sourceFile, representations });
-    // Only files with optimization steps need a comparison tab.
-    if (optimizedSourceFiles.has(sourceFile)) {
-      sourceTabs.push({
-        key: `optimization:${sourceFile}`,
-        label: `Optimizations: ${sourceFile}`,
+  const optimizedSources = new Set(trace.optimizationSteps.map((step) => step.sourceFile));
+  const tabs: TraceTab[] = [];
+  for (const [sourceName, representations] of representationsBySource) {
+    tabs.push({ key: `source:${sourceName}`, label: sourceName, representations });
+    if (optimizedSources.has(sourceName)) {
+      tabs.push({
+        key: `optimization:${sourceName}`,
+        label: `Optimizations: ${sourceName}`,
         representations: [],
-        optimizationSourceFile: sourceFile,
+        optimizationSourceFile: sourceName,
       });
     }
   }
-  return [...sourceTabs, ...supportingTabs];
+  return tabs;
 }
 
-/** Finds the tab for a fragment's source file or VM module. */
+/** Finds the source tab for a fragment through its owning representation or relations. */
 export function resolveFragmentTraceTabKey(
   fragmentId: FragmentId,
   traceTabs: readonly TraceTab[],
   graphIndices: GraphIndices,
 ): string | undefined {
-  const tabKeyByRepresentationId = new Map(
-    traceTabs.flatMap((traceTab) =>
-      traceTab.representations.map((representation) => [representation.id, traceTab.key] as const),
-    ),
-  );
+  const tabKeysByRepresentationId = new Map<RepresentationId, Set<string>>();
+  for (const traceTab of traceTabs) {
+    for (const representation of traceTab.representations) {
+      // Shared output does not identify a source tab without following provenance.
+      if (representation.sources.length > 1) {
+        continue;
+      }
+      const tabKeys = tabKeysByRepresentationId.get(representation.id) ?? new Set<string>();
+      tabKeys.add(traceTab.key);
+      tabKeysByRepresentationId.set(representation.id, tabKeys);
+    }
+  }
   const visitedFragmentIds = new Set<FragmentId>();
   let pendingFragmentIds: readonly FragmentId[] = [fragmentId];
   while (pendingFragmentIds.length > 0) {
     const ownerTabKeys = findFragmentOwnerTabs(
       pendingFragmentIds,
-      tabKeyByRepresentationId,
+      tabKeysByRepresentationId,
       graphIndices,
     );
     // Return a tab only when all matching fragments belong to the same tab.
@@ -104,19 +91,19 @@ export function resolveFragmentTraceTabKey(
   return undefined;
 }
 
-/** Finds the tabs that contain the given source or VM fragments. */
+/** Finds the tabs that contain the given fragments. */
 function findFragmentOwnerTabs(
   fragmentIds: readonly FragmentId[],
-  tabKeyByRepresentationId: ReadonlyMap<RepresentationId, string>,
+  tabKeysByRepresentationId: ReadonlyMap<RepresentationId, ReadonlySet<string>>,
   graphIndices: GraphIndices,
 ): ReadonlySet<string> {
   const ownerTabKeys = new Set<string>();
   for (const fragmentId of fragmentIds) {
     const representation = graphIndices.representationByFragmentId.get(fragmentId);
-    const ownerTabKey = representation && tabKeyByRepresentationId.get(representation.id);
-    // HACK and BINARY are shared by all tabs and cannot identify a file.
-    if (ownerTabKey !== undefined) {
-      ownerTabKeys.add(ownerTabKey);
+    const representationTabKeys =
+      representation && tabKeysByRepresentationId.get(representation.id);
+    if (representationTabKeys !== undefined) {
+      representationTabKeys.forEach((tabKey) => ownerTabKeys.add(tabKey));
     }
   }
   return ownerTabKeys;
@@ -142,13 +129,9 @@ function collectIncomingFragments(
   return [...incomingFragmentIds].filter((fragmentId) => !visitedFragmentIds.has(fragmentId));
 }
 
-/** Shared machine output stays complete. A tab adds only its own available source stages. */
+/** Checks whether the representation belongs to the selected source tab. */
 export function belongsToTraceTab(representation: Representation, traceTab: TraceTab): boolean {
-  return (
-    representation.stage === JackStage.HACK ||
-    representation.stage === JackStage.BINARY ||
-    traceTab.representations.includes(representation)
-  );
+  return traceTab.representations.includes(representation);
 }
 
 /** Keeps intermediate states in the trace while showing only the final pair in the main view. */
@@ -173,10 +156,9 @@ export function selectMainViewRepresentations(
     ) {
       return true;
     }
-    const finalOptimization =
-      representation.sourceFile === undefined
-        ? undefined
-        : finalOptimizationBySource.get(representation.sourceFile);
+    const finalOptimization = representation.sources
+      .map((sourceName) => finalOptimizationBySource.get(sourceName))
+      .find((optimization) => optimization !== undefined);
     return (
       representation.id === finalOptimization?.afterAst ||
       representation.id === finalOptimization?.afterJack

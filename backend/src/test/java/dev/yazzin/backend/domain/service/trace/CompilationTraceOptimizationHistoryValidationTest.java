@@ -179,10 +179,11 @@ class CompilationTraceOptimizationHistoryValidationTest {
         Representation additionalState = new Representation(
                 new RepresentationId("unreferenced-state"),
                 state.stage(),
+                state.displayName(),
                 sequenceNumber,
                 state.content(),
                 List.of(),
-                state.sourceFile());
+                state.sources());
         List<Representation> representations = new ArrayList<>(trace.representations());
         representations.add(additionalState);
         return new CompilationTrace(representations, trace.relations(), trace.optimizationSteps());

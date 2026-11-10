@@ -9,7 +9,6 @@ import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.BinaryInstructionFragment;
 import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Builds the trace's BINARY representation from the rendered binary text and collected fragments.
@@ -25,7 +24,7 @@ public final class BinaryRepresentationProjectionService {
         TextContent content = projectText(binaryProgram, compilationObservations);
         RepresentationId id = new RepresentationId("BINARY");
         return new Representation(
-                id, JackCompilationStages.BINARY, sequenceNumber, content, fragments, Optional.empty());
+                id, JackCompilationStages.BINARY, "Binary", sequenceNumber, content, fragments, List.of());
     }
 
     /** Returns the generated binary text with fragment ranges, keeping instructions in their output order. */

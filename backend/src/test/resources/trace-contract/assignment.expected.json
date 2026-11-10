@@ -3,7 +3,7 @@
   "representations": [
     {
       "id": "JACK",
-      "stage": "JACK",
+      "stage": "JACK", "sources": ["Main.jack"],
       "displayName": "Jack",
       "sequenceNumber": 0,
       "content": {
@@ -129,12 +129,11 @@
           "id": "J_RETURN",
           "type": "RETURN_STATEMENT"
         }
-      ],
-      "sourceFile": "Main.jack"
+      ]
     },
     {
       "id": "AST",
-      "stage": "AST",
+      "stage": "AST", "sources": ["Main.jack"],
       "displayName": "AST",
       "sequenceNumber": 1,
       "content": {
@@ -226,12 +225,11 @@
           "id": "A_RETURN",
           "type": "RETURN_STATEMENT_NODE"
         }
-      ],
-      "sourceFile": "Main.jack"
+      ]
     },
     {
       "id": "VM",
-      "stage": "VM",
+      "stage": "VM", "sources": ["Main.jack"],
       "displayName": "VM",
       "sequenceNumber": 2,
       "content": {
@@ -374,8 +372,7 @@
           "id": "V_RETURN",
           "type": "RETURN_INSTRUCTION"
         }
-      ],
-      "sourceFile": "Main.jack"
+      ]
     }
   ],
   "relations": [

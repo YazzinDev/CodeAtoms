@@ -91,9 +91,12 @@ class CompilationTraceAssemblyServiceTest {
                         JackCompilationStages.HACK,
                         JackCompilationStages.BINARY);
         assertThat(trace.representations())
+                .extracting(Representation::displayName)
+                .containsExactly("Jack", "AST", "Optimized AST", "Optimized Jack", "VM", "Hack", "Binary");
+        assertThat(trace.representations())
                 .extracting(Representation::sequenceNumber)
                 .containsExactly(0, 1, 2, 2, 3, 4, 5);
-        assertThat(representation(trace, JackCompilationStages.VM).sourceFile()).contains("Renamed.jack");
+        assertThat(representation(trace, JackCompilationStages.VM).sources()).contains("Renamed.jack");
         assertThat(representation(trace, JackCompilationStages.VM).id().value()).isEqualTo("VM_0");
     }
 

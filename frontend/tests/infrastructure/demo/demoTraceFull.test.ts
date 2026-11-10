@@ -37,8 +37,8 @@ describe("demoTraceFull", () => {
   });
 
   it.each([
-    { stage: JackStage.OPTIMIZED_JACK, expectedText: "let x = 5;" },
-    { stage: JackStage.VM, expectedText: "push constant 5\npop local 0" },
+    { sources: [], stage: JackStage.OPTIMIZED_JACK, expectedText: "let x = 5;" },
+    { sources: [], stage: JackStage.VM, expectedText: "push constant 5\npop local 0" },
   ])("shows the folded result in $stage", ({ stage, expectedText }) => {
     // Arrange
     const trace = structuredClone(demoTraceFull);

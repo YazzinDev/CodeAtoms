@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import java.util.List;
-import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EmptySource;
@@ -19,7 +18,13 @@ class RepresentationStageTest {
 
         // Act
         Representation representation = new Representation(
-                new RepresentationId("SOURCE"), stage, 0, new TextContent("", List.of()), List.of(), Optional.empty());
+                new RepresentationId("SOURCE"),
+                stage,
+                "Pascal source",
+                0,
+                new TextContent("", List.of()),
+                List.of(),
+                List.of());
 
         // Assert
         assertThat(representation.stage()).isEqualTo(stage);
@@ -31,7 +36,13 @@ class RepresentationStageTest {
     void rejectsBlankStage(String stage) {
         // Act
         Throwable failure = catchThrowable(() -> new Representation(
-                new RepresentationId("SOURCE"), stage, 0, new TextContent("", List.of()), List.of(), Optional.empty()));
+                new RepresentationId("SOURCE"),
+                stage,
+                "Pascal source",
+                0,
+                new TextContent("", List.of()),
+                List.of(),
+                List.of()));
 
         // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("stage");

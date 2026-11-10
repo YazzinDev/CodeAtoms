@@ -99,7 +99,7 @@ public final class CompilationTraceValidationService {
     private void validateSourceStates(CompilationTrace trace) {
         Set<SourceState> states = new HashSet<>();
         for (Representation representation : trace.representations()) {
-            if (representation.sourceFile().isEmpty() || !isSourceState(representation.stage())) {
+            if (!isSourceState(representation.stage())) {
                 continue;
             }
             // Original AST and JACK each occur once, independent of their sequence number.
@@ -107,9 +107,10 @@ public final class CompilationTraceValidationService {
                             || JackCompilationStages.JACK.equals(representation.stage())
                     ? 0
                     : representation.sequenceNumber();
-            SourceState state =
-                    new SourceState(representation.sourceFile().orElseThrow(), representation.stage(), sequence);
-            require(states.add(state), "Duplicate source state: " + state);
+            for (String source : representation.sources()) {
+                SourceState state = new SourceState(source, representation.stage(), sequence);
+                require(states.add(state), "Duplicate source state: " + state);
+            }
         }
     }
 
@@ -173,9 +174,7 @@ public final class CompilationTraceValidationService {
             String sourceFile) {
         Representation representation = representations.get(representationId);
         require(representation != null, "Unknown optimization representation: " + representationId);
-        require(
-                representation.sourceFile().filter(sourceFile::equals).isPresent(),
-                "Optimization source file mismatch");
+        require(representation.sources().contains(sourceFile), "Optimization source file mismatch");
         return representation;
     }
 

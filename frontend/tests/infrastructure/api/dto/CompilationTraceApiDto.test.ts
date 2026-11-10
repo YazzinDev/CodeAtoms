@@ -148,6 +148,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
     it("validates a complete representation DTO", () => {
       // Arrange
       const valid = {
+        sources: [],
         id: "REP_1",
         stage: "JACK",
         sequenceNumber: 0,

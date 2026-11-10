@@ -90,7 +90,9 @@ describe("Live Spring traces through binary", () => {
     const hack = trace.representations.find((representation) => representation.stage === "HACK")!;
     const vm = trace.representations.find(
       (representation) =>
-        representation.stage === "VM" && representation.sourceFile === "Main.jack",
+        representation.stage === "VM" &&
+        representation.sources.length === 1 &&
+        representation.sources[0] === "Main.jack",
     )!;
     const hackContent = hack.content as TextContent;
     const vmContent = vm.content as TextContent;
@@ -181,7 +183,7 @@ describe("Live Spring traces through binary", () => {
 
     // Assert
     expect(stages).toEqual(new Set(expectedStages));
-    expect(binary.sourceFile).toBeUndefined();
+    expect(binary.sources).toContain(compiled.representations[0].sources[0]);
     expect(words).not.toHaveLength(0);
     for (const word of words) {
       expect(word).toMatch(/^[01]{16}$/);
@@ -194,7 +196,9 @@ describe("Live Spring traces through binary", () => {
     const graphIndices = buildGraphIndices(trace);
     const source = trace.representations.find(
       (representation) =>
-        representation.stage === "JACK" && representation.sourceFile === "Helper.jack",
+        representation.stage === "JACK" &&
+        representation.sources.length === 1 &&
+        representation.sources[0] === "Helper.jack",
     )!;
     const content = source.content as TextContent;
     const fragmentId = content.fragmentMappings.find(
@@ -229,7 +233,9 @@ describe("Live Spring traces through binary", () => {
       const graphIndices = buildGraphIndices(trace);
       const startingRepresentation = trace.representations.find(
         (representation) =>
-          representation.stage === startingStage && representation.sourceFile === "Helper.jack",
+          representation.stage === startingStage &&
+          representation.sources.length === 1 &&
+          representation.sources[0] === "Helper.jack",
       )!;
       const startingContent = startingRepresentation.content as TextContent;
       const selectedOffset = startingContent.text.indexOf(
@@ -251,7 +257,8 @@ describe("Live Spring traces through binary", () => {
         trace.representations
           .filter(
             (representation) =>
-              representation.sourceFile === "Helper.jack" ||
+              (representation.sources.length === 1 &&
+                representation.sources[0] === "Helper.jack") ||
               representation.stage === "HACK" ||
               representation.stage === "BINARY",
           )
@@ -264,9 +271,9 @@ describe("Live Spring traces through binary", () => {
         ...relatedFragments.directFragmentIds,
         ...relatedFragments.contextualFragmentIds,
       ]) {
-        expect(graphIndices.representationByFragmentId.get(fragmentId)!.sourceFile).not.toBe(
+        expect(graphIndices.representationByFragmentId.get(fragmentId)!.sources).not.toEqual([
           "Main.jack",
-        );
+        ]);
       }
     },
   );
@@ -278,11 +285,17 @@ describe("Live Spring traces through binary", () => {
 
     // Act
     const mainFragments = resolveRepresentationFragments(
-      trace.representations.filter((representation) => representation.sourceFile === "Main.jack"),
+      trace.representations.filter(
+        (representation) =>
+          representation.sources.length === 1 && representation.sources[0] === "Main.jack",
+      ),
       graphIndices,
     );
     const helperFragments = resolveRepresentationFragments(
-      trace.representations.filter((representation) => representation.sourceFile === "Helper.jack"),
+      trace.representations.filter(
+        (representation) =>
+          representation.sources.length === 1 && representation.sources[0] === "Helper.jack",
+      ),
       graphIndices,
     );
     const binaryRepresentation = trace.representations.find(
@@ -320,15 +333,19 @@ describe("Live Spring traces through binary", () => {
     // Arrange
     const compiled = deserializeCompilationTrace(JSON.stringify(response.trace));
     const indices = buildGraphIndices(compiled);
-    const sourceFile = compiled.representations[0].sourceFile!;
+    const sourceFile = compiled.representations[0].sources[0];
 
     // Act
     const owned = resolveRepresentationFragments(
-      compiled.representations.filter((representation) => representation.sourceFile === sourceFile),
+      compiled.representations.filter(
+        (representation) =>
+          representation.sources.length === 1 && representation.sources[0] === sourceFile,
+      ),
       indices,
     );
     const supportingVm = compiled.representations.filter(
-      (representation) => representation.stage === "VM" && !representation.sourceFile,
+      (representation) =>
+        representation.stage === "VM" && !representation.sources.includes(sourceFile),
     );
 
     // Assert
@@ -354,7 +371,8 @@ describe("Live Spring traces through binary", () => {
       const bootstrapFragments = resolveRepresentationFragments([bootstrapVm], focusedIndices);
       const sourceFragments = resolveRepresentationFragments(
         compiledTrace.representations.filter(
-          (representation) => representation.sourceFile === "Main.jack",
+          (representation) =>
+            representation.sources.length === 1 && representation.sources[0] === "Main.jack",
         ),
         focusedIndices,
       );

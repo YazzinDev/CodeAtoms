@@ -30,6 +30,7 @@ export class GraphTestData {
       optimizationSteps: [],
       representations: [
         {
+          sources: [],
           id: "REP_JACK",
           stage: JackStage.JACK,
           sequenceNumber: 0,
@@ -62,6 +63,7 @@ export class GraphTestData {
           ],
         },
         {
+          sources: [],
           id: "REP_AST",
           stage: JackStage.AST,
           sequenceNumber: 1,
@@ -125,6 +127,7 @@ export class GraphTestData {
     const relations: Relation[] = baseTrace.relations.slice();
 
     representations.push({
+      sources: [],
       id: "REP_VM",
       stage: JackStage.VM,
       sequenceNumber: 2,
@@ -225,6 +228,7 @@ export class GraphTestData {
       optimizationSteps: [],
       representations: [
         {
+          sources: [],
           id: "REP_REWRITE_BEFORE",
           stage: JackStage.AST,
           sequenceNumber: 1,
@@ -247,6 +251,7 @@ export class GraphTestData {
           ],
         },
         {
+          sources: [],
           id: "REP_REWRITE_AFTER",
           stage: JackStage.OPTIMIZED_AST,
           sequenceNumber: 2,
@@ -338,6 +343,7 @@ export class GraphTestData {
     const relations: Relation[] = baseTrace.relations.slice();
 
     representations.push({
+      sources: [],
       id: "REP_OPT_AST",
       stage: JackStage.OPTIMIZED_AST,
       sequenceNumber: 2,
@@ -384,6 +390,7 @@ export class GraphTestData {
     const relations: Relation[] = convergingTrace.relations.slice();
 
     representations.push({
+      sources: [],
       id: "REP_SIMPLIFICATION_VM",
       stage: JackStage.VM,
       sequenceNumber: 2,
@@ -430,6 +437,7 @@ export class GraphTestData {
       optimizationSteps: [],
       representations: [
         {
+          sources: [],
           id: "REP_VM_ADD",
           stage: JackStage.VM,
           sequenceNumber: 0,
@@ -445,6 +453,7 @@ export class GraphTestData {
           fragments: [{ id: "V_ADD", type: VmFragmentType.ARITHMETIC_INSTRUCTION }],
         },
         {
+          sources: [],
           id: "REP_HACK_ADD",
           stage: JackStage.HACK,
           sequenceNumber: 1,
@@ -521,6 +530,7 @@ export class GraphTestData {
    */
   static createMixedReachabilityTrace(): CompilationTrace {
     const jackRepresentation: Representation = {
+      sources: [],
       id: "REP_JACK_SIMPLIFICATION",
       stage: JackStage.JACK,
       sequenceNumber: 0,
@@ -600,23 +610,23 @@ export class GraphTestData {
     const afterJack = "GRAPH_OPTIMIZED_JACK";
     const representations = trace.representations.map((representation) =>
       representation === source || representation === target
-        ? { ...representation, sourceFile }
+        ? { ...representation, sources: [sourceFile] }
         : representation,
     );
     representations.push(
       {
+        sources: [sourceFile],
         id: beforeJack,
         stage: JackStage.JACK,
         sequenceNumber: 0,
-        sourceFile,
         content: { text: "", fragmentMappings: [] },
         fragments: [],
       },
       {
+        sources: [sourceFile],
         id: afterJack,
         stage: JackStage.OPTIMIZED_JACK,
         sequenceNumber: target.sequenceNumber,
-        sourceFile,
         content: { text: "", fragmentMappings: [] },
         fragments: [],
       },
@@ -646,6 +656,7 @@ export class GraphTestData {
     sequenceNumber: number,
   ): Representation {
     return {
+      sources: [],
       id: "REP_SIMPLIFICATION_BEFORE",
       stage: JackStage.AST,
       sequenceNumber,
@@ -678,6 +689,7 @@ export class GraphTestData {
     sequenceNumber: number,
   ): Representation {
     return {
+      sources: [],
       id: "REP_SIMPLIFICATION_AFTER",
       stage: JackStage.OPTIMIZED_AST,
       sequenceNumber,

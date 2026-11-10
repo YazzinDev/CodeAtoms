@@ -8,9 +8,7 @@ export const RepresentationDbMapper = {
   toDomain(storedRepresentation: RepresentationDbDto): Representation {
     return {
       id: storedRepresentation.id,
-      ...(storedRepresentation.sourceFile !== undefined
-        ? { sourceFile: storedRepresentation.sourceFile }
-        : {}),
+      sources: [...storedRepresentation.sources],
       stage: storedRepresentation.stage,
       ...(storedRepresentation.displayName !== undefined
         ? { displayName: storedRepresentation.displayName }
@@ -26,7 +24,7 @@ export const RepresentationDbMapper = {
   toDto(representation: Representation): RepresentationDbDto {
     return {
       id: representation.id,
-      ...(representation.sourceFile !== undefined ? { sourceFile: representation.sourceFile } : {}),
+      sources: [...representation.sources],
       stage: representation.stage,
       ...(representation.displayName !== undefined
         ? { displayName: representation.displayName }

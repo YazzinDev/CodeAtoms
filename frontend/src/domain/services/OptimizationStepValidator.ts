@@ -49,8 +49,8 @@ export function validateOptimizationSteps(
 
     // All four views must belong to the same source file as the optimization.
     const representations = [beforeAst, beforeJack, afterAst, afterJack];
-    const sourceMatches = representations.every(
-      (representation) => representation.sourceFile === optimizationStep.sourceFile,
+    const sourceMatches = representations.every((representation) =>
+      representation.sources.includes(optimizationStep.sourceFile),
     );
     // The first state can be original. Later states use matching optimized AST and JACK views.
     const beforeMatches =
@@ -127,7 +127,7 @@ function validateSourceStates(representations: readonly Representation[]): Valid
   const states = new Set<string>();
   for (const representation of representations) {
     // Only file-owned source stages identify AST and JACK states.
-    if (!representation.sourceFile || !isSourceStage(representation.stage)) {
+    if (!isSourceStage(representation.stage)) {
       continue;
     }
     // Original AST and JACK each occur once, regardless of their sequence numbers.
@@ -135,17 +135,18 @@ function validateSourceStates(representations: readonly Representation[]): Valid
       representation.stage === JackStage.AST || representation.stage === JackStage.JACK
         ? 0
         : representation.sequenceNumber;
-    const key = JSON.stringify([representation.sourceFile, representation.stage, sequence]);
-
-    // Duplicate keys make a source state ambiguous.
-    if (states.has(key)) {
-      errors.push({
-        code: "DUPLICATE_SOURCE_STATE",
-        message: `Duplicate source state for representation '${representation.id}'.`,
-        representationId: representation.id,
-      });
+    for (const sourceName of representation.sources) {
+      const key = JSON.stringify([sourceName, representation.stage, sequence]);
+      // Duplicate keys make a source state ambiguous.
+      if (states.has(key)) {
+        errors.push({
+          code: "DUPLICATE_SOURCE_STATE",
+          message: `Duplicate source state for representation '${representation.id}'.`,
+          representationId: representation.id,
+        });
+      }
+      states.add(key);
     }
-    states.add(key);
   }
   return errors;
 }

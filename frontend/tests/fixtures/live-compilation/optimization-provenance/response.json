@@ -4,6 +4,7 @@
       {
         "id": "JACK_0",
         "stage": "JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -493,12 +494,12 @@
             "id": "J_68",
             "type": "VARIABLE_REFERENCE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "AST_0",
         "stage": "AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -856,12 +857,12 @@
             "id": "A_69",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 2,
         "content": {
@@ -1191,12 +1192,12 @@
             "id": "OA_107",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 2,
         "content": {
@@ -1647,12 +1648,12 @@
             "id": "OJ_290",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_1",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 3,
         "content": {
@@ -1954,12 +1955,12 @@
             "id": "OA_138",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_1",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 3,
         "content": {
@@ -2371,12 +2372,12 @@
             "id": "OJ_321",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_2",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 4,
         "content": {
@@ -2650,12 +2651,12 @@
             "id": "OA_166",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_2",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 4,
         "content": {
@@ -3028,12 +3029,12 @@
             "id": "OJ_349",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_3",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 5,
         "content": {
@@ -3240,12 +3241,12 @@
             "id": "OA_187",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_3",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 5,
         "content": {
@@ -3527,12 +3528,12 @@
             "id": "OJ_370",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_4",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 6,
         "content": {
@@ -3682,12 +3683,12 @@
             "id": "OA_202",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_4",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 6,
         "content": {
@@ -3891,12 +3892,12 @@
             "id": "OJ_385",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_5",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 7,
         "content": {
@@ -4046,12 +4047,12 @@
             "id": "OA_217",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_5",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 7,
         "content": {
@@ -4255,12 +4256,12 @@
             "id": "OJ_400",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_6",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 8,
         "content": {
@@ -4382,12 +4383,12 @@
             "id": "OA_229",
             "type": "VARIABLE_REFERENCE_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_6",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 8,
         "content": {
@@ -4552,12 +4553,12 @@
             "id": "OJ_412",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_7",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 9,
         "content": {
@@ -4679,12 +4680,12 @@
             "id": "OA_241",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_7",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 9,
         "content": {
@@ -4849,12 +4850,12 @@
             "id": "OJ_424",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_8",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 10,
         "content": {
@@ -4948,12 +4949,12 @@
             "id": "OA_250",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_8",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 10,
         "content": {
@@ -5079,12 +5080,12 @@
             "id": "OJ_433",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_AST_0_9",
         "stage": "OPTIMIZED_AST",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "sequenceNumber": 11,
         "content": {
@@ -5150,12 +5151,12 @@
             "id": "OA_256",
             "type": "INTEGER_CONSTANT_NODE"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "OPTIMIZED_JACK_0_9",
         "stage": "OPTIMIZED_JACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
         "sequenceNumber": 11,
         "content": {
@@ -5242,12 +5243,12 @@
             "id": "OJ_439",
             "type": "CLASS"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "VM_0",
         "stage": "VM",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "VM",
         "sequenceNumber": 12,
         "content": {
@@ -5334,12 +5335,12 @@
             "id": "V_442",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "OptimizationDemo.jack"
+        ]
       },
       {
         "id": "HACK",
         "stage": "HACK",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Hack",
         "sequenceNumber": 13,
         "content": {
@@ -7641,6 +7642,7 @@
       {
         "id": "BINARY",
         "stage": "BINARY",
+        "sources": ["OptimizationDemo.jack"],
         "displayName": "Binary",
         "sequenceNumber": 14,
         "content": {

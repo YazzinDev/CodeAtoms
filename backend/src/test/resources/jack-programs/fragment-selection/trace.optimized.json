@@ -2,7 +2,7 @@
   "representations": [
     {
       "id": "JACK_0",
-      "stage": "JACK",
+      "stage": "JACK", "displayName": "Jack", "sources": ["Example.jack"],
       "displayName": "Jack",
       "sequenceNumber": 0,
       "content": {
@@ -947,12 +947,11 @@
           "id": "J_137",
           "type": "SUBROUTINE_CALL"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "AST_0",
-      "stage": "AST",
+      "stage": "AST", "displayName": "AST", "sources": ["Example.jack"],
       "displayName": "AST",
       "sequenceNumber": 1,
       "content": {
@@ -1632,12 +1631,11 @@
           "id": "A_138",
           "type": "SUBROUTINE_CALL_NODE"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "OPTIMIZED_AST_0",
-      "stage": "OPTIMIZED_AST",
+      "stage": "OPTIMIZED_AST", "displayName": "Optimized AST", "sources": ["Example.jack"],
       "displayName": "Optimized AST",
       "sequenceNumber": 2,
       "content": {
@@ -2289,12 +2287,11 @@
           "id": "OA_210",
           "type": "SUBROUTINE_CALL_NODE"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "OPTIMIZED_JACK_0",
-      "stage": "OPTIMIZED_JACK",
+      "stage": "OPTIMIZED_JACK", "displayName": "Optimized Jack", "sources": ["Example.jack"],
       "displayName": "Optimized Jack",
       "sequenceNumber": 2,
       "content": {
@@ -3174,12 +3171,11 @@
           "id": "OJ_277",
           "type": "CLASS"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     },
     {
       "id": "VM_0",
-      "stage": "VM",
+      "stage": "VM", "displayName": "VM", "sources": ["Example.jack"],
       "displayName": "VM",
       "sequenceNumber": 3,
       "content": {
@@ -4479,8 +4475,7 @@
           "id": "V_372",
           "type": "RETURN_INSTRUCTION"
         }
-      ],
-      "sourceFile": "Example.jack"
+      ]
     }
   ],
   "relations": [

@@ -29,16 +29,20 @@ export class IndexedDbWorkspaceRepository implements WorkspaceRepository {
   /** Loads both records from the same database snapshot before validating their contents. */
   private async readWorkspace(): Promise<WorkspaceRestoreResult> {
     const database = await this.database;
-    const transaction = database.transaction(["projects", "traces"], "readonly");
+    const transaction = database.transaction(["projects", "traces"], "readwrite");
     const [project, trace] = await Promise.all([
       transaction.objectStore("projects").get("current"),
       transaction.objectStore("traces").get("current"),
     ]);
-    await transaction.done;
     const workspaceRestoreResult: WorkspaceRestoreResult = WorkspaceDbMapper.toDomain(
       project,
       trace,
     );
+    // Invalid trace data is discarded while the saved source project remains available.
+    if (trace != null && workspaceRestoreResult.workspace?.trace === null) {
+      await transaction.objectStore("traces").delete("current");
+    }
+    await transaction.done;
     this.savedTrace = workspaceRestoreResult.workspace?.trace;
     return workspaceRestoreResult;
   }

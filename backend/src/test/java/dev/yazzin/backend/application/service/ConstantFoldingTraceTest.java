@@ -37,7 +37,7 @@ class ConstantFoldingTraceTest {
                 .toList();
         Representation vm = trace.representations().stream()
                 .filter(rep -> JackCompilationStages.VM.equals(rep.stage())
-                        && rep.sourceFile().isPresent())
+                        && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
 
@@ -111,7 +111,7 @@ class ConstantFoldingTraceTest {
                 .orElseThrow();
         Representation vm = trace.representations().stream()
                 .filter(representation -> JackCompilationStages.VM.equals(representation.stage())
-                        && representation.sourceFile().isPresent())
+                        && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
 

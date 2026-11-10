@@ -15,6 +15,7 @@ import dev.yazzin.backend.domain.observation.trace.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -169,9 +170,22 @@ public final class CompilationTraceAssemblyService {
             Representation hackRepresentation,
             Optional<Representation> binaryRepresentation) {
         List<Representation> representations = new ArrayList<>(sourceRepresentations);
-        representations.addAll(supportVmRepresentations);
-        representations.add(hackRepresentation);
-        binaryRepresentation.ifPresent(representations::add);
+        Set<String> sourceNames = new LinkedHashSet<>();
+        sourceRepresentations.forEach(representation -> sourceNames.addAll(representation.sources()));
+        for (Representation support : supportVmRepresentations) {
+            String supportId = support.id().value();
+            String sourceName = supportId.equals("VM_BOOTSTRAP") ? "Bootstrap" : supportId.substring(6) + " (OS)";
+            while (sourceNames.contains(sourceName)) {
+                sourceName += " (support)";
+            }
+            sourceNames.add(sourceName);
+            representations.add(support.withSources(List.of(sourceName)));
+        }
+        List<String> sharedSources = List.copyOf(sourceNames);
+        representations.add(hackRepresentation.withSources(sharedSources));
+        binaryRepresentation
+                .map(representation -> representation.withSources(sharedSources))
+                .ifPresent(representations::add);
         return List.copyOf(representations);
     }
 
@@ -213,6 +227,7 @@ public final class CompilationTraceAssemblyService {
                 sourceDocument,
                 sourceRepresentationId(JackCompilationStages.AST, sourceIndex),
                 JackCompilationStages.AST,
+                "AST",
                 1,
                 observations.astFragments());
 
@@ -266,6 +281,7 @@ public final class CompilationTraceAssemblyService {
                     sourceDocument,
                     optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex),
                     JackCompilationStages.OPTIMIZED_AST,
+                    "Optimized AST",
                     sequenceNumber,
                     observations.optimizedAstFragmentsFor(classNodeToProject));
 

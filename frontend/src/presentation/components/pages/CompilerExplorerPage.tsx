@@ -28,7 +28,6 @@ import { OptimizationComparisonView } from "../organisms/OptimizationComparisonV
 import "./CompilerExplorerPage.css";
 import "../organisms/representation-panel/representationPanels.css";
 
-import { JackStage } from "../../../domain/model/representation/JackStage";
 import {
   resolveRepresentationFragments,
   resolveFragmentDepths,
@@ -107,7 +106,12 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       return undefined;
     }
 
-    return resolveRepresentationFragments(activeTraceTab.representations, graphIndices);
+    return resolveRepresentationFragments(
+      activeTraceTab.representations.filter(
+        (representation) => representation.sources.length === 1,
+      ),
+      graphIndices,
+    );
   }, [activeTraceTab, graphIndices]);
   const fragmentDepths = useMemo(() => resolveFragmentDepths(graphIndices), [graphIndices]);
 
@@ -203,13 +207,13 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     [handleRestoreAllRepresentations, reopenTraceTab],
   );
 
-  /** Selects a fragment and opens its tab when HACK or BINARY code is clicked. */
+  /** Selects a fragment and opens its source tab when shared output has one owner. */
   const handleFragmentClick = useCallback(
     (targetFragmentId: FragmentId, sourceRepresentationId?: RepresentationId): void => {
       selectFragment(targetFragmentId, sourceRepresentationId);
-      const selectedStage = graphIndices.representationByFragmentId.get(targetFragmentId)?.stage;
-      // Clicks in source code or optimization steps should keep the current tab.
-      if (selectedStage !== JackStage.HACK && selectedStage !== JackStage.BINARY) {
+      const selectedRepresentation = graphIndices.representationByFragmentId.get(targetFragmentId);
+      // Only shared output needs its source tab resolved through incoming relations.
+      if (!selectedRepresentation || selectedRepresentation.sources.length <= 1) {
         return;
       }
       const targetTabKey = resolveFragmentTraceTabKey(targetFragmentId, traceTabs, graphIndices);
@@ -328,10 +332,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                       fragmentById={graphIndices.fragmentById}
                       fragmentDepths={fragmentDepths}
                       sourceFileFragments={
-                        representation.stage === JackStage.HACK ||
-                        representation.stage === JackStage.BINARY
-                          ? focusedTabFragments
-                          : undefined
+                        representation.sources.length > 1 ? focusedTabFragments : undefined
                       }
                       selectedDirectFragmentIds={relatedFragments.directFragmentIds}
                       selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}

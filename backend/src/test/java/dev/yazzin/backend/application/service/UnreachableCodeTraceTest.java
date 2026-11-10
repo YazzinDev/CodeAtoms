@@ -81,7 +81,7 @@ class UnreachableCodeTraceTest {
         }
         Representation vm = trace.representations().stream()
                 .filter(representation -> JackCompilationStages.VM.equals(representation.stage())
-                        && representation.sourceFile().isPresent())
+                        && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
         assertThat(vm.sequenceNumber()).isEqualTo(11);

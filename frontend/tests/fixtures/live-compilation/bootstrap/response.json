@@ -4,6 +4,7 @@
       {
         "id": "JACK_0",
         "stage": "JACK",
+        "sources": ["Main.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -64,12 +65,12 @@
             "id": "J_3",
             "type": "RETURN_STATEMENT"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "AST_0",
         "stage": "AST",
+        "sources": ["Main.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -116,12 +117,12 @@
             "id": "A_4",
             "type": "RETURN_STATEMENT_NODE"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "VM_0",
         "stage": "VM",
+        "sources": ["Main.jack"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -208,12 +209,12 @@
             "id": "V_22",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "Main.jack"
+        ]
       },
       {
         "id": "JACK_1",
         "stage": "JACK",
+        "sources": ["Sys.jack"],
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
@@ -300,12 +301,12 @@
             "id": "J_15",
             "type": "RETURN_STATEMENT"
           }
-        ],
-        "sourceFile": "Sys.jack"
+        ]
       },
       {
         "id": "AST_1",
         "stage": "AST",
+        "sources": ["Sys.jack"],
         "displayName": "AST",
         "sequenceNumber": 1,
         "content": {
@@ -371,12 +372,12 @@
             "id": "A_16",
             "type": "RETURN_STATEMENT_NODE"
           }
-        ],
-        "sourceFile": "Sys.jack"
+        ]
       },
       {
         "id": "VM_1",
         "stage": "VM",
+        "sources": ["Sys.jack"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -502,12 +503,12 @@
             "id": "V_31",
             "type": "RETURN_INSTRUCTION"
           }
-        ],
-        "sourceFile": "Sys.jack"
+        ]
       },
       {
         "id": "VM_BOOTSTRAP",
         "stage": "VM",
+        "sources": ["Bootstrap"],
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
@@ -573,6 +574,7 @@
       {
         "id": "HACK",
         "stage": "HACK",
+        "sources": ["Main.jack", "Sys.jack", "Bootstrap"],
         "displayName": "Hack",
         "sequenceNumber": 3,
         "content": {
@@ -9127,6 +9129,7 @@
       {
         "id": "BINARY",
         "stage": "BINARY",
+        "sources": ["Main.jack", "Sys.jack", "Bootstrap"],
         "displayName": "Binary",
         "sequenceNumber": 4,
         "content": {

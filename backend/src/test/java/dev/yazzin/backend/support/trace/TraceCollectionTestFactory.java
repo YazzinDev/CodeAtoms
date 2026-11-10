@@ -17,7 +17,6 @@ import dev.yazzin.backend.domain.model.trace.representation.content.TreeNode;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 
 /** Small constructor inputs for copy and immutability checks, independent of transport fixtures. */
@@ -48,12 +47,13 @@ public final class TraceCollectionTestFactory {
         return new Representation(
                 new RepresentationId(JackCompilationStages.AST),
                 JackCompilationStages.AST,
+                "AST",
                 sequenceNumber,
                 new TreeContent(List.of(treeWithMutableChildren().treeNode())),
                 List.of(
                         new Fragment(ROOT_FRAGMENT, AstFragmentType.STATEMENT_BLOCK_NODE),
                         new Fragment(CHILD_FRAGMENT, AstFragmentType.INTEGER_CONSTANT_NODE)),
-                Optional.empty());
+                List.of());
     }
 
     /** Keeps the original, nonempty child list accessible to test the node's defensive copy. */

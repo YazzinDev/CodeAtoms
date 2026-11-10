@@ -7,7 +7,6 @@ import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.OptimizedJackFragment;
 import java.util.List;
-import java.util.Optional;
 
 /**
  * Builds an OPTIMIZED_JACK representation from rendered JACK text and collected fragments.
@@ -27,10 +26,11 @@ public final class OptimizedJackRepresentationProjectionService {
         return new Representation(
                 representationId,
                 JackCompilationStages.OPTIMIZED_JACK,
+                "Optimized Jack",
                 sequenceNumber,
                 content,
                 classFragments.stream().map(OptimizedJackFragment::fragment).toList(),
-                Optional.of(sourceDocument.sourceFileName()));
+                List.of(sourceDocument.sourceFileName()));
     }
 
     /** Selects fragments from this rendered document, keeping separate classes and optimization steps apart. */

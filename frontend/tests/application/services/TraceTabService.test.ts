@@ -47,8 +47,8 @@ describe("Machine fragment tab ownership", () => {
   });
 
   it.each([
-    { fragmentId: "H_1797", expectedTabKey: "VM_OS_Math" },
-    { fragmentId: "B_4450", expectedTabKey: "VM_OS_Math" },
+    { fragmentId: "H_1797", expectedTabKey: "source:Math (OS)" },
+    { fragmentId: "B_4450", expectedTabKey: "source:Math (OS)" },
     { fragmentId: "H_78", expectedTabKey: "source:Helper.jack" },
     { fragmentId: "B_1798", expectedTabKey: "source:Helper.jack" },
   ])("resolves $fragmentId to $expectedTabKey", ({ fragmentId, expectedTabKey }) => {
@@ -75,7 +75,7 @@ describe("Machine fragment tab ownership", () => {
     );
 
     // Assert
-    expect(tabKey).toBe("VM_BOOTSTRAP");
+    expect(tabKey).toBe("source:Bootstrap");
   });
 
   it("keeps machine fragments without incoming provenance in the current tab", () => {
@@ -124,7 +124,7 @@ describe("OS and bootstrap tabs", () => {
     const mathTab = buildTraceTabs(trace).find((traceTab) => traceTab.label === "Math (OS)")!;
 
     // Assert
-    expect(mathTab.representations[0].sourceFile).toBeUndefined();
+    expect(mathTab.representations[0].sources).toEqual(["Math (OS)"]);
   });
 
   it("focuses the OS binary instructions separately from the caller's instructions", () => {
@@ -137,10 +137,13 @@ describe("OS and bootstrap tabs", () => {
 
     // Act
     const projectFragments = resolveRepresentationFragments(
-      projectTab.representations,
+      projectTab.representations.filter((representation) => representation.sources.length === 1),
       graphIndices,
     );
-    const mathFragments = resolveRepresentationFragments(mathTab.representations, graphIndices);
+    const mathFragments = resolveRepresentationFragments(
+      mathTab.representations.filter((representation) => representation.sources.length === 1),
+      graphIndices,
+    );
 
     // Assert
     const mathBinary = [...mathFragments].filter(
