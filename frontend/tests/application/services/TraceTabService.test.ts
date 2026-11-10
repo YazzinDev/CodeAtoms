@@ -173,6 +173,50 @@ describe("OS and bootstrap tabs", () => {
 });
 
 describe("Main view optimization states", () => {
+  it("selects final states by reference when stages have producer-defined names", () => {
+    const trace = optimizationStatesTrace();
+    const customTrace = {
+      ...trace,
+      representations: trace.representations.map((representation, index) => ({
+        ...representation,
+        stage: `CUSTOM_${index}`,
+      })),
+    };
+    const mainTab = buildTraceTabs(customTrace).find((traceTab) => traceTab.label === "Main.jack")!;
+
+    const visibleIds = selectMainViewRepresentations(customTrace, mainTab).map(
+      (representation) => representation.id,
+    );
+
+    expect(visibleIds).toEqual([
+      "JACK_0",
+      "AST_0",
+      "OPTIMIZED_AST_0_1",
+      "OPTIMIZED_JACK_0_1",
+      "VM_0",
+      "HACK",
+      "BINARY",
+    ]);
+  });
+
+  it("keeps a representation not referenced by any optimization step", () => {
+    const trace = optimizationStatesTrace();
+    const traceWithoutHistory = {
+      ...trace,
+      relations: trace.relations.filter((relation) => relation.type !== RelationType.OPTIMIZED_TO),
+      optimizationSteps: [],
+    };
+    const mainTab = buildTraceTabs(traceWithoutHistory).find(
+      (traceTab) => traceTab.label === "Main.jack",
+    )!;
+
+    const visibleIds = selectMainViewRepresentations(traceWithoutHistory, mainTab).map(
+      (representation) => representation.id,
+    );
+
+    expect(visibleIds).toContain("OPTIMIZED_AST_0");
+  });
+
   it.each([
     {
       label: "Main.jack",
@@ -225,7 +269,7 @@ describe("Main view optimization states", () => {
 
       // Assert
       expect(graphIndices.representationByFragmentId.get(intermediateFragmentId)?.id).toBe(
-        trace.optimizationSteps[0].afterAst,
+        trace.optimizationSteps[0].afterRepresentationIds[1],
       );
       expect(relatedFragments.fragments).toContain(finalFragmentId);
     },

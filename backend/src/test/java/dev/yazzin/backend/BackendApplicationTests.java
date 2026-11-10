@@ -271,10 +271,13 @@ class BackendApplicationTests {
         assertThat(steps)
                 .allSatisfy(
                         step -> assertThat(step.path("sourceFile").asString()).isEqualTo("First.jack"));
-        assertThat(steps.getFirst().path("beforeAst").asString()).isEqualTo("AST_0");
-        assertThat(steps.getFirst().path("beforeJack").asString()).isEqualTo("JACK_0");
-        assertThat(steps.getLast().path("beforeAst").asString())
-                .isEqualTo(steps.getFirst().path("afterAst").asString());
+        assertThat(steps.getFirst().path("beforeRepresentationIds").get(1).asString())
+                .isEqualTo("AST_0");
+        assertThat(steps.getFirst().path("beforeRepresentationIds").get(0).asString())
+                .isEqualTo("JACK_0");
+        assertThat(steps.getLast().path("beforeRepresentationIds").get(1).asString())
+                .isEqualTo(
+                        steps.getFirst().path("afterRepresentationIds").get(1).asString());
         assertThat(trace.path("relations").valueStream().toList()).anySatisfy(relation -> {
             assertThat(relation.path("id").asString())
                     .isEqualTo(steps.getLast().path("relationId").asString());

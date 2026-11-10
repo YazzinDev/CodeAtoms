@@ -230,6 +230,34 @@ describe("Browser workspace repository", () => {
     expect(await database.get("traces", "current")).toBeUndefined();
   });
 
+  it("deletes a trace with the former optimization step format", async () => {
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { optimizationSteps: Record<string, unknown>[] };
+    };
+    const optimizationStep = traceRecord.trace.optimizationSteps[0];
+    const beforeIds = optimizationStep.beforeRepresentationIds as string[];
+    const afterIds = optimizationStep.afterRepresentationIds as string[];
+    delete optimizationStep.beforeRepresentationIds;
+    delete optimizationStep.afterRepresentationIds;
+    Object.assign(optimizationStep, {
+      beforeJack: beforeIds[0],
+      beforeAst: beforeIds[1],
+      afterJack: afterIds[0],
+      afterAst: afterIds[1],
+    });
+    await database.put("traces", traceRecord, "current");
+
+    const restored = await repository.loadWorkspace();
+
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
   it("rejects a corrupt project record and preserves its stored contents", async () => {
     // Arrange
     const database = await openTestDatabase();

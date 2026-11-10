@@ -5,12 +5,64 @@ import {
 } from "../../fixtures/live-compilation/compilationTraces";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
 } from "../../../src/application/services/OptimizationComparisonService";
 
 describe("Optimization comparison", () => {
+  it("follows mappings through multiple views on the same side", () => {
+    const trace = controlFlowTrace();
+    const step = trace.optimizationSteps[0];
+    const originalIndices = buildGraphIndices(trace);
+    const originalComparison = resolveOptimizationComparison(trace, step, originalIndices);
+    const jackFragmentId = [...originalComparison.beforeFragments].find(
+      (fragmentId) =>
+        originalIndices.representationByFragmentId.get(fragmentId)?.id ===
+        step.beforeRepresentationIds[0],
+    )!;
+    const extraRepresentation = {
+      id: "EXTRA_VIEW",
+      stage: "CUSTOM_VIEW",
+      sequenceNumber: 0,
+      sources: [step.sourceFile],
+      content: {
+        text: "x",
+        fragmentMappings: [
+          { fragmentId: "EXTRA_FRAGMENT", ranges: [{ startOffset: 0, endOffset: 0 }] },
+        ],
+      },
+      fragments: [{ id: "EXTRA_FRAGMENT", type: "CUSTOM_FRAGMENT" }],
+    };
+    const extendedStep = {
+      ...step,
+      beforeRepresentationIds: [...step.beforeRepresentationIds, extraRepresentation.id],
+    };
+    const extendedTrace = {
+      ...trace,
+      representations: [...trace.representations, extraRepresentation],
+      relations: [
+        ...trace.relations,
+        {
+          id: "EXTRA_MAPPING",
+          type: RelationType.MAPS_TO,
+          sources: new Set([jackFragmentId]),
+          targets: new Set(["EXTRA_FRAGMENT"]),
+        },
+      ],
+    };
+
+    const comparison = resolveOptimizationComparison(
+      extendedTrace,
+      extendedStep,
+      buildGraphIndices(extendedTrace),
+    );
+
+    expect(comparison.beforeFragments).toContain("EXTRA_FRAGMENT");
+    expect(comparison.afterFragments).not.toContain("EXTRA_FRAGMENT");
+  });
+
   it("marks the relation roots and their JACK fragments for both retained statements", () => {
     // Arrange
     const trace = controlFlowTrace();
@@ -28,13 +80,15 @@ describe("Optimization comparison", () => {
     expect(
       [...comparison.beforeFragments].filter(
         (fragmentId) =>
-          graphIndices.representationByFragmentId.get(fragmentId)?.id === comparison.beforeJack.id,
+          graphIndices.representationByFragmentId.get(fragmentId)?.id ===
+          comparison.beforeRepresentations[0].id,
       ),
     ).not.toHaveLength(0);
     expect(
       [...comparison.afterFragments].filter(
         (fragmentId) =>
-          graphIndices.representationByFragmentId.get(fragmentId)?.id === comparison.afterJack.id,
+          graphIndices.representationByFragmentId.get(fragmentId)?.id ===
+          comparison.afterRepresentations[0].id,
       ),
     ).toHaveLength(2);
   });
@@ -53,7 +107,9 @@ describe("Optimization comparison", () => {
 
     // Act
     const related = traverseRepresentationsBreadthFirst(removedFragmentId, scoped);
-    const afterIds = new Set([comparison.afterAst.id, comparison.afterJack.id]);
+    const afterIds = new Set(
+      comparison.afterRepresentations.map((representation) => representation.id),
+    );
 
     // Assert
     expect(comparison.beforeFragments.size).toBeGreaterThan(0);
@@ -79,12 +135,11 @@ describe("Optimization comparison", () => {
     const scoped = scopeOptimizationGraph(graphIndices, comparison);
 
     // Assert
-    const visibleIds = new Set([
-      comparison.beforeJack.id,
-      comparison.beforeAst.id,
-      comparison.afterAst.id,
-      comparison.afterJack.id,
-    ]);
+    const visibleIds = new Set(
+      [...comparison.beforeRepresentations, ...comparison.afterRepresentations].map(
+        (representation) => representation.id,
+      ),
+    );
     expect(
       new Set(
         [...scoped.representationByFragmentId.values()].map((representation) => representation.id),

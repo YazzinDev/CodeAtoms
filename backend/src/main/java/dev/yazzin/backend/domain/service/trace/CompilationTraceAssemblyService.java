@@ -156,10 +156,10 @@ public final class CompilationTraceAssemblyService {
                 step.rule(),
                 step.explanation(),
                 collectedCompilation.sourceDocuments().get(sourceIndex).sourceFileName(),
-                beforeAst,
-                beforeJack,
-                optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex),
-                optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                List.of(beforeJack, beforeAst),
+                List.of(
+                        optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
+                        optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex)),
                 relationId);
     }
 

@@ -14,15 +14,14 @@ import {
   deserializeCompilationTrace,
   serializeCompilationTrace,
 } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
+import { optimizationStatesTrace } from "../../../fixtures/live-compilation/compilationTraces";
 
 const step: OptimizationStep = {
   rule: OptimizationRule.CONSTANT_FOLDING,
   explanation: "Evaluate constant operands.",
   sourceFile: "Main.jack",
-  beforeAst: "AST_0",
-  beforeJack: "JACK_0",
-  afterAst: "OPTIMIZED_AST_0",
-  afterJack: "OPTIMIZED_JACK_0",
+  beforeRepresentationIds: ["JACK_0", "AST_0"],
+  afterRepresentationIds: ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
   relationId: "R_0",
 };
 
@@ -76,6 +75,57 @@ function traceWithOptimization(): CompilationTrace {
 }
 
 describe("Optimization step contract", () => {
+  it("accepts different numbers of views with producer-defined stages", () => {
+    const trace = traceWithOptimization();
+    const additionalView = {
+      ...trace.representations[0],
+      id: "BEFORE_EXTRA",
+      stage: "CUSTOM_TEXT",
+    };
+    const genericTrace = {
+      ...trace,
+      representations: [
+        ...trace.representations.map((representation, index) => ({
+          ...representation,
+          stage: `CUSTOM_${index}`,
+        })),
+        additionalView,
+      ],
+      optimizationSteps: [
+        {
+          ...trace.optimizationSteps[0],
+          beforeRepresentationIds: ["JACK_0", "AST_0", additionalView.id],
+          afterRepresentationIds: ["OPTIMIZED_AST_0"],
+        },
+      ],
+    };
+
+    const validation = checkCompilationTrace(genericTrace);
+    const restored = deserializeCompilationTrace(serializeCompilationTrace(genericTrace));
+
+    expect(validation).toMatchObject({ isValid: true, errors: [] });
+    expect(restored.optimizationSteps).toEqual(genericTrace.optimizationSteps);
+  });
+
+  it("accepts consecutive states even when their representation order changes", () => {
+    const trace = optimizationStatesTrace();
+    const secondStep = trace.optimizationSteps[1];
+    const reorderedTrace = {
+      ...trace,
+      optimizationSteps: [
+        trace.optimizationSteps[0],
+        {
+          ...secondStep,
+          beforeRepresentationIds: [...secondStep.beforeRepresentationIds].reverse(),
+        },
+      ],
+    };
+
+    const validation = checkCompilationTrace(reorderedTrace);
+
+    expect(validation).toMatchObject({ isValid: true, errors: [] });
+  });
+
   it("round trips the rule, state references and relation through the serializer", () => {
     // Arrange
     const trace = traceWithOptimization();
@@ -142,7 +192,15 @@ describe("Optimization step contract", () => {
   it.each([
     { scenario: "foreign source file", override: { sourceFile: "Other.jack" } },
     { scenario: "missing relation", override: { relationId: "missing" } },
-    { scenario: "original AST as the after state", override: { afterAst: "AST_0" } },
+    { scenario: "unknown representation", override: { beforeRepresentationIds: ["missing"] } },
+    {
+      scenario: "duplicate representation",
+      override: { beforeRepresentationIds: ["AST_0", "AST_0"] },
+    },
+    {
+      scenario: "after states without the relation target",
+      override: { afterRepresentationIds: ["AST_0"] },
+    },
   ])("rejects a step with $scenario", ({ override }) => {
     // Arrange
     const trace = { ...traceWithOptimization(), optimizationSteps: [{ ...step, ...override }] };
@@ -152,6 +210,19 @@ describe("Optimization step contract", () => {
 
     // Assert
     expect(validation.errors.map((error) => error.code)).toContain("INVALID_OPTIMIZATION_STEP");
+  });
+
+  it("rejects a step with an empty before list", () => {
+    const trace = traceWithOptimization();
+    const dto = CompilationTraceApiMapper.toDto(trace);
+    const invalid = {
+      ...dto,
+      optimizationSteps: [{ ...dto.optimizationSteps[0], beforeRepresentationIds: [] }],
+    };
+
+    const parsed = CompilationTraceApiDtoSchema.safeParse(invalid);
+
+    expect(parsed.success).toBe(false);
   });
 
   it.each([
@@ -205,41 +276,5 @@ describe("Optimization step contract", () => {
 
     // Assert
     expect(validation.errors.map((error) => error.code)).toContain("INVALID_OPTIMIZATION_STEP");
-  });
-
-  it("requires a history step for optimized representations", () => {
-    // Arrange
-    const trace = { ...traceWithOptimization(), relations: [], optimizationSteps: [] };
-
-    // Act
-    const validation = checkCompilationTrace(trace);
-
-    // Assert
-    expect(validation.errors.map((error) => error.message)).toContain(
-      "Optimized representation 'OPTIMIZED_AST_0' has no optimization step.",
-    );
-  });
-
-  it.each([
-    { scenario: "duplicate", sequence: 2, code: "DUPLICATE_SOURCE_STATE" },
-    { scenario: "unreferenced later", sequence: 3, code: "INVALID_OPTIMIZATION_STEP" },
-    { scenario: "unreferenced earlier", sequence: 1, code: "INVALID_OPTIMIZATION_STEP" },
-  ])("rejects a $scenario optimized source state", ({ sequence, code }) => {
-    // Arrange
-    const trace = traceWithOptimization();
-    const extraState = {
-      ...trace.representations[2],
-      id: "EXTRA_STATE",
-      sequenceNumber: sequence,
-      content: { roots: [] },
-      fragments: [],
-    };
-    const invalid = { ...trace, representations: [...trace.representations, extraState] };
-
-    // Act
-    const validation = checkCompilationTrace(invalid);
-
-    // Assert
-    expect(validation.errors.map((error) => error.code)).toContain(code);
   });
 });

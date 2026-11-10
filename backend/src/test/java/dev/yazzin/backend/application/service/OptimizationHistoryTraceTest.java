@@ -48,12 +48,11 @@ class OptimizationHistoryTraceTest {
         OptimizationStep firstStep = steps.get(0);
         OptimizationStep removal = steps.get(1);
         OptimizationStep secondModule = steps.get(2);
-        assertThat(firstStep.beforeAst()).isEqualTo(new RepresentationId("AST_0"));
-        assertThat(firstStep.beforeJack()).isEqualTo(new RepresentationId("JACK_0"));
-        assertThat(firstStep.afterAst()).isEqualTo(removal.beforeAst());
-        assertThat(firstStep.afterJack()).isEqualTo(removal.beforeJack());
-        assertThat(secondModule.beforeAst()).isEqualTo(new RepresentationId("AST_1"));
-        assertThat(secondModule.beforeJack()).isEqualTo(new RepresentationId("JACK_1"));
+        assertThat(firstStep.beforeRepresentationIds())
+                .containsExactly(new RepresentationId("JACK_0"), new RepresentationId("AST_0"));
+        assertThat(firstStep.afterRepresentationIds()).isEqualTo(removal.beforeRepresentationIds());
+        assertThat(secondModule.beforeRepresentationIds())
+                .containsExactly(new RepresentationId("JACK_1"), new RepresentationId("AST_1"));
         assertThat(steps).allSatisfy(step -> assertThat(step.explanation()).isNotBlank());
 
         // Unchanged modules use their original AST, even beside optimized modules.

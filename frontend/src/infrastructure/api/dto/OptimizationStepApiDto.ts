@@ -8,10 +8,8 @@ export const OptimizationStepApiDtoSchema = z.object({
   rule: z.enum(OptimizationRule),
   explanation: nonBlankText,
   sourceFile: nonBlankText,
-  beforeAst: nonBlankText,
-  beforeJack: nonBlankText,
-  afterAst: nonBlankText,
-  afterJack: nonBlankText,
+  beforeRepresentationIds: z.array(nonBlankText).min(1),
+  afterRepresentationIds: z.array(nonBlankText).min(1),
   relationId: nonBlankText,
 });
 

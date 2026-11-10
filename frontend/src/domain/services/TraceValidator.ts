@@ -29,7 +29,6 @@ export const ValidationErrorCode = {
   TREE_NODE_NOT_IN_FRAGMENTS: "TREE_NODE_NOT_IN_FRAGMENTS",
   CYCLIC_TREE_NODE_HIERARCHY: "CYCLIC_TREE_NODE_HIERARCHY",
   INVALID_OPTIMIZATION_STEP: "INVALID_OPTIMIZATION_STEP",
-  DUPLICATE_SOURCE_STATE: "DUPLICATE_SOURCE_STATE",
 } as const;
 
 export type ValidationErrorCode = (typeof ValidationErrorCode)[keyof typeof ValidationErrorCode];
@@ -251,7 +250,7 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
   // Containment forest hierarchy validation (single-parent and acyclicity)
   validateContainmentHierarchy(trace, errors);
 
-  // Reuse fragment ownership to check each optimization relation against its AST states.
+  // Reuse fragment ownership to check each optimization relation against its states.
   errors.push(...validateOptimizationSteps(trace, representationByFragmentId));
 
   return {

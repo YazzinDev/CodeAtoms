@@ -55,10 +55,8 @@ class CompilationTraceDtoTest {
                 "CONSTANT_FOLDING",
                 "Evaluate constants.",
                 "Main.jack",
-                "AST_0",
-                "JACK_0",
-                "OPTIMIZED_AST_0",
-                "OPTIMIZED_JACK_0",
+                List.of("JACK_0", "AST_0"),
+                List.of("OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"),
                 "R_0");
         List<OptimizationStepDto> mutableSteps = new ArrayList<>(List.of(step));
         CompilationTraceDto traceDto = new CompilationTraceDto(List.of(), List.of(), mutableSteps);

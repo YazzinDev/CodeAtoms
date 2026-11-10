@@ -20037,20 +20037,16 @@
         "rule": "CONSTANT_FOLDING",
         "explanation": "Evaluate an expression with constant operands.",
         "sourceFile": "Main.jack",
-        "beforeAst": "AST_0",
-        "beforeJack": "JACK_0",
-        "afterAst": "OPTIMIZED_AST_0",
-        "afterJack": "OPTIMIZED_JACK_0",
+        "beforeRepresentationIds": ["JACK_0", "AST_0"],
+        "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
         "relationId": "R_58"
       },
       {
         "rule": "CONSTANT_FOLDING",
         "explanation": "Evaluate an expression with constant operands.",
         "sourceFile": "Main.jack",
-        "beforeAst": "OPTIMIZED_AST_0",
-        "beforeJack": "OPTIMIZED_JACK_0",
-        "afterAst": "OPTIMIZED_AST_0_1",
-        "afterJack": "OPTIMIZED_JACK_0_1",
+        "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
+        "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
         "relationId": "R_67"
       }
     ]

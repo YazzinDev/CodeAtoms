@@ -2,6 +2,8 @@ package dev.yazzin.backend.presentation.dto.trace;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import java.util.List;
 
 /** Describes one optimization and its representations in the compilation trace. */
 public record OptimizationStepDto(
@@ -17,8 +19,11 @@ public record OptimizationStepDto(
 
         @NotBlank String explanation,
         @NotBlank String sourceFile,
-        @NotBlank String beforeAst,
-        @NotBlank String beforeJack,
-        @NotBlank String afterAst,
-        @NotBlank String afterJack,
-        @NotBlank String relationId) {}
+        @NotEmpty List<@NotBlank String> beforeRepresentationIds,
+        @NotEmpty List<@NotBlank String> afterRepresentationIds,
+        @NotBlank String relationId) {
+    public OptimizationStepDto {
+        beforeRepresentationIds = List.copyOf(beforeRepresentationIds);
+        afterRepresentationIds = List.copyOf(afterRepresentationIds);
+    }
+}

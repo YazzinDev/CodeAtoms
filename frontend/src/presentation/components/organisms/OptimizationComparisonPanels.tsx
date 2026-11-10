@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
-import { JackStage } from "../../../domain/model/representation/JackStage";
 import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
@@ -16,7 +15,7 @@ import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
 import "./OptimizationComparisonPanels.css";
 import "./representation-panel/representationPanels.css";
 
-/** Keeps fragment selection inside the selected step's four views. */
+/** Keeps fragment selection inside the selected step's views. */
 export function OptimizationComparisonPanels({
   trace,
   optimizationStep,
@@ -26,13 +25,13 @@ export function OptimizationComparisonPanels({
   readonly optimizationStep: OptimizationStep;
   readonly graphIndices: GraphIndices;
 }) {
-  // Resolve the four states and changed fragments recorded for this step.
+  // Resolve the states and changed fragments recorded for this step.
   const optimizationComparison = useMemo(
     () => resolveOptimizationComparison(trace, optimizationStep, graphIndices),
     [trace, optimizationStep, graphIndices],
   );
 
-  // Keep fragment navigation inside the four displayed representations.
+  // Keep fragment navigation inside the displayed representations.
   const scopedComparisonGraphIndices = useMemo(
     () => scopeOptimizationGraph(graphIndices, optimizationComparison),
     [graphIndices, optimizationComparison],
@@ -50,55 +49,33 @@ export function OptimizationComparisonPanels({
     scopedComparisonGraphIndices,
     comparisonSelection.previewFragmentId,
   );
-  const jackDisplayName =
-    trace.representations.find((representation) => representation.stage === JackStage.JACK)
-      ?.displayName ?? "JACK";
-  const astDisplayName =
-    trace.representations.find((representation) => representation.stage === JackStage.AST)
-      ?.displayName ?? "AST";
-
-  // Before and after panels share their side's changed fragments.
   const comparisonPanels = useMemo(
     () => [
-      {
-        representation: optimizationComparison.beforeJack,
-        title: `${jackDisplayName} before`,
+      ...optimizationComparison.beforeRepresentations.map((representation) => ({
+        representation,
+        side: "before",
+        title: `${representation.displayName ?? representation.stage} before`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
         },
-      },
-      {
-        representation: optimizationComparison.afterJack,
-        title: `${jackDisplayName} after`,
+      })),
+      ...optimizationComparison.afterRepresentations.map((representation) => ({
+        representation,
+        side: "after",
+        title: `${representation.displayName ?? representation.stage} after`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
         },
-      },
-      {
-        representation: optimizationComparison.beforeAst,
-        title: `${astDisplayName} before`,
-        optimizationChangeHighlight: {
-          changedFragmentIds: optimizationComparison.beforeFragments,
-          className: "optimization-change--before",
-        },
-      },
-      {
-        representation: optimizationComparison.afterAst,
-        title: `${astDisplayName} after`,
-        optimizationChangeHighlight: {
-          changedFragmentIds: optimizationComparison.afterFragments,
-          className: "optimization-change--after",
-        },
-      },
+      })),
     ],
-    [optimizationComparison, jackDisplayName, astDisplayName],
+    [optimizationComparison],
   );
   const comparisonChoices = useMemo(
     () =>
       comparisonPanels.map((comparisonPanel) => ({
-        value: comparisonPanel.representation.id,
+        value: `${comparisonPanel.side}:${comparisonPanel.representation.id}`,
         label: comparisonPanel.title,
       })),
     [comparisonPanels],
@@ -113,7 +90,7 @@ export function OptimizationComparisonPanels({
       <RepresentationPanels label="Before and after comparison" choices={comparisonChoices}>
         {comparisonPanels.map((comparisonPanel) => (
           <RepresentationPanel
-            key={comparisonPanel.representation.id}
+            key={`${comparisonPanel.side}:${comparisonPanel.representation.id}`}
             representation={comparisonPanel.representation}
             fragmentById={scopedComparisonGraphIndices.fragmentById}
             title={comparisonPanel.title}

@@ -2,48 +2,40 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import { RelationType } from "../../domain/model/relation/RelationType";
-import type { Relation } from "../../domain/model/relation/Relation";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
 
 export interface OptimizationComparison {
-  readonly beforeJack: Representation;
-  readonly beforeAst: Representation;
-  readonly afterAst: Representation;
-  readonly afterJack: Representation;
+  readonly beforeRepresentations: readonly Representation[];
+  readonly afterRepresentations: readonly Representation[];
   readonly beforeFragments: ReadonlySet<FragmentId>;
   readonly afterFragments: ReadonlySet<FragmentId>;
 }
 
-/** Resolves the selected step's four views and its changed fragments. */
+/** Resolves the selected step's views and its changed fragments. */
 export function resolveOptimizationComparison(
   trace: CompilationTrace,
   optimizationStep: OptimizationStep,
   graphIndices: GraphIndices,
 ): OptimizationComparison {
-  // Each step identifies the JACK and AST states shown on both sides.
-  const beforeJack = findRepresentation(trace, optimizationStep.beforeJack);
-  const beforeAst = findRepresentation(trace, optimizationStep.beforeAst);
-  const afterAst = findRepresentation(trace, optimizationStep.afterAst);
-  const afterJack = findRepresentation(trace, optimizationStep.afterJack);
-
-  // The optimization relation identifies the changed AST fragments.
+  const beforeRepresentations = optimizationStep.beforeRepresentationIds.map((representationId) =>
+    findRepresentation(trace, representationId),
+  );
+  const afterRepresentations = optimizationStep.afterRepresentationIds.map((representationId) =>
+    findRepresentation(trace, representationId),
+  );
   const relation = trace.relations.find(
     (candidate) => candidate.id === optimizationStep.relationId,
   );
+  // A missing relation cannot identify the changed fragments.
   if (!relation) {
     throw new Error("Optimization relation is missing");
   }
-
-  // Sources mark the before side and targets mark the after side.
-  // Include the matching JACK fragments so both views mark the same change.
   return {
-    beforeJack,
-    beforeAst,
-    afterAst,
-    afterJack,
-    beforeFragments: includeMappedJackFragments(relation.sources, beforeJack, graphIndices),
-    afterFragments: includeMappedJackFragments(relation.targets, afterJack, graphIndices),
+    beforeRepresentations,
+    afterRepresentations,
+    beforeFragments: includeMappedFragments(relation.sources, beforeRepresentations, graphIndices),
+    afterFragments: includeMappedFragments(relation.targets, afterRepresentations, graphIndices),
   };
 }
 
@@ -52,67 +44,59 @@ function findRepresentation(trace: CompilationTrace, representationId: string): 
   const representation = trace.representations.find(
     (candidate) => candidate.id === representationId,
   );
+  // A missing state cannot be displayed in the comparison.
   if (!representation) {
     throw new Error(`Optimization representation '${representationId}' is missing`);
   }
   return representation;
 }
 
-/** JACK mappings can point in either direction depending on whether the source was rendered. */
-function includeMappedJackFragments(
-  astFragmentIds: ReadonlySet<FragmentId>,
-  jackRepresentation: Representation,
+/** Finds mapped changes in every representation on the same side of the step. */
+function includeMappedFragments(
+  rootFragmentIds: ReadonlySet<FragmentId>,
+  representations: readonly Representation[],
   graphIndices: GraphIndices,
 ): ReadonlySet<FragmentId> {
-  const changedFragmentIds = new Set(astFragmentIds);
-  for (const astFragmentId of astFragmentIds) {
-    // JACK mappings can lead into or out of the AST fragment.
-    const fragmentRelations = [
-      ...(graphIndices.incomingRelations.get(astFragmentId) ?? []),
-      ...(graphIndices.outgoingRelations.get(astFragmentId) ?? []),
-    ];
-    for (const fragmentRelation of fragmentRelations) {
-      addMappedJackFragments(
-        fragmentRelation,
-        jackRepresentation,
-        graphIndices,
-        changedFragmentIds,
-      );
+  const representationIds = new Set(representations.map((representation) => representation.id));
+  const changedFragmentIds = new Set(rootFragmentIds);
+  const pendingFragmentIds = [...rootFragmentIds];
+  while (pendingFragmentIds.length > 0) {
+    const fragmentId = pendingFragmentIds.pop()!;
+    for (const mappedFragmentId of findMappedFragmentIds(fragmentId, graphIndices)) {
+      const representation = graphIndices.representationByFragmentId.get(mappedFragmentId);
+      // Only the selected side can contribute fragments to this highlight.
+      if (
+        !representation ||
+        !representationIds.has(representation.id) ||
+        changedFragmentIds.has(mappedFragmentId)
+      ) {
+        continue;
+      }
+      changedFragmentIds.add(mappedFragmentId);
+      pendingFragmentIds.push(mappedFragmentId);
     }
   }
   return changedFragmentIds;
 }
 
-/** Adds only mappings into the JACK view for this side of the step. */
-function addMappedJackFragments(
-  fragmentRelation: Relation,
-  jackRepresentation: Representation,
-  graphIndices: GraphIndices,
-  changedFragmentIds: Set<FragmentId>,
-): void {
-  if (fragmentRelation.type !== RelationType.MAPS_TO) {
-    return;
-  }
-  for (const fragmentId of [...fragmentRelation.sources, ...fragmentRelation.targets]) {
-    // Only the JACK representation for this side belongs in the comparison.
-    if (graphIndices.representationByFragmentId.get(fragmentId)?.id === jackRepresentation.id) {
-      changedFragmentIds.add(fragmentId);
-    }
-  }
+/** Follows mappings in either direction to find the same change in other views. */
+function findMappedFragmentIds(fragmentId: FragmentId, graphIndices: GraphIndices): FragmentId[] {
+  const relations = [
+    ...(graphIndices.incomingRelations.get(fragmentId) ?? []),
+    ...(graphIndices.outgoingRelations.get(fragmentId) ?? []),
+  ];
+  return relations
+    .filter((relation) => relation.type === RelationType.MAPS_TO)
+    .flatMap((relation) => [...relation.sources, ...relation.targets]);
 }
 
-/** Restricts selection traversal to the four representations of the selected step. */
+/** Restricts selection traversal to the representations in the comparison. */
 export function scopeOptimizationGraph(
   graphIndices: GraphIndices,
   comparison: OptimizationComparison,
 ): GraphIndices {
-  const representations = [
-    comparison.beforeJack,
-    comparison.beforeAst,
-    comparison.afterAst,
-    comparison.afterJack,
-  ];
-  // Only fragments of the four comparison representations are available for selection.
+  const representations = [...comparison.beforeRepresentations, ...comparison.afterRepresentations];
+  // Only fragments of the comparison representations are available for selection.
   const comparisonRepresentationFragmentIds = new Set(
     representations.flatMap((representation) =>
       representation.fragments.map((fragment) => fragment.id),

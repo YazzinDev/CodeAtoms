@@ -1,6 +1,7 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
@@ -10,7 +11,6 @@ import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
-import dev.yazzin.backend.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
@@ -25,6 +25,88 @@ import org.junit.jupiter.api.Test;
 @DisplayName("CompilationTraceValidationService optimization history rules")
 class CompilationTraceOptimizationHistoryValidationTest {
     @Test
+    @DisplayName("Consecutive states can list their representations in a different order")
+    void acceptsReorderedConsecutiveStates() {
+        // Arrange
+        CompilationTrace trace = compileOptimizationHistory();
+        OptimizationStep secondStep = trace.optimizationSteps().get(1);
+        OptimizationStep reorderedStep = new OptimizationStep(
+                secondStep.rule(),
+                secondStep.explanation(),
+                secondStep.sourceFile(),
+                secondStep.beforeRepresentationIds().reversed(),
+                secondStep.afterRepresentationIds(),
+                secondStep.relationId());
+        List<OptimizationStep> steps = new ArrayList<>(trace.optimizationSteps());
+        steps.set(1, reorderedStep);
+        CompilationTrace reorderedTrace = new CompilationTrace(trace.representations(), trace.relations(), steps);
+
+        // Act and assert
+        assertThatCode(() -> new CompilationTraceValidationService().validate(reorderedTrace))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
+    @DisplayName("Optimization steps reject duplicate representation references on one side")
+    void rejectsDuplicateRepresentationReferences() {
+        // Arrange
+        OptimizationStep step = compileOptimizationHistory().optimizationSteps().getFirst();
+        RepresentationId repeatedId = step.beforeRepresentationIds().getFirst();
+
+        // Act
+        Throwable failure = catchThrowable(() -> new OptimizationStep(
+                step.rule(),
+                step.explanation(),
+                step.sourceFile(),
+                List.of(repeatedId, repeatedId),
+                step.afterRepresentationIds(),
+                step.relationId()));
+
+        // Assert
+        assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("distinct");
+    }
+
+    @Test
+    @DisplayName("Validation accepts different numbers of representations with custom stages")
+    void acceptsProducerDefinedOptimizationViews() {
+        // Arrange
+        CompilationTrace trace = compileOptimizationHistory();
+        OptimizationStep firstStep = trace.optimizationSteps().getFirst();
+        Representation vmRepresentation = trace.representations().stream()
+                .filter(representation -> representation.stage().equals("VM"))
+                .findFirst()
+                .orElseThrow();
+        List<RepresentationId> beforeRepresentationIds = new ArrayList<>(firstStep.beforeRepresentationIds());
+        beforeRepresentationIds.add(vmRepresentation.id());
+        OptimizationStep genericStep = new OptimizationStep(
+                firstStep.rule(),
+                firstStep.explanation(),
+                firstStep.sourceFile(),
+                beforeRepresentationIds,
+                List.of(firstStep.afterRepresentationIds().getLast()),
+                firstStep.relationId());
+        List<Representation> customRepresentations = trace.representations().stream()
+                .map(representation -> new Representation(
+                        representation.id(),
+                        "CUSTOM_" + representation.id().value(),
+                        representation.displayName(),
+                        representation.sequenceNumber(),
+                        representation.content(),
+                        representation.fragments(),
+                        representation.sources()))
+                .toList();
+        List<Relation> relations = trace.relations().stream()
+                .filter(relation -> relation.type() != RelationType.OPTIMIZED_TO
+                        || relation.id().equals(firstStep.relationId()))
+                .toList();
+        CompilationTrace genericTrace = new CompilationTrace(customRepresentations, relations, List.of(genericStep));
+
+        // Act and assert
+        assertThatCode(() -> new CompilationTraceValidationService().validate(genericTrace))
+                .doesNotThrowAnyException();
+    }
+
+    @Test
     @DisplayName("Validation requires steps for optimization relations")
     void rejectsMissingSteps() {
         // Arrange
@@ -36,25 +118,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
 
         // Assert
         assertThat(failure).isInstanceOf(TraceValidationException.class);
-    }
-
-    @Test
-    @DisplayName("Validation requires history for optimized states")
-    void rejectsMissingHistory() {
-        // Arrange
-        CompilationTrace trace = compileOptimizationHistory();
-        CompilationTrace invalidTrace = new CompilationTrace(
-                trace.representations(),
-                trace.relations().stream()
-                        .filter(relation -> relation.type() != RelationType.OPTIMIZED_TO)
-                        .toList(),
-                List.of());
-
-        // Act
-        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
-
-        // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
     }
 
     @Test
@@ -75,55 +138,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
     }
 
     @Test
-    @DisplayName("Trace validation rejects a final optimized state without its optimizationSteps entry")
-    void rejectsOrphanFinalState() {
-        // Arrange
-        CompilationTrace trace = compileOptimizationHistory();
-        RelationId lastRelationId = trace.optimizationSteps().getLast().relationId();
-        CompilationTrace invalidTrace = new CompilationTrace(
-                trace.representations(),
-                trace.relations().stream()
-                        .filter(relation -> !relation.id().equals(lastRelationId))
-                        .toList(),
-                trace.optimizationSteps().subList(0, 1));
-
-        // Act
-        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
-
-        // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
-    }
-
-    @Test
-    @DisplayName("Validation rejects duplicate source states")
-    void rejectsDuplicateSourceState() {
-        // Arrange
-        CompilationTrace trace = compileOptimizationHistory();
-        Representation state = firstOptimizedJackState(trace);
-        CompilationTrace invalidTrace = withAdditionalState(trace, state.sequenceNumber());
-
-        // Act
-        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
-
-        // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class).hasMessageContaining("Duplicate source state");
-    }
-
-    @Test
-    @DisplayName("Validation rejects an earlier state outside the history")
-    void rejectsUnreferencedEarlierState() {
-        // Arrange
-        CompilationTrace trace = compileOptimizationHistory();
-        CompilationTrace invalidTrace = withAdditionalState(trace, 1);
-
-        // Act
-        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
-
-        // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class).hasMessageContaining("no optimization step");
-    }
-
-    @Test
     @DisplayName("Validation rejects a step whose relation belongs to another state")
     void rejectsForeignOptimizationRelation() {
         // Arrange
@@ -141,10 +155,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 first.rule(),
                 first.explanation(),
                 first.sourceFile(),
-                first.beforeAst(),
-                first.beforeJack(),
-                first.afterAst(),
-                first.afterJack(),
+                first.beforeRepresentationIds(),
+                first.afterRepresentationIds(),
                 foreignRelation.id());
         CompilationTrace invalidTrace =
                 new CompilationTrace(trace.representations(), trace.relations(), List.of(invalid));
@@ -162,30 +174,5 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
-    }
-
-    /** Finds the source state referenced by the first history event. */
-    private Representation firstOptimizedJackState(CompilationTrace trace) {
-        RepresentationId stateId = trace.optimizationSteps().getFirst().afterJack();
-        return trace.representations().stream()
-                .filter(representation -> representation.id().equals(stateId))
-                .findFirst()
-                .orElseThrow();
-    }
-
-    /** Adds an unreferenced JACK state at the given sequence for duplicate and orphan scenarios. */
-    private CompilationTrace withAdditionalState(CompilationTrace trace, int sequenceNumber) {
-        Representation state = firstOptimizedJackState(trace);
-        Representation additionalState = new Representation(
-                new RepresentationId("unreferenced-state"),
-                state.stage(),
-                state.displayName(),
-                sequenceNumber,
-                state.content(),
-                List.of(),
-                state.sources());
-        List<Representation> representations = new ArrayList<>(trace.representations());
-        representations.add(additionalState);
-        return new CompilationTrace(representations, trace.relations(), trace.optimizationSteps());
     }
 }

@@ -64,9 +64,9 @@ class UnreachableCodeTraceTest {
                         .contains(id));
         assertThat(trace.optimizationSteps().get(2).relationId())
                 .isEqualTo(optimizations.get(2).id());
-        assertThat(trace.optimizationSteps().get(2).beforeAst())
+        assertThat(trace.optimizationSteps().get(2).beforeRepresentationIds().get(1))
                 .isEqualTo(astStates.get(2).id());
-        assertThat(trace.optimizationSteps().get(2).afterAst())
+        assertThat(trace.optimizationSteps().get(2).afterRepresentationIds().get(1))
                 .isEqualTo(astStates.get(3).id());
         assertThat(optimizations.get(3).sources())
                 .containsExactly(fragmentId(astStates.get(3), AstFragmentType.WHILE_STATEMENT_NODE));

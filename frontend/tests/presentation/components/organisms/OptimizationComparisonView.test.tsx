@@ -65,6 +65,58 @@ afterEach(() => {
 });
 
 describe("Optimization comparison view", () => {
+  it("shows an unchanged representation on both sides", () => {
+    const trace = controlFlowTrace();
+    const firstStep = trace.optimizationSteps[0];
+    const traceWithUnchangedView = {
+      ...trace,
+      optimizationSteps: [
+        {
+          ...firstStep,
+          beforeRepresentationIds: [...firstStep.beforeRepresentationIds, "VM_0"],
+          afterRepresentationIds: [...firstStep.afterRepresentationIds, "VM_0"],
+        },
+      ],
+    };
+
+    const view = render(<ComparisonHarness trace={traceWithUnchangedView} />);
+
+    expect(view.getByRole("heading", { name: "VM before" })).toBeDefined();
+    expect(view.getByRole("heading", { name: "VM after" })).toBeDefined();
+  });
+
+  it("displays different numbers of producer-defined views on each side", () => {
+    const trace = controlFlowTrace();
+    const firstStep = trace.optimizationSteps[0];
+    const genericTrace = {
+      ...trace,
+      representations: trace.representations.map((representation) => ({
+        ...representation,
+        stage: `CUSTOM_${representation.id}`,
+        displayName: representation.id,
+      })),
+      optimizationSteps: [
+        {
+          ...firstStep,
+          beforeRepresentationIds: [...firstStep.beforeRepresentationIds, "VM_0"],
+          afterRepresentationIds: [firstStep.afterRepresentationIds[1]],
+        },
+      ],
+    };
+
+    const view = render(<ComparisonHarness trace={genericTrace} />);
+
+    expect(
+      view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual([
+      "Optimizations",
+      "JACK_0 before",
+      "AST_0 before",
+      "VM_0 before",
+      "OPTIMIZED_AST_0 after",
+    ]);
+  });
+
   it("announces fragment relationships within the optimization comparison", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
     const ast = view.getByRole("listbox", { name: "AST before" });
@@ -111,7 +163,13 @@ describe("Optimization comparison view", () => {
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Optimizations", "Jack before", "Jack after", "AST before", "AST after"]);
+    ).toEqual([
+      "Optimizations",
+      "Jack before",
+      "AST before",
+      "Optimized Jack after",
+      "Optimized AST after",
+    ]);
     const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));
     expect(stepList.getAllByRole("option")).toHaveLength(4);
     expect(
@@ -150,7 +208,7 @@ describe("Optimization comparison view", () => {
     // Act
     const view = renderStatic(<ComparisonHarness trace={trace} />);
     const beforeAst = view.getByRole("listbox", { name: "AST before" });
-    const afterAst = view.getByRole("listbox", { name: "AST after" });
+    const afterAst = view.getByRole("listbox", { name: "Optimized AST after" });
     const beforeChangedLabels = collectOptimizationChangedAstLabels(
       beforeAst,
       "optimization-change--before",

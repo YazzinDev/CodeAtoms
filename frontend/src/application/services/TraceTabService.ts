@@ -2,7 +2,6 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
-import { JackStage } from "../../domain/model/representation/JackStage";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
 
@@ -134,34 +133,40 @@ export function belongsToTraceTab(representation: Representation, traceTab: Trac
   return traceTab.representations.includes(representation);
 }
 
-/** Keeps intermediate states in the trace while showing only the final pair in the main view. */
+/** Keeps intermediate states in the trace while showing the final results in the main view. */
 export function selectMainViewRepresentations(
   trace: CompilationTrace,
   traceTab?: TraceTab,
 ): readonly Representation[] {
+  const optimizationResultIds = new Set<RepresentationId>();
+  const initialRepresentationIds = new Set<RepresentationId>();
   const finalOptimizationBySource = new Map<string, OptimizationStep>();
   for (const optimizationStep of trace.optimizationSteps) {
+    // The first before state stays visible alongside the final results.
+    if (!finalOptimizationBySource.has(optimizationStep.sourceFile)) {
+      optimizationStep.beforeRepresentationIds.forEach((representationId) =>
+        initialRepresentationIds.add(representationId),
+      );
+    }
+    optimizationStep.afterRepresentationIds.forEach((representationId) =>
+      optimizationResultIds.add(representationId),
+    );
     finalOptimizationBySource.set(optimizationStep.sourceFile, optimizationStep);
   }
-
+  const finalOptimizationResultIds = new Set(
+    [...finalOptimizationBySource.values()].flatMap(
+      (optimizationStep) => optimizationStep.afterRepresentationIds,
+    ),
+  );
   return trace.representations.filter((representation) => {
-    // A file tab shows its own stages and the shared machine output.
+    // A selected tab only shows its assigned representations.
     if (traceTab && !belongsToTraceTab(representation, traceTab)) {
       return false;
     }
-    // Source, VM and machine stages do not have intermediate optimization states.
-    if (
-      representation.stage !== JackStage.OPTIMIZED_AST &&
-      representation.stage !== JackStage.OPTIMIZED_JACK
-    ) {
-      return true;
-    }
-    const finalOptimization = representation.sources
-      .map((sourceName) => finalOptimizationBySource.get(sourceName))
-      .find((optimization) => optimization !== undefined);
     return (
-      representation.id === finalOptimization?.afterAst ||
-      representation.id === finalOptimization?.afterJack
+      initialRepresentationIds.has(representation.id) ||
+      !optimizationResultIds.has(representation.id) ||
+      finalOptimizationResultIds.has(representation.id)
     );
   });
 }

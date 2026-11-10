@@ -1,7 +1,6 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.OptimizationStep;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -33,7 +32,6 @@ public final class CompilationTraceValidationService {
             validateRelation(relation, owners, parents);
         }
         validateAcyclic(parents);
-        validateSourceStates(trace);
         validateOptimizationSteps(trace, owners);
         for (Representation representation : trace.representations()) {
             switch (representation.content()) {
@@ -43,139 +41,68 @@ public final class CompilationTraceValidationService {
         }
     }
 
-    /** Checks step references and fragment ownership without inferring changes from text. */
+    /** Checks optimization states and relations without depending on compiler-specific stages. */
     private void validateOptimizationSteps(CompilationTrace trace, Map<FragmentId, Representation> owners) {
-        // Resolve each step's states and relation without searching the trace again.
         Map<RepresentationId, Representation> representations = trace.representations().stream()
                 .collect(Collectors.toMap(Representation::id, representation -> representation));
         Map<RelationId, Relation> relations =
                 trace.relations().stream().collect(Collectors.toMap(Relation::id, relation -> relation));
-
-        // Relations are unique to a step and histories advance independently per source.
         Set<RelationId> usedRelations = new HashSet<>();
-        Set<RepresentationId> optimizationResultRepresentations = new HashSet<>();
-        Map<String, OptimizationStep> lastOptimizationStepBySource = new HashMap<>();
+        Map<String, OptimizationStep> previousStepBySource = new HashMap<>();
         for (OptimizationStep step : trace.optimizationSteps()) {
             validateOptimizationStep(step, representations, relations, owners);
             require(usedRelations.add(step.relationId()), "Optimization relation is reused: " + step.relationId());
-            optimizationResultRepresentations.add(step.afterAst());
-            optimizationResultRepresentations.add(step.afterJack());
-            OptimizationStep previous = lastOptimizationStepBySource.put(step.sourceFile(), step);
-
-            // The first step starts at the original AST. Later steps follow the previous state.
-            if (previous != null) {
+            OptimizationStep previousStep = previousStepBySource.put(step.sourceFile(), step);
+            if (previousStep != null) {
                 require(
-                        previous.afterAst().equals(step.beforeAst())
-                                && previous.afterJack().equals(step.beforeJack()),
+                        new HashSet<>(previousStep.afterRepresentationIds())
+                                .equals(new HashSet<>(step.beforeRepresentationIds())),
                         "Optimization states are not consecutive for " + step.sourceFile());
-            } else {
-                require(
-                        JackCompilationStages.AST.equals(
-                                representations.get(step.beforeAst()).stage()),
-                        "First optimization must start at original AST");
             }
         }
-
-        // Every optimization relation must appear in the history.
         for (Relation relation : trace.relations()) {
             if (relation.type() == RelationType.OPTIMIZED_TO) {
                 require(usedRelations.contains(relation.id()), "Optimization relation has no step: " + relation.id());
             }
         }
-
-        // Every optimized representation must be the result of an actual step.
-        for (Representation representation : trace.representations()) {
-            if (!JackCompilationStages.OPTIMIZED_AST.equals(representation.stage())
-                    && !JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage())) {
-                continue;
-            }
-            require(
-                    optimizationResultRepresentations.contains(representation.id()),
-                    "Optimized representation has no optimization step: " + representation.id());
-        }
     }
 
-    /** A source has only one representation per stage and state. */
-    private void validateSourceStates(CompilationTrace trace) {
-        Set<SourceState> states = new HashSet<>();
-        for (Representation representation : trace.representations()) {
-            if (!isSourceState(representation.stage())) {
-                continue;
-            }
-            // Original AST and JACK each occur once, independent of their sequence number.
-            int sequence = JackCompilationStages.AST.equals(representation.stage())
-                            || JackCompilationStages.JACK.equals(representation.stage())
-                    ? 0
-                    : representation.sequenceNumber();
-            for (String source : representation.sources()) {
-                SourceState state = new SourceState(source, representation.stage(), sequence);
-                require(states.add(state), "Duplicate source state: " + state);
-            }
-        }
-    }
-
-    /** Limits state uniqueness to the source and optimization representations. */
-    private boolean isSourceState(String stage) {
-        return JackCompilationStages.JACK.equals(stage)
-                || JackCompilationStages.AST.equals(stage)
-                || JackCompilationStages.OPTIMIZED_JACK.equals(stage)
-                || JackCompilationStages.OPTIMIZED_AST.equals(stage);
-    }
-
-    private record SourceState(String sourceFile, String stage, int sequenceNumber) {}
-
-    /** Requires each step to refer to its own source, matching twin states and actual rewrite relation. */
+    /** Checks that a step's representations and relation belong to the same source and states. */
     private void validateOptimizationStep(
             OptimizationStep step,
             Map<RepresentationId, Representation> representations,
             Map<RelationId, Relation> relations,
             Map<FragmentId, Representation> owners) {
-        Representation beforeAst =
-                requireOptimizationRepresentation(representations, step.beforeAst(), step.sourceFile());
-        Representation beforeJack =
-                requireOptimizationRepresentation(representations, step.beforeJack(), step.sourceFile());
-        Representation afterAst =
-                requireOptimizationRepresentation(representations, step.afterAst(), step.sourceFile());
-        Representation afterJack =
-                requireOptimizationRepresentation(representations, step.afterJack(), step.sourceFile());
-
-        // A step starts at the original views or a matching optimized pair.
-        require(
-                (JackCompilationStages.AST.equals(beforeAst.stage())
-                                && JackCompilationStages.JACK.equals(beforeJack.stage()))
-                        || (JackCompilationStages.OPTIMIZED_AST.equals(beforeAst.stage())
-                                && JackCompilationStages.OPTIMIZED_JACK.equals(beforeJack.stage())
-                                && beforeAst.sequenceNumber() == beforeJack.sequenceNumber()),
-                "Invalid optimization before state");
-
-        // The resulting views share the next AST state sequence.
-        require(
-                JackCompilationStages.OPTIMIZED_AST.equals(afterAst.stage())
-                        && JackCompilationStages.OPTIMIZED_JACK.equals(afterJack.stage())
-                        && afterAst.sequenceNumber() == afterJack.sequenceNumber()
-                        && afterAst.sequenceNumber() == beforeAst.sequenceNumber() + 1,
-                "Invalid optimization after state");
-
-        // The relation must connect fragments owned by these exact AST states.
+        for (RepresentationId representationId : step.beforeRepresentationIds()) {
+            requireOptimizationRepresentation(representations, representationId, step.sourceFile());
+        }
+        for (RepresentationId representationId : step.afterRepresentationIds()) {
+            requireOptimizationRepresentation(representations, representationId, step.sourceFile());
+        }
         Relation relation = relations.get(step.relationId());
         require(relation != null && relation.type() == RelationType.OPTIMIZED_TO, "Invalid optimization relation");
         require(
-                relation.sources().stream().allMatch(fragment -> owners.get(fragment) == beforeAst),
+                relation.sources().stream()
+                        .allMatch(fragment -> owners.get(fragment) != null
+                                && step.beforeRepresentationIds()
+                                        .contains(owners.get(fragment).id())),
                 "Optimization source belongs to another state");
         require(
-                relation.targets().stream().allMatch(fragment -> owners.get(fragment) == afterAst),
+                relation.targets().stream()
+                        .allMatch(fragment -> owners.get(fragment) != null
+                                && step.afterRepresentationIds()
+                                        .contains(owners.get(fragment).id())),
                 "Optimization target belongs to another state");
     }
 
     /** Rejects absent or foreign state references before checking the relation. */
-    private Representation requireOptimizationRepresentation(
+    private void requireOptimizationRepresentation(
             Map<RepresentationId, Representation> representations,
             RepresentationId representationId,
             String sourceFile) {
         Representation representation = representations.get(representationId);
         require(representation != null, "Unknown optimization representation: " + representationId);
         require(representation.sources().contains(sourceFile), "Optimization source file mismatch");
-        return representation;
     }
 
     /** Builds ownership once so relations cannot silently cross representation boundaries. */

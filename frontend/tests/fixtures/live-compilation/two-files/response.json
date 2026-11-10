@@ -25237,10 +25237,8 @@
         "rule": "CONSTANT_FOLDING",
         "explanation": "Evaluate an expression with constant operands.",
         "sourceFile": "Helper.jack",
-        "beforeAst": "AST_1",
-        "beforeJack": "JACK_1",
-        "afterAst": "OPTIMIZED_AST_1",
-        "afterJack": "OPTIMIZED_JACK_1",
+        "beforeRepresentationIds": ["JACK_1", "AST_1"],
+        "afterRepresentationIds": ["OPTIMIZED_JACK_1", "OPTIMIZED_AST_1"],
         "relationId": "R_43"
       }
     ]
