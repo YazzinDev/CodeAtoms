@@ -1,6 +1,5 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.*;
 import dev.yazzin.backend.domain.model.trace.relation.*;
@@ -28,13 +27,7 @@ final class TraceValidationTestFactory {
         FragmentTextMapping mapping = new FragmentTextMapping(VM, List.of(new TextRange(0, 5)));
         TextContent content = new TextContent("return\n", List.of(mapping), List.of(), Optional.empty());
         Representation vm = new Representation(
-                new RepresentationId("VM_MAIN"),
-                JackCompilationStages.VM,
-                "VM",
-                2,
-                content,
-                List.of(instruction),
-                List.of("Main.jack"));
+                new RepresentationId("VM_MAIN"), "VM", content, List.of(instruction), List.of("Main.jack"));
         return new CompilationTrace(List.of(jack, vm), relations, List.of());
     }
 
@@ -52,14 +45,7 @@ final class TraceValidationTestFactory {
                 includeChildMapping ? List.of(parent, child, third) : List.of(parent, third),
                 List.of(),
                 Optional.empty());
-        return new Representation(
-                new RepresentationId("JACK_MAIN"),
-                JackCompilationStages.JACK,
-                "Jack",
-                0,
-                content,
-                fragments,
-                List.of("Main.jack"));
+        return new Representation(new RepresentationId("JACK_MAIN"), "Jack", content, fragments, List.of("Main.jack"));
     }
 
     /**
@@ -72,13 +58,7 @@ final class TraceValidationTestFactory {
         TreeNode root = new TreeNode(PARENT, "Return", List.of(leaf));
         TreeContent content = new TreeContent(List.of(root));
         Representation ast = new Representation(
-                new RepresentationId("AST_MAIN"),
-                JackCompilationStages.AST,
-                "AST",
-                1,
-                content,
-                List.of(parent, child),
-                List.of("Main.jack"));
+                new RepresentationId("AST_MAIN"), "AST", content, List.of(parent, child), List.of("Main.jack"));
         return new CompilationTrace(List.of(ast), relations, List.of());
     }
 

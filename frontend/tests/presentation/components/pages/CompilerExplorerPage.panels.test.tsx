@@ -30,7 +30,7 @@ describe("Representation restoration", () => {
       ...demoTrace,
       representations: demoTrace.representations.map((representation, representationIndex) => ({
         ...representation,
-        stage: `CUSTOM_${representationIndex}`,
+
         displayName: `View ${representationIndex}`,
         sources: ["Example.pas"],
       })),

@@ -27,16 +27,16 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
     }
 
     /**
-     * Checks that the text of a pipeline stage contains every expected string. Use this to verify
+     * Checks that the text of a representation contains every expected string. Use this to verify
      * that mapping preserves comments and line endings.
      *
-     * @param stage the representation to inspect
+     * @param displayName the representation to inspect
      * @param expectedText strings that must remain in its text
      * @return this assertion for chaining
      */
-    public CompilationTraceDtoAssert hasStageTextContaining(String stage, String... expectedText) {
-        assertThat(textContent(stage).text())
-                .as("preserved source text for %s", stage)
+    public CompilationTraceDtoAssert hasRepresentationTextContaining(String displayName, String... expectedText) {
+        assertThat(textContent(displayName).text())
+                .as("preserved source text for %s", displayName)
                 .contains(expectedText);
         return this;
     }
@@ -46,14 +46,14 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
      * units and include the last character. Each expected string corresponds to one range, including
      * fragments with several ranges.
      *
-     * @param stage the representation containing the fragment
+     * @param displayName the representation containing the fragment
      * @param fragmentId the fragment whose text mappings are checked
      * @param expectedTexts the exact text of each range, in order
      * @return this assertion for chaining
      */
     public CompilationTraceDtoAssert hasFragmentTextRanges(
-            String stage, FragmentId fragmentId, String... expectedTexts) {
-        TextContentDto content = textContent(stage);
+            String displayName, FragmentId fragmentId, String... expectedTexts) {
+        TextContentDto content = textContent(displayName);
         FragmentTextMappingDto mapping = content.fragmentTextMappings().stream()
                 .filter(candidateMapping -> candidateMapping.fragmentId().equals(fragmentId.value()))
                 .findFirst()
@@ -63,19 +63,21 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
                 .map(range -> content.text().substring(range.startOffset(), range.endOffset() + 1))
                 .toList();
         assertThat(fragmentTexts)
-                .as("text ranges for fragment %s in %s", fragmentId.value(), stage)
+                .as("text ranges for fragment %s in %s", fragmentId.value(), displayName)
                 .containsExactly(expectedTexts);
         return this;
     }
 
-    private TextContentDto textContent(String stage) {
+    private TextContentDto textContent(String displayName) {
         isNotNull();
         RepresentationDto representation = actual.representations().stream()
                 .filter(candidateRepresentation ->
-                        candidateRepresentation.stage().equals(stage))
+                        candidateRepresentation.displayName().equals(displayName))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("Missing representation: " + stage));
-        assertThat(representation.content()).as("text payload for %s", stage).isInstanceOf(TextContentDto.class);
+                .orElseThrow(() -> new AssertionError("Missing representation: " + displayName));
+        assertThat(representation.content())
+                .as("text payload for %s", displayName)
+                .isInstanceOf(TextContentDto.class);
         return (TextContentDto) representation.content();
     }
 }

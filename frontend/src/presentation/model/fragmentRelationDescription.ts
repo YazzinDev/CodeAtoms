@@ -71,5 +71,5 @@ export function describeSelectedFragment(
     "fragment";
   const shortLabel =
     fragmentLabel.length > 100 ? `${fragmentLabel.slice(0, 97)}...` : fragmentLabel;
-  return `${representation.displayName ?? representation.stage}: ${shortLabel || fallbackLabel}`;
+  return `${representation.displayName}: ${shortLabel || fallbackLabel}`;
 }

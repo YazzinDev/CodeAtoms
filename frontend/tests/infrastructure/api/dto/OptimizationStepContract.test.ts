@@ -6,7 +6,6 @@ import {
 } from "../../../../src/domain/model/compilation/OptimizationStep";
 import type { CompilationTrace } from "../../../../src/domain/model/compilation/CompilationTrace";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
-import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
 import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/api/dto/CompilationTraceApiDto";
 import { CompilationTraceApiMapper } from "../../../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
@@ -31,32 +30,28 @@ function traceWithOptimization(): CompilationTrace {
     representations: [
       {
         id: "JACK_0",
-        stage: JackStage.JACK,
-        sequenceNumber: 0,
+        displayName: "Jack",
         sources: ["Main.jack"],
         content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
       {
         id: "AST_0",
-        stage: JackStage.AST,
-        sequenceNumber: 1,
+        displayName: "AST",
         sources: ["Main.jack"],
         content: { roots: [{ fragmentId: "A_0", label: "before", children: [] }] },
         fragments: [{ id: "A_0", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
         id: "OPTIMIZED_AST_0",
-        stage: JackStage.OPTIMIZED_AST,
-        sequenceNumber: 2,
+        displayName: "Optimized AST",
         sources: ["Main.jack"],
         content: { roots: [{ fragmentId: "A_1", label: "after", children: [] }] },
         fragments: [{ id: "A_1", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
         id: "OPTIMIZED_JACK_0",
-        stage: JackStage.OPTIMIZED_JACK,
-        sequenceNumber: 2,
+        displayName: "Optimized Jack",
         sources: ["Main.jack"],
         content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
@@ -75,19 +70,19 @@ function traceWithOptimization(): CompilationTrace {
 }
 
 describe("Optimization step contract", () => {
-  it("accepts different numbers of views with producer-defined stages", () => {
+  it("accepts different numbers of views with producer-defined names", () => {
     const trace = traceWithOptimization();
     const additionalView = {
       ...trace.representations[0],
       id: "BEFORE_EXTRA",
-      stage: "CUSTOM_TEXT",
+      displayName: "CUSTOM_TEXT",
     };
     const genericTrace = {
       ...trace,
       representations: [
         ...trace.representations.map((representation, index) => ({
           ...representation,
-          stage: `CUSTOM_${index}`,
+          displayName: `CUSTOM_${index}`,
         })),
         additionalView,
       ],

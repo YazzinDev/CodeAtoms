@@ -11,12 +11,12 @@ import { deserializeCompilationTrace } from "../../../../src/infrastructure/seri
 import { renderStatic } from "../../support/renderStatic";
 
 describe("Compiler explorer page", () => {
-  it("displays a backend trace with an unfamiliar stage", () => {
-    const customStageJson = readFileSync(
-      resolve("../backend/src/test/resources/trace-contract/custom-stage.expected.json"),
+  it("displays a backend trace with an unfamiliar representation name", () => {
+    const customRepresentationJson = readFileSync(
+      resolve("../backend/src/test/resources/trace-contract/custom-representation.expected.json"),
       "utf8",
     );
-    const trace = deserializeCompilationTrace(customStageJson);
+    const trace = deserializeCompilationTrace(customRepresentationJson);
 
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
@@ -27,9 +27,9 @@ describe("Compiler explorer page", () => {
   it.each([
     { scenario: "assignment", trace: demoTrace },
     { scenario: "optimization", trace: demoTraceFull },
-  ])("renders the supplied $scenario stages in trace order", ({ trace }) => {
+  ])("renders the supplied $scenario representations in trace order", ({ trace }) => {
     // Arrange
-    const suppliedStages = trace.representations.map(
+    const suppliedNames = trace.representations.map(
       (representation) => representation.displayName,
     );
 
@@ -39,7 +39,7 @@ describe("Compiler explorer page", () => {
     // Assert
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(suppliedStages);
+    ).toEqual(suppliedNames);
   });
 
   it("exposes the workbench as a named region", () => {
@@ -53,7 +53,7 @@ describe("Compiler explorer page", () => {
     expect(view.getByRole("region", { name: "Compiler Pipeline Workbench" })).toBeDefined();
   });
 
-  it("offers a named hide control for every displayed stage", () => {
+  it("offers a named hide control for every displayed representation", () => {
     // Arrange
     const trace = demoTrace;
 
@@ -115,7 +115,7 @@ describe("Compiler explorer page", () => {
       expectedStages: ["Jack", "AST", "VM", "Hack", "Binary"],
     },
   ])(
-    "shows final stages for $sourceFile beside the available history tabs",
+    "shows final representations for $sourceFile beside the available history tabs",
     ({ sourceFile, expectedStages }) => {
       // Arrange
       const trace = deserializeCompilationTrace(JSON.stringify(optimizationResponse.trace));

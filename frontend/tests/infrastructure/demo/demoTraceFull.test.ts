@@ -1,8 +1,7 @@
-import { getStageTextContent } from "../support/traceText";
+import { getRepresentationTextContent } from "../support/traceText";
 import { describe, expect, it } from "vitest";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
-import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { checkCompilationTrace } from "../../../src/domain/services/TraceValidator";
@@ -19,32 +18,31 @@ describe("demoTraceFull", () => {
     const trace = structuredClone(demoTraceFull);
 
     // Act
-    const stages = trace.representations.map((representation) => [
-      representation.stage,
-      representation.sequenceNumber,
-    ]);
+    const representationNames = trace.representations.map(
+      (representation) => representation.displayName,
+    );
 
     // Assert
-    expect(stages).toEqual([
-      [JackStage.JACK, 0],
-      [JackStage.AST, 0],
-      [JackStage.OPTIMIZED_AST, 1],
-      [JackStage.OPTIMIZED_JACK, 1],
-      [JackStage.VM, 2],
-      [JackStage.HACK, 3],
-      [JackStage.BINARY, 4],
+    expect(representationNames).toEqual([
+      "Jack",
+      "AST",
+      "Optimized AST",
+      "Optimized Jack",
+      "VM",
+      "Hack",
+      "Binary",
     ]);
   });
 
   it.each([
-    { sources: [], stage: JackStage.OPTIMIZED_JACK, expectedText: "let x = 5;" },
-    { sources: [], stage: JackStage.VM, expectedText: "push constant 5\npop local 0" },
-  ])("shows the folded result in $stage", ({ stage, expectedText }) => {
+    { sources: [], displayName: "Optimized Jack", expectedText: "let x = 5;" },
+    { sources: [], displayName: "VM", expectedText: "push constant 5\npop local 0" },
+  ])("shows the folded result in $displayName", ({ displayName, expectedText }) => {
     // Arrange
     const trace = structuredClone(demoTraceFull);
 
     // Act
-    const content = getStageTextContent(trace, stage);
+    const content = getRepresentationTextContent(trace, displayName);
 
     // Assert
     expect(content.text).toBe(expectedText);
@@ -162,8 +160,8 @@ describe("demoTraceFull", () => {
     const trace = structuredClone(demoTraceFull);
 
     // Act
-    const assembly = getStageTextContent(trace, JackStage.HACK).text.split("\n");
-    const words = getStageTextContent(trace, JackStage.BINARY).text.split("\n");
+    const assembly = getRepresentationTextContent(trace, "Hack").text.split("\n");
+    const words = getRepresentationTextContent(trace, "Binary").text.split("\n");
 
     // Assert
     expectMatchingHackEncoding(assembly, words);
@@ -173,7 +171,7 @@ describe("demoTraceFull", () => {
     // Arrange
     const stackBase = 256;
     const localBase = 300;
-    const words = getStageTextContent(structuredClone(demoTraceFull), JackStage.BINARY).text.split(
+    const words = getRepresentationTextContent(structuredClone(demoTraceFull), "Binary").text.split(
       "\n",
     );
     const ram = new Uint16Array(32768);

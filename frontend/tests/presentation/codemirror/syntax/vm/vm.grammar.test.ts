@@ -1,7 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { parser as vmParser } from "../../../../../src/presentation/codemirror/syntax/vm/vm.grammar";
-import { JackStage } from "../../../../../src/domain/model/representation/JackStage";
 import {
   traceTextRepresentations,
   backendFixtures,
@@ -20,16 +19,17 @@ describe("VM representation grammar", () => {
     expect(syntaxTree.length).toBe(sourceText.length);
   });
 
-  it.each(
-    traceTextRepresentations.filter((representation) => representation.stage === JackStage.VM),
-  )("parses $representationId in $responsePath", ({ text }) => {
-    // Arrange
-    const parser = vmParser;
+  it.each(traceTextRepresentations.filter((representation) => representation.displayName === "VM"))(
+    "parses $representationId in $responsePath",
+    ({ text }) => {
+      // Arrange
+      const parser = vmParser;
 
-    // Act
-    const syntaxTree = parser.configure({ strict: true }).parse(text);
+      // Act
+      const syntaxTree = parser.configure({ strict: true }).parse(text);
 
-    // Assert
-    expect(syntaxTree.length).toBe(text.length);
-  });
+      // Assert
+      expect(syntaxTree.length).toBe(text.length);
+    },
+  );
 });

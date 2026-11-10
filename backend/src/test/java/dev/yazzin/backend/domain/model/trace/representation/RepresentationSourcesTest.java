@@ -3,7 +3,6 @@ package dev.yazzin.backend.domain.model.trace.representation;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import java.util.List;
 import java.util.Optional;
@@ -25,8 +24,8 @@ class RepresentationSourcesTest {
         TextContent content = new TextContent("", List.of(), List.of(), Optional.empty());
 
         // Act
-        Throwable failure = catchThrowable(() -> new Representation(
-                representationId, JackCompilationStages.JACK, "Jack", 0, content, List.of(), List.of(sourceFile)));
+        Throwable failure = catchThrowable(
+                () -> new Representation(representationId, "Jack", content, List.of(), List.of(sourceFile)));
 
         // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("sources");
@@ -38,14 +37,8 @@ class RepresentationSourcesTest {
         RepresentationId representationId = new RepresentationId("JACK_MAIN");
         TextContent content = new TextContent("", List.of(), List.of(), Optional.empty());
 
-        Throwable failure = catchThrowable(() -> new Representation(
-                representationId,
-                JackCompilationStages.JACK,
-                "Jack",
-                0,
-                content,
-                List.of(),
-                List.of("Main.jack", "Main.jack")));
+        Throwable failure = catchThrowable(() ->
+                new Representation(representationId, "Jack", content, List.of(), List.of("Main.jack", "Main.jack")));
 
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("sources");
     }

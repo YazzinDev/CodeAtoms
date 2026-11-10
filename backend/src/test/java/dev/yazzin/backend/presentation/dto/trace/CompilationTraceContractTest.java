@@ -7,7 +7,6 @@ import static dev.yazzin.backend.support.trace.TraceContractSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.assertions.ValidationFailure;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
@@ -82,10 +81,10 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("A producer-defined stage and fragment type pass domain and DTO validation")
-    void customStagePassesValidation() {
+    @DisplayName("A producer-defined representation name and fragment type pass domain and DTO validation")
+    void customRepresentationPassesValidation() {
         // Arrange
-        CompilationTrace trace = TraceContractFixtures.customStageTrace();
+        CompilationTrace trace = TraceContractFixtures.customRepresentationTrace();
 
         // Act
         new CompilationTraceValidationService().validate(trace);
@@ -93,7 +92,6 @@ class CompilationTraceContractTest {
 
         // Assert
         assertThatViolations(validator.validate(traceDto)).hasNoViolations();
-        assertThat(traceDto.representations().getFirst().stage()).isEqualTo("PASCAL_SOURCE");
         assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("Pascal source");
         assertThat(((TextContentDto) traceDto.representations().getFirst().content()).syntax())
                 .isEqualTo("pascal");
@@ -102,14 +100,12 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("Mapping keeps the display name supplied for a known stage")
-    void preservesDisplayNameForKnownStage() {
+    @DisplayName("Mapping keeps the supplied display name")
+    void preservesDisplayName() {
         // Arrange
         Representation representation = new Representation(
                 new RepresentationId("JACK_SOURCE"),
-                JackCompilationStages.JACK,
                 "Custom Jack name",
-                0,
                 new TreeContent(List.of()),
                 List.of(),
                 List.of());
@@ -118,7 +114,6 @@ class CompilationTraceContractTest {
         RepresentationDto mappedRepresentation = traceMapper.toDto(representation);
 
         // Assert
-        assertThat(mappedRepresentation.stage()).isEqualTo(JackCompilationStages.JACK);
         assertThat(mappedRepresentation.displayName()).isEqualTo("Custom Jack name");
     }
 
@@ -188,8 +183,8 @@ class CompilationTraceContractTest {
                 .hasOnlyTraceFields()
                 .hasOnlyRelationFields()
                 .hasStringIds()
-                .hasTextRepresentationFieldsWithSyntax(JackCompilationStages.JACK)
-                .hasTreeRepresentationFields(JackCompilationStages.AST);
+                .hasTextRepresentationFieldsWithSyntax("Jack")
+                .hasTreeRepresentationFields("AST");
     }
 
     @Test
@@ -221,9 +216,8 @@ class CompilationTraceContractTest {
 
         // Assert
         assertThatTraceDto(traceDto)
-                .hasStageTextContaining(JackCompilationStages.JACK, FIXTURE_COMMENT, WINDOWS_LINE_ENDING)
-                .hasFragmentTextRanges(JackCompilationStages.JACK, JACK_TARGET, TARGET_TEXT)
-                .hasFragmentTextRanges(
-                        JackCompilationStages.VM, VM_EXPRESSION, EXPRESSION_OPERANDS_TEXT, EXPRESSION_OPERATOR_TEXT);
+                .hasRepresentationTextContaining("Jack", FIXTURE_COMMENT, WINDOWS_LINE_ENDING)
+                .hasFragmentTextRanges("Jack", JACK_TARGET, TARGET_TEXT)
+                .hasFragmentTextRanges("VM", VM_EXPRESSION, EXPRESSION_OPERANDS_TEXT, EXPRESSION_OPERATOR_TEXT);
     }
 }

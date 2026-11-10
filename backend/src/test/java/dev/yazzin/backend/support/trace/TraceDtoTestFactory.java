@@ -24,7 +24,7 @@ public final class TraceDtoTestFactory {
     /** Supplies source names for DTO validation tests. */
     public static RepresentationDto representationWithSources(List<String> sources) {
         TreeContentDto content = new TreeContentDto(List.of());
-        return new RepresentationDto("AST_MAIN", "AST", "AST", 1, content, List.of(), sources);
+        return new RepresentationDto("AST_MAIN", "AST", content, List.of(), sources);
     }
 
     /** Places a negative text offset in a nested mapping to check recursive validation. */
@@ -36,8 +36,7 @@ public final class TraceDtoTestFactory {
                 List.of(),
                 null);
         return new CompilationTraceDto(
-                List.of(new RepresentationDto(
-                        "JACK", "JACK", "Jack", INITIAL_SEQUENCE, invalidContent, List.of(), List.of())),
+                List.of(new RepresentationDto("JACK", "Jack", invalidContent, List.of(), List.of())),
                 List.of(),
                 List.of());
     }

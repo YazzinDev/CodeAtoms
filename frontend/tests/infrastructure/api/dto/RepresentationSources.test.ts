@@ -1,14 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
 import { RepresentationApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationApiMapper";
-import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
 import type { RepresentationApiDto } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
 
 const sharedRepresentation: RepresentationApiDto = {
   id: "PROGRAM_BINARY",
-  stage: JackStage.BINARY,
-  sequenceNumber: 4,
+  displayName: "Binary",
   sources: ["Main.jack", "Helper.jack"],
   content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
   fragments: [],

@@ -232,7 +232,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     () =>
       visibleRepresentations.map((representation) => ({
         value: representation.id,
-        label: representation.displayName ?? representation.stage,
+        label: representation.displayName,
       })),
     [visibleRepresentations],
   );

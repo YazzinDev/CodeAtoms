@@ -14,14 +14,13 @@ import type { Representation } from "../../domain/model/representation/Represent
 import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../domain/model/representation/content/TextContent";
 import type { TreeNode } from "../../domain/model/representation/content/TreeNode";
-import { JackStage } from "../../domain/model/representation/JackStage";
 
 /**
  * A hand-authored trace of a let statement assigning 2 + 3 to x through all seven stages.
  * Only the assignment is shown: x is local 0 in an existing subroutine frame.
  * Bootstrap, function entry and return are deliberately outside this excerpt.
  * Constant folding produces 5 before VM generation. Optimized AST and Jack
- * are synchronized views of sequence 1, not consecutive compilation steps.
+ * are synchronized views of the same optimization step.
  *
  * Conventions: BachelorarbeitNotizen.md, especially 06./08./12.10.26.
  * Offsets are inclusive. IDs are unique across representations. CONTAINS
@@ -45,18 +44,14 @@ function createFragmentRelation(
 /** Builds text mappings without maintaining duplicated absolute offsets. */
 function createTextRepresentation(
   id: string,
-  stage: string,
   displayName: string,
   syntax: string,
-  sequenceNumber: number,
   text: string,
   entries: readonly (readonly [FragmentId, FragmentType, number, number])[],
 ): Representation {
   return {
     id,
-    stage,
     displayName,
-    sequenceNumber,
     sources: ["Main.jack"],
     content: {
       text,
@@ -77,27 +72,17 @@ function createTreeNode(fragmentId: FragmentId, label: string, ...children: Tree
 
 function createConstantFoldingDemoTrace(): CompilationTrace {
   const relations: Relation[] = [];
-  const jack = createTextRepresentation(
-    "REP_JACK",
-    JackStage.JACK,
-    "Jack",
-    "jack",
-    0,
-    "let x = 2 + 3;",
-    [
-      ["J_LET", JackFragmentType.LET_STATEMENT, 0, 13],
-      ["J_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
-      ["J_EXPRESSION", JackFragmentType.BINARY_EXPRESSION, 8, 12],
-      ["J_LEFT", JackFragmentType.INTEGER_CONSTANT, 8, 8],
-      ["J_OPERATOR", JackFragmentType.OPERATOR, 10, 10],
-      ["J_RIGHT", JackFragmentType.INTEGER_CONSTANT, 12, 12],
-    ],
-  );
+  const jack = createTextRepresentation("REP_JACK", "Jack", "jack", "let x = 2 + 3;", [
+    ["J_LET", JackFragmentType.LET_STATEMENT, 0, 13],
+    ["J_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
+    ["J_EXPRESSION", JackFragmentType.BINARY_EXPRESSION, 8, 12],
+    ["J_LEFT", JackFragmentType.INTEGER_CONSTANT, 8, 8],
+    ["J_OPERATOR", JackFragmentType.OPERATOR, 10, 10],
+    ["J_RIGHT", JackFragmentType.INTEGER_CONSTANT, 12, 12],
+  ]);
   const ast: Representation = {
     id: "REP_AST",
-    stage: JackStage.AST,
     displayName: "AST",
-    sequenceNumber: 0,
     sources: ["Main.jack"],
     content: {
       roots: [
@@ -126,9 +111,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   };
   const optimizedAst: Representation = {
     id: "REP_OPTIMIZED_AST_1",
-    stage: JackStage.OPTIMIZED_AST,
     displayName: "Optimized AST",
-    sequenceNumber: 1,
     sources: ["Main.jack"],
     content: {
       roots: [
@@ -148,10 +131,8 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   };
   const optimizedJack = createTextRepresentation(
     "REP_OPTIMIZED_JACK_1",
-    JackStage.OPTIMIZED_JACK,
     "Optimized Jack",
     "jack",
-    1,
     "let x = 5;",
     [
       ["OJ_LET", JackFragmentType.LET_STATEMENT, 0, 9],
@@ -159,19 +140,11 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       ["OJ_VALUE", JackFragmentType.INTEGER_CONSTANT, 8, 8],
     ],
   );
-  const vm = createTextRepresentation(
-    "REP_VM",
-    JackStage.VM,
-    "VM",
-    "vm",
-    2,
-    "push constant 5\npop local 0",
-    [
-      ["V_LET", VmFragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
-      ["V_VALUE", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
-      ["V_TARGET", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
-    ],
-  );
+  const vm = createTextRepresentation("REP_VM", "VM", "vm", "push constant 5\npop local 0", [
+    ["V_LET", VmFragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
+    ["V_VALUE", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
+    ["V_TARGET", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
+  ]);
 
   relations.push(
     createFragmentRelation(RelationType.CONTAINS, "J_LET", "J_TARGET", "J_EXPRESSION"),
@@ -468,18 +441,14 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       {
         sources: ["Main.jack"],
         id: "REP_HACK",
-        stage: JackStage.HACK,
         displayName: "Hack",
-        sequenceNumber: 3,
         content: hackContent,
         fragments: hackFragments,
       },
       {
         sources: ["Main.jack"],
         id: "REP_BINARY",
-        stage: JackStage.BINARY,
         displayName: "Binary",
-        sequenceNumber: 4,
         content: binaryContent,
         fragments: binaryFragments,
       },

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriter;
 import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
@@ -181,28 +180,22 @@ class StatementOptimizationObservationTest {
                 result.originalClassNodes().getFirst(),
                 source,
                 new RepresentationId("AST"),
-                JackCompilationStages.AST,
                 "AST",
-                1,
                 observations.astFragments()));
         OptimizedJackRepresentationProjectionService jackProjection =
                 new OptimizedJackRepresentationProjectionService();
         for (int index = 0; index < result.steps().size(); index++) {
             ClassNode state = result.steps().get(index).optimizedClassNode();
-            int sequence = index + 2;
             representations.add(astProjection.project(
                     state,
                     source,
                     new RepresentationId("AST_" + index),
-                    JackCompilationStages.OPTIMIZED_AST,
                     "Optimized AST",
-                    sequence,
                     observations.optimizedAstFragmentsFor(state)));
             representations.add(jackProjection.project(
                     renderedStates.get(index),
                     source,
                     new RepresentationId("JACK_" + index),
-                    sequence,
                     observations.optimizedJackFragments()));
         }
         List<OptimizationStep> steps = new ArrayList<>();

@@ -40,7 +40,7 @@ interface RepresentationPanelProps {
 export function RepresentationPanel(props: RepresentationPanelProps) {
   const representation: Representation = props.representation;
   const content: RepresentationContent = representation.content;
-  const displayName = props.title ?? representation.displayName ?? representation.stage;
+  const displayName = props.title ?? representation.displayName;
 
   // Code and tree labels determine the width, including rows outside the visible area.
   const contentWidth = useMemo(() => representationContentWidth(content), [content]);

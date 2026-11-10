@@ -1,7 +1,6 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -21,7 +20,7 @@ public final class HackRepresentationProjectionService {
      * Returns the HACK representation with the complete Hack text and ranges for instructions, fields and blocks.
      * It has no source filename because the text contains code from the complete program.
      */
-    public Representation project(CollectedCompilation collectedCompilation, int sequenceNumber) {
+    public Representation project(CollectedCompilation collectedCompilation) {
         List<Fragment> fragments = new ArrayList<>();
         List<FragmentTextMapping> mappings = new ArrayList<>();
         Map<HackInstruction, SourceSpan> spans =
@@ -30,14 +29,7 @@ public final class HackRepresentationProjectionService {
         appendBlocks(collectedCompilation.observations().hackBlocks(), spans, fragments, mappings);
         TextContent content =
                 new TextContent(collectedCompilation.hackProgram().text(), mappings, List.of(), Optional.of("hack"));
-        return new Representation(
-                new RepresentationId("HACK"),
-                JackCompilationStages.HACK,
-                "Hack",
-                sequenceNumber,
-                content,
-                fragments,
-                List.of());
+        return new Representation(new RepresentationId("HACK"), "Hack", content, fragments, List.of());
     }
 
     /**
@@ -95,20 +87,18 @@ public final class HackRepresentationProjectionService {
      * Returns a VM representation for one OS module using its VM text and collected instruction fragments.
      * The representation has no source filename because the OS code is not a submitted JACK file.
      */
-    public Representation projectLibrary(
-            RenderedVmModule module, CompilationObservations compilationObservations, int sequenceNumber) {
+    public Representation projectLibrary(RenderedVmModule module, CompilationObservations compilationObservations) {
         RepresentationId id = new RepresentationId("VM_OS_" + module.module().moduleName());
-        return projectSupportingVm(module, id, compilationObservations, false, sequenceNumber);
+        return projectSupportingVm(module, id, compilationObservations, false);
     }
 
     /**
      * Returns the VM_BOOTSTRAP representation for the VM code that starts the program.
      * Includes a fragment for the complete startup block as well as its individual instructions.
      */
-    public Representation projectBootstrap(
-            RenderedVmModule module, CompilationObservations compilationObservations, int sequenceNumber) {
+    public Representation projectBootstrap(RenderedVmModule module, CompilationObservations compilationObservations) {
         RepresentationId id = new RepresentationId("VM_BOOTSTRAP");
-        return projectSupportingVm(module, id, compilationObservations, true, sequenceNumber);
+        return projectSupportingVm(module, id, compilationObservations, true);
     }
 
     /**
@@ -119,8 +109,7 @@ public final class HackRepresentationProjectionService {
             RenderedVmModule module,
             RepresentationId id,
             CompilationObservations compilationObservations,
-            boolean includeBootstrapRoot,
-            int sequenceNumber) {
+            boolean includeBootstrapRoot) {
         List<Fragment> fragments = new ArrayList<>();
         List<FragmentTextMapping> mappings = new ArrayList<>();
         appendSupportingInstructions(module, compilationObservations.vmInstructions(), fragments, mappings);
@@ -130,7 +119,7 @@ public final class HackRepresentationProjectionService {
                     module, compilationObservations.vmBootstrapRootFragment().orElseThrow(), fragments, mappings);
         }
         TextContent content = new TextContent(module.text(), mappings, List.of(), Optional.of("vm"));
-        return new Representation(id, JackCompilationStages.VM, "VM", sequenceNumber, content, fragments, List.of());
+        return new Representation(id, "VM", content, fragments, List.of());
     }
 
     /**

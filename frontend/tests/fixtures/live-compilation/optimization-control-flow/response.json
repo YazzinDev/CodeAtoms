@@ -3,10 +3,8 @@
     "representations": [
       {
         "id": "JACK_0",
-        "stage": "JACK",
         "sources": ["Main.jack"],
         "displayName": "Jack",
-        "sequenceNumber": 0,
         "content": {
           "syntax": "jack",
           "text": "class Main { function int value() { var int x; if (true) { let x = 1; let x = 2; } else { let x = 3; } return x; } }",
@@ -266,10 +264,8 @@
       },
       {
         "id": "AST_0",
-        "stage": "AST",
         "sources": ["Main.jack"],
         "displayName": "AST",
-        "sequenceNumber": 1,
         "content": {
           "roots": [
             {
@@ -460,10 +456,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0",
-        "stage": "OPTIMIZED_AST",
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 2,
         "content": {
           "roots": [
             {
@@ -587,10 +581,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 2,
         "content": {
           "syntax": "jack",
           "text": "class Main {\n\n    function int value() {\n        var int x;\n        let x = 1;\n        let x = 2;\n        return x;\n    }\n}",
@@ -759,10 +751,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_1",
-        "stage": "OPTIMIZED_AST",
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 3,
         "content": {
           "roots": [
             {
@@ -886,10 +876,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_1",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 3,
         "content": {
           "syntax": "jack",
           "text": "class Main {\n\n    function int value() {\n        var int x;\n        let x = 1;\n        let x = 2;\n        return 2;\n    }\n}",
@@ -1058,10 +1046,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_2",
-        "stage": "OPTIMIZED_AST",
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 4,
         "content": {
           "roots": [
             {
@@ -1157,10 +1143,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_2",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 4,
         "content": {
           "syntax": "jack",
           "text": "class Main {\n\n    function int value() {\n        var int x;\n        let x = 2;\n        return 2;\n    }\n}",
@@ -1290,10 +1274,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_3",
-        "stage": "OPTIMIZED_AST",
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 5,
         "content": {
           "roots": [
             {
@@ -1361,10 +1343,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_3",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["Main.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 5,
         "content": {
           "syntax": "jack",
           "text": "class Main {\n\n    function int value() {\n        var int x;\n        return 2;\n    }\n}",
@@ -1455,10 +1435,8 @@
       },
       {
         "id": "VM_0",
-        "stage": "VM",
         "sources": ["Main.jack"],
         "displayName": "VM",
-        "sequenceNumber": 6,
         "content": {
           "syntax": "vm",
           "text": "function Main.value 1\npush constant 2\nreturn",
@@ -1549,10 +1527,8 @@
       },
       {
         "id": "HACK",
-        "stage": "HACK",
         "sources": ["Main.jack"],
         "displayName": "Hack",
-        "sequenceNumber": 7,
         "content": {
           "syntax": "hack",
           "text": "(Main.value)\n@1\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@2\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
@@ -3853,10 +3829,8 @@
       },
       {
         "id": "BINARY",
-        "stage": "BINARY",
         "sources": ["Main.jack"],
         "displayName": "Binary",
-        "sequenceNumber": 8,
         "content": {
           "text": "0000000000000001\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000000010001\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000000000100\n1110101010000111\n0000000000000010\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111",
           "lineNumberMappings": [],

@@ -1,7 +1,7 @@
 import responsePayload from "./response.json";
 
 const representations = responsePayload.trace.representations.filter(
-  (representation) => representation.stage !== "BINARY",
+  (representation) => representation.displayName !== "Binary",
 );
 const fragmentIds = new Set(
   representations.flatMap((representation) =>

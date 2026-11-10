@@ -15,7 +15,6 @@ import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmen
 import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
 import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
-import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
 import type { TextContent } from "../../../src/domain/model/representation/content/TextContent";
 import type { TreeContent } from "../../../src/domain/model/representation/content/TreeContent";
@@ -30,13 +29,13 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
   const trace = deserializeCompilationTrace(JSON.stringify(serializedTrace));
   const graphIndices = buildGraphIndices(trace);
   const vmRepresentation = trace.representations.find(
-    (representation) => representation.stage === JackStage.VM,
+    (representation) => representation.displayName === "VM",
   )!;
   const vmContent = vmRepresentation.content as TextContent;
   const finalAst = trace.representations
     .filter(
       (representation) =>
-        representation.stage === JackStage.AST || representation.stage === JackStage.OPTIMIZED_AST,
+        representation.displayName === "AST" || representation.displayName === "Optimized AST",
     )
     .at(-1)!;
   const finalAstIds = new Set(finalAst.fragments.map((fragment) => fragment.id));
@@ -269,7 +268,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
 
   it("selects local declarations from their keyword without directly selecting the subroutine", () => {
     const jackContent = trace.representations.find(
-      (representation) => representation.stage === JackStage.JACK,
+      (representation) => representation.displayName === "Jack",
     )!.content as TextContent;
     const declarationId = new FragmentRangeIndex(jackContent).findMostSpecificFragmentIdAt(
       jackContent.text.indexOf("var int"),

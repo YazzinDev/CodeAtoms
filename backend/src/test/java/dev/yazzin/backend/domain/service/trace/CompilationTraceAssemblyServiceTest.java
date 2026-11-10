@@ -10,7 +10,6 @@ import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
@@ -51,26 +50,22 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTrace trace = assembly.assemble(compilation);
 
         // Assert
-        assertThat(treeLabels(representation(trace, JackCompilationStages.AST)))
+        assertThat(treeLabels(representation(trace, "AST")))
                 .contains("Binary expression", "Integer 2", "Integer 3")
                 .doesNotContain("Integer 5");
-        assertThat(treeLabels(representation(trace, JackCompilationStages.OPTIMIZED_AST)))
+        assertThat(treeLabels(representation(trace, "Optimized AST")))
                 .contains("Integer 5")
                 .doesNotContain("Binary expression", "Integer 2", "Integer 3");
-        assertThat(((TextContent) representation(trace, JackCompilationStages.JACK)
-                                .content())
-                        .text())
+        assertThat(((TextContent) representation(trace, "Jack").content()).text())
                 .isEqualTo(originalSource.sourceCode());
-        assertThat(((TextContent) representation(trace, JackCompilationStages.OPTIMIZED_JACK)
-                                .content())
-                        .text())
+        assertThat(((TextContent) representation(trace, "Optimized Jack").content()).text())
                 .contains("return 5;")
                 .doesNotContain("2 + 3");
     }
 
     @Test
-    @DisplayName("Assembly orders original and optimized stages and preserves the submitted source filename")
-    void preservesStageOrderAndSourceOwnership() {
+    @DisplayName("Assembly orders representations and preserves the submitted source filename")
+    void preservesRepresentationOrderAndSourceOwnership() {
         // Arrange
         SourceDocument originalSource = foldingSource();
         CollectedCompilation compilation = collectFoldingCompilation(originalSource);
@@ -81,23 +76,11 @@ class CompilationTraceAssemblyServiceTest {
 
         // Assert
         assertThat(trace.representations())
-                .extracting(Representation::stage)
-                .containsExactly(
-                        JackCompilationStages.JACK,
-                        JackCompilationStages.AST,
-                        JackCompilationStages.OPTIMIZED_AST,
-                        JackCompilationStages.OPTIMIZED_JACK,
-                        JackCompilationStages.VM,
-                        JackCompilationStages.HACK,
-                        JackCompilationStages.BINARY);
-        assertThat(trace.representations())
                 .extracting(Representation::displayName)
                 .containsExactly("Jack", "AST", "Optimized AST", "Optimized Jack", "VM", "Hack", "Binary");
-        assertThat(trace.representations())
-                .extracting(Representation::sequenceNumber)
-                .containsExactly(0, 1, 2, 2, 3, 4, 5);
-        assertThat(representation(trace, JackCompilationStages.VM).sources()).contains("Renamed.jack");
-        assertThat(representation(trace, JackCompilationStages.VM).id().value()).isEqualTo("VM_0");
+
+        assertThat(representation(trace, "VM").sources()).contains("Renamed.jack");
+        assertThat(representation(trace, "VM").id().value()).isEqualTo("VM_0");
     }
 
     @Test
@@ -111,25 +94,15 @@ class CompilationTraceAssemblyServiceTest {
         CompilationTrace trace = assembly.assemble(compilation);
 
         // Assert
-        assertThat(((TextContent) representation(trace, JackCompilationStages.JACK)
-                                .content())
-                        .syntax())
+        assertThat(((TextContent) representation(trace, "Jack").content()).syntax())
                 .contains("jack");
-        assertThat(((TextContent) representation(trace, JackCompilationStages.OPTIMIZED_JACK)
-                                .content())
-                        .syntax())
+        assertThat(((TextContent) representation(trace, "Optimized Jack").content()).syntax())
                 .contains("jack");
-        assertThat(((TextContent)
-                                representation(trace, JackCompilationStages.VM).content())
-                        .syntax())
+        assertThat(((TextContent) representation(trace, "VM").content()).syntax())
                 .contains("vm");
-        assertThat(((TextContent) representation(trace, JackCompilationStages.HACK)
-                                .content())
-                        .syntax())
+        assertThat(((TextContent) representation(trace, "Hack").content()).syntax())
                 .contains("hack");
-        assertThat(((TextContent) representation(trace, JackCompilationStages.BINARY)
-                                .content())
-                        .syntax())
+        assertThat(((TextContent) representation(trace, "Binary").content()).syntax())
                 .isEmpty();
     }
 
@@ -158,10 +131,10 @@ class CompilationTraceAssemblyServiceTest {
                 observer.assembleCompilationObservations());
     }
 
-    /** Selects the stage by its public identity so content checks do not depend on list positions. */
-    private Representation representation(CompilationTrace trace, String stage) {
+    /** Selects a representation by its display name for content checks. */
+    private Representation representation(CompilationTrace trace, String displayName) {
         return trace.representations().stream()
-                .filter(candidate -> stage.equals(candidate.stage()))
+                .filter(candidate -> displayName.equals(candidate.displayName()))
                 .findFirst()
                 .orElseThrow();
     }

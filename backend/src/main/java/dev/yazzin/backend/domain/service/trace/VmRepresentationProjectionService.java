@@ -1,6 +1,5 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -29,7 +28,6 @@ public final class VmRepresentationProjectionService {
             RenderedVmModule module,
             SourceDocument sourceDocument,
             RepresentationId representationId,
-            int sequenceNumber,
             CompilationObservations compilationObservations) {
         // Select the instructions and groups belonging to this module.
         String moduleName = module.module().moduleName();
@@ -54,14 +52,7 @@ public final class VmRepresentationProjectionService {
 
         // Build the VM representation with its text and original source filename.
         TextContent content = new TextContent(module.text(), mappings, List.of(), Optional.of("vm"));
-        return new Representation(
-                representationId,
-                JackCompilationStages.VM,
-                "VM",
-                sequenceNumber,
-                content,
-                fragments,
-                List.of(sourceDocument.sourceFileName()));
+        return new Representation(representationId, "VM", content, fragments, List.of(sourceDocument.sourceFileName()));
     }
 
     /** Selects a module's observed instruction fragments so their text ranges stay within that module. */

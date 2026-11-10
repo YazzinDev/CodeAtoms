@@ -3,9 +3,8 @@
   "representations": [
     {
       "id": "ORIGINAL",
-      "stage": "AST", "sources": [],
+      "sources": [],
       "displayName": "AST",
-      "sequenceNumber": 0,
       "content": {
         "roots": [
           {
@@ -52,9 +51,8 @@
     },
     {
       "id": "OPTIMIZED",
-      "stage": "OPTIMIZED_AST", "sources": [],
+      "sources": [],
       "displayName": "Optimized AST",
-      "sequenceNumber": 1,
       "content": {
         "roots": [
           {

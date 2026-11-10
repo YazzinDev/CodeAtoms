@@ -54,7 +54,7 @@ export function ReopenViewsDropdown(props: ReopenViewsDropdownProps) {
               {props.hiddenRepresentations.map((representation) => (
                 <DropdownRow
                   key={representation.id}
-                  label={representation.displayName ?? representation.stage}
+                  label={representation.displayName}
                   onSelect={() => {
                     props.onReopenRepresentation(representation.id);
                     closeDropdown();

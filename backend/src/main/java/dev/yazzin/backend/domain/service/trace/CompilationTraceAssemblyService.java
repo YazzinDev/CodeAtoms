@@ -53,23 +53,18 @@ public final class CompilationTraceAssemblyService {
     public CompilationTrace assemble(CollectedCompilation collectedCompilation) {
         // JACK, AST, optimized states and project VM
         List<Representation> sourceRepresentations = projectSourceRepresentations(collectedCompilation);
-        int vmSequenceNumber = findProjectVmSequenceNumber(sourceRepresentations);
 
         // OS and bootstrap VM
-        List<Representation> supportVmRepresentations =
-                projectOsAndBootstrapVmRepresentations(collectedCompilation, vmSequenceNumber);
+        List<Representation> supportVmRepresentations = projectOsAndBootstrapVmRepresentations(collectedCompilation);
 
         // HACK
-        Representation hackRepresentation =
-                hackRepresentationProjectionService.project(collectedCompilation, vmSequenceNumber + 1);
+        Representation hackRepresentation = hackRepresentationProjectionService.project(collectedCompilation);
 
         // BINARY
         Optional<Representation> binaryRepresentation = switch (collectedCompilation.binaryResult()) {
             case BinaryCompilationResult.Success success ->
                 Optional.of(binaryRepresentationProjectionService.project(
-                        success.binaryProgram(),
-                        collectedCompilation.observations(),
-                        hackRepresentation.sequenceNumber() + 1));
+                        success.binaryProgram(), collectedCompilation.observations()));
             case BinaryCompilationResult.RomLimitExceeded ignored -> Optional.empty();
         };
 
@@ -226,25 +221,18 @@ public final class CompilationTraceAssemblyService {
                 originalClassNode,
                 sourceDocument,
                 sourceRepresentationId(JackCompilationStages.AST, sourceIndex),
-                JackCompilationStages.AST,
                 "AST",
-                1,
                 observations.astFragments());
 
         // OPTIMIZED_AST and OPTIMIZED_JACK
-        List<Representation> optimizedRepresentations = projectOptimizedRepresentations(
-                collectedCompilation, sourceIndex, originalClassNode, astRepresentation.sequenceNumber());
+        List<Representation> optimizedRepresentations =
+                projectOptimizedRepresentations(collectedCompilation, sourceIndex, originalClassNode);
 
         // VM
-        int lastAstSequenceNumber = optimizedRepresentations.isEmpty()
-                ? astRepresentation.sequenceNumber()
-                : optimizedRepresentations.getLast().sequenceNumber();
-        int vmSequenceNumber = lastAstSequenceNumber + 1;
         Representation vmRepresentation = vmRepresentationProjectionService.project(
                 renderedVmModule,
                 sourceDocument,
                 sourceRepresentationId(JackCompilationStages.VM, sourceIndex),
-                vmSequenceNumber,
                 observations);
 
         List<Representation> sourceRepresentations = new ArrayList<>(List.of(jackRepresentation, astRepresentation));
@@ -255,10 +243,7 @@ public final class CompilationTraceAssemblyService {
 
     /** Projects each class state as a matching AST and JACK pair before the final state feeds VM. */
     private List<Representation> projectOptimizedRepresentations(
-            CollectedCompilation collectedCompilation,
-            int sourceIndex,
-            ClassNode originalClassNode,
-            int originalAstSequenceNumber) {
+            CollectedCompilation collectedCompilation, int sourceIndex, ClassNode originalClassNode) {
         SourceDocument sourceDocument = collectedCompilation.sourceDocuments().get(sourceIndex);
         CompilationObservations observations = collectedCompilation.observations();
 
@@ -267,9 +252,6 @@ public final class CompilationTraceAssemblyService {
         List<Representation> optimizedRepresentations = new ArrayList<>();
         for (int stateIndex = 0; stateIndex < optimizedStates.size(); stateIndex++) {
             ClassNode classNodeToProject = optimizedStates.get(stateIndex);
-
-            // Optimized states follow the original AST in the source's sequence.
-            int sequenceNumber = originalAstSequenceNumber + stateIndex + 1;
 
             // Match the rendered JACK text to this exact AST state.
             RenderedJackClass renderedOptimizedJack =
@@ -280,9 +262,7 @@ public final class CompilationTraceAssemblyService {
                     classNodeToProject,
                     sourceDocument,
                     optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex),
-                    JackCompilationStages.OPTIMIZED_AST,
                     "Optimized AST",
-                    sequenceNumber,
                     observations.optimizedAstFragmentsFor(classNodeToProject));
 
             // OPTIMIZED_JACK
@@ -290,10 +270,8 @@ public final class CompilationTraceAssemblyService {
                     renderedOptimizedJack,
                     sourceDocument,
                     optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
-                    sequenceNumber,
                     observations.optimizedJackFragments());
 
-            // Both views describe the same state and therefore share a sequence number.
             optimizedRepresentations.add(optimizedAstRepresentation);
             optimizedRepresentations.add(optimizedJackRepresentation);
         }
@@ -319,14 +297,14 @@ public final class CompilationTraceAssemblyService {
     }
 
     /** Distinguishes each state while preserving the existing identifier for the first state. */
-    private RepresentationId optimizationRepresentationId(String stage, int sourceIndex, int stateIndex) {
+    private RepresentationId optimizationRepresentationId(String idPrefix, int sourceIndex, int stateIndex) {
         String suffix = stateIndex == 0 ? "" : "_" + stateIndex;
-        return new RepresentationId(stage + "_" + sourceIndex + suffix);
+        return new RepresentationId(idPrefix + "_" + sourceIndex + suffix);
     }
 
     /** The source index keeps representation IDs unique even when filenames differ from class names. */
-    private RepresentationId sourceRepresentationId(String stage, int sourceIndex) {
-        return new RepresentationId(stage + "_" + sourceIndex);
+    private RepresentationId sourceRepresentationId(String idPrefix, int sourceIndex) {
+        return new RepresentationId(idPrefix + "_" + sourceIndex);
     }
 
     /** Finds the VM output for a class by its name, which may differ from the submitted filename. */
@@ -339,18 +317,8 @@ public final class CompilationTraceAssemblyService {
                         () -> new IllegalStateException("Missing VM module for class " + optimizedClassNode.name()));
     }
 
-    /** Returns the highest VM sequence number so Hack and binary can be placed after all submitted classes. */
-    private int findProjectVmSequenceNumber(List<Representation> sourceRepresentations) {
-        return sourceRepresentations.stream()
-                .filter(representation -> JackCompilationStages.VM.equals(representation.stage()))
-                .mapToInt(Representation::sequenceNumber)
-                .max()
-                .orElseThrow();
-    }
-
     /** Returns VM representations for OS and bootstrap code, excluding VM output from submitted JACK files. */
-    private List<Representation> projectOsAndBootstrapVmRepresentations(
-            CollectedCompilation collectedCompilation, int vmSequenceNumber) {
+    private List<Representation> projectOsAndBootstrapVmRepresentations(CollectedCompilation collectedCompilation) {
         Set<String> sourceModuleNames = collectSourceModuleNames(
                 collectedCompilation.astOptimizationResult().finalClassNodes());
         List<Representation> supportVmRepresentations = new ArrayList<>();
@@ -360,8 +328,7 @@ public final class CompilationTraceAssemblyService {
             if (sourceModuleNames.contains(renderedVmModule.module().moduleName())) {
                 continue;
             }
-            supportVmRepresentations.add(
-                    projectOsOrBootstrapVm(renderedVmModule, collectedCompilation.observations(), vmSequenceNumber));
+            supportVmRepresentations.add(projectOsOrBootstrapVm(renderedVmModule, collectedCompilation.observations()));
         }
         return supportVmRepresentations;
     }
@@ -373,17 +340,15 @@ public final class CompilationTraceAssemblyService {
 
     /** Returns a bootstrap or OS VM representation depending on which code the module contains. */
     private Representation projectOsOrBootstrapVm(
-            RenderedVmModule renderedVmModule, CompilationObservations compilationObservations, int vmSequenceNumber) {
+            RenderedVmModule renderedVmModule, CompilationObservations compilationObservations) {
         boolean isBootstrapModule = compilationObservations
                 .vmBootstrap()
                 .map(bootstrap -> bootstrap.module().module() == renderedVmModule.module())
                 .orElse(false);
         // Only programs with an entry point contain the separate startup module.
         if (isBootstrapModule) {
-            return hackRepresentationProjectionService.projectBootstrap(
-                    renderedVmModule, compilationObservations, vmSequenceNumber);
+            return hackRepresentationProjectionService.projectBootstrap(renderedVmModule, compilationObservations);
         }
-        return hackRepresentationProjectionService.projectLibrary(
-                renderedVmModule, compilationObservations, vmSequenceNumber);
+        return hackRepresentationProjectionService.projectLibrary(renderedVmModule, compilationObservations);
     }
 }

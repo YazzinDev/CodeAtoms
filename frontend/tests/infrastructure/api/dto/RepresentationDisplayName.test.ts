@@ -6,16 +6,16 @@ import { RepresentationDbDtoSchema } from "../../../../src/infrastructure/persis
 const representation = {
   sources: [],
   id: "SOURCE",
-  stage: "PASCAL_SOURCE",
-  sequenceNumber: 0,
+  displayName: "PASCAL_SOURCE",
+
   content: { text: "", fragmentTextMappings: [], lineNumberMappings: [] },
   fragments: [],
 };
 
-describe("Representation stage identifiers", () => {
-  it("preserves producer-defined stages in API and database records", () => {
-    expect(RepresentationApiDtoSchema.parse(representation).stage).toBe("PASCAL_SOURCE");
-    expect(RepresentationDbDtoSchema.parse(representation).stage).toBe("PASCAL_SOURCE");
+describe("Representation display names", () => {
+  it("preserves producer-defined names in API and database records", () => {
+    expect(RepresentationApiDtoSchema.parse(representation).displayName).toBe("PASCAL_SOURCE");
+    expect(RepresentationDbDtoSchema.parse(representation).displayName).toBe("PASCAL_SOURCE");
     expect(
       checkCompilationTrace({
         representations: [representation],
@@ -25,8 +25,15 @@ describe("Representation stage identifiers", () => {
     ).toBe(true);
   });
 
-  it.each(["", " ", "\t", "\r\n"])("rejects blank stages at every boundary: %j", (stage) => {
-    const invalidRepresentation = { ...representation, stage };
+  it("requires a display name in API and database records", () => {
+    const { displayName: _displayName, ...unnamedRepresentation } = representation;
+
+    expect(RepresentationApiDtoSchema.safeParse(unnamedRepresentation).success).toBe(false);
+    expect(RepresentationDbDtoSchema.safeParse(unnamedRepresentation).success).toBe(false);
+  });
+
+  it.each(["", " ", "\t", "\r\n"])("rejects blank names at every boundary: %j", (displayName) => {
+    const invalidRepresentation = { ...representation, displayName };
 
     expect(RepresentationApiDtoSchema.safeParse(invalidRepresentation).success).toBe(false);
     expect(RepresentationDbDtoSchema.safeParse(invalidRepresentation).success).toBe(false);
@@ -36,6 +43,6 @@ describe("Representation stage identifiers", () => {
         relations: [],
         optimizationSteps: [],
       }).errors,
-    ).toContainEqual(expect.objectContaining({ code: "BLANK_STAGE" }));
+    ).toContainEqual(expect.objectContaining({ code: "BLANK_DISPLAY_NAME" }));
   });
 });

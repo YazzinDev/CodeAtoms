@@ -90,9 +90,10 @@ class BackendApplicationTests {
         JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
         assertThat(trace.path("representations")
                         .valueStream()
-                        .map(representation -> representation.path("stage").asString())
+                        .map(representation ->
+                                representation.path("displayName").asString())
                         .toList())
-                .contains("BINARY");
+                .contains("Binary");
         assertThat(trace.path("optimizationSteps")
                         .valueStream()
                         .map(step -> step.path("rule").asString())
@@ -116,9 +117,10 @@ class BackendApplicationTests {
         assertThat(trace.path("optimizationSteps")).isEmpty();
         assertThat(trace.path("representations")
                         .valueStream()
-                        .map(representation -> representation.path("stage").asString())
+                        .map(representation ->
+                                representation.path("displayName").asString())
                         .toList())
-                .contains("BINARY");
+                .contains("Binary");
     }
 
     /** Uses arithmetic and a local read so each selected rule has an applicable source expression. */
@@ -494,16 +496,16 @@ class BackendApplicationTests {
                 .path("representations")
                 .valueStream()
                 .toList();
-        assertThat(representations.getLast().path("stage").asString()).isEqualTo("BINARY");
+        assertThat(representations.getLast().path("displayName").asString()).isEqualTo("Binary");
         String binaryText =
                 representations.getLast().path("content").path("text").asString();
         assertThat(binaryText).isNotEmpty();
         assertThat(binaryText.lines()).allMatch(line -> line.matches("[01]{16}"));
         JsonNode hack = representations.stream()
-                .filter(rep -> rep.path("stage").asString().equals("HACK"))
+                .filter(rep -> rep.path("displayName").asString().equals("Hack"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(hack.path("stage").asString()).isEqualTo("HACK");
+        assertThat(hack.path("displayName").asString()).isEqualTo("Hack");
         assertThat(hack.path("content").path("text").asString())
                 .startsWith("(Helper.twice)\n")
                 .contains("@Math.multiply", "(Math.multiply)")
@@ -546,7 +548,7 @@ class BackendApplicationTests {
         return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toDto(direct.trace())));
     }
 
-    /** Checks the expected filenames and stages, then compares the HTTP trace with the compilation service result. */
+    /** Checks source names and representation order against the compilation service result. */
     private void assertSuccessfulTrace(
             CompilationRequest request, MockHttpServletResponse response, JsonNode directTrace) throws Exception {
         JsonNode responseJson = objectMapper.readTree(response.getContentAsString());
@@ -555,26 +557,26 @@ class BackendApplicationTests {
         List<JsonNode> representations =
                 responseJson.path("trace").path("representations").valueStream().toList();
         assertThat(representations).anySatisfy(representation -> {
-            assertThat(representation.path("stage").asString()).isEqualTo("HACK");
+            assertThat(representation.path("displayName").asString()).isEqualTo("Hack");
             assertThat(representation.path("sources").isArray()).isTrue();
         });
         assertThat(representations.getLast().path("sources").isArray()).isTrue();
         for (CompilationSourceDto source : request.sources()) {
             List<JsonNode> fileRepresentations = representations.stream()
                     .filter(representation -> representation.path("sources").size() == 1
-                            && !representation.path("stage").asString().equals("HACK")
-                            && !representation.path("stage").asString().equals("BINARY")
+                            && !representation.path("displayName").asString().equals("Hack")
+                            && !representation.path("displayName").asString().equals("Binary")
                             && representation.path("sources").get(0).asString().equals(source.sourceFileName()))
                     .toList();
-            List<String> stages = fileRepresentations.stream()
-                    .map(representation -> representation.path("stage").asString())
+            List<String> representationNames = fileRepresentations.stream()
+                    .map(representation -> representation.path("displayName").asString())
                     .toList();
-            assertThat(stages).startsWith("JACK", "AST").endsWith("VM");
-            assertThat(stages.size()).isGreaterThanOrEqualTo(3);
-            assertThat((stages.size() - 3) % 2).isZero();
-            for (int index = 2; index < stages.size() - 1; index += 2) {
-                assertThat(stages.get(index)).isEqualTo("OPTIMIZED_AST");
-                assertThat(stages.get(index + 1)).isEqualTo("OPTIMIZED_JACK");
+            assertThat(representationNames).startsWith("Jack", "AST").endsWith("VM");
+            assertThat(representationNames.size()).isGreaterThanOrEqualTo(3);
+            assertThat((representationNames.size() - 3) % 2).isZero();
+            for (int index = 2; index < representationNames.size() - 1; index += 2) {
+                assertThat(representationNames.get(index)).isEqualTo("Optimized AST");
+                assertThat(representationNames.get(index + 1)).isEqualTo("Optimized Jack");
             }
             assertThat(fileRepresentations)
                     .allSatisfy(representation -> assertThat(
@@ -591,7 +593,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations exports shared BINARY words at sequence 4 with exact text ranges")
+    @DisplayName("POST /api/compilations exports shared BINARY words with exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
@@ -606,10 +608,9 @@ class BackendApplicationTests {
         JsonNode trace = objectMapper.readTree(response.getContentAsString()).path("trace");
         JsonNode binary = trace.path("representations")
                 .valueStream()
-                .filter(rep -> rep.path("stage").asString().equals("BINARY"))
+                .filter(rep -> rep.path("displayName").asString().equals("Binary"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(binary.path("sequenceNumber").asInt()).isEqualTo(4);
         assertThat(binary.path("sources").isArray()).isTrue();
         String text = binary.path("content").path("text").asString();
         assertThat(text).startsWith("0000000100000000\n");
@@ -639,10 +640,10 @@ class BackendApplicationTests {
         JsonNode json = objectMapper.readTree(response.getContentAsString());
         List<JsonNode> representations =
                 json.path("trace").path("representations").valueStream().toList();
-        assertThat(representations.getLast().path("stage").asString()).isEqualTo("HACK");
+        assertThat(representations.getLast().path("displayName").asString()).isEqualTo("Hack");
         assertThat(representations)
                 .noneMatch(representation ->
-                        representation.path("stage").asString().equals("BINARY"));
+                        representation.path("displayName").asString().equals("Binary"));
         assertThat(json.path("warnings").valueStream().toList()).singleElement().satisfies(warning -> {
             assertThat(warning.path("code").asString()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED");
             assertThat(warning.path("message").asString()).contains("32768");

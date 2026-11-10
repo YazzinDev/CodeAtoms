@@ -3,9 +3,8 @@
   "representations": [
     {
       "id": "JACK",
-      "stage": "JACK", "sources": ["Main.jack"],
+      "sources": ["Main.jack"],
       "displayName": "Jack",
-      "sequenceNumber": 0,
       "content": {
         "syntax": "jack",
         "text": "// contract fixture\r\nvar int x;\r\nlet x = 2 + 3;\r\nreturn;\r\n",
@@ -135,9 +134,8 @@
     },
     {
       "id": "AST",
-      "stage": "AST", "sources": ["Main.jack"],
+      "sources": ["Main.jack"],
       "displayName": "AST",
-      "sequenceNumber": 1,
       "content": {
         "roots": [
           {
@@ -231,9 +229,8 @@
     },
     {
       "id": "VM",
-      "stage": "VM", "sources": ["Main.jack"],
+      "sources": ["Main.jack"],
       "displayName": "VM",
-      "sequenceNumber": 2,
       "content": {
         "syntax": "vm",
         "text": "push constant 2\npush constant 3\nadd\npop local 0\npush constant 0\nreturn\n",

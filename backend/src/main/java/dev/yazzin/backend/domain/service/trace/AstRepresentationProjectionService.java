@@ -24,22 +24,13 @@ public final class AstRepresentationProjectionService {
             ClassNode classNodeToProject,
             SourceDocument source,
             RepresentationId representationId,
-            String stage,
             String displayName,
-            int sequenceNumber,
             List<AstFragment> observedFragments) {
         Map<AstNode, Fragment> fragmentsByNode = indexAstFragments(observedFragments);
         List<Fragment> fragments = new ArrayList<>();
         TreeNode root = projectNode(classNodeToProject, fragmentsByNode, fragments);
         TreeContent content = new TreeContent(List.of(root));
-        return new Representation(
-                representationId,
-                stage,
-                displayName,
-                sequenceNumber,
-                content,
-                fragments,
-                List.of(source.sourceFileName()));
+        return new Representation(representationId, displayName, content, fragments, List.of(source.sourceFileName()));
     }
 
     /** Maps each AST node object to its fragment so nodes with equal values remain separate. */

@@ -2,8 +2,7 @@
   "representations": [
     {
       "id": "SOURCE",
-      "stage": "PASCAL_SOURCE", "displayName": "Pascal source", "sources": ["Example.pas"],
-      "sequenceNumber": 0,
+      "displayName": "Pascal source", "sources": ["Example.pas"],
       "content": {
         "syntax": "pascal",
         "text": "42",

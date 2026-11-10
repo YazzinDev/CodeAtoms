@@ -111,13 +111,11 @@ class OptimizedJackObservationTest {
                 firstRenderedClass,
                 sourceDocument,
                 new RepresentationId("OPTIMIZED_JACK_0"),
-                2,
                 observations.optimizedJackFragments());
         Representation secondRepresentation = projectionService.project(
                 secondRenderedClass,
                 sourceDocument,
                 new RepresentationId("OPTIMIZED_JACK_1"),
-                2,
                 observations.optimizedJackFragments());
 
         // Assert

@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -57,12 +56,10 @@ class CompilationTraceProjectionTest {
 
         // Assert
         List<Representation> astStates = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.AST.equals(representation.stage())
-                        || JackCompilationStages.OPTIMIZED_AST.equals(representation.stage()))
+                .filter(representation -> "AST".equals(representation.displayName())
+                        || "Optimized AST".equals(representation.displayName()))
                 .toList();
-        assertThat(astStates)
-                .extracting(Representation::stage)
-                .contains(JackCompilationStages.AST, JackCompilationStages.OPTIMIZED_AST);
+        assertThat(astStates).extracting(Representation::displayName).contains("AST", "Optimized AST");
         List<TreeNode> nodes =
                 new ArrayList<>(((TreeContent) astStates.getFirst().content()).roots());
         for (int nodeIndex = 0; nodeIndex < nodes.size(); nodeIndex++) {
@@ -105,14 +102,14 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = successfulTrace(outcome);
         assertThat(trace.optimizationSteps()).isEmpty();
         assertThat(trace.representations().stream()
-                        .filter(rep -> !JackCompilationStages.HACK.equals(rep.stage())
-                                && !JackCompilationStages.BINARY.equals(rep.stage())
+                        .filter(rep -> !"Hack".equals(rep.displayName())
+                                && !"Binary".equals(rep.displayName())
                                 && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack"))))
-                .extracting(Representation::stage)
-                .containsExactly(JackCompilationStages.JACK, JackCompilationStages.AST, JackCompilationStages.VM);
+                .extracting(Representation::displayName)
+                .containsExactly("Jack", "AST", "VM");
         Representation originalAst = trace.representations().get(1);
         Representation vm = trace.representations().get(2);
-        assertThat(vm.sequenceNumber()).isEqualTo(originalAst.sequenceNumber() + 1);
+
         List<FragmentId> literals = originalAst.fragments().stream()
                 .filter(fragment -> fragment.type() == AstFragmentType.INTEGER_CONSTANT_NODE)
                 .map(Fragment::id)
@@ -141,11 +138,11 @@ class CompilationTraceProjectionTest {
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
         Representation optimizedAst = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.OPTIMIZED_AST.equals(rep.stage()))
+                .filter(rep -> "Optimized AST".equals(rep.displayName()))
                 .toList()
                 .getLast();
         Representation optimizedJack = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.OPTIMIZED_JACK.equals(rep.stage()))
+                .filter(rep -> "Optimized Jack".equals(rep.displayName()))
                 .toList()
                 .getLast();
         assertThat(optimizedAst.fragments())
@@ -178,7 +175,7 @@ class CompilationTraceProjectionTest {
         Representation jack = trace.representations().get(0);
         Representation ast = trace.representations().get(1);
         Representation vm = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.VM.equals(rep.stage())
+                .filter(rep -> "VM".equals(rep.displayName())
                         && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
@@ -222,8 +219,8 @@ class CompilationTraceProjectionTest {
 
         // Assert
         assertThat(trace.representations().stream()
-                        .filter(representation -> JackCompilationStages.HACK.equals(representation.stage())
-                                || JackCompilationStages.BINARY.equals(representation.stage())))
+                        .filter(representation -> "Hack".equals(representation.displayName())
+                                || "Binary".equals(representation.displayName())))
                 .hasSize(2)
                 .allSatisfy(
                         representation -> assertThat(representation.sources()).contains("Main.jack", "Helper.jack"));
@@ -243,37 +240,25 @@ class CompilationTraceProjectionTest {
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
         assertThat(trace.representations().stream()
-                        .filter(rep -> !JackCompilationStages.HACK.equals(rep.stage())
-                                && !JackCompilationStages.BINARY.equals(rep.stage())
+                        .filter(rep -> !"Hack".equals(rep.displayName())
+                                && !"Binary".equals(rep.displayName())
                                 && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack"))))
                 .hasSize(8);
         for (int sourceIndex = 0; sourceIndex < sources.size(); sourceIndex++) {
             SourceDocument source = sources.get(sourceIndex);
             List<Representation> fileRepresentations = trace.representations().stream()
-                    .filter(rep -> !JackCompilationStages.HACK.equals(rep.stage())
-                            && !JackCompilationStages.BINARY.equals(rep.stage())
+                    .filter(rep -> !"Hack".equals(rep.displayName())
+                            && !"Binary".equals(rep.displayName())
                             && rep.sources().equals(List.of(source.sourceFileName())))
                     .toList();
             if (source.sourceFileName().equals("Helper.jack")) {
                 assertThat(fileRepresentations)
-                        .extracting(Representation::stage)
-                        .containsExactly(
-                                JackCompilationStages.JACK,
-                                JackCompilationStages.AST,
-                                JackCompilationStages.OPTIMIZED_AST,
-                                JackCompilationStages.OPTIMIZED_JACK,
-                                JackCompilationStages.VM);
-                assertThat(fileRepresentations)
-                        .extracting(Representation::sequenceNumber)
-                        .containsExactly(0, 1, 2, 2, 3);
+                        .extracting(Representation::displayName)
+                        .containsExactly("Jack", "AST", "Optimized AST", "Optimized Jack", "VM");
             } else {
                 assertThat(fileRepresentations)
-                        .extracting(Representation::stage)
-                        .containsExactly(
-                                JackCompilationStages.JACK, JackCompilationStages.AST, JackCompilationStages.VM);
-                assertThat(fileRepresentations)
-                        .extracting(Representation::sequenceNumber)
-                        .containsExactly(0, 1, 2);
+                        .extracting(Representation::displayName)
+                        .containsExactly("Jack", "AST", "VM");
             }
             assertThat(fileRepresentations)
                     .extracting(Representation::sources)
@@ -303,7 +288,7 @@ class CompilationTraceProjectionTest {
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
         Representation vm = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.VM.equals(rep.stage())
+                .filter(rep -> "VM".equals(rep.displayName())
                         && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
@@ -325,11 +310,11 @@ class CompilationTraceProjectionTest {
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
         assertThat(trace.representations().stream()
-                        .filter(rep -> !JackCompilationStages.HACK.equals(rep.stage())
-                                && !JackCompilationStages.BINARY.equals(rep.stage())
+                        .filter(rep -> !"Hack".equals(rep.displayName())
+                                && !"Binary".equals(rep.displayName())
                                 && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack"))))
                 .hasSizeGreaterThanOrEqualTo(sources.size() * 3);
-        assertThat(trace.representations().getLast().stage()).isEqualTo(JackCompilationStages.BINARY);
+        assertThat(trace.representations().getLast().displayName()).isEqualTo("Binary");
         assertThat(trace.relations()).isNotEmpty();
     }
 
@@ -353,9 +338,9 @@ class CompilationTraceProjectionTest {
         assertThat(outcome.warnings())
                 .singleElement()
                 .satisfies(warning -> assertThat(warning.code()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED"));
-        assertThat(outcome.trace().representations().getLast().stage()).isEqualTo(JackCompilationStages.HACK);
+        assertThat(outcome.trace().representations().getLast().displayName()).isEqualTo("Hack");
         assertThat(outcome.trace().representations())
-                .noneMatch(representation -> JackCompilationStages.BINARY.equals(representation.stage()));
+                .noneMatch(representation -> "Binary".equals(representation.displayName()));
     }
 
     @Test
@@ -375,12 +360,11 @@ class CompilationTraceProjectionTest {
         CompilationTrace trace = outcome.trace();
         Representation hack = trace.representations().getLast();
         String hackText = ((TextContent) hack.content()).text();
-        assertThat(hack.stage()).isEqualTo(JackCompilationStages.HACK);
+        assertThat(hack.displayName()).isEqualTo("Hack");
         assertThat(hackText.lines().filter(line -> !line.startsWith("(")).count())
                 .isEqualTo(32768);
         assertThat(hackText).endsWith("(END_0)");
-        assertThat(trace.representations())
-                .noneMatch(representation -> JackCompilationStages.BINARY.equals(representation.stage()));
+        assertThat(trace.representations()).noneMatch(representation -> "Binary".equals(representation.displayName()));
         assertThat(outcome.warnings()).singleElement().satisfies(warning -> {
             assertThat(warning.code()).isEqualTo("HACK_ROM_LIMIT_EXCEEDED");
             assertThat(warning.message()).contains("label", "32767");
@@ -412,11 +396,11 @@ class CompilationTraceProjectionTest {
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
         assertThat(trace.representations().stream()
-                        .filter(rep -> !JackCompilationStages.HACK.equals(rep.stage())
-                                && !JackCompilationStages.BINARY.equals(rep.stage())
+                        .filter(rep -> !"Hack".equals(rep.displayName())
+                                && !"Binary".equals(rep.displayName())
                                 && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack"))))
                 .hasSizeGreaterThanOrEqualTo(sources.size() * 3);
-        assertThat(trace.representations().getLast().stage()).isEqualTo(JackCompilationStages.BINARY);
+        assertThat(trace.representations().getLast().displayName()).isEqualTo("Binary");
     }
 
     @Test
@@ -453,12 +437,12 @@ class CompilationTraceProjectionTest {
 
         // Assert
         Representation vm = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.VM.equals(rep.stage())
+                .filter(rep -> "VM".equals(rep.displayName())
                         && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
         Representation hack = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.HACK.equals(rep.stage()))
+                .filter(rep -> "Hack".equals(rep.displayName()))
                 .findFirst()
                 .orElseThrow();
         FragmentId push = vm.fragments().stream()
@@ -470,7 +454,7 @@ class CompilationTraceProjectionTest {
         FragmentId block = mappedTarget(trace, push, hack, HackFragmentType.HACK_INSTRUCTION_BLOCK);
         assertThat(selectedText(hack, block)).isEqualTo("@7\nD=A\n@SP\nM=M+1\nA=M-1\nM=D");
         assertThat(hack.sources()).contains("Helper.jack");
-        assertThat(hack.sequenceNumber()).isEqualTo(3);
+
         assertThat(trace.relations().stream()
                         .filter(relation -> relation.type() == RelationType.CONTAINS)
                         .filter(relation -> relation.sources().contains(block)))
@@ -496,7 +480,7 @@ class CompilationTraceProjectionTest {
         assertThat(((TextContent) projectVm.content()).text())
                 .isEqualTo("function Main.main 0\npush constant 0\nreturn");
         Representation hack = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.HACK.equals(rep.stage()))
+                .filter(rep -> "Hack".equals(rep.displayName()))
                 .findFirst()
                 .orElseThrow();
         TextContent content = (TextContent) hack.content();
@@ -513,7 +497,7 @@ class CompilationTraceProjectionTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(startupVm.sources()).containsExactly("Bootstrap");
-        assertThat(startupVm.sequenceNumber()).isEqualTo(2);
+
         assertThat(((TextContent) startupVm.content()).text())
                 .isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
         assertThat(startupVm.fragments()).hasSize(4);

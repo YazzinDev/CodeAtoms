@@ -3,7 +3,6 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -35,11 +34,11 @@ class DeadAssignmentTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         Representation originalAst = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.AST.equals(representation.stage()))
+                .filter(representation -> "AST".equals(representation.displayName()))
                 .findFirst()
                 .orElseThrow();
         Representation optimizedJack = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage()))
+                .filter(representation -> "Optimized Jack".equals(representation.displayName()))
                 .findFirst()
                 .orElseThrow();
         FragmentId assignment = originalAst.fragments().stream()

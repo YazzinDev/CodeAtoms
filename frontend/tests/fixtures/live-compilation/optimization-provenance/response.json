@@ -3,10 +3,8 @@
     "representations": [
       {
         "id": "JACK_0",
-        "stage": "JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Jack",
-        "sequenceNumber": 0,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n    function int value() {\n        var int result;\n\n        let result = (1 + 2) + (3 + 4);\n\n        if (true) {\n            let result = result + 5;\n        } else {\n            let result = 0;\n        }\n\n        while (false) {\n            let result = 99;\n        }\n\n        return result;\n    }\n}\n",
@@ -500,10 +498,8 @@
       },
       {
         "id": "AST_0",
-        "stage": "AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "AST",
-        "sequenceNumber": 1,
         "content": {
           "roots": [
             {
@@ -863,10 +859,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 2,
         "content": {
           "roots": [
             {
@@ -1198,10 +1192,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 2,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = (3 + (3 + 4));\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
@@ -1656,10 +1648,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_1",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 3,
         "content": {
           "roots": [
             {
@@ -1963,10 +1953,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_1",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 3,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = (3 + 7);\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
@@ -2382,10 +2370,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_2",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 4,
         "content": {
           "roots": [
             {
@@ -2661,10 +2647,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_2",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 4,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
@@ -3041,10 +3025,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_3",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 5,
         "content": {
           "roots": [
             {
@@ -3253,10 +3235,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_3",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 5,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (result + 5);\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
@@ -3542,10 +3522,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_4",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 6,
         "content": {
           "roots": [
             {
@@ -3697,10 +3675,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_4",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 6,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (result + 5);\n        return result;\n    }\n}",
@@ -3908,10 +3884,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_5",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 7,
         "content": {
           "roots": [
             {
@@ -4063,10 +4037,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_5",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 7,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (10 + 5);\n        return result;\n    }\n}",
@@ -4274,10 +4246,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_6",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 8,
         "content": {
           "roots": [
             {
@@ -4401,10 +4371,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_6",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 8,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = 15;\n        return result;\n    }\n}",
@@ -4573,10 +4541,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_7",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 9,
         "content": {
           "roots": [
             {
@@ -4700,10 +4666,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_7",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 9,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = 15;\n        return 15;\n    }\n}",
@@ -4872,10 +4836,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_8",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 10,
         "content": {
           "roots": [
             {
@@ -4971,10 +4933,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_8",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 10,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 15;\n        return 15;\n    }\n}",
@@ -5104,10 +5064,8 @@
       },
       {
         "id": "OPTIMIZED_AST_0_9",
-        "stage": "OPTIMIZED_AST",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 11,
         "content": {
           "roots": [
             {
@@ -5175,10 +5133,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_0_9",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 11,
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        return 15;\n    }\n}",
@@ -5269,10 +5225,8 @@
       },
       {
         "id": "VM_0",
-        "stage": "VM",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "VM",
-        "sequenceNumber": 12,
         "content": {
           "syntax": "vm",
           "text": "function OptimizationDemo.value 1\npush constant 15\nreturn",
@@ -5363,10 +5317,8 @@
       },
       {
         "id": "HACK",
-        "stage": "HACK",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Hack",
-        "sequenceNumber": 13,
         "content": {
           "syntax": "hack",
           "text": "(OptimizationDemo.value)\n@1\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@15\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
@@ -7667,10 +7619,8 @@
       },
       {
         "id": "BINARY",
-        "stage": "BINARY",
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Binary",
-        "sequenceNumber": 14,
         "content": {
           "text": "0000000000000001\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000000010001\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000000000100\n1110101010000111\n0000000000001111\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111",
           "lineNumberMappings": [],

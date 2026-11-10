@@ -1,7 +1,6 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
@@ -21,14 +20,13 @@ import java.util.stream.IntStream;
 public final class BinaryRepresentationProjectionService {
     /** Returns the complete binary text with instruction, field and line address fragments. */
     public Representation project(
-            RenderedBinaryProgram binaryProgram, CompilationObservations compilationObservations, int sequenceNumber) {
+            RenderedBinaryProgram binaryProgram, CompilationObservations compilationObservations) {
         List<Fragment> fragments = compilationObservations.binaryInstructions().stream()
                 .map(BinaryInstructionFragment::fragment)
                 .toList();
         TextContent content = projectText(binaryProgram, compilationObservations);
         RepresentationId id = new RepresentationId("BINARY");
-        return new Representation(
-                id, JackCompilationStages.BINARY, "Binary", sequenceNumber, content, fragments, List.of());
+        return new Representation(id, "Binary", content, fragments, List.of());
     }
 
     /** Maps binary instructions and fields to text ranges and their addresses to line numbers. */

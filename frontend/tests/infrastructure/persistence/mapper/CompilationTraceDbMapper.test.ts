@@ -9,6 +9,24 @@ import { RepresentationContentDbMapper } from "../../../../src/infrastructure/pe
 import { RepresentationContentApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationContentApiMapper";
 
 describe("Database trace mapping", () => {
+  it("restores a named trace containing older representation fields", () => {
+    const savedTrace = CompilationTraceDbMapper.toDbDto(demoTraceFull);
+    const savedTraceWithOlderFields = {
+      ...savedTrace,
+      representations: savedTrace.representations.map((representation) => ({
+        ...representation,
+        stage: "OLD_STAGE",
+        sequenceNumber: 1,
+      })),
+    };
+
+    const restored = CompilationTraceDbMapper.toDomain(
+      CompilationTraceDbDtoSchema.parse(savedTraceWithOlderFields),
+    );
+
+    expect(restored).toEqual(demoTraceFull);
+  });
+
   it("preserves line number mappings in API and database content", () => {
     const content = {
       text: "first\nsecond",
@@ -24,25 +42,16 @@ describe("Database trace mapping", () => {
     ).toEqual(content);
   });
 
-  it("restores traces saved before representation names were introduced", () => {
+  it("rejects saved representations without display names", () => {
     const savedTrace = CompilationTraceDbMapper.toDbDto(demoTraceFull);
     const legacyTrace = {
       ...savedTrace,
       representations: savedTrace.representations.map((representation) => {
-        const legacyRepresentation = { ...representation };
-        delete legacyRepresentation.displayName;
+        const { displayName: _displayName, ...legacyRepresentation } = representation;
         return legacyRepresentation;
       }),
     };
-    const restored = CompilationTraceDbMapper.toDomain(
-      CompilationTraceDbDtoSchema.parse(legacyTrace),
-    );
-    expect(restored.representations.map((representation) => representation.stage)).toEqual(
-      demoTraceFull.representations.map((representation) => representation.stage),
-    );
-    expect(
-      restored.representations.every((representation) => representation.displayName === undefined),
-    ).toBe(true);
+    expect(CompilationTraceDbDtoSchema.safeParse(legacyTrace).success).toBe(false);
   });
 
   it("preserves an unfamiliar syntax identifier through database records", () => {

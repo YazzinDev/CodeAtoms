@@ -8,7 +8,7 @@ import type { WorkspaceRestoreResult } from "../../../src/application/ports/Work
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
-import customStageJson from "../../../../backend/src/test/resources/trace-contract/custom-stage.expected.json?raw";
+import customRepresentationJson from "../../../../backend/src/test/resources/trace-contract/custom-representation.expected.json?raw";
 
 function savedWorkspace(): SavedWorkspace {
   return {
@@ -177,17 +177,17 @@ describe("Browser workspace repository", () => {
     expect(restored.workspace).toEqual(workspace);
   });
 
-  it("restores a trace with a producer-defined stage and fragment type", async () => {
+  it("restores a trace with a producer-defined representation name and fragment type", async () => {
     const workspace: SavedWorkspace = {
       ...savedWorkspace(),
-      trace: deserializeCompilationTrace(customStageJson),
+      trace: deserializeCompilationTrace(customRepresentationJson),
     };
     await new IndexedDbWorkspaceRepository().saveWorkspace(workspace);
 
     const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
 
     expect(restored.workspace).toEqual(workspace);
-    expect(restored.workspace?.trace?.representations[0].stage).toBe("PASCAL_SOURCE");
+    expect(restored.workspace?.trace?.representations[0].displayName).toBe("Pascal source");
     expect(restored.workspace?.trace?.representations[0].fragments[0].type).toBe(
       "PASCAL_INTEGER_LITERAL",
     );
@@ -239,6 +239,24 @@ describe("Browser workspace repository", () => {
       trace: { representations: { content: Record<string, unknown> }[] };
     };
     delete traceRecord.trace.representations[0].content.lineNumberMappings;
+    await database.put("traces", traceRecord, "current");
+
+    const restored = await repository.loadWorkspace();
+
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
+  it("deletes a saved trace without display names and keeps its sources", async () => {
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: Record<string, unknown>[] };
+    };
+    delete traceRecord.trace.representations[0].displayName;
     await database.put("traces", traceRecord, "current");
 
     const restored = await repository.loadWorkspace();

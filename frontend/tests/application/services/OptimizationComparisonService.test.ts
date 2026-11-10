@@ -24,8 +24,7 @@ describe("Optimization comparison", () => {
     )!;
     const extraRepresentation = {
       id: "EXTRA_VIEW",
-      stage: "CUSTOM_VIEW",
-      sequenceNumber: 0,
+      displayName: "CUSTOM_VIEW",
       sources: [step.sourceFile],
       content: {
         text: "x",

@@ -92,7 +92,7 @@ describe("Optimization comparison view", () => {
       ...trace,
       representations: trace.representations.map((representation) => ({
         ...representation,
-        stage: `CUSTOM_${representation.id}`,
+
         displayName: representation.id,
       })),
       optimizationSteps: [

@@ -152,8 +152,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
       const valid = {
         sources: [],
         id: "REP_1",
-        stage: "JACK",
-        sequenceNumber: 0,
+        displayName: "JACK",
         content: {
           text: "let x = 1;",
           lineNumberMappings: [],

@@ -8,7 +8,6 @@ import { HackFragmentType } from "../../../src/domain/model/fragment/HackFragmen
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
-import { JackStage } from "../../../src/domain/model/representation/JackStage";
 
 /**
  * Provides reusable compilation traces for domain graph tests.
@@ -32,8 +31,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_JACK",
-          stage: JackStage.JACK,
-          sequenceNumber: 0,
+          displayName: "Jack",
           content: {
             text: "2+3",
             lineNumberMappings: [],
@@ -66,8 +64,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_AST",
-          stage: JackStage.AST,
-          sequenceNumber: 1,
+          displayName: "AST",
           content: {
             roots: [
               {
@@ -130,8 +127,7 @@ export class GraphTestData {
     representations.push({
       sources: [],
       id: "REP_VM",
-      stage: JackStage.VM,
-      sequenceNumber: 2,
+      displayName: "VM",
       content: {
         text: "push constant 2\npush constant 3\nadd",
         lineNumberMappings: [],
@@ -232,8 +228,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_REWRITE_BEFORE",
-          stage: JackStage.AST,
-          sequenceNumber: 1,
+          displayName: "AST",
           content: {
             roots: [
               {
@@ -255,8 +250,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_REWRITE_AFTER",
-          stage: JackStage.OPTIMIZED_AST,
-          sequenceNumber: 2,
+          displayName: "Optimized AST",
           content: {
             roots: [
               {
@@ -318,9 +312,9 @@ export class GraphTestData {
    * original left operand is preserved.
    */
   static createConvergingTrace(): CompilationTrace {
-    const originalAst: Representation = this.createOriginalMultiplicationAstRepresentation(0);
+    const originalAst: Representation = this.createOriginalMultiplicationAstRepresentation();
 
-    const optimizedAst: Representation = this.createSimplifiedMultiplicationAstRepresentation(1);
+    const optimizedAst: Representation = this.createSimplifiedMultiplicationAstRepresentation();
 
     const relations: Relation[] = this.createSimplificationRelations();
 
@@ -347,8 +341,7 @@ export class GraphTestData {
     representations.push({
       sources: [],
       id: "REP_OPT_AST",
-      stage: JackStage.OPTIMIZED_AST,
-      sequenceNumber: 2,
+      displayName: "Optimized AST",
       content: {
         roots: [],
       },
@@ -394,8 +387,7 @@ export class GraphTestData {
     representations.push({
       sources: [],
       id: "REP_SIMPLIFICATION_VM",
-      stage: JackStage.VM,
-      sequenceNumber: 2,
+      displayName: "VM",
       content: {
         text: "push constant 5",
         lineNumberMappings: [],
@@ -442,8 +434,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_VM_ADD",
-          stage: JackStage.VM,
-          sequenceNumber: 0,
+          displayName: "VM",
           content: {
             text: "add",
             lineNumberMappings: [],
@@ -459,8 +450,7 @@ export class GraphTestData {
         {
           sources: [],
           id: "REP_HACK_ADD",
-          stage: JackStage.HACK,
-          sequenceNumber: 1,
+          displayName: "Hack",
           content: {
             text: "@SP\nAM=M-1\nD=M\nA=A-1\nM=M+D",
             lineNumberMappings: [],
@@ -537,8 +527,7 @@ export class GraphTestData {
     const jackRepresentation: Representation = {
       sources: [],
       id: "REP_JACK_SIMPLIFICATION",
-      stage: JackStage.JACK,
-      sequenceNumber: 0,
+      displayName: "Jack",
       content: {
         text: "5*1",
         lineNumberMappings: [],
@@ -552,9 +541,9 @@ export class GraphTestData {
       fragments: [{ id: "J_EXPR", type: JackFragmentType.BINARY_EXPRESSION }],
     };
 
-    const originalAst: Representation = this.createOriginalMultiplicationAstRepresentation(1);
+    const originalAst: Representation = this.createOriginalMultiplicationAstRepresentation();
 
-    const optimizedAst: Representation = this.createSimplifiedMultiplicationAstRepresentation(2);
+    const optimizedAst: Representation = this.createSimplifiedMultiplicationAstRepresentation();
 
     const relations: Relation[] = this.createSimplificationRelations();
 
@@ -607,9 +596,7 @@ export class GraphTestData {
       representation.fragments.some((fragment) => relation.sources.has(fragment.id)),
     )!;
     const target = trace.representations.find(
-      (representation) =>
-        representation.stage === JackStage.OPTIMIZED_AST &&
-        representation.sequenceNumber === source.sequenceNumber + 1,
+      (representation) => representation.displayName === "Optimized AST",
     )!;
     const sourceFile = "Graph.jack";
     const beforeJack = "GRAPH_JACK";
@@ -623,16 +610,14 @@ export class GraphTestData {
       {
         sources: [sourceFile],
         id: beforeJack,
-        stage: JackStage.JACK,
-        sequenceNumber: 0,
+        displayName: "Jack",
         content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
       {
         sources: [sourceFile],
         id: afterJack,
-        stage: JackStage.OPTIMIZED_JACK,
-        sequenceNumber: target.sequenceNumber,
+        displayName: "Optimized Jack",
         content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
@@ -656,14 +641,11 @@ export class GraphTestData {
   /**
    * Creates the original AST for the expression "5 * 1".
    */
-  private static createOriginalMultiplicationAstRepresentation(
-    sequenceNumber: number,
-  ): Representation {
+  private static createOriginalMultiplicationAstRepresentation(): Representation {
     return {
       sources: [],
       id: "REP_SIMPLIFICATION_BEFORE",
-      stage: JackStage.AST,
-      sequenceNumber,
+      displayName: "AST",
       content: {
         roots: [
           {
@@ -689,14 +671,11 @@ export class GraphTestData {
   /**
    * Creates the resulting AST after simplifying "5 * 1" to "5".
    */
-  private static createSimplifiedMultiplicationAstRepresentation(
-    sequenceNumber: number,
-  ): Representation {
+  private static createSimplifiedMultiplicationAstRepresentation(): Representation {
     return {
       sources: [],
       id: "REP_SIMPLIFICATION_AFTER",
-      stage: JackStage.OPTIMIZED_AST,
-      sequenceNumber,
+      displayName: "Optimized AST",
       content: {
         roots: [{ fragmentId: "C_VALUE", label: "5", children: [] }],
       },

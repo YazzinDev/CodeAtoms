@@ -9,11 +9,7 @@ export const RepresentationDbMapper = {
     return {
       id: storedRepresentation.id,
       sources: [...storedRepresentation.sources],
-      stage: storedRepresentation.stage,
-      ...(storedRepresentation.displayName !== undefined
-        ? { displayName: storedRepresentation.displayName }
-        : {}),
-      sequenceNumber: storedRepresentation.sequenceNumber,
+      displayName: storedRepresentation.displayName,
       content: RepresentationContentDbMapper.toDomain(storedRepresentation.content),
       fragments: storedRepresentation.fragments.map((fragment) =>
         FragmentDbMapper.toDomain(fragment),
@@ -25,11 +21,7 @@ export const RepresentationDbMapper = {
     return {
       id: representation.id,
       sources: [...representation.sources],
-      stage: representation.stage,
-      ...(representation.displayName !== undefined
-        ? { displayName: representation.displayName }
-        : {}),
-      sequenceNumber: representation.sequenceNumber,
+      displayName: representation.displayName,
       content: RepresentationContentDbMapper.toDto(representation.content),
       fragments: representation.fragments.map((fragment) => FragmentDbMapper.toDto(fragment)),
     };

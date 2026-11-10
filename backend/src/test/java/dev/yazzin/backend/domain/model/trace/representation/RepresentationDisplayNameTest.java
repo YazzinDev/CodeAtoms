@@ -16,9 +16,7 @@ class RepresentationDisplayNameTest {
         // Act
         Throwable failure = catchThrowable(() -> new Representation(
                 new RepresentationId("SOURCE"),
-                "PASCAL_SOURCE",
                 " ",
-                0,
                 new TextContent("", List.of(), List.of(), Optional.empty()),
                 List.of(),
                 List.of()));

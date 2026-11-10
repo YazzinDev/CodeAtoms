@@ -3,7 +3,6 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -37,11 +36,11 @@ class UnreachableCodeTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.AST.equals(representation.stage())
-                        || JackCompilationStages.OPTIMIZED_AST.equals(representation.stage()))
+                .filter(representation -> "AST".equals(representation.displayName())
+                        || "Optimized AST".equals(representation.displayName()))
                 .toList();
         List<Representation> jackStates = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage()))
+                .filter(representation -> "Optimized Jack".equals(representation.displayName()))
                 .toList();
         List<Relation> optimizations = trace.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
@@ -49,8 +48,8 @@ class UnreachableCodeTraceTest {
 
         // Assert
         assertThat(optimizations).hasSize(9);
-        assertThat(astStates).extracting(Representation::sequenceNumber).containsExactly(1, 2, 3, 4, 5, 6, 7, 8, 9, 10);
-        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3, 4, 5, 6, 7, 8, 9, 10);
+        assertThat(astStates).hasSize(10);
+        assertThat(jackStates).hasSize(9);
         assertThat(((TextContent) jackStates.get(1).content()).text()).contains("if (true)");
         assertThat(((TextContent) jackStates.get(2).content()).text())
                 .contains("let x = 7;", "let x = (x + 1);", "while (false)")
@@ -80,11 +79,11 @@ class UnreachableCodeTraceTest {
             });
         }
         Representation vm = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.VM.equals(representation.stage())
+                .filter(representation -> "VM".equals(representation.displayName())
                         && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
-        assertThat(vm.sequenceNumber()).isEqualTo(11);
+
         assertThat(((TextContent) vm.content()).text()).doesNotContain("IF_TRUE", "WHILE_TEST");
     }
 

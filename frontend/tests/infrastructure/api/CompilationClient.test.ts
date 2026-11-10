@@ -39,7 +39,7 @@ describe("Spring compilation HTTP boundary", () => {
       throw new Error("Expected compiled trace");
     }
     expect(result.trace.relations).toContainEqual(expectedClassContainment);
-    expect(result.trace.representations.at(-1)?.stage).toBe("BINARY");
+    expect(result.trace.representations.at(-1)?.displayName).toBe("Binary");
   });
 
   it("accepts a trace through Hack with a ROM warning", async () => {
@@ -54,7 +54,7 @@ describe("Spring compilation HTTP boundary", () => {
     if (result.kind !== "success") {
       throw new Error("Expected compiled trace");
     }
-    expect(result.trace.representations.at(-1)?.stage).toBe("HACK");
+    expect(result.trace.representations.at(-1)?.displayName).toBe("Hack");
     expect(result.warnings).toEqual(responseWithoutBinary.warnings);
   });
 

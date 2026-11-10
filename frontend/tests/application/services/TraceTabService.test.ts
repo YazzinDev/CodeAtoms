@@ -15,12 +15,29 @@ import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilde
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 
+describe("Representation order", () => {
+  it("keeps the trace list order when selecting a source tab", () => {
+    const originalTrace = osModuleTrace();
+    const trace = {
+      ...originalTrace,
+      representations: [...originalTrace.representations].reverse(),
+    };
+    const tab = buildTraceTabs(trace).find((traceTab) => traceTab.label === "Helper.jack")!;
+
+    const representationIds = selectMainViewRepresentations(trace, tab).map(
+      (representation) => representation.id,
+    );
+
+    expect(representationIds).toEqual(["BINARY", "HACK", "VM_0", "AST_0", "JACK_0"]);
+  });
+});
+
 describe("Machine fragment tab ownership", () => {
   it("leaves shared provenance without an arbitrary owning tab", () => {
     // Arrange
     const compiledTrace = osModuleTrace();
     const vmFragmentIds = compiledTrace.representations
-      .filter((representation) => representation.stage === "VM")
+      .filter((representation) => representation.displayName === "VM")
       .map((representation) => representation.fragments[0].id);
     const trace = {
       ...compiledTrace,
@@ -100,9 +117,9 @@ describe("Machine fragment tab ownership", () => {
 
 describe("OS and bootstrap tabs", () => {
   it.each([
-    { label: "Helper.jack", stages: ["JACK", "AST", "VM", "HACK", "BINARY"] },
-    { label: "Math (OS)", stages: ["VM", "HACK", "BINARY"] },
-  ])("selects only the stages belonging to $label", ({ label, stages }) => {
+    { label: "Helper.jack", representationNames: ["Jack", "AST", "VM", "Hack", "Binary"] },
+    { label: "Math (OS)", representationNames: ["VM", "Hack", "Binary"] },
+  ])("selects only the representations belonging to $label", ({ label, representationNames }) => {
     // Arrange
     const trace = osModuleTrace();
     const tab = buildTraceTabs(trace).find((traceTab) => traceTab.label === label)!;
@@ -113,7 +130,9 @@ describe("OS and bootstrap tabs", () => {
     );
 
     // Assert
-    expect(selectedRepresentations.map((representation) => representation.stage)).toEqual(stages);
+    expect(selectedRepresentations.map((representation) => representation.displayName)).toEqual(
+      representationNames,
+    );
   });
 
   it("keeps the OS module separate from source file ownership", () => {
@@ -147,7 +166,8 @@ describe("OS and bootstrap tabs", () => {
 
     // Assert
     const mathBinary = [...mathFragments].filter(
-      (fragmentId) => graphIndices.representationByFragmentId.get(fragmentId)?.stage === "BINARY",
+      (fragmentId) =>
+        graphIndices.representationByFragmentId.get(fragmentId)?.displayName === "Binary",
     );
     expect(mathBinary).not.toHaveLength(0);
     expect(mathBinary.filter((fragmentId) => projectFragments.has(fragmentId))).toEqual([]);
@@ -164,22 +184,22 @@ describe("OS and bootstrap tabs", () => {
     );
 
     // Assert
-    expect(selectedRepresentations.map((representation) => representation.stage)).toEqual([
+    expect(selectedRepresentations.map((representation) => representation.displayName)).toEqual([
       "VM",
-      "HACK",
-      "BINARY",
+      "Hack",
+      "Binary",
     ]);
   });
 });
 
 describe("Main view optimization states", () => {
-  it("selects final states by reference when stages have producer-defined names", () => {
+  it("selects final states by reference with producer-defined names", () => {
     const trace = optimizationStatesTrace();
     const customTrace = {
       ...trace,
       representations: trace.representations.map((representation, index) => ({
         ...representation,
-        stage: `CUSTOM_${index}`,
+        displayName: `CUSTOM_${index}`,
       })),
     };
     const mainTab = buildTraceTabs(customTrace).find((traceTab) => traceTab.label === "Main.jack")!;
@@ -231,7 +251,7 @@ describe("Main view optimization states", () => {
       ],
     },
     { label: "Helper.jack", expectedIds: ["JACK_1", "AST_1", "VM_1", "HACK", "BINARY"] },
-  ])("shows the final stages for $label", ({ label, expectedIds }) => {
+  ])("shows the final representations for $label", ({ label, expectedIds }) => {
     // Arrange
     const trace = optimizationStatesTrace();
     const tab = buildTraceTabs(trace).find((traceTab) => traceTab.label === label)!;

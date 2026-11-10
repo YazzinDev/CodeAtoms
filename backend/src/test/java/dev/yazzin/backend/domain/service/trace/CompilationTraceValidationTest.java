@@ -258,9 +258,7 @@ class CompilationTraceValidationTest {
         TextContent content = new TextContent("first\nsecond", List.of(), List.of(lineMapping), Optional.empty());
         Representation representation = new Representation(
                 new RepresentationId("TEXT"),
-                "TEXT",
                 "Text",
-                0,
                 content,
                 List.of(new Fragment(CHILD, BinaryFragmentType.BINARY_LINE_ADDRESS)),
                 List.of());

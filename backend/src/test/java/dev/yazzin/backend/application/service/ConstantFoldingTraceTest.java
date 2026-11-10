@@ -3,7 +3,6 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -33,16 +32,16 @@ class ConstantFoldingTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.OPTIMIZED_JACK.equals(rep.stage()))
+                .filter(rep -> "Optimized Jack".equals(rep.displayName()))
                 .toList();
         Representation vm = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.VM.equals(rep.stage())
+                .filter(rep -> "VM".equals(rep.displayName())
                         && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();
 
         // Assert
-        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3);
+        assertThat(jackStates).hasSize(2);
         assertThat(((TextContent) jackStates.getFirst().content()).text()).contains("return (5 + 4);");
         assertThat(((TextContent) jackStates.getLast().content()).text()).contains("return 9;");
         assertThat(((TextContent) vm.content()).text())
@@ -52,8 +51,7 @@ class ConstantFoldingTraceTest {
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO)
                 .toList();
         List<Representation> astStates = trace.representations().stream()
-                .filter(rep -> JackCompilationStages.AST.equals(rep.stage())
-                        || JackCompilationStages.OPTIMIZED_AST.equals(rep.stage()))
+                .filter(rep -> "AST".equals(rep.displayName()) || "Optimized AST".equals(rep.displayName()))
                 .toList();
         assertThat(changes).hasSize(2);
         for (int stepIndex = 0; stepIndex < changes.size(); stepIndex++) {
@@ -78,11 +76,11 @@ class ConstantFoldingTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage()))
+                .filter(representation -> "Optimized Jack".equals(representation.displayName()))
                 .toList();
 
         // Assert
-        assertThat(jackStates).extracting(Representation::sequenceNumber).containsExactly(2, 3);
+        assertThat(jackStates).hasSize(2);
         assertThat(((TextContent) jackStates.getFirst().content()).text()).contains("return (true & true);");
         assertThat(((TextContent) jackStates.getLast().content()).text()).contains("return true;");
         assertThat(trace.relations())
@@ -102,15 +100,15 @@ class ConstantFoldingTraceTest {
                 .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         Representation optimizedAst = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.OPTIMIZED_AST.equals(representation.stage()))
+                .filter(representation -> "Optimized AST".equals(representation.displayName()))
                 .findFirst()
                 .orElseThrow();
         Representation optimizedJack = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.OPTIMIZED_JACK.equals(representation.stage()))
+                .filter(representation -> "Optimized Jack".equals(representation.displayName()))
                 .findFirst()
                 .orElseThrow();
         Representation vm = trace.representations().stream()
-                .filter(representation -> JackCompilationStages.VM.equals(representation.stage())
+                .filter(representation -> "VM".equals(representation.displayName())
                         && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
                 .findFirst()
                 .orElseThrow();

@@ -1,6 +1,5 @@
-import { getStageTextContent } from "../support/traceText";
+import { getRepresentationTextContent } from "../support/traceText";
 import { describe, expect, it } from "vitest";
-import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
@@ -28,12 +27,12 @@ describe("array assignment demoTrace", () => {
 
     // Assert
     expect(validation).toMatchObject({ isValid: true, errors: [] });
-    expect(trace.representations.map((representation) => representation.stage)).toEqual([
-      JackStage.JACK,
-      JackStage.AST,
-      JackStage.VM,
-      JackStage.HACK,
-      JackStage.BINARY,
+    expect(trace.representations.map((representation) => representation.displayName)).toEqual([
+      "Jack",
+      "AST",
+      "VM",
+      "Hack",
+      "Binary",
     ]);
     expectMappedTextFragments(trace);
     expectBinaryFieldsPartitionWords(trace);
@@ -67,14 +66,14 @@ describe("array assignment demoTrace", () => {
     expect(address.contextualFragments).toContain("J_INDEX");
   });
 
-  it.each([JackStage.HACK, JackStage.BINARY])(
+  it.each(["Hack", "Binary"])(
     "keeps assignment target and value ranges separate in %s",
     (stage) => {
       // Arrange
       const trace = structuredClone(demoTrace);
 
       // Act
-      const content = getStageTextContent(trace, stage);
+      const content = getRepresentationTextContent(trace, stage);
       const target = content.fragmentTextMappings.find((mapping) =>
         mapping.fragmentId.endsWith("_TARGET"),
       )!;
@@ -96,8 +95,8 @@ describe("array assignment demoTrace", () => {
     const trace = structuredClone(demoTrace);
 
     // Act
-    const assembly = getStageTextContent(trace, JackStage.HACK).text.split("\n");
-    const words = getStageTextContent(trace, JackStage.BINARY).text.split("\n");
+    const assembly = getRepresentationTextContent(trace, "Hack").text.split("\n");
+    const words = getRepresentationTextContent(trace, "Binary").text.split("\n");
 
     // Assert
     expectMatchingHackEncoding(assembly, words);
@@ -105,7 +104,7 @@ describe("array assignment demoTrace", () => {
 
   it.each([0, 3, 11])("executes a[%i] = 5 without changing other elements or locals", (index) => {
     // Arrange
-    const words = getStageTextContent(structuredClone(demoTrace), JackStage.BINARY).text.split(
+    const words = getRepresentationTextContent(structuredClone(demoTrace), "Binary").text.split(
       "\n",
     );
     const ram = new Uint16Array(32768);

@@ -3,10 +3,8 @@
     "representations": [
       {
         "id": "JACK_0",
-        "stage": "JACK",
         "sources": ["Main.jack"],
         "displayName": "Jack",
-        "sequenceNumber": 0,
         "content": {
           "syntax": "jack",
           "text": "class Main { function int compute() { return Helper.value(); } }",
@@ -84,10 +82,8 @@
       },
       {
         "id": "AST_0",
-        "stage": "AST",
         "sources": ["Main.jack"],
         "displayName": "AST",
-        "sequenceNumber": 1,
         "content": {
           "roots": [
             {
@@ -146,10 +142,8 @@
       },
       {
         "id": "VM_0",
-        "stage": "VM",
         "sources": ["Main.jack"],
         "displayName": "VM",
-        "sequenceNumber": 2,
         "content": {
           "syntax": "vm",
           "text": "function Main.compute 0\ncall Helper.value 0\nreturn",
@@ -240,10 +234,8 @@
       },
       {
         "id": "JACK_1",
-        "stage": "JACK",
         "sources": ["Helper.jack"],
         "displayName": "Jack",
-        "sequenceNumber": 0,
         "content": {
           "syntax": "jack",
           "text": "class Helper { function int value() { return 2 + 3; } }",
@@ -360,10 +352,8 @@
       },
       {
         "id": "AST_1",
-        "stage": "AST",
         "sources": ["Helper.jack"],
         "displayName": "AST",
-        "sequenceNumber": 1,
         "content": {
           "roots": [
             {
@@ -450,10 +440,8 @@
       },
       {
         "id": "OPTIMIZED_AST_1",
-        "stage": "OPTIMIZED_AST",
         "sources": ["Helper.jack"],
         "displayName": "Optimized AST",
-        "sequenceNumber": 2,
         "content": {
           "roots": [
             {
@@ -512,10 +500,8 @@
       },
       {
         "id": "OPTIMIZED_JACK_1",
-        "stage": "OPTIMIZED_JACK",
         "sources": ["Helper.jack"],
         "displayName": "Optimized Jack",
-        "sequenceNumber": 2,
         "content": {
           "syntax": "jack",
           "text": "class Helper {\n\n    function int value() {\n        return 5;\n    }\n}",
@@ -593,10 +579,8 @@
       },
       {
         "id": "VM_1",
-        "stage": "VM",
         "sources": ["Helper.jack"],
         "displayName": "VM",
-        "sequenceNumber": 3,
         "content": {
           "syntax": "vm",
           "text": "function Helper.value 0\npush constant 5\nreturn",
@@ -687,10 +671,8 @@
       },
       {
         "id": "HACK",
-        "stage": "HACK",
         "sources": ["Main.jack", "Helper.jack"],
         "displayName": "Hack",
-        "sequenceNumber": 4,
         "content": {
           "syntax": "hack",
           "text": "(Main.compute)\n@0\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@RETURN_1\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@ARG\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THIS\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THAT\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nD=M\n@5\nD=D-A\n@0\nD=D-A\n@ARG\nM=D\n@SP\nD=M\n@LCL\nM=D\n@Helper.value\n0;JMP\n(RETURN_1)\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP\n(Helper.value)\n@0\nD=A\n@R13\nM=D\n(INIT_2)\n@R13\nD=M\n@DONE_2\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_2\n0;JMP\n(DONE_2)\n@5\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
@@ -6683,10 +6665,8 @@
       },
       {
         "id": "BINARY",
-        "stage": "BINARY",
         "sources": ["Main.jack", "Helper.jack"],
         "displayName": "Binary",
-        "sequenceNumber": 5,
         "content": {
           "text": "0000000000000000\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000000010001\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000000000100\n1110101010000111\n0000000001000010\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000010\n1111110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000011\n1111110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000100\n1111110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000000\n1111110000010000\n0000000000000101\n1110010011010000\n0000000000000000\n1110010011010000\n0000000000000010\n1110001100001000\n0000000000000000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000001101100\n1110101010000111\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111\n0000000000000000\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000001111101\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000001110000\n1110101010000111\n0000000000000101\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111",
           "lineNumberMappings": [],

@@ -10,7 +10,6 @@ import { BinaryFragmentType } from "../../domain/model/fragment/BinaryFragmentTy
 import type { Relation } from "../../domain/model/relation/Relation";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
-import { JackStage } from "../../domain/model/representation/JackStage";
 
 const machineTrace = createArrayAssignmentMachineTrace();
 
@@ -26,9 +25,7 @@ export const demoTrace: CompilationTrace = {
     {
       sources: [],
       id: "REP_JACK",
-      stage: JackStage.JACK,
       displayName: "Jack",
-      sequenceNumber: 0,
       content: {
         syntax: "jack",
         text: "let a[i] = 5;",
@@ -63,9 +60,7 @@ export const demoTrace: CompilationTrace = {
     {
       sources: [],
       id: "REP_AST",
-      stage: JackStage.AST,
       displayName: "AST",
-      sequenceNumber: 1,
       content: {
         roots: [
           {
@@ -103,9 +98,7 @@ export const demoTrace: CompilationTrace = {
     {
       sources: [],
       id: "REP_VM",
-      stage: JackStage.VM,
       displayName: "VM",
-      sequenceNumber: 2,
       content: {
         syntax: "vm",
         text:
@@ -375,8 +368,8 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     });
   }
 
-  const representations = ([JackStage.HACK, JackStage.BINARY] as const).map((stage, stageIndex) => {
-    const binary = stage === JackStage.BINARY;
+  const representations = (["Hack", "Binary"] as const).map((representationName) => {
+    const binary = representationName === "Binary";
     const prefix = binary ? "B" : "H";
     const fragments: Fragment[] = [];
     const fragmentTextMappings: FragmentTextMapping[] = [];
@@ -520,10 +513,8 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     }
     return {
       sources: [],
-      id: `REP_${stage}`,
-      stage,
+      id: binary ? "REP_BINARY" : "REP_HACK",
       displayName: binary ? "Binary" : "Hack",
-      sequenceNumber: 3 + stageIndex,
       content: {
         text: lines.join("\n"),
         lineNumberMappings: [],

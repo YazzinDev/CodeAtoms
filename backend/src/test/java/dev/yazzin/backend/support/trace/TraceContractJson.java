@@ -24,7 +24,7 @@ import tools.jackson.databind.json.JsonMapper;
 public final class TraceContractJson {
     private static final String ASSIGNMENT_EXPECTED = "assignment.expected.json";
     private static final String OPTIMIZATION_EXPECTED = "optimization.expected.json";
-    private static final String CUSTOM_STAGE_EXPECTED = "custom-stage.expected.json";
+    private static final String CUSTOM_REPRESENTATION_EXPECTED = "custom-representation.expected.json";
     private static final String ENUMS_EXPECTED = "enums.expected.json";
 
     private TraceContractJson() {}
@@ -44,8 +44,8 @@ public final class TraceContractJson {
                 OPTIMIZATION_EXPECTED,
                 objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.optimizationTrace())));
         documents.put(
-                CUSTOM_STAGE_EXPECTED,
-                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.customStageTrace())));
+                CUSTOM_REPRESENTATION_EXPECTED,
+                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.customRepresentationTrace())));
         Map<String, Object> enumCatalog = new LinkedHashMap<>();
         enumCatalog.put("relationTypes", List.of(RelationType.values()));
         enumCatalog.put("optimizationRules", List.of(OptimizationRule.values()));
@@ -59,7 +59,8 @@ public final class TraceContractJson {
      */
     public static Map<String, JsonNode> expectedDocuments(ObjectMapper objectMapper) throws IOException {
         Map<String, JsonNode> documents = new LinkedHashMap<>();
-        for (String name : List.of(ASSIGNMENT_EXPECTED, OPTIMIZATION_EXPECTED, CUSTOM_STAGE_EXPECTED, ENUMS_EXPECTED)) {
+        for (String name :
+                List.of(ASSIGNMENT_EXPECTED, OPTIMIZATION_EXPECTED, CUSTOM_REPRESENTATION_EXPECTED, ENUMS_EXPECTED)) {
             try (InputStream fixture =
                     TraceContractJson.class.getResourceAsStream(CONTRACT_RESOURCE_DIRECTORY + name)) {
                 if (fixture == null) {

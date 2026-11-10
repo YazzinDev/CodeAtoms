@@ -67,13 +67,13 @@ class CompilationTraceOptimizationHistoryValidationTest {
     }
 
     @Test
-    @DisplayName("Validation accepts different numbers of representations with custom stages")
+    @DisplayName("Validation accepts different numbers of representations with custom names")
     void acceptsProducerDefinedOptimizationViews() {
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep firstStep = trace.optimizationSteps().getFirst();
         Representation vmRepresentation = trace.representations().stream()
-                .filter(representation -> representation.stage().equals("VM"))
+                .filter(representation -> representation.displayName().equals("VM"))
                 .findFirst()
                 .orElseThrow();
         List<RepresentationId> beforeRepresentationIds = new ArrayList<>(firstStep.beforeRepresentationIds());
@@ -88,9 +88,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
         List<Representation> customRepresentations = trace.representations().stream()
                 .map(representation -> new Representation(
                         representation.id(),
-                        "CUSTOM_" + representation.id().value(),
-                        representation.displayName(),
-                        representation.sequenceNumber(),
+                        "View " + representation.id().value(),
                         representation.content(),
                         representation.fragments(),
                         representation.sources()))

@@ -1,6 +1,5 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.representation.*;
@@ -19,16 +18,13 @@ public final class OptimizedJackRepresentationProjectionService {
             RenderedJackClass renderedOptimizedJackClass,
             SourceDocument sourceDocument,
             RepresentationId representationId,
-            int sequenceNumber,
             List<OptimizedJackFragment> optimizedJackFragments) {
         List<OptimizedJackFragment> classFragments =
                 selectClassFragments(renderedOptimizedJackClass, optimizedJackFragments);
         TextContent content = projectText(renderedOptimizedJackClass, classFragments);
         return new Representation(
                 representationId,
-                JackCompilationStages.OPTIMIZED_JACK,
                 "Optimized Jack",
-                sequenceNumber,
                 content,
                 classFragments.stream().map(OptimizedJackFragment::fragment).toList(),
                 List.of(sourceDocument.sourceFileName()));

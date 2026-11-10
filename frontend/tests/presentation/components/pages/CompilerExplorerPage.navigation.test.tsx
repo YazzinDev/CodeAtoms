@@ -16,7 +16,7 @@ vi.mock(
   () => ({
     RepresentationPanel: (props: ComponentProps<typeof RepresentationPanel>) => (
       <section
-        aria-label={props.representation.stage}
+        aria-label={props.representation.displayName}
         data-source-focus={props.sourceFileFragments !== undefined}
       >
         {props.representation.fragments
@@ -71,16 +71,16 @@ describe("Source focus", () => {
     const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
 
     expect(focusCalculation).toHaveBeenCalled();
-    expect(view.getByLabelText("HACK").getAttribute("data-source-focus")).toBe("true");
+    expect(view.getByLabelText("Hack").getAttribute("data-source-focus")).toBe("true");
   });
 
-  it("focuses a representation with multiple sources even for an unknown stage", () => {
+  it("focuses a representation with multiple sources with a producer-defined name", () => {
     const trace = osModuleTrace();
     const customTrace = {
       ...trace,
       representations: trace.representations.map((representation) =>
         representation.id === "HACK"
-          ? { ...representation, stage: "CUSTOM_OUTPUT" }
+          ? { ...representation, displayName: "CUSTOM_OUTPUT" }
           : representation,
       ),
     };
@@ -88,7 +88,7 @@ describe("Source focus", () => {
     const view = render(<CompilerExplorerPage trace={customTrace} />);
 
     expect(view.getByLabelText("CUSTOM_OUTPUT").getAttribute("data-source-focus")).toBe("true");
-    expect(view.getByLabelText("JACK").getAttribute("data-source-focus")).toBe("false");
+    expect(view.getByLabelText("Jack").getAttribute("data-source-focus")).toBe("false");
   });
 
   it("does not focus a representation with only one source", () => {
@@ -104,7 +104,7 @@ describe("Source focus", () => {
 
     const view = render(<CompilerExplorerPage trace={singleSourceTrace} />);
 
-    expect(view.getByLabelText("HACK").getAttribute("data-source-focus")).toBe("false");
+    expect(view.getByLabelText("Hack").getAttribute("data-source-focus")).toBe("false");
   });
 });
 

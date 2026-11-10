@@ -15,7 +15,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     private static final String OPTIMIZATION_STEPS = "optimizationSteps";
     private static final String ID = "id";
     private static final String TYPE = "type";
-    private static final String STAGE = "stage";
+    private static final String DISPLAY_NAME = "displayName";
     private static final String CONTENT = "content";
     private static final String FRAGMENTS = "fragments";
     private static final String SOURCES = "sources";
@@ -86,29 +86,29 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     }
 
     /**
-     * Checks that a stage's text content contains its text, fragment mappings and syntax.
+     * Checks that a representation's text content contains its text, fragment mappings and syntax.
      *
-     * @param stage the text representation to inspect
+     * @param displayName the text representation to inspect
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasTextRepresentationFieldsWithSyntax(String stage) {
-        JsonNode content = representation(stage).path(CONTENT);
+    public CompilationTraceJsonAssert hasTextRepresentationFieldsWithSyntax(String displayName) {
+        JsonNode content = representation(displayName).path(CONTENT);
         assertThat(content.propertyNames())
-                .as("text payload fields for %s", stage)
+                .as("text payload fields for %s", displayName)
                 .containsExactlyInAnyOrder("text", "fragmentTextMappings", "lineNumberMappings", "syntax");
         return this;
     }
 
     /**
-     * Checks that a stage's content contains only the AST roots field.
+     * Checks that a representation's content contains only the AST roots field.
      *
-     * @param stage the tree representation to inspect
+     * @param displayName the tree representation to inspect
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasTreeRepresentationFields(String stage) {
-        JsonNode content = representation(stage).path(CONTENT);
+    public CompilationTraceJsonAssert hasTreeRepresentationFields(String displayName) {
+        JsonNode content = representation(displayName).path(CONTENT);
         assertThat(content.propertyNames())
-                .as("tree payload fields for %s", stage)
+                .as("tree payload fields for %s", displayName)
                 .containsExactly("roots");
         return this;
     }
@@ -150,13 +150,14 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
         return this;
     }
 
-    private JsonNode representation(String stage) {
+    private JsonNode representation(String displayName) {
         isNotNull();
         return actual.path(REPRESENTATIONS)
                 .valueStream()
-                .filter(representation -> representation.path(STAGE).asString().equals(stage))
+                .filter(representation ->
+                        representation.path(DISPLAY_NAME).asString().equals(displayName))
                 .findFirst()
-                .orElseThrow(() -> new AssertionError("Missing representation: " + stage));
+                .orElseThrow(() -> new AssertionError("Missing representation: " + displayName));
     }
 
     private JsonNode relation(RelationId relationId) {

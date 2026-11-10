@@ -2,7 +2,6 @@
 import { createElement, type ComponentProps } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { JackStage } from "../../../../../src/domain/model/representation/JackStage";
 import { JackFragmentType } from "../../../../../src/domain/model/fragment/JackFragmentType";
 import { AstFragmentType } from "../../../../../src/domain/model/fragment/AstFragmentType";
 import type { Representation } from "../../../../../src/domain/model/representation/Representation";
@@ -14,8 +13,7 @@ function textRepresentation(): Representation {
   return {
     sources: [],
     id: "source",
-    stage: JackStage.JACK,
-    sequenceNumber: 0,
+    displayName: "Jack",
     fragments: [{ id: "assignment", type: JackFragmentType.LET_STATEMENT }],
     content: {
       text: "let x = 5;",
@@ -31,8 +29,7 @@ function treeRepresentation(): Representation {
   return {
     sources: [],
     id: "syntax-tree",
-    stage: JackStage.AST,
-    sequenceNumber: 1,
+    displayName: "AST",
     fragments: [{ id: "class-main", type: AstFragmentType.CLASS_NODE }],
     content: { roots: [{ fragmentId: "class-main", label: "Class Main", children: [] }] },
   };
@@ -60,10 +57,10 @@ afterEach(() => {
 });
 
 describe("Representation panel", () => {
-  it("uses text syntax independently of the representation stage", () => {
+  it("uses the syntax provided by the text content", () => {
     const representation: Representation = {
       ...textRepresentation(),
-      stage: "CUSTOM_SOURCE",
+      displayName: "CUSTOM_SOURCE",
       content: {
         text: "let x = 5;",
         syntax: "jack",
@@ -78,7 +75,7 @@ describe("Representation panel", () => {
     expect(syntaxSelection).toHaveBeenCalledWith("jack", "let x = 5;");
   });
 
-  it("names the displayed stage in a heading", () => {
+  it("names the representation in a heading", () => {
     // Arrange
     const props = panelProps();
 
@@ -86,11 +83,11 @@ describe("Representation panel", () => {
     const panel = renderStatic(createElement(RepresentationPanel, props));
 
     // Assert
-    expect(panel.getByRole("heading", { name: "JACK", level: 2 })).toBeDefined();
+    expect(panel.getByRole("heading", { name: "Jack", level: 2 })).toBeDefined();
   });
 
-  it("renders an unfamiliar stage using its identifier", () => {
-    const representation = { ...treeRepresentation(), stage: "PASCAL_PARSE_TREE" };
+  it("renders an unfamiliar representation name using its identifier", () => {
+    const representation = { ...treeRepresentation(), displayName: "PASCAL_PARSE_TREE" };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
 
     expect(panel.getByRole("heading", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
@@ -120,7 +117,7 @@ describe("Representation panel", () => {
 
   it("moves focus to the adjacent representation when hiding a panel", () => {
     const ast = treeRepresentation();
-    const optimizedAst = { ...treeRepresentation(), stage: JackStage.OPTIMIZED_AST };
+    const optimizedAst = { ...treeRepresentation(), displayName: "Optimized AST" };
     const view = render(
       createElement(
         "div",
@@ -133,8 +130,8 @@ describe("Representation panel", () => {
       ),
     );
     fireEvent.click(view.getByRole("button", { name: "Hide AST panel" }));
-    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "OPTIMIZED_AST" }));
-    fireEvent.click(view.getByRole("button", { name: "Hide OPTIMIZED_AST panel" }));
+    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "Optimized AST" }));
+    fireEvent.click(view.getByRole("button", { name: "Hide Optimized AST panel" }));
     expect(document.activeElement).toBe(view.getByRole("listbox", { name: "AST" }));
   });
 
@@ -146,7 +143,7 @@ describe("Representation panel", () => {
     const panel = renderStatic(createElement(RepresentationPanel, props));
 
     // Assert
-    expect(panel.queryByRole("button", { name: "Hide JACK panel" })).toBeNull();
+    expect(panel.queryByRole("button", { name: "Hide Jack panel" })).toBeNull();
   });
 
   it("renders hierarchical content as a tree with its class label", () => {
@@ -162,8 +159,8 @@ describe("Representation panel", () => {
   });
 
   it("names the optimized AST separately", () => {
-    const representation = { ...treeRepresentation(), stage: JackStage.OPTIMIZED_AST };
+    const representation = { ...treeRepresentation(), displayName: "Optimized AST" };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
-    expect(panel.getByRole("listbox", { name: "OPTIMIZED_AST" })).toBeDefined();
+    expect(panel.getByRole("listbox", { name: "Optimized AST" })).toBeDefined();
   });
 });

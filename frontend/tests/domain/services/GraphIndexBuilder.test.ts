@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
 import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
-import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
@@ -18,11 +17,11 @@ describe("Graph indexes", () => {
     expect(indices.fragmentById.get("A_OP")).toMatchObject({ type: AstFragmentType.OPERATOR_NODE });
     expect(indices.representationByFragmentId.get("J_OP")).toMatchObject({
       sources: [],
-      stage: JackStage.JACK,
+      displayName: "Jack",
     });
     expect(indices.representationByFragmentId.get("A_OP")).toMatchObject({
       sources: [],
-      stage: JackStage.AST,
+      displayName: "AST",
     });
     expect(indices.representationByFragmentId.get("J_OP")).toBe(trace.representations[0]);
   });

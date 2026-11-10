@@ -9,7 +9,7 @@ import type { TreeNode } from "../model/representation/content/TreeNode";
 import { validateOptimizationSteps } from "./OptimizationStepValidator";
 
 export const ValidationErrorCode = {
-  BLANK_STAGE: "BLANK_STAGE",
+  BLANK_DISPLAY_NAME: "BLANK_DISPLAY_NAME",
   INVALID_SOURCES: "INVALID_SOURCES",
   DUPLICATE_REPRESENTATION_ID: "DUPLICATE_REPRESENTATION_ID",
   DUPLICATE_FRAGMENT_ID: "DUPLICATE_FRAGMENT_ID",
@@ -72,11 +72,11 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
   // Identity and uniqueness guarantees
   const representationById = new Map<RepresentationId, Representation>();
   for (const representation of trace.representations) {
-    // A blank stage cannot identify the representation's compilation step.
-    if (representation.stage.trim().length === 0) {
+    // Every representation needs a readable title in the explorer.
+    if (representation.displayName.trim().length === 0) {
       errors.push({
-        code: ValidationErrorCode.BLANK_STAGE,
-        message: `Representation '${representation.id}' has a blank stage.`,
+        code: ValidationErrorCode.BLANK_DISPLAY_NAME,
+        message: `Representation '${representation.id}' has a blank display name.`,
         representationId: representation.id,
       });
     }
@@ -208,7 +208,7 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
       }
     }
 
-    // Classifies relation semantics for stage-boundary checks.
+    // Containment and transformations have different representation boundaries.
     const isContains = relation.type === RelationType.CONTAINS;
     const isTransforming =
       relation.type === RelationType.MAPS_TO || relation.type === RelationType.OPTIMIZED_TO;

@@ -2,9 +2,8 @@
   "representations": [
     {
       "id": "AST_MAIN",
-      "stage": "AST",
+      "displayName": "AST",
       "sources": [],
-      "sequenceNumber": 1,
       "content": {
         "roots": [
           {

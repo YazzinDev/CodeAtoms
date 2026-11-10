@@ -2,9 +2,8 @@
   "representations": [
     {
       "id": "JACK_MAIN",
-      "stage": "JACK",
+      "displayName": "Jack",
       "sources": [],
-      "sequenceNumber": 0,
       "content": {
         "text": "xy",
         "lineNumberMappings": [],
@@ -55,9 +54,8 @@
     },
     {
       "id": "VM_MAIN",
-      "stage": "VM",
+      "displayName": "VM",
       "sources": [],
-      "sequenceNumber": 1,
       "content": {
         "text": "xy",
         "lineNumberMappings": [],

@@ -1,6 +1,5 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -22,14 +21,7 @@ public final class JackRepresentationProjectionService {
         List<Fragment> fragments =
                 sourceFragments.stream().map(JackSourceFragment::fragment).toList();
         TextContent content = projectText(source, sourceFragments);
-        return new Representation(
-                representationId,
-                JackCompilationStages.JACK,
-                "Jack",
-                0,
-                content,
-                fragments,
-                List.of(source.sourceFileName()));
+        return new Representation(representationId, "Jack", content, fragments, List.of(source.sourceFileName()));
     }
 
     /** Selects the fragments that belong to the given source document from the collected fragments of all files. */

@@ -54,7 +54,7 @@ export function OptimizationComparisonPanels({
       ...optimizationComparison.beforeRepresentations.map((representation) => ({
         representation,
         side: "before",
-        title: `${representation.displayName ?? representation.stage} before`,
+        title: `${representation.displayName} before`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
@@ -63,7 +63,7 @@ export function OptimizationComparisonPanels({
       ...optimizationComparison.afterRepresentations.map((representation) => ({
         representation,
         side: "after",
-        title: `${representation.displayName ?? representation.stage} after`,
+        title: `${representation.displayName} after`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",

@@ -11,9 +11,7 @@ export const RepresentationApiMapper = {
     return {
       id: dto.id,
       sources: [...dto.sources],
-      stage: dto.stage,
-      ...(dto.displayName !== undefined ? { displayName: dto.displayName } : {}),
-      sequenceNumber: dto.sequenceNumber,
+      displayName: dto.displayName,
       content: RepresentationContentApiMapper.toDomain(dto.content),
       fragments: dto.fragments.map((fragment) => FragmentApiMapper.toDomain(fragment)),
     };
@@ -23,9 +21,7 @@ export const RepresentationApiMapper = {
     return {
       id: domain.id,
       sources: [...domain.sources],
-      stage: domain.stage,
-      ...(domain.displayName !== undefined ? { displayName: domain.displayName } : {}),
-      sequenceNumber: domain.sequenceNumber,
+      displayName: domain.displayName,
       content: RepresentationContentApiMapper.toDto(domain.content),
       fragments: domain.fragments.map((fragment) => FragmentApiMapper.toDto(fragment)),
     };

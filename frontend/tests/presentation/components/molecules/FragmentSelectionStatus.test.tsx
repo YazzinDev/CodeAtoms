@@ -11,7 +11,7 @@ describe("fragment selection announcement", () => {
   it("announces AST categories with the same label shown in the tree", () => {
     const graphIndices = buildGraphIndices(controlFlowTrace());
     const astRepresentation = [...graphIndices.representationByFragmentId.values()].find(
-      (representation) => representation.stage === "AST" && "roots" in representation.content,
+      (representation) => representation.displayName === "AST" && "roots" in representation.content,
     );
     if (!astRepresentation || !("roots" in astRepresentation.content)) {
       throw new Error("Expected an AST representation");

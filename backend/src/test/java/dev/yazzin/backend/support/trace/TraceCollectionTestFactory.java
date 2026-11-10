@@ -1,6 +1,5 @@
 package dev.yazzin.backend.support.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.model.trace.fragment.AstFragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
@@ -32,7 +31,7 @@ public final class TraceCollectionTestFactory {
      * Returns a minimal AST trace and its original lists, which tests can clear after construction.
      */
     public static MutableTraceLists traceWithMutableLists() {
-        Representation representation = representationWithSequenceNumber(0);
+        Representation representation = astRepresentation();
         List<Representation> representations = new ArrayList<>(List.of(representation));
         List<Relation> relations =
                 new ArrayList<>(List.of(relationWithMutableSources().relation()));
@@ -41,14 +40,12 @@ public final class TraceCollectionTestFactory {
     }
 
     /**
-     * Creates a small AST representation. Sequence-number validity is enforced by its constructor.
+     * Creates a small AST representation for trace collection checks.
      */
-    public static Representation representationWithSequenceNumber(int sequenceNumber) {
+    private static Representation astRepresentation() {
         return new Representation(
-                new RepresentationId(JackCompilationStages.AST),
-                JackCompilationStages.AST,
+                new RepresentationId("AST"),
                 "AST",
-                sequenceNumber,
                 new TreeContent(List.of(treeWithMutableChildren().treeNode())),
                 List.of(
                         new Fragment(ROOT_FRAGMENT, AstFragmentType.STATEMENT_BLOCK_NODE),

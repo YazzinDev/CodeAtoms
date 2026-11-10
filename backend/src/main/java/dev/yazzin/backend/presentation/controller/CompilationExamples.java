@@ -6,17 +6,17 @@ final class CompilationExamples {
             {
               "trace": {
                 "representations": [
-                  {"id":"JACK_0","stage":"JACK","displayName":"Jack","sequenceNumber":0,
+                  {"id":"JACK_0","displayName":"Jack",
                    "content":{"text":"class Main {}","syntax":"jack","lineNumberMappings":[],"fragmentTextMappings":[{"fragmentId":"J_0","ranges":[{"startOffset":0,"endOffset":12}]}]},
                    "fragments":[{"id":"J_0","type":"CLASS"}],"sources":["Main.jack"]},
-                  {"id":"AST_0","stage":"AST","displayName":"AST","sequenceNumber":1,
+                  {"id":"AST_0","displayName":"AST",
                    "content":{"roots":[{"fragmentId":"A_1","label":"Class Main","children":[]}]},
                    "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sources":["Main.jack"]},
-                  {"id":"VM_0","stage":"VM","displayName":"VM","sequenceNumber":2,
+                  {"id":"VM_0","displayName":"VM",
                    "content":{"text":"","syntax":"vm","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]},
-                  {"id":"HACK","stage":"HACK","displayName":"Hack","sequenceNumber":3,
+                  {"id":"HACK","displayName":"Hack",
                    "content":{"text":"","syntax":"hack","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]},
-                  {"id":"BINARY","stage":"BINARY","displayName":"Binary","sequenceNumber":4,
+                  {"id":"BINARY","displayName":"Binary",
                    "content":{"text":"","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]}
                 ],
                 "relations":[

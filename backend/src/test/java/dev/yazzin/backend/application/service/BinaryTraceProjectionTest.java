@@ -3,7 +3,6 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
@@ -33,14 +32,14 @@ class BinaryTraceProjectionTest {
         CompilationTrace trace = compile(sources);
 
         // Assert
-        Representation hack = representation(trace, JackCompilationStages.HACK);
-        Representation binary = representation(trace, JackCompilationStages.BINARY);
+        Representation hack = representation(trace, "Hack");
+        Representation binary = representation(trace, "Binary");
         TextContent text = (TextContent) binary.content();
         List<Fragment> machineSources = hack.fragments().stream()
                 .filter(fragment -> fragment.type() == HackFragmentType.A_INSTRUCTION
                         || fragment.type() == HackFragmentType.C_INSTRUCTION)
                 .toList();
-        assertThat(binary.sequenceNumber()).isEqualTo(4);
+
         assertThat(binary.sources()).contains("Start.jack");
         List<Fragment> words = binary.fragments().stream()
                 .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_INSTRUCTION)
@@ -102,8 +101,8 @@ class BinaryTraceProjectionTest {
         CompilationTrace trace = compile(sources);
 
         // Assert
-        Representation hack = representation(trace, JackCompilationStages.HACK);
-        Representation binary = representation(trace, JackCompilationStages.BINARY);
+        Representation hack = representation(trace, "Hack");
+        Representation binary = representation(trace, "Binary");
         Map<FragmentId, Fragment> fragments = new HashMap<>();
         hack.fragments().forEach(fragment -> fragments.put(fragment.id(), fragment));
         binary.fragments().forEach(fragment -> fragments.put(fragment.id(), fragment));
@@ -154,8 +153,8 @@ class BinaryTraceProjectionTest {
                 .trace();
 
         // Assert
-        Representation hack = representation(trace, JackCompilationStages.HACK);
-        Representation binary = representation(trace, JackCompilationStages.BINARY);
+        Representation hack = representation(trace, "Hack");
+        Representation binary = representation(trace, "Binary");
         TextContent hackText = (TextContent) hack.content();
         Map<FragmentId, FragmentTextMapping> hackMappings = hackText.fragmentTextMappings().stream()
                 .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
@@ -203,7 +202,7 @@ class BinaryTraceProjectionTest {
         CompilationTrace trace = compile(sources);
 
         // Assert
-        Representation binary = representation(trace, JackCompilationStages.BINARY);
+        Representation binary = representation(trace, "Binary");
         Set<FragmentId> words = binary.fragments().stream().map(Fragment::id).collect(Collectors.toSet());
         Map<FragmentId, Set<FragmentId>> outgoing = new HashMap<>();
         for (Relation relation : trace.relations()) {
@@ -248,10 +247,10 @@ class BinaryTraceProjectionTest {
                 .trace();
     }
 
-    /** Finds the requested representation by stage because the number of OS representations can vary. */
-    private Representation representation(CompilationTrace trace, String stage) {
+    /** Finds the requested representation by name because the number of OS representations can vary. */
+    private Representation representation(CompilationTrace trace, String displayName) {
         return trace.representations().stream()
-                .filter(rep -> stage.equals(rep.stage()))
+                .filter(rep -> displayName.equals(rep.displayName()))
                 .findFirst()
                 .orElseThrow();
     }
