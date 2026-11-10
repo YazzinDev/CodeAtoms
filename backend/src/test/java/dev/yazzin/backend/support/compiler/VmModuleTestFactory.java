@@ -1,9 +1,9 @@
 package dev.yazzin.backend.support.compiler;
 
-import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
-import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
 import java.util.List;
 
 /** Creates rendered VM modules from explicit instructions for mapping and CPU tests. */

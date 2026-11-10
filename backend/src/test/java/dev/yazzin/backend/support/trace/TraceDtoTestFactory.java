@@ -2,13 +2,13 @@ package dev.yazzin.backend.support.trace;
 
 import static dev.yazzin.backend.support.trace.TraceContractSamples.*;
 
-import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.FragmentTextMappingDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.TextRangeDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeNodeDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.CompilationTraceDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.RepresentationDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.FragmentTextMappingDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TextContentDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TextRangeDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TreeContentDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TreeNodeDto;
 import java.util.List;
 
 /** Invalid DTO graphs for checking recursive Jakarta Validation at the transport boundary. */

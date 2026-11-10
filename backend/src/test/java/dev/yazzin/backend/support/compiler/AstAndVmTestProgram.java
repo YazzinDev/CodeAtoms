@@ -1,7 +1,7 @@
 package dev.yazzin.backend.support.compiler;
 
-import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import java.util.List;
 
 /** Holds checked class ASTs and project VM modules for tests that inspect both compiler stages. */

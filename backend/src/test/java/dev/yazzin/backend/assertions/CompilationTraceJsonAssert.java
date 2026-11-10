@@ -2,8 +2,8 @@ package dev.yazzin.backend.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.shared.trace.relation.RelationId;
+import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.shared.domain.model.trace.relation.RelationId;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
 import tools.jackson.databind.JsonNode;

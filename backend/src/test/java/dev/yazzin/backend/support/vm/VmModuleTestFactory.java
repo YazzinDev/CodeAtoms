@@ -1,9 +1,9 @@
 package dev.yazzin.backend.support.vm;
 
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmArithmeticCommand;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction.*;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.VmSegment;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmArithmeticCommand;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction.*;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmSegment;
 import java.util.List;
 
 /** Typed VM inputs for rendering tests, including shared Jack compilation scenarios. */

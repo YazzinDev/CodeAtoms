@@ -2,11 +2,11 @@ package dev.yazzin.backend.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
-import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.FragmentTextMappingDto;
-import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
+import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.shared.presentation.dto.trace.CompilationTraceDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.RepresentationDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.FragmentTextMappingDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TextContentDto;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
 

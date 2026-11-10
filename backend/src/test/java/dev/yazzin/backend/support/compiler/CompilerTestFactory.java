@@ -2,19 +2,19 @@ package dev.yazzin.backend.support.compiler;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.compiler.jack.JackCompiler;
-import dev.yazzin.backend.domain.compiler.jack.analysis.ast.JackAstBuilder;
-import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
-import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
-import dev.yazzin.backend.domain.compiler.vm.VmCompiler;
-import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
-import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
-import dev.yazzin.backend.domain.service.jack.JackCompilerService;
-import dev.yazzin.backend.domain.service.vm.*;
-import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.JackCompiler;
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.ast.JackAstBuilder;
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.JackSourceParser;
+import dev.yazzin.backend.nand2tetris.domain.compiler.vm.VmCompiler;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.nand2tetris.domain.service.jack.JackCompilerService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.*;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import java.util.List;
 
 /** Builds valid VM test inputs by calling the independent JACK and VM stages. */

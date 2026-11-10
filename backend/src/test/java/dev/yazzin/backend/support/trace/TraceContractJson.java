@@ -2,9 +2,9 @@ package dev.yazzin.backend.support.trace;
 
 import static dev.yazzin.backend.support.trace.TraceContractSamples.CONTRACT_RESOURCE_DIRECTORY;
 
-import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.domain.model.shared.trace.relation.RelationType;
-import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

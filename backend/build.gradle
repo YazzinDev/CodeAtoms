@@ -61,9 +61,9 @@ def generatedAntlrSources = layout.buildDirectory.dir('generated/antlr/main')
 
 // Jack analysis uses visitors and shared lexer tokens from one generated package.
 tasks.named('generateGrammarSource', AntlrTask) {
-	def generatedPackageDirectory = generatedAntlrSources.get().dir('dev/yazzin/backend/domain/compiler/jack/analysis/syntax/generated').asFile
+	def generatedPackageDirectory = generatedAntlrSources.get().dir('dev/yazzin/backend/nand2tetris/domain/compiler/jack/analysis/syntax/generated').asFile
 	outputDirectory = generatedAntlrSources.get().asFile
-	packageName.set('dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated')
+	packageName.set('dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated')
 	arguments += [
 		'-visitor',
 		'-no-listener',

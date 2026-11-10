@@ -2,8 +2,8 @@ package dev.yazzin.backend.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.Arrays;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
