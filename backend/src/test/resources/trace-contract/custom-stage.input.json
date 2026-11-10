@@ -7,7 +7,8 @@
       "content": {
         "syntax": "pascal",
         "text": "42",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }
         ]
       },

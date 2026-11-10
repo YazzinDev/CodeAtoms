@@ -9,7 +9,7 @@ export function resolveMutedTextRanges(
   content: TextContent,
   ownedFragments: ReadonlySet<FragmentId>,
 ): readonly TextRange[] {
-  const ownedRanges = content.fragmentMappings
+  const ownedRanges = content.fragmentTextMappings
     .filter((fragmentMapping) => ownedFragments.has(fragmentMapping.fragmentId))
     .flatMap((fragmentMapping) => fragmentMapping.ranges)
     .toSorted((firstRange, secondRange) => firstRange.startOffset - secondRange.startOffset);

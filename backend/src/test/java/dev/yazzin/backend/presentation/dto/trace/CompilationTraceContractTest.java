@@ -40,7 +40,7 @@ import tools.jackson.databind.ObjectMapper;
 @DisplayName("Compilation trace DTO mapping and JSON serialization")
 class CompilationTraceContractTest {
     private static final ValidationFailure NEGATIVE_TEXT_OFFSET = new ValidationFailure(
-            "representations[0].content.fragmentMappings[0].ranges[0].startOffset", PositiveOrZero.class);
+            "representations[0].content.fragmentTextMappings[0].ranges[0].startOffset", PositiveOrZero.class);
     private static final ValidationFailure MISSING_LEAF_IDENTIFIER =
             new ValidationFailure("roots[0].children[0].fragmentId", NotNull.class);
 

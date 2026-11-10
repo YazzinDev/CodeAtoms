@@ -48,6 +48,20 @@ class BinaryTraceProjectionTest {
         assertThat(words).hasSameSizeAs(machineSources);
         assertThat(text.text().lines()).allMatch(line -> line.matches("[01]{16}"));
         assertThat(text.text()).startsWith("0000000100000000\n").doesNotEndWith("\n");
+        assertThat(text.lineNumberMappings()).hasSameSizeAs(words);
+        List<FragmentId> lineAddressIds = binary.fragments().stream()
+                .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_LINE_ADDRESS)
+                .map(Fragment::id)
+                .toList();
+        assertThat(text.lineNumberMappings())
+                .extracting(FragmentLineNumberMapping::fragmentId)
+                .containsExactlyElementsOf(lineAddressIds);
+        Set<FragmentId> lineAddressIdSet = Set.copyOf(lineAddressIds);
+        assertThat(text.fragmentTextMappings()).noneMatch(mapping -> lineAddressIdSet.contains(mapping.fragmentId()));
+        for (int index = 0; index < text.lineNumberMappings().size(); index++) {
+            FragmentLineNumberMapping lineMapping = text.lineNumberMappings().get(index);
+            assertThat(lineMapping.lineNumber()).isEqualTo(index + 1);
+        }
         Set<FragmentId> wordIds = words.stream().map(Fragment::id).collect(Collectors.toSet());
         List<Relation> mappings = trace.relations().stream()
                 .filter(relation -> relation.targets().stream().anyMatch(wordIds::contains))
@@ -62,7 +76,7 @@ class BinaryTraceProjectionTest {
                 .collect(Collectors.toMap(
                         relation -> relation.sources().iterator().next(),
                         relation -> relation.targets().iterator().next()));
-        Map<FragmentId, FragmentTextMapping> textMappings = text.fragmentMappings().stream()
+        Map<FragmentId, FragmentTextMapping> textMappings = text.fragmentTextMappings().stream()
                 .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
         for (int index = 0; index < machineSources.size(); index++) {
             FragmentId wordId = words.get(index).id();
@@ -96,7 +110,7 @@ class BinaryTraceProjectionTest {
         Map<FragmentId, String> textByFragment = new HashMap<>();
         for (Representation representation : List.of(hack, binary)) {
             TextContent content = (TextContent) representation.content();
-            for (FragmentTextMapping mapping : content.fragmentMappings()) {
+            for (FragmentTextMapping mapping : content.fragmentTextMappings()) {
                 TextRange range = mapping.ranges().getFirst();
                 textByFragment.put(
                         mapping.fragmentId(), content.text().substring(range.startOffset(), range.endOffset() + 1));
@@ -143,7 +157,7 @@ class BinaryTraceProjectionTest {
         Representation hack = representation(trace, JackCompilationStages.HACK);
         Representation binary = representation(trace, JackCompilationStages.BINARY);
         TextContent hackText = (TextContent) hack.content();
-        Map<FragmentId, FragmentTextMapping> hackMappings = hackText.fragmentMappings().stream()
+        Map<FragmentId, FragmentTextMapping> hackMappings = hackText.fragmentTextMappings().stream()
                 .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
         List<Fragment> binaryLineAddresses = binary.fragments().stream()
                 .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_LINE_ADDRESS)
@@ -154,8 +168,8 @@ class BinaryTraceProjectionTest {
                 .noneMatch(relation -> relation.sources().stream().anyMatch(lineAddressIds::contains)
                         || relation.targets().stream().anyMatch(lineAddressIds::contains));
         TextContent binaryText = (TextContent) binary.content();
-        Map<FragmentId, FragmentTextMapping> binaryMappings = binaryText.fragmentMappings().stream()
-                .collect(Collectors.toMap(FragmentTextMapping::fragmentId, mapping -> mapping));
+        Map<FragmentId, FragmentLineNumberMapping> binaryMappings = binaryText.lineNumberMappings().stream()
+                .collect(Collectors.toMap(FragmentLineNumberMapping::fragmentId, mapping -> mapping));
         List<Fragment> labels = hack.fragments().stream()
                 .filter(fragment -> fragment.type() == HackFragmentType.LABEL)
                 .toList();
@@ -175,9 +189,7 @@ class BinaryTraceProjectionTest {
             FragmentId lineAddressId =
                     binaryLineAddresses.get((int) precedingWords).id();
             assertThat(labelRelations.getFirst().targets()).containsExactly(lineAddressId);
-            int expectedLineOffset = (int) precedingWords * 17;
-            assertThat(binaryMappings.get(lineAddressId).ranges())
-                    .containsExactly(new TextRange(expectedLineOffset, expectedLineOffset + 15));
+            assertThat(binaryMappings.get(lineAddressId).lineNumber()).isEqualTo((int) precedingWords + 1);
         }
     }
 

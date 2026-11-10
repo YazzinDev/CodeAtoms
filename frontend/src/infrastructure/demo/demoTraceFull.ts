@@ -61,7 +61,8 @@ function createTextRepresentation(
     content: {
       text,
       syntax,
-      fragmentMappings: entries.map(([fragmentId, , startOffset, endOffset]) => ({
+      lineNumberMappings: [],
+      fragmentTextMappings: entries.map(([fragmentId, , startOffset, endOffset]) => ({
         fragmentId,
         ranges: [{ startOffset, endOffset }],
       })),
@@ -438,12 +439,14 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
   );
   const hackContent: TextContent = {
     syntax: "hack",
+    lineNumberMappings: [],
     text: hackLines.join("\n"),
-    fragmentMappings: hackMappings,
+    fragmentTextMappings: hackMappings,
   };
   const binaryContent: TextContent = {
+    lineNumberMappings: [],
     text: binaryLines.join("\n"),
-    fragmentMappings: binaryMappings,
+    fragmentTextMappings: binaryMappings,
   };
   return {
     optimizationSteps: [

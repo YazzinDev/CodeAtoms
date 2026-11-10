@@ -10,7 +10,7 @@ export function optimizationChangeHighlightExtension(
   optimizationChangeHighlight: OptimizationChangeHighlight,
 ): Extension {
   const documentText = Text.of(textContent.text.split("\n"));
-  const optimizationChangeTextRanges = textContent.fragmentMappings
+  const optimizationChangeTextRanges = textContent.fragmentTextMappings
     .filter((fragmentMapping) =>
       optimizationChangeHighlight.changedFragmentIds.has(fragmentMapping.fragmentId),
     )

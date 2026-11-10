@@ -10,7 +10,7 @@ const sharedRepresentation: RepresentationApiDto = {
   stage: JackStage.BINARY,
   sequenceNumber: 4,
   sources: ["Main.jack", "Helper.jack"],
-  content: { text: "", fragmentMappings: [] },
+  content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
   fragments: [],
 };
 

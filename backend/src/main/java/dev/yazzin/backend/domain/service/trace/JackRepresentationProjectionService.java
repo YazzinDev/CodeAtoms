@@ -44,7 +44,7 @@ public final class JackRepresentationProjectionService {
     private TextContent projectText(SourceDocument source, List<JackSourceFragment> sourceFragments) {
         List<FragmentTextMapping> mappings =
                 sourceFragments.stream().map(this::textMapping).toList();
-        return new TextContent(source.sourceCode(), mappings, Optional.of("jack"));
+        return new TextContent(source.sourceCode(), mappings, List.of(), Optional.of("jack"));
     }
 
     /** Links the source fragment to its recorded character range, including the final character. */

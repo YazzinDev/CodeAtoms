@@ -54,7 +54,7 @@ public final class CompilationTraceDtoAssert extends AbstractAssert<CompilationT
     public CompilationTraceDtoAssert hasFragmentTextRanges(
             String stage, FragmentId fragmentId, String... expectedTexts) {
         TextContentDto content = textContent(stage);
-        FragmentTextMappingDto mapping = content.fragmentMappings().stream()
+        FragmentTextMappingDto mapping = content.fragmentTextMappings().stream()
                 .filter(candidateMapping -> candidateMapping.fragmentId().equals(fragmentId.value()))
                 .findFirst()
                 .orElseThrow(() -> new AssertionError("Missing text mapping: " + fragmentId.value()));

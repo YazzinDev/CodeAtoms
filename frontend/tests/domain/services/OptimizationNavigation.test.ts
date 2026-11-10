@@ -16,7 +16,7 @@ it("keeps contextual navigation across optimization states through binary output
     throw new Error("Expected JACK text");
   }
   const literalOffset = source.content.text.indexOf("1 + 2") + 4;
-  const literalMapping = source.content.fragmentMappings.find((fragmentMapping) =>
+  const literalMapping = source.content.fragmentTextMappings.find((fragmentMapping) =>
     fragmentMapping.ranges.some(
       (range) => range.startOffset === literalOffset && range.endOffset === literalOffset,
     ),

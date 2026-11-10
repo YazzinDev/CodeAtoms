@@ -22,7 +22,7 @@ class RepresentationSourcesTest {
     void rejectsBlankSourceFile(String sourceFile) {
         // Arrange
         RepresentationId representationId = new RepresentationId("JACK_MAIN");
-        TextContent content = new TextContent("", List.of(), Optional.empty());
+        TextContent content = new TextContent("", List.of(), List.of(), Optional.empty());
 
         // Act
         Throwable failure = catchThrowable(() -> new Representation(
@@ -36,7 +36,7 @@ class RepresentationSourcesTest {
     @DisplayName("Rejects a source name assigned more than once")
     void rejectsDuplicateSources() {
         RepresentationId representationId = new RepresentationId("JACK_MAIN");
-        TextContent content = new TextContent("", List.of(), Optional.empty());
+        TextContent content = new TextContent("", List.of(), List.of(), Optional.empty());
 
         Throwable failure = catchThrowable(() -> new Representation(
                 representationId,

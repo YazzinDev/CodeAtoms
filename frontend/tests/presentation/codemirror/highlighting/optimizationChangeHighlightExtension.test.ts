@@ -47,7 +47,8 @@ describe("Optimization change text highlights", () => {
     // Arrange
     const textContent = {
       text: "return 2 + 3;",
-      fragmentMappings: [
+      lineNumberMappings: [],
+      fragmentTextMappings: [
         { fragmentId: "changed", ranges: [{ startOffset: 7, endOffset: 11 }] },
         { fragmentId: "other", ranges: [{ startOffset: 7, endOffset: 7 }] },
       ],
@@ -62,7 +63,7 @@ describe("Optimization change text highlights", () => {
 
   it("does not mark an empty removal target", () => {
     // Arrange
-    const textContent = { text: "return 0;", fragmentMappings: [] };
+    const textContent = { text: "return 0;", lineNumberMappings: [], fragmentTextMappings: [] };
 
     // Act
     const markers = drawOptimizationChangeRanges(textContent, new Set());
@@ -76,7 +77,8 @@ describe("Optimization change text highlights", () => {
     const text = "if (true) {\n\n  return 1;\n}";
     const textContent = {
       text,
-      fragmentMappings: [
+      lineNumberMappings: [],
+      fragmentTextMappings: [
         { fragmentId: "block", ranges: [{ startOffset: 0, endOffset: text.length - 1 }] },
         { fragmentId: "return", ranges: [{ startOffset: 15, endOffset: 23 }] },
       ],
@@ -97,7 +99,10 @@ describe("Optimization change text highlights", () => {
     // Arrange
     const textContent = {
       text: "return 2 + 3;",
-      fragmentMappings: [{ fragmentId: "changed", ranges: [{ startOffset: 7, endOffset: 11 }] }],
+      lineNumberMappings: [],
+      fragmentTextMappings: [
+        { fragmentId: "changed", ranges: [{ startOffset: 7, endOffset: 11 }] },
+      ],
     };
 
     // Act
@@ -109,7 +114,7 @@ describe("Optimization change text highlights", () => {
             changedFragmentIds: new Set(["changed"]),
             className: "optimization-change--before",
           }),
-          fragmentHighlightExtension(textContent, new Map()),
+          fragmentHighlightExtension(textContent),
         ],
       }),
     });

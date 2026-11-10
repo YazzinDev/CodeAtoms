@@ -26,7 +26,7 @@ final class TraceValidationTestFactory {
         Representation jack = textRepresentation(full, inner, true);
         Fragment instruction = new Fragment(VM, VmFragmentType.RETURN_INSTRUCTION);
         FragmentTextMapping mapping = new FragmentTextMapping(VM, List.of(new TextRange(0, 5)));
-        TextContent content = new TextContent("return\n", List.of(mapping), Optional.empty());
+        TextContent content = new TextContent("return\n", List.of(mapping), List.of(), Optional.empty());
         Representation vm = new Representation(
                 new RepresentationId("VM_MAIN"),
                 JackCompilationStages.VM,
@@ -48,7 +48,10 @@ final class TraceValidationTestFactory {
         FragmentTextMapping child = new FragmentTextMapping(CHILD, List.of(childRange));
         FragmentTextMapping third = new FragmentTextMapping(THIRD, List.of(new TextRange(2, 2)));
         TextContent content = new TextContent(
-                "abc", includeChildMapping ? List.of(parent, child, third) : List.of(parent, third), Optional.empty());
+                "abc",
+                includeChildMapping ? List.of(parent, child, third) : List.of(parent, third),
+                List.of(),
+                Optional.empty());
         return new Representation(
                 new RepresentationId("JACK_MAIN"),
                 JackCompilationStages.JACK,

@@ -216,7 +216,8 @@ describe("Trace validation", () => {
           ...trace.representations[0],
           content: {
             text: "abc",
-            fragmentMappings: [{ fragmentId: "J_EXPR", ranges: [{ startOffset, endOffset }] }],
+            lineNumberMappings: [],
+            fragmentTextMappings: [{ fragmentId: "J_EXPR", ranges: [{ startOffset, endOffset }] }],
           },
         },
         trace.representations[1],
@@ -243,7 +244,8 @@ describe("Trace validation", () => {
           ...trace.representations[0],
           content: {
             text: "abc",
-            fragmentMappings: [
+            lineNumberMappings: [],
+            fragmentTextMappings: [
               { fragmentId: "missing", ranges: [{ startOffset: 0, endOffset: 2 }] },
             ],
           },
@@ -256,6 +258,50 @@ describe("Trace validation", () => {
     const validation = checkCompilationTrace(invalidTrace);
 
     // Assert
+    expectValidationErrors(validation, ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION);
+  });
+
+  it("rejects a line mapping outside the document", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = {
+      ...trace,
+      representations: [
+        {
+          ...trace.representations[0],
+          content: {
+            text: "first\nsecond",
+            fragmentTextMappings: [],
+            lineNumberMappings: [{ fragmentId: "J_EXPR", lineNumber: 3 }],
+          },
+        },
+        trace.representations[1],
+      ],
+    };
+
+    const validation = checkCompilationTrace(invalidTrace);
+
+    expectValidationErrors(validation, ValidationErrorCode.INVALID_LINE_NUMBER_MAPPING);
+  });
+
+  it("rejects line mappings to undeclared fragments", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const invalidTrace = {
+      ...trace,
+      representations: [
+        {
+          ...trace.representations[0],
+          content: {
+            text: "first",
+            fragmentTextMappings: [],
+            lineNumberMappings: [{ fragmentId: "missing", lineNumber: 1 }],
+          },
+        },
+        trace.representations[1],
+      ],
+    };
+
+    const validation = checkCompilationTrace(invalidTrace);
+
     expectValidationErrors(validation, ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION);
   });
 

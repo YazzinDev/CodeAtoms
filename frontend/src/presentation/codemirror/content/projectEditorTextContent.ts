@@ -23,7 +23,7 @@ export function projectEditorTextContent(content: TextContent): TextContent {
   return {
     ...content,
     text: content.text.replace(/\r\n?/g, "\n"),
-    fragmentMappings: content.fragmentMappings.map((fragmentMapping) => ({
+    fragmentTextMappings: content.fragmentTextMappings.map((fragmentMapping) => ({
       fragmentId: fragmentMapping.fragmentId,
       ranges: fragmentMapping.ranges.map((textRange) => ({
         startOffset: editorOffsets[textRange.startOffset],

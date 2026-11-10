@@ -19,7 +19,10 @@ function textRepresentation(): Representation {
     fragments: [{ id: "assignment", type: JackFragmentType.LET_STATEMENT }],
     content: {
       text: "let x = 5;",
-      fragmentMappings: [{ fragmentId: "assignment", ranges: [{ startOffset: 0, endOffset: 9 }] }],
+      lineNumberMappings: [],
+      fragmentTextMappings: [
+        { fragmentId: "assignment", ranges: [{ startOffset: 0, endOffset: 9 }] },
+      ],
     },
   };
 }
@@ -61,7 +64,12 @@ describe("Representation panel", () => {
     const representation: Representation = {
       ...textRepresentation(),
       stage: "CUSTOM_SOURCE",
-      content: { text: "let x = 5;", syntax: "jack", fragmentMappings: [] },
+      content: {
+        text: "let x = 5;",
+        syntax: "jack",
+        lineNumberMappings: [],
+        fragmentTextMappings: [],
+      },
     };
     const syntaxSelection = vi.spyOn(syntaxExtensions, "representationSyntaxExtension");
 

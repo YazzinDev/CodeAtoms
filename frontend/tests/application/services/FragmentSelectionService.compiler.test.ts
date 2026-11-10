@@ -41,7 +41,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     .at(-1)!;
   const finalAstIds = new Set(finalAst.fragments.map((fragment) => fragment.id));
   const vmRangesByFragmentId = new Map(
-    vmContent.fragmentMappings.map((fragmentMapping) => [
+    vmContent.fragmentTextMappings.map((fragmentMapping) => [
       fragmentMapping.fragmentId,
       fragmentMapping.ranges,
     ]),
@@ -209,7 +209,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
       ),
     ).toEqual([targetId]);
 
-    const highlightField = fragmentHighlightExtension(vmContent, new Map());
+    const highlightField = fragmentHighlightExtension(vmContent);
     const editorState = EditorState.create({ doc: vmContent.text, extensions: [highlightField] });
     const selectedState = editorState.update({
       effects: setFragmentHighlights.of({

@@ -1,6 +1,7 @@
 import "./TextRepresentationViewer.css";
 import { representationSyntaxExtension } from "../../codemirror/syntax/representationSyntaxExtension";
 import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
+import { resolveFragmentNavigationMappings } from "../../codemirror/content/resolveFragmentNavigationMappings";
 import { sourceFileFocusExtension } from "../../codemirror/highlighting/sourceFileFocusExtension";
 import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
 import { useEffect, useId, useMemo, useState } from "react";
@@ -8,7 +9,6 @@ import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import { EditorView } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { Fragment } from "../../../domain/model/fragment/Fragment";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { fragmentInteractionExtension } from "../../codemirror/interaction/fragmentInteractionExtension";
 import {
@@ -40,7 +40,6 @@ interface TextRepresentationViewerProps {
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly content: TextContent;
-  readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -73,9 +72,10 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   const keyboardHintId = useId();
   const relationSummaryId = useId();
   const representationLabel = props.title;
+  const navigationMappings = useMemo(() => resolveFragmentNavigationMappings(content), [content]);
   const mappedFragments = useMemo(
-    () => new Set(content.fragmentMappings.map((mapping) => mapping.fragmentId)),
-    [content],
+    () => new Set(navigationMappings.map((mapping) => mapping.fragmentId)),
+    [navigationMappings],
   );
   const relationSummary = useMemo(() => {
     const countMapped = (fragmentIds: ReadonlySet<FragmentId>): number =>
@@ -131,11 +131,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, onFragmentClick, onFragmentHover, props.fragmentDepths],
   );
 
-  // Fragment types determine whether a range highlights characters or a binary address line number.
-  const highlightExtension = useMemo(
-    () => fragmentHighlightExtension(content, props.fragmentById),
-    [content, props.fragmentById],
-  );
+  const highlightExtension = useMemo(() => fragmentHighlightExtension(content), [content]);
 
   // Send updated selection, preview, and hover sets without replacing the extensions.
   useEffect(() => {
@@ -179,7 +175,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     }
 
     const textScrollTarget = calculateTextScrollTarget(
-      content.fragmentMappings,
+      navigationMappings,
       selectedDirectFragmentIds,
       selectedContextualFragmentIds,
       {
@@ -203,7 +199,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     }
   }, [
     editorView,
-    content,
+    navigationMappings,
     selectedDirectFragmentIds,
     selectedContextualFragmentIds,
     isSelectionOrigin,

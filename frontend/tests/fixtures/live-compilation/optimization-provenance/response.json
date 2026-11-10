@@ -10,7 +10,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n    function int value() {\n        var int result;\n\n        let result = (1 + 2) + (3 + 4);\n\n        if (true) {\n            let result = result + 5;\n        } else {\n            let result = 0;\n        }\n\n        while (false) {\n            let result = 99;\n        }\n\n        return result;\n    }\n}\n",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "J_0",
               "ranges": [
@@ -1204,7 +1205,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = (3 + (3 + 4));\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_257",
               "ranges": [
@@ -1968,7 +1970,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = (3 + 7);\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_291",
               "ranges": [
@@ -2665,7 +2668,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        if (true) {\n            let result = (result + 5);\n        } else {\n            let result = 0;\n        }\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_322",
               "ranges": [
@@ -3256,7 +3260,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (result + 5);\n        while (false) {\n            let result = 99;\n        }\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_350",
               "ranges": [
@@ -3699,7 +3704,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (result + 5);\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_371",
               "ranges": [
@@ -4064,7 +4070,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = (10 + 5);\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_386",
               "ranges": [
@@ -4401,7 +4408,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = 15;\n        return result;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_401",
               "ranges": [
@@ -4699,7 +4707,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 10;\n        let result = 15;\n        return 15;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_413",
               "ranges": [
@@ -4969,7 +4978,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        let result = 15;\n        return 15;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_425",
               "ranges": [
@@ -5172,7 +5182,8 @@
         "content": {
           "syntax": "jack",
           "text": "class OptimizationDemo {\n\n    function int value() {\n        var int result;\n        return 15;\n    }\n}",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "OJ_434",
               "ranges": [
@@ -5265,7 +5276,8 @@
         "content": {
           "syntax": "vm",
           "text": "function OptimizationDemo.value 1\npush constant 15\nreturn",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "V_443",
               "ranges": [
@@ -5358,7 +5370,8 @@
         "content": {
           "syntax": "hack",
           "text": "(OptimizationDemo.value)\n@1\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@15\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "H_447",
               "ranges": [
@@ -7660,7 +7673,8 @@
         "sequenceNumber": 14,
         "content": {
           "text": "0000000000000001\n1110110000010000\n0000000000001101\n1110001100001000\n0000000000001101\n1111110000010000\n0000000000010001\n1110001100000010\n0000000000000000\n1111110000100000\n1110101010001000\n0000000000000000\n1111110111001000\n0000000000001101\n1111110010001000\n0000000000000100\n1110101010000111\n0000000000001111\n1110110000010000\n0000000000000000\n1111110000100000\n1110001100001000\n0000000000000000\n1111110111001000\n0000000000000001\n1111110000010000\n0000000000001101\n1110001100001000\n0000000000000101\n1110010011100000\n1111110000010000\n0000000000001110\n1110001100001000\n0000000000000000\n1111110010101000\n1111110000010000\n0000000000000010\n1111110000100000\n1110001100001000\n0000000000000010\n1111110111010000\n0000000000000000\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000100\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000011\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000010\n1110001100001000\n0000000000001101\n1111110010101000\n1111110000010000\n0000000000000001\n1110001100001000\n0000000000001110\n1111110000100000\n1110101010000111",
-          "fragmentMappings": [
+          "lineNumberMappings": [],
+          "fragmentTextMappings": [
             {
               "fragmentId": "B_622",
               "ranges": [

@@ -3,9 +3,21 @@ import type { TextContent } from "../../../../src/domain/model/representation/co
 import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 
 describe("FragmentRangeIndex", () => {
+  it("resolves a line-number-only fragment at the text on that line", () => {
+    const index = new FragmentRangeIndex({
+      text: "first\nsecond",
+      fragmentTextMappings: [],
+      lineNumberMappings: [{ fragmentId: "line-target", lineNumber: 2 }],
+    });
+
+    expect(index.findMostSpecificFragmentIdAt(7)).toBe("line-target");
+    expect(index.findMostSpecificFragmentIdAt(1)).toBeUndefined();
+  });
+
   const jackContent: TextContent = {
     text: "let a[i] = 5;",
-    fragmentMappings: [
+    lineNumberMappings: [],
+    fragmentTextMappings: [
       {
         fragmentId: "J_LET",
         ranges: [{ startOffset: 0, endOffset: 12 }],
@@ -27,7 +39,8 @@ describe("FragmentRangeIndex", () => {
 
   const vmContent: TextContent = {
     text: "push local 0\npop that 0",
-    fragmentMappings: [
+    lineNumberMappings: [],
+    fragmentTextMappings: [
       {
         fragmentId: "V_LET",
         ranges: [{ startOffset: 0, endOffset: 22 }],
@@ -82,7 +95,8 @@ it.each([{ fragmentOrder: ["statement", "block"] }, { fragmentOrder: ["block", "
     // Arrange
     const content: TextContent = {
       text: "return;",
-      fragmentMappings: fragmentOrder.map((fragmentId) => ({
+      lineNumberMappings: [],
+      fragmentTextMappings: fragmentOrder.map((fragmentId) => ({
         fragmentId,
         ranges: [{ startOffset: 0, endOffset: 6 }],
       })),

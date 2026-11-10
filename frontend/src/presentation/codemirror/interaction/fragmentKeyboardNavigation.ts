@@ -10,6 +10,7 @@ import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { FragmentRangeIndex } from "../content/FragmentRangeIndex";
+import { resolveFragmentNavigationMappings } from "../content/resolveFragmentNavigationMappings";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
 import {
   describeFragmentRelations,
@@ -113,7 +114,7 @@ export function fragmentKeyboardNavigation(
   const rangeIndex = new FragmentRangeIndex(content, fragmentDepths);
   const startOffsets = [
     ...new Set(
-      content.fragmentMappings.flatMap((fragmentMapping) =>
+      resolveFragmentNavigationMappings(content).flatMap((fragmentMapping) =>
         fragmentMapping.ranges.map((textRange) => textRange.startOffset),
       ),
     ),

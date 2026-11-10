@@ -26,6 +26,7 @@ export const ValidationErrorCode = {
   UNKNOWN_RELATION_TARGET: "UNKNOWN_RELATION_TARGET",
   FRAGMENT_NOT_IN_REPRESENTATION: "FRAGMENT_NOT_IN_REPRESENTATION",
   INVALID_TEXT_RANGE: "INVALID_TEXT_RANGE",
+  INVALID_LINE_NUMBER_MAPPING: "INVALID_LINE_NUMBER_MAPPING",
   TREE_NODE_NOT_IN_FRAGMENTS: "TREE_NODE_NOT_IN_FRAGMENTS",
   CYCLIC_TREE_NODE_HIERARCHY: "CYCLIC_TREE_NODE_HIERARCHY",
   INVALID_OPTIMIZATION_STEP: "INVALID_OPTIMIZATION_STEP",
@@ -283,7 +284,7 @@ function validateTextContent(
 ): void {
   const textLength = textContent.text.length;
 
-  for (const mapping of textContent.fragmentMappings) {
+  for (const mapping of textContent.fragmentTextMappings) {
     // Rejects text mappings for fragments not declared in this representation.
     if (!fragmentIdSet.has(mapping.fragmentId)) {
       errors.push({
@@ -309,6 +310,33 @@ function validateTextContent(
         });
       }
     }
+  }
+
+  const lineCount = textContent.text.split(/\r\n|\r|\n/).length;
+  const mappedLineFragmentIds = new Set<FragmentId>();
+  for (const lineMapping of textContent.lineNumberMappings) {
+    if (!fragmentIdSet.has(lineMapping.fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION,
+        message: `Line mapping references fragment '${lineMapping.fragmentId}' not declared in representation '${representation.id}'.`,
+        entityId: lineMapping.fragmentId,
+        representationId: representation.id,
+      });
+    }
+    if (
+      !Number.isInteger(lineMapping.lineNumber) ||
+      lineMapping.lineNumber < 1 ||
+      lineMapping.lineNumber > lineCount ||
+      mappedLineFragmentIds.has(lineMapping.fragmentId)
+    ) {
+      errors.push({
+        code: ValidationErrorCode.INVALID_LINE_NUMBER_MAPPING,
+        message: `Invalid line mapping for fragment '${lineMapping.fragmentId}' in '${representation.id}'.`,
+        entityId: lineMapping.fragmentId,
+        representationId: representation.id,
+      });
+    }
+    mappedLineFragmentIds.add(lineMapping.fragmentId);
   }
 }
 

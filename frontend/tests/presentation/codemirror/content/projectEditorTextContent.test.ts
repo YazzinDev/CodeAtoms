@@ -14,7 +14,8 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
   const sourceContent: TextContent = {
     text: sourceText,
     syntax: "jack",
-    fragmentMappings: [
+    lineNumberMappings: [],
+    fragmentTextMappings: [
       { fragmentId: "class", ranges: [{ startOffset: 0, endOffset: sourceText.lastIndexOf("}") }] },
       {
         fragmentId: "return",
@@ -25,7 +26,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
 
   // Act
   const editorContent = projectEditorTextContent(sourceContent);
-  const highlightField = fragmentHighlightExtension(editorContent, new Map());
+  const highlightField = fragmentHighlightExtension(editorContent);
   const editorState = EditorState.create({ doc: editorContent.text, extensions: [highlightField] });
   const highlightedState = editorState.update({
     effects: setFragmentHighlights.of({
@@ -36,7 +37,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
     }),
   }).state;
 
-  const returnRange = editorContent.fragmentMappings[1].ranges[0];
+  const returnRange = editorContent.fragmentTextMappings[1].ranges[0];
   const selectedFragment = new FragmentRangeIndex(editorContent).findMostSpecificFragmentIdAt(
     returnRange.startOffset,
   );

@@ -47,7 +47,7 @@ public final class OptimizedJackRepresentationProjectionService {
             RenderedJackClass renderedOptimizedJackClass, List<OptimizedJackFragment> classFragments) {
         List<FragmentTextMapping> mappings =
                 classFragments.stream().map(this::textMapping).toList();
-        return new TextContent(renderedOptimizedJackClass.text(), mappings, Optional.of("jack"));
+        return new TextContent(renderedOptimizedJackClass.text(), mappings, List.of(), Optional.of("jack"));
     }
 
     /** Keeps the inclusive text range recorded for one generated JACK fragment. */

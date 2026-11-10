@@ -26,7 +26,8 @@ interface PluginDefinition {
 
 const content = {
   text: "a+b ",
-  fragmentMappings: [
+  lineNumberMappings: [],
+  fragmentTextMappings: [
     { fragmentId: "expression", ranges: [{ startOffset: 0, endOffset: 2 }] },
     { fragmentId: "left", ranges: [{ startOffset: 0, endOffset: 0 }] },
     { fragmentId: "right", ranges: [{ startOffset: 2, endOffset: 2 }] },

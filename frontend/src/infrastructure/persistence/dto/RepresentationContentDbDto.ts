@@ -20,13 +20,19 @@ export const FragmentTextMappingDbDtoSchema = z.object({
 
 export type FragmentTextMappingDbDto = z.infer<typeof FragmentTextMappingDbDtoSchema>;
 
+export const FragmentLineNumberMappingDbDtoSchema = z.object({
+  fragmentId: z.string(),
+  lineNumber: z.number().int().positive(),
+});
+
 /**
  * Zod schema and DTO contract for text-based representation content.
  */
 export const TextContentDbDtoSchema = z.object({
   text: z.string(),
   syntax: z.string().optional(),
-  fragmentMappings: z.array(FragmentTextMappingDbDtoSchema),
+  fragmentTextMappings: z.array(FragmentTextMappingDbDtoSchema),
+  lineNumberMappings: z.array(FragmentLineNumberMappingDbDtoSchema),
 });
 
 export type TextContentDbDto = z.infer<typeof TextContentDbDtoSchema>;

@@ -16,11 +16,9 @@ import {
   RectangleMarker,
 } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { Fragment } from "../../../domain/model/fragment/Fragment";
-import { BinaryFragmentType } from "../../../domain/model/fragment/BinaryFragmentType";
 import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
-import { BinaryLineAddressMarker } from "./BinaryLineAddressMarker";
+import { LineNumberMarker } from "./LineNumberMarker";
 
 // --- Types ---
 
@@ -42,6 +40,11 @@ type HighlightState = Readonly<{
 }>;
 
 type FragmentRanges = ReadonlyMap<FragmentId, readonly SelectionRange[]>;
+
+interface FragmentHighlightMappings {
+  readonly fragmentTextMappings: FragmentRanges;
+  readonly fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>;
+}
 
 // --- Configuration ---
 
@@ -75,21 +78,15 @@ export const setFragmentHighlights: StateEffectType<FragmentHighlights> =
 // --- Main Extension ---
 
 /**
- * Highlights selected and previewed fragments on text or binary address line numbers, and decorates hovered text.
+ * Highlights selected and previewed text and line numbers, and decorates hovered text.
  * Selection layers draw above preview layers, all behind text.
  * Recreate when the representation's content changes.
  *
  * Returns a StateField, which is itself an Extension. It bundles
  * its own state logic with text layers, line number highlights and hover links.
  */
-export function fragmentHighlightExtension(
-  content: TextContent,
-  fragmentById: ReadonlyMap<FragmentId, Fragment>,
-): StateField<HighlightState> {
-  const { characterRangesByFragmentId, addressRangesByFragmentId } = indexFragmentHighlightRanges(
-    content,
-    fragmentById,
-  );
+export function fragmentHighlightExtension(content: TextContent): StateField<HighlightState> {
+  const { fragmentTextMappings, fragmentLineNumberMapping } = indexFragmentHighlightRanges(content);
 
   return StateField.define<HighlightState>({
     create: (): HighlightState => EMPTY_HIGHLIGHT_STATE,
@@ -102,8 +99,8 @@ export function fragmentHighlightExtension(
       if (effect !== undefined) {
         // If there was at least one highlight StateEffect, rebuild state
         return buildHighlightState(
-          characterRangesByFragmentId,
-          addressRangesByFragmentId,
+          fragmentTextMappings,
+          fragmentLineNumberMapping,
           effect.value,
           transaction.state.doc,
         );
@@ -127,7 +124,7 @@ export function fragmentHighlightExtension(
           (state: HighlightState): DecorationSet => state.hoverLinkDecorations,
         ),
 
-        // Highlights line numbers for selected and previewed address fragments.
+        // Highlights line numbers for selected and previewed fragments.
         lineNumberMarkers.from(highlightState, (state) => state.lineNumberHighlights),
       ];
     },
@@ -137,33 +134,30 @@ export function fragmentHighlightExtension(
 // --- Range Indexing ---
 
 /**
- * Indexes text ranges and binary line address ranges by fragment ID for their respective highlights.
+ * Indexes text ranges and line numbers by fragment ID for their respective highlights.
  * Domain uses inclusive ends, while CodeMirror uses exclusive ends: 3..5 → [3, 6).
  */
-function indexFragmentHighlightRanges(
-  content: TextContent,
-  fragmentById: ReadonlyMap<FragmentId, Fragment>,
-): { characterRangesByFragmentId: FragmentRanges; addressRangesByFragmentId: FragmentRanges } {
-  const characterRangesByFragmentId = new Map<FragmentId, SelectionRange[]>();
-  const addressRangesByFragmentId = new Map<FragmentId, SelectionRange[]>();
+function indexFragmentHighlightRanges(content: TextContent): FragmentHighlightMappings {
+  const fragmentTextMappings = new Map<FragmentId, SelectionRange[]>();
+  const fragmentLineNumberMapping = new Map(
+    content.lineNumberMappings.map((lineMapping) => [
+      lineMapping.fragmentId,
+      lineMapping.lineNumber,
+    ]),
+  );
 
-  for (const fragmentMapping of content.fragmentMappings) {
-    // Address fragments use their instruction's range to locate the line number, not to color its bits.
-    const rangesByFragmentId =
-      fragmentById.get(fragmentMapping.fragmentId)?.type === BinaryFragmentType.BINARY_LINE_ADDRESS
-        ? addressRangesByFragmentId
-        : characterRangesByFragmentId;
+  for (const fragmentMapping of content.fragmentTextMappings) {
     const existingRanges: SelectionRange[] =
-      rangesByFragmentId.get(fragmentMapping.fragmentId) ?? [];
+      fragmentTextMappings.get(fragmentMapping.fragmentId) ?? [];
     const convertedRanges: SelectionRange[] = fragmentMapping.ranges.map(
       (textRange: TextRange): SelectionRange =>
         EditorSelection.range(textRange.startOffset, textRange.endOffset + 1),
     );
     existingRanges.push(...convertedRanges);
-    rangesByFragmentId.set(fragmentMapping.fragmentId, existingRanges);
+    fragmentTextMappings.set(fragmentMapping.fragmentId, existingRanges);
   }
 
-  return { characterRangesByFragmentId, addressRangesByFragmentId };
+  return { fragmentTextMappings, fragmentLineNumberMapping };
 }
 
 // --- State Resolution ---
@@ -171,7 +165,7 @@ function indexFragmentHighlightRanges(
 /** Resolves the selected fragment IDs to text highlights, line numbers and hover links. */
 function buildHighlightState(
   rangesByFragmentId: FragmentRanges,
-  addressRangesByFragmentId: FragmentRanges,
+  fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>,
   highlights: FragmentHighlights,
   documentText: Text,
 ): HighlightState {
@@ -213,16 +207,16 @@ function buildHighlightState(
     ),
     hoverLinkDecorations: linkUnderlineDecorations,
     lineNumberHighlights: buildLineNumberHighlights(
-      addressRangesByFragmentId,
+      fragmentLineNumberMapping,
       highlights,
       documentText,
     ),
   };
 }
 
-/** Resolves the address fragments in the current selection and preview to line number highlights. */
+/** Resolves selected and previewed fragments to line number highlights. */
 function buildLineNumberHighlights(
-  addressRangesByFragmentId: FragmentRanges,
+  fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>,
   highlights: FragmentHighlights,
   documentText: Text,
 ): RangeSet<GutterMarker> {
@@ -234,21 +228,23 @@ function buildLineNumberHighlights(
     [highlights.selectedDirectFragmentIds, "fragment-highlight"],
   ];
 
-  // Resolve each address to its line and keep one highlight style per line.
+  // Keep one highlight style per line.
   const cssClassByLineStart = new Map<number, string>();
   for (const [fragmentIds, cssClass] of highlightGroups) {
-    const addressRanges = collectFragmentHighlightRanges(addressRangesByFragmentId, fragmentIds);
-    for (const addressRange of addressRanges) {
-      const lineStart: number = documentText.lineAt(addressRange.from).from;
-      cssClassByLineStart.set(lineStart, cssClass);
+    for (const fragmentId of fragmentIds) {
+      const lineNumber = fragmentLineNumberMapping.get(fragmentId);
+      // Only existing document lines can receive a gutter marker.
+      if (lineNumber !== undefined && lineNumber >= 1 && lineNumber <= documentText.lines) {
+        cssClassByLineStart.set(documentText.line(lineNumber).from, cssClass);
+      }
     }
   }
 
   // Create our styled gutter markers and attach each one to its line start.
-  const lineNumberMarkerRanges: Range<BinaryLineAddressMarker>[] = [];
+  const lineNumberMarkerRanges: Range<LineNumberMarker>[] = [];
   for (const [lineStart, cssClass] of cssClassByLineStart) {
-    const lineNumberMarker = new BinaryLineAddressMarker(cssClass);
-    const lineNumberMarkerRange: Range<BinaryLineAddressMarker> = lineNumberMarker.range(lineStart);
+    const lineNumberMarker = new LineNumberMarker(cssClass);
+    const lineNumberMarkerRange: Range<LineNumberMarker> = lineNumberMarker.range(lineStart);
     lineNumberMarkerRanges.push(lineNumberMarkerRange);
   }
 

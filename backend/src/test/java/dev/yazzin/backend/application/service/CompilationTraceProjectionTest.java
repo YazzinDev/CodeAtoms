@@ -280,7 +280,7 @@ class CompilationTraceProjectionTest {
                     .containsOnly(List.of(source.sourceFileName()));
             TextContent jackText = (TextContent) fileRepresentations.getFirst().content();
             assertThat(jackText.text()).isEqualTo(source.sourceCode());
-            assertThat(jackText.fragmentMappings()
+            assertThat(jackText.fragmentTextMappings()
                             .getFirst()
                             .ranges()
                             .getFirst()
@@ -308,7 +308,7 @@ class CompilationTraceProjectionTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(vm.fragments()).isEmpty();
-        assertThat(vm.content()).isEqualTo(new TextContent("", List.of(), Optional.of("vm")));
+        assertThat(vm.content()).isEqualTo(new TextContent("", List.of(), List.of(), Optional.of("vm")));
         assertThat(trace.representations().get(1).fragments()).hasSize(3);
     }
 
@@ -585,7 +585,7 @@ class CompilationTraceProjectionTest {
     /** Returns the text of a fragment with one range, including the character at the end offset. */
     private String selectedText(Representation representation, FragmentId fragmentId) {
         TextContent content = (TextContent) representation.content();
-        FragmentTextMapping mapping = content.fragmentMappings().stream()
+        FragmentTextMapping mapping = content.fragmentTextMappings().stream()
                 .filter(candidate -> candidate.fragmentId().equals(fragmentId))
                 .findFirst()
                 .orElseThrow();

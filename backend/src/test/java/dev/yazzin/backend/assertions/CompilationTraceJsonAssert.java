@@ -95,7 +95,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
         JsonNode content = representation(stage).path(CONTENT);
         assertThat(content.propertyNames())
                 .as("text payload fields for %s", stage)
-                .containsExactlyInAnyOrder("text", "fragmentMappings", "syntax");
+                .containsExactlyInAnyOrder("text", "fragmentTextMappings", "lineNumberMappings", "syntax");
         return this;
     }
 

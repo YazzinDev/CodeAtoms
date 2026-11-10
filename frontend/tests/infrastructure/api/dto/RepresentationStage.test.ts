@@ -8,7 +8,7 @@ const representation = {
   id: "SOURCE",
   stage: "PASCAL_SOURCE",
   sequenceNumber: 0,
-  content: { text: "", fragmentMappings: [] },
+  content: { text: "", fragmentTextMappings: [], lineNumberMappings: [] },
   fragments: [],
 };
 

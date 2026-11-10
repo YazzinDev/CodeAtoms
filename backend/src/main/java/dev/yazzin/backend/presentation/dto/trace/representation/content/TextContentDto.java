@@ -12,12 +12,16 @@ public record TextContentDto(
         String text,
 
         @Schema(description = "Text ranges associated with fragments") @NotNull @Valid
-        List<@NotNull FragmentTextMappingDto> fragmentMappings,
+        List<@NotNull FragmentTextMappingDto> fragmentTextMappings,
+
+        @Schema(description = "Line numbers associated with fragments") @NotNull @Valid
+        List<@NotNull FragmentLineNumberMappingDto> lineNumberMappings,
 
         @Schema(description = "Syntax identifier for text highlighting", example = "jack")
         String syntax)
         implements RepresentationContentDto {
     public TextContentDto {
-        fragmentMappings = List.copyOf(fragmentMappings);
+        fragmentTextMappings = List.copyOf(fragmentTextMappings);
+        lineNumberMappings = List.copyOf(lineNumberMappings);
     }
 }

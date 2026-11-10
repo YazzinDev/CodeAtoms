@@ -36,7 +36,8 @@ export class GraphTestData {
           sequenceNumber: 0,
           content: {
             text: "2+3",
-            fragmentMappings: [
+            lineNumberMappings: [],
+            fragmentTextMappings: [
               {
                 fragmentId: "J_EXPR",
                 ranges: [{ startOffset: 0, endOffset: 2 }],
@@ -133,7 +134,8 @@ export class GraphTestData {
       sequenceNumber: 2,
       content: {
         text: "push constant 2\npush constant 3\nadd",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           { fragmentId: "V_EXPR", ranges: [{ startOffset: 0, endOffset: 34 }] },
           {
             fragmentId: "V_PUSH2",
@@ -396,7 +398,8 @@ export class GraphTestData {
       sequenceNumber: 2,
       content: {
         text: "push constant 5",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "V_PUSH5",
             ranges: [{ startOffset: 0, endOffset: 14 }],
@@ -443,7 +446,8 @@ export class GraphTestData {
           sequenceNumber: 0,
           content: {
             text: "add",
-            fragmentMappings: [
+            lineNumberMappings: [],
+            fragmentTextMappings: [
               {
                 fragmentId: "V_ADD",
                 ranges: [{ startOffset: 0, endOffset: 2 }],
@@ -459,7 +463,8 @@ export class GraphTestData {
           sequenceNumber: 1,
           content: {
             text: "@SP\nAM=M-1\nD=M\nA=A-1\nM=M+D",
-            fragmentMappings: [
+            lineNumberMappings: [],
+            fragmentTextMappings: [
               {
                 fragmentId: "H_ADD_BLOCK",
                 ranges: [{ startOffset: 0, endOffset: 25 }],
@@ -536,7 +541,8 @@ export class GraphTestData {
       sequenceNumber: 0,
       content: {
         text: "5*1",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "J_EXPR",
             ranges: [{ startOffset: 0, endOffset: 2 }],
@@ -619,7 +625,7 @@ export class GraphTestData {
         id: beforeJack,
         stage: JackStage.JACK,
         sequenceNumber: 0,
-        content: { text: "", fragmentMappings: [] },
+        content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
       {
@@ -627,7 +633,7 @@ export class GraphTestData {
         id: afterJack,
         stage: JackStage.OPTIMIZED_JACK,
         sequenceNumber: target.sequenceNumber,
-        content: { text: "", fragmentMappings: [] },
+        content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
     );

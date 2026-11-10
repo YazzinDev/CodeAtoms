@@ -77,7 +77,6 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             key={content.text}
             title={displayName}
             content={content}
-            fragmentById={props.fragmentById}
             fragmentDepths={props.fragmentDepths}
             sourceFileFragments={props.sourceFileFragments}
             optimizationChangeHighlight={props.optimizationChangeHighlight}

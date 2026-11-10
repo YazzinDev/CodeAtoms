@@ -611,7 +611,8 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 optimizationRelations,
                 hackBlocks,
                 renderedHackInstructions(),
-                renderedBinaryInstructions());
+                renderedBinaryInstructions(),
+                binaryLineAddressIds);
     }
 
     /** Combines VM instruction fragments with the text spans recorded by the renderer. */

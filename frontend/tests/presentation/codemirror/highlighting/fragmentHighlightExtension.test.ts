@@ -3,7 +3,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import * as codemirrorView from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
-import { BinaryFragmentType } from "../../../../src/domain/model/fragment/BinaryFragmentType";
 import {
   fragmentHighlightExtension,
   mergeConsecutiveRanges,
@@ -18,7 +17,8 @@ vi.mock("@codemirror/view", async (importOriginal) => {
 
 const content = {
   text: "abcdefghij",
-  fragmentMappings: [
+  lineNumberMappings: [],
+  fragmentTextMappings: [
     { fragmentId: "parent", ranges: [{ startOffset: 0, endOffset: 9 }] },
     { fragmentId: "child", ranges: [{ startOffset: 3, endOffset: 5 }] },
     { fragmentId: "overlap", ranges: [{ startOffset: 5, endOffset: 7 }] },
@@ -43,7 +43,7 @@ function highlights(overrides: Partial<FragmentHighlights> = {}): FragmentHighli
 }
 
 function createHighlightEditor(textContent = content) {
-  const field = fragmentHighlightExtension(textContent, new Map());
+  const field = fragmentHighlightExtension(textContent);
   let state = EditorState.create({ doc: textContent.text, extensions: [field] });
   return {
     field,
@@ -72,22 +72,16 @@ afterEach(() => {
 });
 
 describe("fragmentHighlightExtension", () => {
-  it("highlights a binary line address in the gutter and keeps instruction bits separately selectable", () => {
+  it("highlights a mapped line number and keeps its text separately selectable", () => {
     // Arrange
     const binaryContent = {
       text: "0000000000000000\n0000000000000001",
-      fragmentMappings: [
-        { fragmentId: "line-address", ranges: [{ startOffset: 17, endOffset: 32 }] },
+      fragmentTextMappings: [
         { fragmentId: "instruction", ranges: [{ startOffset: 17, endOffset: 32 }] },
       ],
+      lineNumberMappings: [{ fragmentId: "line-address", lineNumber: 2 }],
     };
-    const highlightField = fragmentHighlightExtension(
-      binaryContent,
-      new Map([
-        ["line-address", { id: "line-address", type: BinaryFragmentType.BINARY_LINE_ADDRESS }],
-        ["instruction", { id: "instruction", type: BinaryFragmentType.BINARY_INSTRUCTION }],
-      ]),
-    );
+    const highlightField = fragmentHighlightExtension(binaryContent);
     const view = new codemirrorView.EditorView({
       state: EditorState.create({
         doc: binaryContent.text,
@@ -405,7 +399,8 @@ describe("fragmentHighlightExtension", () => {
     // Arrange
     const textContent = {
       text: "pop temp 0\npop pointer 1\npush temp 0\npop that 0",
-      fragmentMappings: [
+      lineNumberMappings: [],
+      fragmentTextMappings: [
         { fragmentId: "vm_1", ranges: [{ startOffset: 0, endOffset: 9 }] },
         { fragmentId: "vm_2", ranges: [{ startOffset: 11, endOffset: 23 }] },
         { fragmentId: "vm_3", ranges: [{ startOffset: 25, endOffset: 35 }] },
@@ -465,7 +460,8 @@ describe("fragmentHighlightExtension", () => {
       vi.spyOn(codemirrorView.RectangleMarker, "forRange").mockReturnValue([textBounds]);
       const editor = createHighlightEditor({
         text,
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           { fragmentId: "selected", ranges: [{ startOffset: start, endOffset: end }] },
         ],
       });

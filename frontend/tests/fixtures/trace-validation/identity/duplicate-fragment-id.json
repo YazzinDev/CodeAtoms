@@ -7,7 +7,8 @@
       "sequenceNumber": 0,
       "content": {
         "text": "xy",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           {
             "fragmentId": "J_PARENT",
             "ranges": [
@@ -59,7 +60,8 @@
       "sequenceNumber": 1,
       "content": {
         "text": "xy",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           {
             "fragmentId": "J_PARENT",
             "ranges": [

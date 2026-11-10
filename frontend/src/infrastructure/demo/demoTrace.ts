@@ -32,7 +32,8 @@ export const demoTrace: CompilationTrace = {
       content: {
         syntax: "jack",
         text: "let a[i] = 5;",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "J_LET",
             ranges: [{ startOffset: 0, endOffset: 12 }],
@@ -116,7 +117,8 @@ export const demoTrace: CompilationTrace = {
           "pop pointer 1\n" +
           "push temp 0\n" +
           "pop that 0",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "V_LET",
             ranges: [{ startOffset: 0, endOffset: 92 }],
@@ -377,7 +379,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     const binary = stage === JackStage.BINARY;
     const prefix = binary ? "B" : "H";
     const fragments: Fragment[] = [];
-    const fragmentMappings: FragmentTextMapping[] = [];
+    const fragmentTextMappings: FragmentTextMapping[] = [];
     const lines: string[] = [];
     let offset = 0;
     function addFragmentWithTextRanges(
@@ -386,7 +388,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       ranges: FragmentTextMapping["ranges"],
     ) {
       fragments.push({ id, type });
-      fragmentMappings.push({ fragmentId: id, ranges });
+      fragmentTextMappings.push({ fragmentId: id, ranges });
     }
     function createTextRanges(startOffset: number, endOffset: number) {
       return [{ startOffset, endOffset }];
@@ -487,7 +489,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
         : HackFragmentType.HACK_INSTRUCTION_BLOCK,
       targetParts.flatMap(
         (block) =>
-          fragmentMappings.find((mapping) => mapping.fragmentId === `${prefix}_${block.part}`)!
+          fragmentTextMappings.find((mapping) => mapping.fragmentId === `${prefix}_${block.part}`)!
             .ranges,
       ),
     );
@@ -522,7 +524,12 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       stage,
       displayName: binary ? "Binary" : "Hack",
       sequenceNumber: 3 + stageIndex,
-      content: { text: lines.join("\n"), fragmentMappings, ...(binary ? {} : { syntax: "hack" }) },
+      content: {
+        text: lines.join("\n"),
+        lineNumberMappings: [],
+        fragmentTextMappings,
+        ...(binary ? {} : { syntax: "hack" }),
+      },
       fragments,
     };
   });

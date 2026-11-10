@@ -2,6 +2,7 @@ import type { Range } from "@uiw/react-codemirror";
 import { RangeSet, RangeValue } from "@uiw/react-codemirror";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import { resolveFragmentNavigationMappings } from "./resolveFragmentNavigationMappings";
 
 class FragmentRangeValue extends RangeValue {
   readonly fragmentId: FragmentId;
@@ -30,8 +31,12 @@ export class FragmentRangeIndex {
   ) {
     const fragmentRanges: Range<FragmentRangeValue>[] = [];
 
-    for (const mapping of content.fragmentMappings) {
+    for (const mapping of resolveFragmentNavigationMappings(content)) {
       for (const range of mapping.ranges) {
+        // An empty final line has a scroll position but no character to select.
+        if (range.endOffset >= content.text.length) {
+          continue;
+        }
         const value: FragmentRangeValue = new FragmentRangeValue(mapping.fragmentId);
 
         fragmentRanges.push(value.range(range.startOffset, range.endOffset + 1));

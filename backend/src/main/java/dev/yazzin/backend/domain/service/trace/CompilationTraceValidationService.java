@@ -174,7 +174,7 @@ public final class CompilationTraceValidationService {
     private void validateText(Representation representation, TextContent text, Map<FragmentId, FragmentId> parents) {
         Set<FragmentId> fragmentIds = fragmentIds(representation);
         Map<FragmentId, List<TextRange>> ranges = new HashMap<>();
-        for (FragmentTextMapping mapping : text.fragmentMappings()) {
+        for (FragmentTextMapping mapping : text.fragmentTextMappings()) {
             require(
                     fragmentIds.contains(mapping.fragmentId()),
                     "Text mapping uses a foreign fragment: " + mapping.fragmentId());
@@ -187,10 +187,27 @@ public final class CompilationTraceValidationService {
                             range.endOffset() < text.text().length(),
                             "Text range exceeds content: " + mapping.fragmentId()));
         }
-        require(ranges.keySet().equals(fragmentIds), "Text fragments are missing mappings: " + representation.id());
+        Set<FragmentId> lineMappedFragments = new HashSet<>();
+        int lineCount = text.text().split("\\r\\n|\\r|\\n", -1).length;
+        for (FragmentLineNumberMapping lineMapping : text.lineNumberMappings()) {
+            require(
+                    fragmentIds.contains(lineMapping.fragmentId()),
+                    "Line mapping uses a foreign fragment: " + lineMapping.fragmentId());
+            require(
+                    lineMappedFragments.add(lineMapping.fragmentId()),
+                    "Repeated line mapping: " + lineMapping.fragmentId());
+            require(
+                    lineMapping.lineNumber() >= 1 && lineMapping.lineNumber() <= lineCount,
+                    "Line mapping exceeds content: " + lineMapping.fragmentId());
+        }
+        Set<FragmentId> mappedFragments = new HashSet<>(ranges.keySet());
+        mappedFragments.addAll(lineMappedFragments);
+        require(mappedFragments.equals(fragmentIds), "Text fragments are missing mappings: " + representation.id());
         for (FragmentId child : fragmentIds) {
             FragmentId parent = parents.get(child);
-            if (parent != null) validateContainedRanges(ranges.get(parent), ranges.get(child));
+            if (parent != null && ranges.containsKey(parent) && ranges.containsKey(child)) {
+                validateContainedRanges(ranges.get(parent), ranges.get(child));
+            }
         }
     }
 

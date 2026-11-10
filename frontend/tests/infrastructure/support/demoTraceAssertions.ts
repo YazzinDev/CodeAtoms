@@ -14,13 +14,13 @@ export function expectMappedTextFragments(trace: CompilationTrace): void {
     }
     const content = representation.content;
     expect(
-      new Set(content.fragmentMappings.map((mapping) => mapping.fragmentId)),
+      new Set(content.fragmentTextMappings.map((mapping) => mapping.fragmentId)),
       representation.id,
     ).toEqual(new Set(representation.fragments.map((fragment) => fragment.id)));
     const mappings = new Map(
-      content.fragmentMappings.map((mapping) => [mapping.fragmentId, mapping.ranges]),
+      content.fragmentTextMappings.map((mapping) => [mapping.fragmentId, mapping.ranges]),
     );
-    for (const mapping of content.fragmentMappings) {
+    for (const mapping of content.fragmentTextMappings) {
       expectInclusiveRanges(mapping.fragmentId, mapping.ranges, content.text.length);
       const parentFragmentId = indices.parentByFragmentId.get(mapping.fragmentId);
       expectRangesWithinParent(mapping, parentFragmentId, mappings);
@@ -73,7 +73,7 @@ export function expectBinaryFieldsPartitionWords(trace: CompilationTrace): void 
     }
     const content = representation.content;
     const mappings = new Map(
-      content.fragmentMappings.map((mapping) => [mapping.fragmentId, mapping.ranges[0]]),
+      content.fragmentTextMappings.map((mapping) => [mapping.fragmentId, mapping.ranges[0]]),
     );
     const words = representation.fragments.filter(
       (fragment) => fragment.type === BinaryFragmentType.BINARY_INSTRUCTION,

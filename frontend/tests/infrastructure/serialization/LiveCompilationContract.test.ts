@@ -38,7 +38,7 @@ describe("Live Spring traces through binary", () => {
     const hackContent = hack.content as TextContent;
     const callOffset = hackContent.text.indexOf("@RETURN_1");
     const instructionOffset = hackContent.text.indexOf("M=M+1", callOffset);
-    const hackInstructionId = hackContent.fragmentMappings.find(
+    const hackInstructionId = hackContent.fragmentTextMappings.find(
       (fragmentMapping) =>
         graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
           HackFragmentType.C_INSTRUCTION &&
@@ -98,7 +98,7 @@ describe("Live Spring traces through binary", () => {
     const vmContent = vm.content as TextContent;
     const depths = resolveFragmentDepths(graphIndices);
     const hackLineOffset = hackContent.text.indexOf("M=M+1");
-    const hackLine = hackContent.fragmentMappings.find(
+    const hackLine = hackContent.fragmentTextMappings.find(
       (fragmentMapping) =>
         graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
           HackFragmentType.C_INSTRUCTION &&
@@ -144,7 +144,7 @@ describe("Live Spring traces through binary", () => {
     const binaryContent = trace.representations.find(
       (representation) => representation.stage === "BINARY",
     )!.content as TextContent;
-    const binaryRange = binaryContent.fragmentMappings.find(
+    const binaryRange = binaryContent.fragmentTextMappings.find(
       (fragmentMapping) => fragmentMapping.fragmentId === binaryField,
     )!.ranges[0];
 
@@ -201,7 +201,7 @@ describe("Live Spring traces through binary", () => {
         representation.sources[0] === "Helper.jack",
     )!;
     const content = source.content as TextContent;
-    const fragmentId = content.fragmentMappings.find(
+    const fragmentId = content.fragmentTextMappings.find(
       (mapping) =>
         graphIndices.fragmentById.get(mapping.fragmentId)?.type ===
         JackFragmentType.BINARY_EXPRESSION,
@@ -212,7 +212,7 @@ describe("Live Spring traces through binary", () => {
     const binary = trace.representations.find(
       (representation) => representation.stage === "BINARY",
     )!.content as TextContent;
-    const words = binary.fragmentMappings
+    const words = binary.fragmentTextMappings
       .filter((fragmentMapping) => related.has(fragmentMapping.fragmentId))
       .flatMap((fragmentMapping) =>
         fragmentMapping.ranges.map((textRange) =>
@@ -309,7 +309,7 @@ describe("Live Spring traces through binary", () => {
     );
     const binaryContent = binaryRepresentation.content as TextContent;
     const mutedRanges = resolveMutedTextRanges(binaryContent, mainFragments);
-    const helperWordMapping = binaryContent.fragmentMappings.find(
+    const helperWordMapping = binaryContent.fragmentTextMappings.find(
       (fragmentMapping) => fragmentMapping.fragmentId === helperWords[0].id,
     )!;
 

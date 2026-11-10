@@ -47,12 +47,12 @@ export const TREE_INDENTATION_SPACER_WIDTH_PX: number = 8;
  * over contextual relationships.
  */
 function resolveTextScrollFragmentIds(
-  fragmentMappings: readonly FragmentTextMapping[],
+  fragmentTextMappings: readonly FragmentTextMapping[],
   selectedDirectFragmentIds: ReadonlySet<FragmentId>,
   selectedContextualFragmentIds: ReadonlySet<FragmentId>,
 ): ReadonlySet<FragmentId> {
   const directMatchingFragmentIds = new Set<FragmentId>();
-  for (const candidateMapping of fragmentMappings) {
+  for (const candidateMapping of fragmentTextMappings) {
     if (selectedDirectFragmentIds.has(candidateMapping.fragmentId)) {
       directMatchingFragmentIds.add(candidateMapping.fragmentId);
     }
@@ -64,7 +64,7 @@ function resolveTextScrollFragmentIds(
   }
 
   const contextualMatchingFragmentIds = new Set<FragmentId>();
-  for (const candidateMapping of fragmentMappings) {
+  for (const candidateMapping of fragmentTextMappings) {
     if (selectedContextualFragmentIds.has(candidateMapping.fragmentId)) {
       contextualMatchingFragmentIds.add(candidateMapping.fragmentId);
     }
@@ -78,14 +78,14 @@ function resolveTextScrollFragmentIds(
  * offset as the anchor for top alignment when spans exceed the viewport.
  */
 function resolveFragmentCharacterBounds(
-  fragmentMappings: readonly FragmentTextMapping[],
+  fragmentTextMappings: readonly FragmentTextMapping[],
   targetFragmentIds: ReadonlySet<FragmentId>,
 ): TargetCharacterOffsets | null {
   let firstFragmentOffset: number | undefined;
   let boundingStartOffset: number = Infinity;
   let boundingEndOffset: number = -Infinity;
 
-  for (const fragmentMapping of fragmentMappings) {
+  for (const fragmentMapping of fragmentTextMappings) {
     // Ignore mappings that do not match any currently active fragment selection.
     if (!targetFragmentIds.has(fragmentMapping.fragmentId)) {
       continue;
@@ -125,7 +125,7 @@ function resolveFragmentCharacterBounds(
  * fragment at the top with two lines of padding.
  */
 export function calculateTextScrollTarget(
-  fragmentMappings: readonly FragmentTextMapping[],
+  fragmentTextMappings: readonly FragmentTextMapping[],
   selectedDirectFragmentIds: ReadonlySet<FragmentId>,
   selectedContextualFragmentIds: ReadonlySet<FragmentId>,
   viewportMetrics: TextViewportMetrics,
@@ -136,7 +136,7 @@ export function calculateTextScrollTarget(
   }
 
   const activeTargetFragmentIds: ReadonlySet<FragmentId> = resolveTextScrollFragmentIds(
-    fragmentMappings,
+    fragmentTextMappings,
     selectedDirectFragmentIds,
     selectedContextualFragmentIds,
   );
@@ -147,7 +147,7 @@ export function calculateTextScrollTarget(
   }
 
   const characterOffsets: TargetCharacterOffsets | null = resolveFragmentCharacterBounds(
-    fragmentMappings,
+    fragmentTextMappings,
     activeTargetFragmentIds,
   );
 

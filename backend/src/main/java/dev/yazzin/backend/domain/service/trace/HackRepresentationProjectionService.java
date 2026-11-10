@@ -28,7 +28,8 @@ public final class HackRepresentationProjectionService {
                 indexInstructionSpans(collectedCompilation.observations().hackInstructions());
         appendInstructions(collectedCompilation.observations().hackInstructions(), fragments, mappings);
         appendBlocks(collectedCompilation.observations().hackBlocks(), spans, fragments, mappings);
-        TextContent content = new TextContent(collectedCompilation.hackProgram().text(), mappings, Optional.of("hack"));
+        TextContent content =
+                new TextContent(collectedCompilation.hackProgram().text(), mappings, List.of(), Optional.of("hack"));
         return new Representation(
                 new RepresentationId("HACK"),
                 JackCompilationStages.HACK,
@@ -128,7 +129,7 @@ public final class HackRepresentationProjectionService {
             appendBootstrapRoot(
                     module, compilationObservations.vmBootstrapRootFragment().orElseThrow(), fragments, mappings);
         }
-        TextContent content = new TextContent(module.text(), mappings, Optional.of("vm"));
+        TextContent content = new TextContent(module.text(), mappings, List.of(), Optional.of("vm"));
         return new Representation(id, JackCompilationStages.VM, "VM", sequenceNumber, content, fragments, List.of());
     }
 

@@ -12,7 +12,8 @@ import type { TextContent } from "../../../../src/domain/model/representation/co
 const text = "a bc\n\n x   y\n  z";
 const content = {
   text,
-  fragmentMappings: [
+  lineNumberMappings: [],
+  fragmentTextMappings: [
     { fragmentId: "outer", ranges: [{ startOffset: 0, endOffset: 3 }] },
     {
       fragmentId: "a",
@@ -68,6 +69,21 @@ function stubTextGeometry() {
 }
 
 describe("fragment keyboard navigation", () => {
+  it("previews and selects a fragment mapped only to a line number", () => {
+    const lineContent: TextContent = {
+      text: "first\nsecond",
+      fragmentTextMappings: [],
+      lineNumberMappings: [{ fragmentId: "line-target", lineNumber: 2 }],
+    };
+    const { sendKey, onFragmentHover, onFragmentClick } = createEditor(lineContent);
+
+    sendKey("ArrowRight");
+    sendKey(" ");
+
+    expect(onFragmentHover).toHaveBeenLastCalledWith("line-target");
+    expect(onFragmentClick).toHaveBeenLastCalledWith("line-target");
+  });
+
   it("announces the full fragment and its confirmed and preview relationship", () => {
     const { sendKey } = createEditor();
     const direct = new Set(["bc"]);
@@ -132,7 +148,10 @@ describe("fragment keyboard navigation", () => {
       .mockReturnValue([new RectangleMarker("fragment-navigation-target", 10, 20, 50, 20)]);
     const { sendKey } = createEditor({
       text: "abc\ndefg\nz",
-      fragmentMappings: [{ fragmentId: "multiline", ranges: [{ startOffset: 0, endOffset: 9 }] }],
+      lineNumberMappings: [],
+      fragmentTextMappings: [
+        { fragmentId: "multiline", ranges: [{ startOffset: 0, endOffset: 9 }] },
+      ],
     });
     sendKey("ArrowRight");
     await waitFor(() => {

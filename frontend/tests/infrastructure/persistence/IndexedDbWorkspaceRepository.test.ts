@@ -230,6 +230,44 @@ describe("Browser workspace repository", () => {
     expect(await database.get("traces", "current")).toBeUndefined();
   });
 
+  it("deletes a saved trace without line number mappings and keeps its sources", async () => {
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: { content: Record<string, unknown> }[] };
+    };
+    delete traceRecord.trace.representations[0].content.lineNumberMappings;
+    await database.put("traces", traceRecord, "current");
+
+    const restored = await repository.loadWorkspace();
+
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
+  it("deletes a saved trace using the former text mapping field", async () => {
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: { content: Record<string, unknown> }[] };
+    };
+    const textContent = traceRecord.trace.representations[0].content;
+    textContent.fragmentMappings = textContent.fragmentTextMappings;
+    delete textContent.fragmentTextMappings;
+    await database.put("traces", traceRecord, "current");
+
+    const restored = await repository.loadWorkspace();
+
+    expect(restored.workspace?.sources).toEqual(workspace.sources);
+    expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
   it("deletes a trace with the former optimization step format", async () => {
     const workspace = savedWorkspace();
     const repository = new IndexedDbWorkspaceRepository();

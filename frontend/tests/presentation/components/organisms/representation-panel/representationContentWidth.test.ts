@@ -69,7 +69,7 @@ describe("Representation content width", () => {
     },
   ])("$scenario", ({ source, codeColumns, lineNumberColumns }) => {
     // Arrange
-    const content = { text: source, fragmentMappings: [] };
+    const content = { text: source, lineNumberMappings: [], fragmentTextMappings: [] };
 
     // Act
     const width = representationContentWidth(content);

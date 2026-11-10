@@ -43,7 +43,7 @@ export function describeSelectedFragment(
   const content = representation.content;
   let fragmentLabel = "";
   if ("text" in content) {
-    const mapping = content.fragmentMappings.find(
+    const mapping = content.fragmentTextMappings.find(
       (candidate) => candidate.fragmentId === fragmentId,
     );
     const firstRange = mapping?.ranges[0];

@@ -1,10 +1,14 @@
 package dev.yazzin.backend.domain.observation.trace;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
 import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -29,7 +33,8 @@ public record CompilationObservations(
         List<ObservedOptimizationRelation> optimizationRelations,
         List<HackBlockFragment> hackBlocks,
         List<HackInstructionFragment> hackInstructions,
-        List<BinaryInstructionFragment> binaryInstructions) {
+        List<BinaryInstructionFragment> binaryInstructions,
+        Map<BinaryInstruction, FragmentId> binaryLineAddressIds) {
     /** Copies the collections so later observer changes do not alter this snapshot. */
     public CompilationObservations {
         jackSourceFragments = List.copyOf(jackSourceFragments);
@@ -46,6 +51,7 @@ public record CompilationObservations(
         hackBlocks = List.copyOf(hackBlocks);
         hackInstructions = List.copyOf(hackInstructions);
         binaryInstructions = List.copyOf(binaryInstructions);
+        binaryLineAddressIds = Collections.unmodifiableMap(new IdentityHashMap<>(binaryLineAddressIds));
     }
     /** Selects a class snapshot by identity because unchanged AST nodes can appear in several states. */
     public List<AstFragment> optimizedAstFragmentsFor(ClassNode classNodeToProject) {

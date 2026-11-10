@@ -37,7 +37,7 @@ function textContentAt(trace: CompilationTrace, stage: string): TextContent {
 }
 
 function selectedText(textContent: TextContent, fragmentId: FragmentId): readonly string[] {
-  const fragmentMapping: FragmentTextMapping | undefined = textContent.fragmentMappings.find(
+  const fragmentMapping: FragmentTextMapping | undefined = textContent.fragmentTextMappings.find(
     (candidateMapping: FragmentTextMapping): boolean => candidateMapping.fragmentId === fragmentId,
   );
 
@@ -101,7 +101,8 @@ describe("Java backend trace contract", () => {
       traceDto.representations.map((representationDto) => representationDto.sequenceNumber),
     ).toEqual([0, 1, 2]);
     expect(Object.keys(traceDto.representations[0].content).sort()).toEqual([
-      "fragmentMappings",
+      "fragmentTextMappings",
+      "lineNumberMappings",
       "syntax",
       "text",
     ]);

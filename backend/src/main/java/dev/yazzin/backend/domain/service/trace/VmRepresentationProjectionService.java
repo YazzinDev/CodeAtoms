@@ -53,7 +53,7 @@ public final class VmRepresentationProjectionService {
                 .toList();
 
         // Build the VM representation with its text and original source filename.
-        TextContent content = new TextContent(module.text(), mappings, Optional.of("vm"));
+        TextContent content = new TextContent(module.text(), mappings, List.of(), Optional.of("vm"));
         return new Representation(
                 representationId,
                 JackCompilationStages.VM,

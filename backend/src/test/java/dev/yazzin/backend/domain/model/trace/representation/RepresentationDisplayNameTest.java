@@ -19,7 +19,7 @@ class RepresentationDisplayNameTest {
                 "PASCAL_SOURCE",
                 " ",
                 0,
-                new TextContent("", List.of(), Optional.empty()),
+                new TextContent("", List.of(), List.of(), Optional.empty()),
                 List.of(),
                 List.of()));
 

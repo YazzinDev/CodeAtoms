@@ -23,7 +23,8 @@ export const demoTraceOld: CompilationTrace = {
       content: {
         syntax: "jack",
         text: "let x = 2 + 3;",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             // The statement covers the complete source expression.
             fragmentId: "J_LET",
@@ -119,7 +120,8 @@ export const demoTraceOld: CompilationTrace = {
       content: {
         syntax: "vm",
         text: "push constant 2\npush constant 3\nadd\npop local 0",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "V_LET",
             ranges: [{ startOffset: 0, endOffset: 46 }],

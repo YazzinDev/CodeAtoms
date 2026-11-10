@@ -34,7 +34,7 @@ function traceWithOptimization(): CompilationTrace {
         stage: JackStage.JACK,
         sequenceNumber: 0,
         sources: ["Main.jack"],
-        content: { text: "", fragmentMappings: [] },
+        content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
       {
@@ -58,7 +58,7 @@ function traceWithOptimization(): CompilationTrace {
         stage: JackStage.OPTIMIZED_JACK,
         sequenceNumber: 2,
         sources: ["Main.jack"],
-        content: { text: "", fragmentMappings: [] },
+        content: { text: "", lineNumberMappings: [], fragmentTextMappings: [] },
         fragments: [],
       },
     ],

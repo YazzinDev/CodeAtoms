@@ -6,12 +6,18 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.trace.fragment.BinaryFragmentType;
+import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.domain.model.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.trace.representation.content.FragmentLineNumberMapping;
+import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextRange;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -149,6 +155,45 @@ class CompilationTraceValidationTest {
     }
 
     @Test
+    @DisplayName("Accepts fragments mapped only to a one-based line number")
+    void acceptsLineNumberMapping() {
+        // Arrange
+        CompilationTrace trace = lineNumberTrace(new FragmentLineNumberMapping(CHILD, 2));
+
+        // Act
+        Throwable failure = catchThrowable(() -> validator.validate(trace));
+
+        // Assert
+        assertThat(failure).isNull();
+    }
+
+    @Test
+    @DisplayName("Rejects line numbers outside the text")
+    void rejectsOutOfBoundsLineNumber() {
+        // Arrange
+        CompilationTrace trace = lineNumberTrace(new FragmentLineNumberMapping(CHILD, 3));
+
+        // Act
+        Throwable failure = catchThrowable(() -> validator.validate(trace));
+
+        // Assert
+        assertInvalid(failure, "Line mapping exceeds content");
+    }
+
+    @Test
+    @DisplayName("Rejects line mappings to fragments from another representation")
+    void rejectsForeignLineFragment() {
+        // Arrange
+        CompilationTrace trace = lineNumberTrace(new FragmentLineNumberMapping(VM, 1));
+
+        // Act
+        Throwable failure = catchThrowable(() -> validator.validate(trace));
+
+        // Assert
+        assertInvalid(failure, "Line mapping uses a foreign fragment");
+    }
+
+    @Test
     @DisplayName("Rejects a fragment that has no text mapping")
     void rejectsMissingMapping() {
         // Arrange
@@ -206,5 +251,19 @@ class CompilationTraceValidationTest {
     /** Requires a named invariant failure rather than an incidental indexing exception. */
     private void assertInvalid(Throwable failure, String invariant) {
         assertThat(failure).isInstanceOf(TraceValidationException.class).hasMessageContaining(invariant);
+    }
+
+    /** Builds a text representation with one fragment for line mapping validation. */
+    private CompilationTrace lineNumberTrace(FragmentLineNumberMapping lineMapping) {
+        TextContent content = new TextContent("first\nsecond", List.of(), List.of(lineMapping), Optional.empty());
+        Representation representation = new Representation(
+                new RepresentationId("TEXT"),
+                "TEXT",
+                "Text",
+                0,
+                content,
+                List.of(new Fragment(CHILD, BinaryFragmentType.BINARY_LINE_ADDRESS)),
+                List.of());
+        return new CompilationTrace(List.of(representation), List.of(), List.of());
     }
 }

@@ -50,7 +50,8 @@ describe("Infrastructure DTO Zod Schemas", () => {
       // Arrange
       const valid = {
         text: "x = 10",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "F1",
             ranges: [{ startOffset: 0, endOffset: 5 }],
@@ -69,7 +70,8 @@ describe("Infrastructure DTO Zod Schemas", () => {
       // Arrange
       const invalidNegative = {
         text: "x = 10",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "F1",
             ranges: [{ startOffset: -1, endOffset: 5 }],
@@ -154,7 +156,8 @@ describe("Infrastructure DTO Zod Schemas", () => {
         sequenceNumber: 0,
         content: {
           text: "let x = 1;",
-          fragmentMappings: [],
+          lineNumberMappings: [],
+          fragmentTextMappings: [],
         },
         fragments: [{ id: "F1", type: "LET_STATEMENT" }],
       };

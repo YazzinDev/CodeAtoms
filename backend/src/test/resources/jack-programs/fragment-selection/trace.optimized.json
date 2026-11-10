@@ -8,7 +8,8 @@
       "content": {
         "syntax": "jack",
         "text": "class Example {\n    field Array data;\n\n    method void run(int index, int value) {\n        var int first, second;\n        let data[index + 1] = data[value] + 2;\n        do consume(value + 1);\n        if (value > 0) {\n            let first = value;\n        } else {\n            let first = 0;\n        }\n        while (value > 0) {\n            let value = value - 1;\n        }\n        return;\n    }\n\n    method int consume(int value) {\n        return value + 1;\n    }\n\n    function int folded() {\n        return 2 + 3;\n    }\n\n    function int noArguments() {\n        return Example.folded();\n    }\n}\n",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           {
             "fragmentId": "J_0",
             "ranges": [
@@ -2298,7 +2299,8 @@
       "content": {
         "syntax": "jack",
         "text": "class Example {\n    field Array data;\n\n    method void run(int index, int value) {\n        var int first;\n        var int second;\n        let data[(index + 1)] = (data[value] + 2);\n        do consume((value + 1));\n        if ((value > 0)) {\n            let first = value;\n        } else {\n            let first = 0;\n        }\n        while ((value > 0)) {\n            let value = (value - 1);\n        }\n        return;\n    }\n\n    method int consume(int value) {\n        return (value + 1);\n    }\n\n    function int folded() {\n        return 5;\n    }\n\n    function int noArguments() {\n        return Example.folded();\n    }\n}",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           {
             "fragmentId": "OJ_211",
             "ranges": [
@@ -3183,7 +3185,8 @@
       "content": {
         "syntax": "vm",
         "text": "function Example.run 2\npush argument 0\npop pointer 0\npush this 0\npush argument 1\npush constant 1\nadd\nadd\npush this 0\npush argument 2\nadd\npop pointer 1\npush that 0\npush constant 2\nadd\npop temp 0\npop pointer 1\npush temp 0\npop that 0\npush pointer 0\npush argument 2\npush constant 1\nadd\ncall Example.consume 2\npop temp 0\npush argument 2\npush constant 0\ngt\nif-goto IF_TRUE_0\ngoto IF_FALSE_0\nlabel IF_TRUE_0\npush argument 2\npop local 0\ngoto IF_END_0\nlabel IF_FALSE_0\npush constant 0\npop local 0\nlabel IF_END_0\nlabel WHILE_TEST_1\npush argument 2\npush constant 0\ngt\nif-goto WHILE_BODY_1\ngoto WHILE_END_1\nlabel WHILE_BODY_1\npush argument 2\npush constant 1\nsub\npop argument 2\ngoto WHILE_TEST_1\nlabel WHILE_END_1\npush constant 0\nreturn\nfunction Example.consume 0\npush argument 0\npop pointer 0\npush argument 1\npush constant 1\nadd\nreturn\nfunction Example.folded 0\npush constant 5\nreturn\nfunction Example.noArguments 0\ncall Example.folded 0\nreturn",
-        "fragmentMappings": [
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
           {
             "fragmentId": "V_285",
             "ranges": [

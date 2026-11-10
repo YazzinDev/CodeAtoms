@@ -33,6 +33,7 @@ public final class TraceDtoTestFactory {
                 TARGET_TEXT,
                 List.of(new FragmentTextMappingDto(
                         JACK_TARGET.value(), List.of(new TextRangeDto(NEGATIVE_OFFSET, FIRST_CHARACTER_OFFSET)))),
+                List.of(),
                 null);
         return new CompilationTraceDto(
                 List.of(new RepresentationDto(

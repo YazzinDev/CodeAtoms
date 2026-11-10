@@ -75,10 +75,10 @@ describe("array assignment demoTrace", () => {
 
       // Act
       const content = getStageTextContent(trace, stage);
-      const target = content.fragmentMappings.find((mapping) =>
+      const target = content.fragmentTextMappings.find((mapping) =>
         mapping.fragmentId.endsWith("_TARGET"),
       )!;
-      const value = content.fragmentMappings.find((mapping) =>
+      const value = content.fragmentTextMappings.find((mapping) =>
         mapping.fragmentId.endsWith("_VALUE"),
       )!.ranges[0];
 

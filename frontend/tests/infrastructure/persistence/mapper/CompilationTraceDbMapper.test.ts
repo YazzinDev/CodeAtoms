@@ -4,8 +4,26 @@ import { CompilationTraceDbDtoSchema } from "../../../../src/infrastructure/pers
 import { CompilationTraceDbMapper } from "../../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { WorkspaceDbMapper } from "../../../../src/infrastructure/persistence/mapper/WorkspaceDbMapper";
 import compiledExampleTrace from "../../../../src/infrastructure/demo/compiledExample.trace.json";
+import { deserializeCompilationTrace } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
+import { RepresentationContentDbMapper } from "../../../../src/infrastructure/persistence/mapper/RepresentationContentDbMapper";
+import { RepresentationContentApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationContentApiMapper";
 
 describe("Database trace mapping", () => {
+  it("preserves line number mappings in API and database content", () => {
+    const content = {
+      text: "first\nsecond",
+      fragmentTextMappings: [],
+      lineNumberMappings: [{ fragmentId: "line-target", lineNumber: 2 }],
+    };
+
+    expect(
+      RepresentationContentApiMapper.toDomain(RepresentationContentApiMapper.toDto(content)),
+    ).toEqual(content);
+    expect(
+      RepresentationContentDbMapper.toDomain(RepresentationContentDbMapper.toDto(content)),
+    ).toEqual(content);
+  });
+
   it("restores traces saved before representation names were introduced", () => {
     const savedTrace = CompilationTraceDbMapper.toDbDto(demoTraceFull);
     const legacyTrace = {
@@ -113,7 +131,11 @@ describe("Database trace mapping", () => {
   it("restores the saved compilation trace with its optimization steps and relation endpoints", () => {
     // Arrange
     const savedProject = { sources: [], selectedOptimizationRules: [] };
-    const savedTrace = { trace: structuredClone(compiledExampleTrace) };
+    const savedTrace = {
+      trace: CompilationTraceDbMapper.toDbDto(
+        deserializeCompilationTrace(JSON.stringify(compiledExampleTrace)),
+      ),
+    };
 
     // Act
     const restored = WorkspaceDbMapper.toDomain(savedProject, savedTrace);

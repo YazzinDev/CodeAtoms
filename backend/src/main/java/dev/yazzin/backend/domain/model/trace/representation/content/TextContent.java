@@ -6,9 +6,12 @@ import lombok.NonNull;
 
 public record TextContent(
         @NonNull String text,
-        @NonNull List<FragmentTextMapping> fragmentMappings,
-        @NonNull Optional<String> syntax) implements RepresentationContent {
+        @NonNull List<FragmentTextMapping> fragmentTextMappings,
+        @NonNull List<FragmentLineNumberMapping> lineNumberMappings,
+        @NonNull Optional<String> syntax)
+        implements RepresentationContent {
     public TextContent {
-        fragmentMappings = List.copyOf(fragmentMappings);
+        fragmentTextMappings = List.copyOf(fragmentTextMappings);
+        lineNumberMappings = List.copyOf(lineNumberMappings);
     }
 }

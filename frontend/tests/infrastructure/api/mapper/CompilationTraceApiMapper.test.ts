@@ -75,7 +75,8 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       const textContent: TextContent = {
         text: "let a = 1;",
         syntax: "pascal",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           {
             fragmentId: "F_LET",
             ranges: [{ startOffset: 0, endOffset: 9 }],

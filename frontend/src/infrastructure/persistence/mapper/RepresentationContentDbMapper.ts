@@ -63,7 +63,10 @@ export const RepresentationContentDbMapper = {
     return {
       text: dto.text,
       ...(dto.syntax !== undefined ? { syntax: dto.syntax } : {}),
-      fragmentMappings: dto.fragmentMappings.map((mapping) =>
+      lineNumberMappings: dto.lineNumberMappings.map((fragmentLineNumberMapping) => ({
+        ...fragmentLineNumberMapping,
+      })),
+      fragmentTextMappings: dto.fragmentTextMappings.map((mapping) =>
         this.fragmentTextMappingToDomain(mapping),
       ),
     };
@@ -73,7 +76,10 @@ export const RepresentationContentDbMapper = {
     return {
       text: domain.text,
       ...(domain.syntax !== undefined ? { syntax: domain.syntax } : {}),
-      fragmentMappings: domain.fragmentMappings.map((mapping) =>
+      lineNumberMappings: domain.lineNumberMappings.map((fragmentLineNumberMapping) => ({
+        ...fragmentLineNumberMapping,
+      })),
+      fragmentTextMappings: domain.fragmentTextMappings.map((mapping) =>
         this.fragmentTextMappingToDto(mapping),
       ),
     };

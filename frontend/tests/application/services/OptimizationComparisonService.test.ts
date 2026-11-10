@@ -29,7 +29,8 @@ describe("Optimization comparison", () => {
       sources: [step.sourceFile],
       content: {
         text: "x",
-        fragmentMappings: [
+        lineNumberMappings: [],
+        fragmentTextMappings: [
           { fragmentId: "EXTRA_FRAGMENT", ranges: [{ startOffset: 0, endOffset: 0 }] },
         ],
       },
