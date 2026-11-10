@@ -17,6 +17,7 @@ import dev.yazzin.backend.presentation.dto.trace.representation.content.Represen
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
@@ -46,6 +47,15 @@ public interface CompilationTraceDtoMapper {
     @SubclassMapping(source = TextContent.class, target = TextContentDto.class)
     @SubclassMapping(source = TreeContent.class, target = TreeContentDto.class)
     RepresentationContentDto toDto(RepresentationContent content);
+
+    @Mapping(target = "syntax", source = "syntax", qualifiedByName = "syntaxToApiDto")
+    TextContentDto toDto(TextContent content);
+
+    /** Converts an absent syntax to null for the optional API field. */
+    @Named("syntaxToApiDto")
+    default String syntaxToApiDto(Optional<String> syntax) {
+        return syntax.orElse(null);
+    }
 
     /** Preserves the existing JSON category strings for every representation enum. */
     default String fragmentTypeToString(FragmentType fragmentType) {

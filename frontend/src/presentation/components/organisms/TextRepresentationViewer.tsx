@@ -35,8 +35,7 @@ const editorBasicSetup = {
 };
 
 interface TextRepresentationViewerProps {
-  readonly stage: string;
-  readonly title?: string;
+  readonly title: string;
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
@@ -73,7 +72,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   const [editorView, setEditorView] = useState<EditorView | null>(null);
   const keyboardHintId = useId();
   const relationSummaryId = useId();
-  const representationLabel = props.title ?? props.stage;
+  const representationLabel = props.title;
   const mappedFragments = useMemo(
     () => new Set(content.fragmentMappings.map((mapping) => mapping.fragmentId)),
     [content],
@@ -227,8 +226,8 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, props.optimizationChangeHighlight],
   );
   const syntaxExtension: Extension = useMemo(
-    () => representationSyntaxExtension(props.stage, content.text),
-    [props.stage, content.text],
+    () => representationSyntaxExtension(content.syntax, content.text),
+    [content.syntax, content.text],
   );
 
   /**

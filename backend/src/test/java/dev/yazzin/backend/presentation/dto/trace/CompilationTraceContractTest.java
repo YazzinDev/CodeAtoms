@@ -15,6 +15,7 @@ import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
+import dev.yazzin.backend.presentation.dto.trace.representation.content.TextContentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
@@ -94,6 +95,8 @@ class CompilationTraceContractTest {
         assertThatViolations(validator.validate(traceDto)).hasNoViolations();
         assertThat(traceDto.representations().getFirst().stage()).isEqualTo("PASCAL_SOURCE");
         assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("Pascal source");
+        assertThat(((TextContentDto) traceDto.representations().getFirst().content()).syntax())
+                .isEqualTo("pascal");
         assertThat(traceDto.representations().getFirst().fragments().getFirst().type())
                 .isEqualTo("PASCAL_INTEGER_LITERAL");
     }
@@ -185,7 +188,7 @@ class CompilationTraceContractTest {
                 .hasOnlyTraceFields()
                 .hasOnlyRelationFields()
                 .hasStringIds()
-                .hasTextRepresentationFields(JackCompilationStages.JACK)
+                .hasTextRepresentationFieldsWithSyntax(JackCompilationStages.JACK)
                 .hasTreeRepresentationFields(JackCompilationStages.AST);
     }
 

@@ -62,6 +62,7 @@ export const RepresentationContentApiMapper = {
   textContentToDomain(dto: TextContentApiDto): TextContent {
     return {
       text: dto.text,
+      ...(dto.syntax !== undefined ? { syntax: dto.syntax } : {}),
       fragmentMappings: dto.fragmentMappings.map((mapping) =>
         this.fragmentTextMappingToDomain(mapping),
       ),
@@ -71,6 +72,7 @@ export const RepresentationContentApiMapper = {
   textContentToDto(domain: TextContent): TextContentApiDto {
     return {
       text: domain.text,
+      ...(domain.syntax !== undefined ? { syntax: domain.syntax } : {}),
       fragmentMappings: domain.fragmentMappings.map((mapping) =>
         this.fragmentTextMappingToDto(mapping),
       ),

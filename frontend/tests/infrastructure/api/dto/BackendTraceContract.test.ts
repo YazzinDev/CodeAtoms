@@ -58,6 +58,7 @@ describe("Java backend trace contract", () => {
 
     expect(trace.representations[0].stage).toBe("PASCAL_SOURCE");
     expect(trace.representations[0].displayName).toBe("Pascal source");
+    expect(textContentAt(trace, "PASCAL_SOURCE").syntax).toBe("pascal");
     expect(trace.representations[0].fragments[0].type).toBe("PASCAL_INTEGER_LITERAL");
     expect(selectedText(textContentAt(trace, "PASCAL_SOURCE"), "VALUE")).toEqual(["42"]);
     expect(JSON.parse(serializeCompilationTrace(trace))).toEqual(JSON.parse(customStageJson));
@@ -101,6 +102,7 @@ describe("Java backend trace contract", () => {
     ).toEqual([0, 1, 2]);
     expect(Object.keys(traceDto.representations[0].content).sort()).toEqual([
       "fragmentMappings",
+      "syntax",
       "text",
     ]);
     expect(Object.keys(traceDto.representations[1].content)).toEqual(["roots"]);

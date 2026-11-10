@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -21,7 +22,7 @@ class RepresentationSourcesTest {
     void rejectsBlankSourceFile(String sourceFile) {
         // Arrange
         RepresentationId representationId = new RepresentationId("JACK_MAIN");
-        TextContent content = new TextContent("", List.of());
+        TextContent content = new TextContent("", List.of(), Optional.empty());
 
         // Act
         Throwable failure = catchThrowable(() -> new Representation(
@@ -35,7 +36,7 @@ class RepresentationSourcesTest {
     @DisplayName("Rejects a source name assigned more than once")
     void rejectsDuplicateSources() {
         RepresentationId representationId = new RepresentationId("JACK_MAIN");
-        TextContent content = new TextContent("", List.of());
+        TextContent content = new TextContent("", List.of(), Optional.empty());
 
         Throwable failure = catchThrowable(() -> new Representation(
                 representationId,

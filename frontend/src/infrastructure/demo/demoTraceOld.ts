@@ -21,6 +21,7 @@ export const demoTraceOld: CompilationTrace = {
       stage: JackStage.JACK,
       sequenceNumber: 0,
       content: {
+        syntax: "jack",
         text: "let x = 2 + 3;",
         fragmentMappings: [
           {
@@ -116,6 +117,7 @@ export const demoTraceOld: CompilationTrace = {
       stage: JackStage.VM,
       sequenceNumber: 2,
       content: {
+        syntax: "vm",
         text: "push constant 2\npush constant 3\nadd\npop local 0",
         fragmentMappings: [
           {

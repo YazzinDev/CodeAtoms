@@ -6,6 +6,7 @@
       "displayName": "Pascal source",
       "sequenceNumber": 0,
       "content": {
+        "syntax": "pascal",
         "text": "42",
         "fragmentMappings": [
           { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }

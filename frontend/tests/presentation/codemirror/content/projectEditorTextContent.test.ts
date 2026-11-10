@@ -13,6 +13,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
   const sourceText = "class Main {\r\n  function void main() {\r\n    return;\r\n  }\r\n}\r\n";
   const sourceContent: TextContent = {
     text: sourceText,
+    syntax: "jack",
     fragmentMappings: [
       { fragmentId: "class", ranges: [{ startOffset: 0, endOffset: sourceText.lastIndexOf("}") }] },
       {
@@ -41,6 +42,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
   );
 
   // Assert
+  expect(editorContent.syntax).toBe("jack");
   expect(editorState.doc.length).toBe(editorContent.text.length);
   expect(highlightedState.field(highlightField).selectedDirectRanges[0].to).toBe(
     editorContent.text.lastIndexOf("}") + 1,

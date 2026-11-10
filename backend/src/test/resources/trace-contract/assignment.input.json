@@ -6,6 +6,7 @@
       "stage": "JACK", "displayName": "Jack", "sources": ["Main.jack"],
       "sequenceNumber": 0,
       "content": {
+        "syntax": "jack",
         "text": "// contract fixture\r\nvar int x;\r\nlet x = 2 + 3;\r\nreturn;\r\n",
         "fragmentMappings": [
           {
@@ -230,6 +231,7 @@
       "stage": "VM", "displayName": "VM", "sources": ["Main.jack"],
       "sequenceNumber": 2,
       "content": {
+        "syntax": "vm",
         "text": "push constant 2\npush constant 3\nadd\npop local 0\npush constant 0\nreturn\n",
         "fragmentMappings": [
           {

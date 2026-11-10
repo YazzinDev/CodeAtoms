@@ -20,6 +20,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -307,7 +308,7 @@ class CompilationTraceProjectionTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(vm.fragments()).isEmpty();
-        assertThat(vm.content()).isEqualTo(new TextContent("", List.of()));
+        assertThat(vm.content()).isEqualTo(new TextContent("", List.of(), Optional.of("vm")));
         assertThat(trace.representations().get(1).fragments()).hasSize(3);
     }
 

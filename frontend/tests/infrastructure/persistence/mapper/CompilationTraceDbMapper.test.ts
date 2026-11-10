@@ -27,6 +27,51 @@ describe("Database trace mapping", () => {
     ).toBe(true);
   });
 
+  it("preserves an unfamiliar syntax identifier through database records", () => {
+    const trace = {
+      ...demoTraceFull,
+      representations: demoTraceFull.representations.map((representation) => ({
+        ...representation,
+        content:
+          "text" in representation.content
+            ? { ...representation.content, syntax: "pascal" }
+            : representation.content,
+      })),
+    };
+
+    const storedTrace = CompilationTraceDbMapper.toDbDto(trace);
+    const restoredTrace = CompilationTraceDbMapper.toDomain(
+      CompilationTraceDbDtoSchema.parse(storedTrace),
+    );
+
+    expect(restoredTrace).toEqual(trace);
+  });
+
+  it("restores saved text content without a syntax identifier", () => {
+    const savedTrace = CompilationTraceDbMapper.toDbDto(demoTraceFull);
+    const savedTraceWithoutSyntax = {
+      ...savedTrace,
+      representations: savedTrace.representations.map((representation) => {
+        if (!("text" in representation.content)) {
+          return representation;
+        }
+        const { syntax: _syntax, ...textContent } = representation.content;
+        return { ...representation, content: textContent };
+      }),
+    };
+
+    const restored = CompilationTraceDbMapper.toDomain(
+      CompilationTraceDbDtoSchema.parse(savedTraceWithoutSyntax),
+    );
+
+    expect(
+      restored.representations.every(
+        (representation) =>
+          !("text" in representation.content) || representation.content.syntax === undefined,
+      ),
+    ).toBe(true);
+  });
+
   it("stores only declared representation fields", () => {
     // Arrange
     const traceWithDisplayState = {

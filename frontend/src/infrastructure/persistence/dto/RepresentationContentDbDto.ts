@@ -25,6 +25,7 @@ export type FragmentTextMappingDbDto = z.infer<typeof FragmentTextMappingDbDtoSc
  */
 export const TextContentDbDtoSchema = z.object({
   text: z.string(),
+  syntax: z.string().optional(),
   fragmentMappings: z.array(FragmentTextMappingDbDtoSchema),
 });
 

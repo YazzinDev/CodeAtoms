@@ -1,19 +1,20 @@
 import type { Extension } from "@codemirror/state";
-import { JackStage } from "../../../domain/model/representation/JackStage";
 import { jackSyntaxExtension } from "./jack/jackSyntaxExtension";
 import { vmSyntaxExtension } from "./vm/vmSyntaxExtension";
 import { hackSyntaxExtension } from "./hack/hackSyntaxExtension";
 import { syntaxHighlightExtension } from "./syntaxHighlightExtension";
 
 /** Provides the representation's grammar and the shared code palette. */
-export function representationSyntaxExtension(stage: string, sourceText: string): Extension {
-  switch (stage) {
-    case JackStage.JACK:
-    case JackStage.OPTIMIZED_JACK:
+export function representationSyntaxExtension(
+  syntax: string | undefined,
+  sourceText: string,
+): Extension {
+  switch (syntax) {
+    case "jack":
       return [jackSyntaxExtension, syntaxHighlightExtension];
-    case JackStage.VM:
+    case "vm":
       return [vmSyntaxExtension, syntaxHighlightExtension];
-    case JackStage.HACK:
+    case "hack":
       return [hackSyntaxExtension(sourceText), syntaxHighlightExtension];
     default:
       return [];

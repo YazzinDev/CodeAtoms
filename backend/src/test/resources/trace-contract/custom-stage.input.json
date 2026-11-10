@@ -5,6 +5,7 @@
       "stage": "PASCAL_SOURCE", "displayName": "Pascal source", "sources": ["Example.pas"],
       "sequenceNumber": 0,
       "content": {
+        "syntax": "pascal",
         "text": "42",
         "fragmentMappings": [
           { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }

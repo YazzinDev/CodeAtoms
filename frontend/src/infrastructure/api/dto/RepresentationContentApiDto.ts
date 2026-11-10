@@ -25,6 +25,7 @@ export type FragmentTextMappingApiDto = z.infer<typeof FragmentTextMappingApiDto
  */
 export const TextContentApiDtoSchema = z.object({
   text: z.string(),
+  syntax: z.string().optional(),
   fragmentMappings: z.array(FragmentTextMappingApiDtoSchema),
 });
 

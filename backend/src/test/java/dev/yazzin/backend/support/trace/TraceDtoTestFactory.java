@@ -32,7 +32,8 @@ public final class TraceDtoTestFactory {
         TextContentDto invalidContent = new TextContentDto(
                 TARGET_TEXT,
                 List.of(new FragmentTextMappingDto(
-                        JACK_TARGET.value(), List.of(new TextRangeDto(NEGATIVE_OFFSET, FIRST_CHARACTER_OFFSET)))));
+                        JACK_TARGET.value(), List.of(new TextRangeDto(NEGATIVE_OFFSET, FIRST_CHARACTER_OFFSET)))),
+                null);
         return new CompilationTraceDto(
                 List.of(new RepresentationDto(
                         "JACK", "JACK", "Jack", INITIAL_SEQUENCE, invalidContent, List.of(), List.of())),

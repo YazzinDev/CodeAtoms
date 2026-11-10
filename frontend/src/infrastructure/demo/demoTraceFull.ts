@@ -47,6 +47,7 @@ function createTextRepresentation(
   id: string,
   stage: string,
   displayName: string,
+  syntax: string,
   sequenceNumber: number,
   text: string,
   entries: readonly (readonly [FragmentId, FragmentType, number, number])[],
@@ -59,6 +60,7 @@ function createTextRepresentation(
     sources: ["Main.jack"],
     content: {
       text,
+      syntax,
       fragmentMappings: entries.map(([fragmentId, , startOffset, endOffset]) => ({
         fragmentId,
         ranges: [{ startOffset, endOffset }],
@@ -74,14 +76,22 @@ function createTreeNode(fragmentId: FragmentId, label: string, ...children: Tree
 
 function createConstantFoldingDemoTrace(): CompilationTrace {
   const relations: Relation[] = [];
-  const jack = createTextRepresentation("REP_JACK", JackStage.JACK, "Jack", 0, "let x = 2 + 3;", [
-    ["J_LET", JackFragmentType.LET_STATEMENT, 0, 13],
-    ["J_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
-    ["J_EXPRESSION", JackFragmentType.BINARY_EXPRESSION, 8, 12],
-    ["J_LEFT", JackFragmentType.INTEGER_CONSTANT, 8, 8],
-    ["J_OPERATOR", JackFragmentType.OPERATOR, 10, 10],
-    ["J_RIGHT", JackFragmentType.INTEGER_CONSTANT, 12, 12],
-  ]);
+  const jack = createTextRepresentation(
+    "REP_JACK",
+    JackStage.JACK,
+    "Jack",
+    "jack",
+    0,
+    "let x = 2 + 3;",
+    [
+      ["J_LET", JackFragmentType.LET_STATEMENT, 0, 13],
+      ["J_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
+      ["J_EXPRESSION", JackFragmentType.BINARY_EXPRESSION, 8, 12],
+      ["J_LEFT", JackFragmentType.INTEGER_CONSTANT, 8, 8],
+      ["J_OPERATOR", JackFragmentType.OPERATOR, 10, 10],
+      ["J_RIGHT", JackFragmentType.INTEGER_CONSTANT, 12, 12],
+    ],
+  );
   const ast: Representation = {
     id: "REP_AST",
     stage: JackStage.AST,
@@ -139,6 +149,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     "REP_OPTIMIZED_JACK_1",
     JackStage.OPTIMIZED_JACK,
     "Optimized Jack",
+    "jack",
     1,
     "let x = 5;",
     [
@@ -151,6 +162,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     "REP_VM",
     JackStage.VM,
     "VM",
+    "vm",
     2,
     "push constant 5\npop local 0",
     [
@@ -425,6 +437,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     createFragmentRelation(RelationType.MAPS_TO, "H_LET", "B_LET"),
   );
   const hackContent: TextContent = {
+    syntax: "hack",
     text: hackLines.join("\n"),
     fragmentMappings: hackMappings,
   };

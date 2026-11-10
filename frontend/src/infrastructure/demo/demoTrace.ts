@@ -30,6 +30,7 @@ export const demoTrace: CompilationTrace = {
       displayName: "Jack",
       sequenceNumber: 0,
       content: {
+        syntax: "jack",
         text: "let a[i] = 5;",
         fragmentMappings: [
           {
@@ -105,6 +106,7 @@ export const demoTrace: CompilationTrace = {
       displayName: "VM",
       sequenceNumber: 2,
       content: {
+        syntax: "vm",
         text:
           "push local 0\n" +
           "push local 1\n" +
@@ -520,7 +522,7 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       stage,
       displayName: binary ? "Binary" : "Hack",
       sequenceNumber: 3 + stageIndex,
-      content: { text: lines.join("\n"), fragmentMappings },
+      content: { text: lines.join("\n"), fragmentMappings, ...(binary ? {} : { syntax: "hack" }) },
       fragments,
     };
   });

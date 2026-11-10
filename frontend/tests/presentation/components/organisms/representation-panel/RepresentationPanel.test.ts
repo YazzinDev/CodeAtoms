@@ -6,6 +6,7 @@ import { JackStage } from "../../../../../src/domain/model/representation/JackSt
 import { JackFragmentType } from "../../../../../src/domain/model/fragment/JackFragmentType";
 import { AstFragmentType } from "../../../../../src/domain/model/fragment/AstFragmentType";
 import type { Representation } from "../../../../../src/domain/model/representation/Representation";
+import * as syntaxExtensions from "../../../../../src/presentation/codemirror/syntax/representationSyntaxExtension";
 import { RepresentationPanel } from "../../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
 import { renderStatic } from "../../../support/renderStatic";
 
@@ -50,9 +51,25 @@ function panelProps(
   };
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+});
 
 describe("Representation panel", () => {
+  it("uses text syntax independently of the representation stage", () => {
+    const representation: Representation = {
+      ...textRepresentation(),
+      stage: "CUSTOM_SOURCE",
+      content: { text: "let x = 5;", syntax: "jack", fragmentMappings: [] },
+    };
+    const syntaxSelection = vi.spyOn(syntaxExtensions, "representationSyntaxExtension");
+
+    renderStatic(createElement(RepresentationPanel, panelProps(representation)));
+
+    expect(syntaxSelection).toHaveBeenCalledWith("jack", "let x = 5;");
+  });
+
   it("names the displayed stage in a heading", () => {
     // Arrange
     const props = panelProps();

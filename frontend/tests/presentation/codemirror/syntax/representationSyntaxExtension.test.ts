@@ -3,17 +3,16 @@ import { EditorState } from "@codemirror/state";
 import { ensureSyntaxTree } from "@codemirror/language";
 import { classHighlighter, highlightTree, tagHighlighter, tags } from "@lezer/highlight";
 import { representationSyntaxExtension } from "../../../../src/presentation/codemirror/syntax/representationSyntaxExtension";
-import { JackStage } from "../../../../src/domain/model/representation/JackStage";
 
 /** Reads syntax categories from the same extension installed by the representation viewer. */
-function highlightedTokens(source: string, stage: string) {
+function highlightedTokens(source: string, syntax: string) {
   const editorState = EditorState.create({
     doc: source,
-    extensions: representationSyntaxExtension(stage, source),
+    extensions: representationSyntaxExtension(syntax, source),
   });
   const syntaxTree = ensureSyntaxTree(editorState, source.length, 1000);
   if (syntaxTree === null) {
-    throw new Error(`No syntax tree for ${stage}`);
+    throw new Error(`No syntax tree for ${syntax}`);
   }
   const tokens: { text: string; classes: string }[] = [];
   highlightTree(
@@ -30,17 +29,15 @@ function highlightedTokens(source: string, stage: string) {
 }
 
 describe("Representation syntax", () => {
-  it("shares JACK syntax between original and optimized sources", () => {
+  it("highlights JACK keywords and literals", () => {
     // Arrange
     const source =
       'class Main { function void run() { var int push; let push = 42; do Output.printString("// literal"); return; } }';
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.JACK);
-    const optimizedTokens = highlightedTokens(source, JackStage.OPTIMIZED_JACK);
+    const tokens = highlightedTokens(source, "jack");
 
     // Assert
-    expect(optimizedTokens).toEqual(tokens);
     expect(tokens).toContainEqual({ text: "class", classes: "tok-keyword" });
     expect(tokens).toContainEqual({ text: "42", classes: "tok-number" });
     expect(tokens).toContainEqual({ text: '"// literal"', classes: "tok-string" });
@@ -53,7 +50,7 @@ describe("Representation syntax", () => {
       "class Main { function void run() { var int x; /* class\nreturn 12 */ let x = 1; // return\nreturn; } }";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.JACK);
+    const tokens = highlightedTokens(source, "jack");
 
     // Assert
     expect(
@@ -69,7 +66,7 @@ describe("Representation syntax", () => {
     const source = "push constant 7\nif-goto Main.LOOP\ncall Math.multiply 2";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.VM);
+    const tokens = highlightedTokens(source, "vm");
 
     // Assert
     expect(tokens).toContainEqual({ text: "if-goto", classes: "tok-keyword" });
@@ -82,7 +79,7 @@ describe("Representation syntax", () => {
     const source = "@R13\nD=M+1;JGT // jump\n(LOOP)\n@42";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.HACK);
+    const tokens = highlightedTokens(source, "hack");
 
     // Assert
     expect(tokens).toContainEqual({ text: "R13", classes: "tok-variableName" });
@@ -100,7 +97,7 @@ describe("Representation syntax", () => {
       "class Main { function boolean ready() { var Array data; do Output.printInt(1); return true; } }";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.JACK);
+    const tokens = highlightedTokens(source, "jack");
 
     // Assert
     expect(tokens).toContainEqual({ text: "Main", classes: "tok-typeName" });
@@ -116,7 +113,7 @@ describe("Representation syntax", () => {
     const source = "function Main.run 0\nlabel LOOP\ncall Helper.value 0\nif-goto LOOP";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.VM);
+    const tokens = highlightedTokens(source, "vm");
 
     // Assert
     expect(tokens).toContainEqual({ text: "Main.run", classes: "tok-variableName tok-function" });
@@ -135,7 +132,7 @@ describe("Representation syntax", () => {
     const source = "@LOOP\n@counter\n(LOOP)\n@counter";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.HACK);
+    const tokens = highlightedTokens(source, "hack");
 
     // Assert
     expect(tokens.filter((token) => token.text === "LOOP").map((token) => token.classes)).toEqual([
@@ -153,7 +150,7 @@ describe("Representation syntax", () => {
       "class Main { function void run() { var Square square; let square = Square.new(); do square.draw(); return; } }";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.JACK);
+    const tokens = highlightedTokens(source, "jack");
 
     // Assert
     expect(tokens.filter((token) => token.text === "Square").map((token) => token.classes)).toEqual(
@@ -168,20 +165,20 @@ describe("Representation syntax", () => {
     const source = "class Main { constructor Main new() { return this; } }";
 
     // Act
-    const tokens = highlightedTokens(source, JackStage.JACK);
+    const tokens = highlightedTokens(source, "jack");
 
     // Assert
     expect(tokens).toContainEqual({ text: "this", classes: "tok-atom" });
   });
 
-  it.each([JackStage.BINARY, "PASCAL_SOURCE"])("leaves %s without language tokens", (stage) => {
+  it.each([undefined, "pascal"])("leaves %s without language tokens", (syntax) => {
     // Arrange
     const source = "0000000000000010";
 
     // Act
     const editorState = EditorState.create({
       doc: source,
-      extensions: representationSyntaxExtension(stage, source),
+      extensions: representationSyntaxExtension(syntax, source),
     });
     const syntaxTree = ensureSyntaxTree(editorState, source.length);
 

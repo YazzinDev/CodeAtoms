@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -18,7 +19,7 @@ class RepresentationDisplayNameTest {
                 "PASCAL_SOURCE",
                 " ",
                 0,
-                new TextContent("", List.of()),
+                new TextContent("", List.of(), Optional.empty()),
                 List.of(),
                 List.of()));
 

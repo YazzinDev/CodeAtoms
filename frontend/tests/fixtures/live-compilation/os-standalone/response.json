@@ -8,6 +8,7 @@
         "displayName": "Jack",
         "sequenceNumber": 0,
         "content": {
+          "syntax": "jack",
           "text": "class Helper { function int twice(int value) { return value * 2; } }",
           "fragmentMappings": [
             {
@@ -238,6 +239,7 @@
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
+          "syntax": "vm",
           "text": "function Helper.twice 0\npush argument 0\npush constant 2\ncall Math.multiply 2\nreturn",
           "fragmentMappings": [
             {
@@ -369,6 +371,7 @@
         "displayName": "VM",
         "sequenceNumber": 2,
         "content": {
+          "syntax": "vm",
           "text": "function Math.multiply 3\npush constant 0\npop local 0\npush argument 0\npop local 1\npush constant 0\npop local 2\nlabel OS.Math.WHILE_TEST_8\npush local 2\npush static 0\nlt\nif-goto OS.Math.WHILE_BODY_8\ngoto OS.Math.WHILE_END_8\nlabel OS.Math.WHILE_BODY_8\npush argument 1\npush local 2\ncall Math.bit 2\nif-goto OS.Math.IF_TRUE_9\ngoto OS.Math.IF_FALSE_9\nlabel OS.Math.IF_TRUE_9\npush local 0\npush local 1\nadd\npop local 0\nlabel OS.Math.IF_FALSE_9\npush local 1\npush local 1\nadd\npop local 1\npush local 2\npush constant 1\nadd\npop local 2\ngoto OS.Math.WHILE_TEST_8\nlabel OS.Math.WHILE_END_8\npush local 0\nreturn\nfunction Math.bit 0\npush argument 0\npush static 1\npush argument 1\nadd\npop pointer 1\npush that 0\nand\npush constant 0\neq\nnot\nreturn",
           "fragmentMappings": [
             {
@@ -1020,6 +1023,7 @@
         "displayName": "Hack",
         "sequenceNumber": 3,
         "content": {
+          "syntax": "hack",
           "text": "(Helper.twice)\n@0\nD=A\n@R13\nM=D\n(INIT_0)\n@R13\nD=M\n@DONE_0\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_0\n0;JMP\n(DONE_0)\n@ARG\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@2\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@RETURN_1\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@ARG\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THIS\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THAT\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nD=M\n@5\nD=D-A\n@2\nD=D-A\n@ARG\nM=D\n@SP\nD=M\n@LCL\nM=D\n@Math.multiply\n0;JMP\n(RETURN_1)\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP\n(Math.multiply)\n@3\nD=A\n@R13\nM=D\n(INIT_2)\n@R13\nD=M\n@DONE_2\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_2\n0;JMP\n(DONE_2)\n@0\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@0\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n@ARG\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@1\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n@0\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@2\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n(OS.Math.WHILE_TEST_8)\n@LCL\nD=M\n@2\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@Math.0\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\n@R13\nM=D\n@SP\nA=M-1\nD=M\n@X_NEGATIVE_3\nD;JLT\n@R13\nD=M\n@FALSE_3\nD;JLT\n@SAME_SIGN_3\n0;JMP\n(X_NEGATIVE_3)\n@R13\nD=M\n@TRUE_3\nD;JGE\n(SAME_SIGN_3)\n@SP\nA=M-1\nD=M\n@R13\nD=D-M\n@TRUE_3\nD;JLT\n(FALSE_3)\n@SP\nA=M-1\nM=0\n@END_3\n0;JMP\n(TRUE_3)\n@SP\nA=M-1\nM=-1\n(END_3)\n@SP\nAM=M-1\nD=M\n@OS.Math.WHILE_BODY_8\nD;JNE\n@OS.Math.WHILE_END_8\n0;JMP\n(OS.Math.WHILE_BODY_8)\n@ARG\nD=M\n@1\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@2\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@RETURN_4\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@ARG\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THIS\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@THAT\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nD=M\n@5\nD=D-A\n@2\nD=D-A\n@ARG\nM=D\n@SP\nD=M\n@LCL\nM=D\n@Math.bit\n0;JMP\n(RETURN_4)\n@SP\nAM=M-1\nD=M\n@OS.Math.IF_TRUE_9\nD;JNE\n@OS.Math.IF_FALSE_9\n0;JMP\n(OS.Math.IF_TRUE_9)\n@LCL\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@1\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nM=D+M\n@LCL\nD=M\n@0\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n(OS.Math.IF_FALSE_9)\n@LCL\nD=M\n@1\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@1\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nM=D+M\n@LCL\nD=M\n@1\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n@LCL\nD=M\n@2\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@1\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nM=D+M\n@LCL\nD=M\n@2\nD=D+A\n@R13\nM=D\n@SP\nAM=M-1\nD=M\n@R13\nA=M\nM=D\n@OS.Math.WHILE_TEST_8\n0;JMP\n(OS.Math.WHILE_END_8)\n@LCL\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP\n(Math.bit)\n@0\nD=A\n@R13\nM=D\n(INIT_5)\n@R13\nD=M\n@DONE_5\nD;JEQ\n@SP\nA=M\nM=0\n@SP\nM=M+1\n@R13\nM=M-1\n@INIT_5\n0;JMP\n(DONE_5)\n@ARG\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@Math.1\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@ARG\nD=M\n@1\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nM=D+M\n@SP\nAM=M-1\nD=M\n@THAT\nM=D\n@THAT\nD=M\n@0\nA=D+A\nD=M\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nM=D&M\n@0\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1\n@SP\nAM=M-1\nD=M\nA=A-1\nD=M-D\n@TRUE_6\nD;JEQ\n(FALSE_6)\n@SP\nA=M-1\nM=0\n@END_6\n0;JMP\n(TRUE_6)\n@SP\nA=M-1\nM=-1\n(END_6)\n@SP\nA=M-1\nM=!M\n@LCL\nD=M\n@R13\nM=D\n@5\nA=D-A\nD=M\n@R14\nM=D\n@SP\nAM=M-1\nD=M\n@ARG\nA=M\nM=D\n@ARG\nD=M+1\n@SP\nM=D\n@R13\nAM=M-1\nD=M\n@THAT\nM=D\n@R13\nAM=M-1\nD=M\n@THIS\nM=D\n@R13\nAM=M-1\nD=M\n@ARG\nM=D\n@R13\nAM=M-1\nD=M\n@LCL\nM=D\n@R14\nA=M\n0;JMP",
           "fragmentMappings": [
             {

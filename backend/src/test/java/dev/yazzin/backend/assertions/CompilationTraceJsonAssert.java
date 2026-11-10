@@ -86,17 +86,16 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     }
 
     /**
-     * Checks that a stage's content has exactly text and fragmentMappings. Extra Java class names and
-     * discriminator fields would change this contract.
+     * Checks that a stage's text content contains its text, fragment mappings and syntax.
      *
      * @param stage the text representation to inspect
      * @return this assertion for chaining
      */
-    public CompilationTraceJsonAssert hasTextRepresentationFields(String stage) {
+    public CompilationTraceJsonAssert hasTextRepresentationFieldsWithSyntax(String stage) {
         JsonNode content = representation(stage).path(CONTENT);
         assertThat(content.propertyNames())
                 .as("text payload fields for %s", stage)
-                .containsExactlyInAnyOrder("text", "fragmentMappings");
+                .containsExactlyInAnyOrder("text", "fragmentMappings", "syntax");
         return this;
     }
 

@@ -21,7 +21,7 @@ describe("Compiler explorer page", () => {
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
     expect(view.getByRole("tab", { name: "Example.pas" })).toBeDefined();
-    expect(view.getByRole("heading", { name: "PASCAL_SOURCE" })).toBeDefined();
+    expect(view.getByRole("heading", { name: "Pascal source" })).toBeDefined();
   });
 
   it.each([

@@ -21,6 +21,7 @@ export function projectEditorTextContent(content: TextContent): TextContent {
   editorOffsets[content.text.length] = editorOffset;
 
   return {
+    ...content,
     text: content.text.replace(/\r\n?/g, "\n"),
     fragmentMappings: content.fragmentMappings.map((fragmentMapping) => ({
       fragmentId: fragmentMapping.fragmentId,

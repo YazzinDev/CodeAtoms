@@ -9,6 +9,7 @@ import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.BinaryInstructionFragment;
 import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Builds the trace's BINARY representation from the rendered binary text and collected fragments.
@@ -33,7 +34,7 @@ public final class BinaryRepresentationProjectionService {
         List<FragmentTextMapping> mappings = compilationObservations.binaryInstructions().stream()
                 .map(this::textMapping)
                 .toList();
-        return new TextContent(binaryProgram.text(), mappings);
+        return new TextContent(binaryProgram.text(), mappings, Optional.empty());
     }
 
     /** Links a binary instruction or field fragment to the text range measured during rendering. */

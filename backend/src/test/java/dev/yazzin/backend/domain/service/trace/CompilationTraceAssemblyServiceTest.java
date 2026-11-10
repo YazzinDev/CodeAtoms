@@ -100,6 +100,39 @@ class CompilationTraceAssemblyServiceTest {
         assertThat(representation(trace, JackCompilationStages.VM).id().value()).isEqualTo("VM_0");
     }
 
+    @Test
+    @DisplayName("Text representations declare the syntax produced by each compilation stage")
+    void assignsSyntaxToTextRepresentations() {
+        // Arrange
+        CollectedCompilation compilation = collectFoldingCompilation(foldingSource());
+        CompilationTraceAssemblyService assembly = TraceProjectionTestFactory.assemblyService();
+
+        // Act
+        CompilationTrace trace = assembly.assemble(compilation);
+
+        // Assert
+        assertThat(((TextContent) representation(trace, JackCompilationStages.JACK)
+                                .content())
+                        .syntax())
+                .contains("jack");
+        assertThat(((TextContent) representation(trace, JackCompilationStages.OPTIMIZED_JACK)
+                                .content())
+                        .syntax())
+                .contains("jack");
+        assertThat(((TextContent)
+                                representation(trace, JackCompilationStages.VM).content())
+                        .syntax())
+                .contains("vm");
+        assertThat(((TextContent) representation(trace, JackCompilationStages.HACK)
+                                .content())
+                        .syntax())
+                .contains("hack");
+        assertThat(((TextContent) representation(trace, JackCompilationStages.BINARY)
+                                .content())
+                        .syntax())
+                .isEmpty();
+    }
+
     /** Supplies a class whose submitted filename differs from its declared name. */
     private SourceDocument foldingSource() {
         return new SourceDocument("Renamed.jack", "class Example { function int value() { return 2 + 3; } }");

@@ -75,7 +75,6 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
           // A new document needs a fresh editor so its ranges never refer to the previous text.
           <TextRepresentationViewer
             key={content.text}
-            stage={representation.stage}
             title={displayName}
             content={content}
             fragmentById={props.fragmentById}

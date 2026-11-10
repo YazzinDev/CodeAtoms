@@ -8,6 +8,7 @@ import dev.yazzin.backend.domain.model.trace.representation.*;
 import dev.yazzin.backend.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Builds a JACK representation for one submitted file from its original text and collected source fragments.
@@ -43,7 +44,7 @@ public final class JackRepresentationProjectionService {
     private TextContent projectText(SourceDocument source, List<JackSourceFragment> sourceFragments) {
         List<FragmentTextMapping> mappings =
                 sourceFragments.stream().map(this::textMapping).toList();
-        return new TextContent(source.sourceCode(), mappings);
+        return new TextContent(source.sourceCode(), mappings, Optional.of("jack"));
     }
 
     /** Links the source fragment to its recorded character range, including the final character. */

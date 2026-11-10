@@ -62,6 +62,7 @@ export const RepresentationContentDbMapper = {
   textContentToDomain(dto: TextContentDbDto): TextContent {
     return {
       text: dto.text,
+      ...(dto.syntax !== undefined ? { syntax: dto.syntax } : {}),
       fragmentMappings: dto.fragmentMappings.map((mapping) =>
         this.fragmentTextMappingToDomain(mapping),
       ),
@@ -71,6 +72,7 @@ export const RepresentationContentDbMapper = {
   textContentToDto(domain: TextContent): TextContentDbDto {
     return {
       text: domain.text,
+      ...(domain.syntax !== undefined ? { syntax: domain.syntax } : {}),
       fragmentMappings: domain.fragmentMappings.map((mapping) =>
         this.fragmentTextMappingToDto(mapping),
       ),
