@@ -3,6 +3,7 @@ import type { ComponentProps } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
+import * as traceFocusService from "../../../../src/application/services/TraceFocusService";
 import type { RepresentationPanel } from "../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
 import {
   optimizationStatesTrace,
@@ -43,9 +44,36 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
 });
 
 describe("Source focus", () => {
+  it("skips focus calculation when the active tab has no shared representation", () => {
+    const trace = osModuleTrace();
+    const traceWithUnsharedSourceTab = {
+      ...trace,
+      representations: trace.representations.map((representation) =>
+        representation.sources.length > 1
+          ? { ...representation, sources: ["Math (OS)", "Other"] }
+          : representation,
+      ),
+    };
+    const focusCalculation = vi.spyOn(traceFocusService, "resolveRepresentationFragments");
+
+    render(<CompilerExplorerPage trace={traceWithUnsharedSourceTab} />);
+
+    expect(focusCalculation).not.toHaveBeenCalled();
+  });
+
+  it("calculates focus when the active tab has a shared representation", () => {
+    const focusCalculation = vi.spyOn(traceFocusService, "resolveRepresentationFragments");
+
+    const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
+
+    expect(focusCalculation).toHaveBeenCalled();
+    expect(view.getByLabelText("HACK").getAttribute("data-source-focus")).toBe("true");
+  });
+
   it("focuses a representation with multiple sources even for an unknown stage", () => {
     const trace = osModuleTrace();
     const customTrace = {

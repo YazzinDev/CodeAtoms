@@ -101,11 +101,15 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
   const graphIndices: GraphIndices = useMemo(() => buildGraphIndices(activeTrace), [activeTrace]);
 
   const focusedTabFragments = useMemo(() => {
-    // Muting is scoped to a tab only when that tab supplies fragments to focus.
-    if (activeTraceTab === undefined) {
+    // Only shared representations need source-based dimming.
+    if (
+      activeTraceTab === undefined ||
+      !activeTraceTab.representations.some((representation) => representation.sources.length > 1)
+    ) {
       return undefined;
     }
 
+    // Shared output also contains other sources, so start from representations owned by this tab.
     return resolveRepresentationFragments(
       activeTraceTab.representations.filter(
         (representation) => representation.sources.length === 1,
