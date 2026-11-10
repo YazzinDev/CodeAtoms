@@ -15,6 +15,8 @@ export const preventTextSelectionExtension = [
       if (event.button !== 0) {
         return false;
       }
+      // Pointer-triggered focus should not use the keyboard focus indicator.
+      view.dom.parentElement?.classList.add("representation-editor--pointer-focused");
       view.focus();
       event.preventDefault();
       return true;

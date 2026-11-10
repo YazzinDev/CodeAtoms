@@ -131,6 +131,25 @@ export function fragmentKeyboardNavigation(
           let navigationOffset: number | null = null;
           let keyboardNavigationActive = false;
           let previousNavigationFragmentId: FragmentId | undefined;
+          // Show focus when keyboard input controls this representation.
+          const showKeyboardFocus = (event: KeyboardEvent): void => {
+            const isFragmentNavigationKey =
+              !event.altKey &&
+              ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", " "].includes(event.key);
+            const isViewportScrollKey = event.key === "PageUp" || event.key === "PageDown";
+
+            // Other keys do not navigate or scroll the representation.
+            if (
+              event.ctrlKey ||
+              event.metaKey ||
+              event.shiftKey ||
+              (!isFragmentNavigationKey && !isViewportScrollKey)
+            ) {
+              return;
+            }
+            view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
+          };
+          view.contentDOM.addEventListener("keydown", showKeyboardFocus, true);
           const removeKeyboardViewportScrolling = installKeyboardViewportScrolling(
             view.contentDOM,
             view.scrollDOM,
@@ -267,6 +286,7 @@ export function fragmentKeyboardNavigation(
               }
             },
             destroy(): void {
+              view.contentDOM.removeEventListener("keydown", showKeyboardFocus, true);
               removeKeyboardViewportScrolling();
               announcement.remove();
             },
@@ -280,7 +300,8 @@ export function fragmentKeyboardNavigation(
             focus() {
               this.restorePreview();
             },
-            blur() {
+            blur(_event, view) {
+              view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
               this.clearPreview();
             },
             mousemove() {

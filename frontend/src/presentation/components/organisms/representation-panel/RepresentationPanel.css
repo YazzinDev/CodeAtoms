@@ -37,7 +37,9 @@
   flex-direction: column;
 }
 
-.representation-panel__content:has(.cm-editor.cm-focused)::after,
+.representation-panel__content:has(
+    .representation-editor:not(.representation-editor--pointer-focused) .cm-content:focus
+  )::after,
 .representation-panel__content:has(.representation-tree-viewport:focus-visible)::after {
   content: "";
   position: absolute;
