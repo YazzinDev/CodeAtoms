@@ -45,7 +45,10 @@ public final class CompilationTraceObserver implements CompilationObserver {
     private final List<PendingHackInstruction> hackInstructions = new ArrayList<>();
     private final Map<HackInstruction, SourceSpan> hackSpans = new IdentityHashMap<>();
     private final Map<HackInstruction, FragmentId> hackIds = new IdentityHashMap<>();
-    private final Map<HackInstruction, Map<HackFragmentType, FragmentId>> hackFieldIds = new IdentityHashMap<>();
+    private final Map<HackInstruction, FragmentId> hackAddressFieldIds = new IdentityHashMap<>();
+    private final Map<HackInstruction, FragmentId> hackDestinationFieldIds = new IdentityHashMap<>();
+    private final Map<HackInstruction, FragmentId> hackComputationFieldIds = new IdentityHashMap<>();
+    private final Map<HackInstruction, FragmentId> hackJumpFieldIds = new IdentityHashMap<>();
     private final List<PendingHackField> hackFields = new ArrayList<>();
     private final List<PendingBinaryField> binaryFields = new ArrayList<>();
     private final List<PendingBinaryInstruction> binaryInstructions = new ArrayList<>();
@@ -409,78 +412,70 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
     /** Records only fields present in the rendered assembly instruction. */
     private void collectHackFields(HackInstruction instruction, FragmentId parent) {
-        Map<HackFragmentType, FragmentId> fields = new HashMap<>();
-        hackFieldIds.put(instruction, fields);
         // An A-instruction has an address value after the @ character.
         if (instruction instanceof HackInstruction.Address address) {
-            addHackField(
+            FragmentId addressFieldId = collectHackField(
                     instruction,
                     parent,
-                    fields,
                     HackFragmentType.HACK_ADDRESS_VALUE,
                     1,
                     address.value().length());
+            hackAddressFieldIds.put(instruction, addressFieldId);
         } else if (instruction instanceof HackInstruction.Compute compute) {
             // A destination appears only before an = character.
             int compStart =
                     compute.destination().isEmpty() ? 0 : compute.destination().length() + 1;
             if (!compute.destination().isEmpty()) {
-                addHackField(
+                FragmentId destinationFieldId = collectHackField(
                         instruction,
                         parent,
-                        fields,
                         HackFragmentType.HACK_DEST,
                         0,
                         compute.destination().length() - 1);
+                hackDestinationFieldIds.put(instruction, destinationFieldId);
             }
             // Every C-instruction has a computation, even without a destination or jump.
             int compEnd = compStart + compute.computation().length() - 1;
-            addHackField(instruction, parent, fields, HackFragmentType.HACK_COMP, compStart, compEnd);
+            FragmentId computationFieldId =
+                    collectHackField(instruction, parent, HackFragmentType.HACK_COMP, compStart, compEnd);
+            hackComputationFieldIds.put(instruction, computationFieldId);
             // A jump appears only after a semicolon.
             if (!compute.jump().isEmpty()) {
-                addHackField(
+                FragmentId jumpFieldId = collectHackField(
                         instruction,
                         parent,
-                        fields,
                         HackFragmentType.HACK_JUMP,
                         compEnd + 2,
                         compEnd + 1 + compute.jump().length());
+                hackJumpFieldIds.put(instruction, jumpFieldId);
             }
         }
         // Labels have no address, computation, destination or jump field.
     }
 
-    /** Creates a Hack field fragment and records its start and end positions within the instruction text. */
-    private void addHackField(
-            HackInstruction instruction,
-            FragmentId parent,
-            Map<HackFragmentType, FragmentId> fields,
-            HackFragmentType type,
-            int start,
-            int end) {
+    /** Collects a Hack field fragment and returns its ID for matching binary fields. */
+    private FragmentId collectHackField(
+            HackInstruction instruction, FragmentId parent, HackFragmentType type, int start, int end) {
         Fragment field = fragment("H_", type);
         hackFields.add(new PendingHackField(field, instruction, start, end));
-        fields.put(type, field.id());
         relate(RelationType.CONTAINS, parent, field.id());
+        return field.id();
     }
 
     /** Creates a binary field fragment and connects it to its instruction and the matching Hack field, if present. */
     private void addBinaryField(
-            HackInstruction cause,
             BinaryInstruction instruction,
             FragmentId parent,
             BinaryFragmentType type,
-            HackFragmentType sourceType,
+            FragmentId hackFieldId,
             int start,
             int end) {
         Fragment field = fragment("B_", type);
         binaryFields.add(new PendingBinaryField(field, instruction, start, end));
         relate(RelationType.CONTAINS, parent, field.id());
-        // The instruction object and field type identify the matching Hack fragment.
-        FragmentId source = hackFieldIds.get(cause).get(sourceType);
         // Opcode bits and absent Hack fields have no source fragment to connect.
-        if (source != null) {
-            relate(RelationType.MAPS_TO, source, field.id());
+        if (hackFieldId != null) {
+            relate(RelationType.MAPS_TO, hackFieldId, field.id());
         }
     }
 
@@ -516,42 +511,33 @@ public final class CompilationTraceObserver implements CompilationObserver {
         // Field offsets are inclusive positions within the 16-bit word.
         // The opcode has no matching text field in the Hack instruction.
         if (cause instanceof HackInstruction.Address) {
-            addBinaryField(cause, instruction, fragment.id(), BinaryFragmentType.BINARY_OPCODE, null, 0, 0);
+            addBinaryField(instruction, fragment.id(), BinaryFragmentType.BINARY_OPCODE, null, 0, 0);
             addBinaryField(
-                    cause,
                     instruction,
                     fragment.id(),
                     BinaryFragmentType.BINARY_ADDRESS_VALUE,
-                    HackFragmentType.HACK_ADDRESS_VALUE,
+                    hackAddressFieldIds.get(cause),
                     1,
                     15);
         } else {
             // Destination and jump bits exist even when their Hack fields are absent.
-            addBinaryField(cause, instruction, fragment.id(), BinaryFragmentType.BINARY_OPCODE, null, 0, 2);
+            addBinaryField(instruction, fragment.id(), BinaryFragmentType.BINARY_OPCODE, null, 0, 2);
             addBinaryField(
-                    cause,
                     instruction,
                     fragment.id(),
                     BinaryFragmentType.BINARY_COMP,
-                    HackFragmentType.HACK_COMP,
+                    hackComputationFieldIds.get(cause),
                     3,
                     9);
             addBinaryField(
-                    cause,
                     instruction,
                     fragment.id(),
                     BinaryFragmentType.BINARY_DEST,
-                    HackFragmentType.HACK_DEST,
+                    hackDestinationFieldIds.get(cause),
                     10,
                     12);
             addBinaryField(
-                    cause,
-                    instruction,
-                    fragment.id(),
-                    BinaryFragmentType.BINARY_JUMP,
-                    HackFragmentType.HACK_JUMP,
-                    13,
-                    15);
+                    instruction, fragment.id(), BinaryFragmentType.BINARY_JUMP, hackJumpFieldIds.get(cause), 13, 15);
         }
     }
 

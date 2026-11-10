@@ -1,20 +1,29 @@
 package dev.yazzin.backend.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.groups.Tuple.tuple;
 
 import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
 import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
 import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.trace.fragment.BinaryFragmentType;
 import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.trace.fragment.HackFragmentType;
+import dev.yazzin.backend.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.observation.trace.BinaryInstructionFragment;
 import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
+import dev.yazzin.backend.domain.observation.trace.HackInstructionFragment;
 import dev.yazzin.backend.domain.observation.trace.JackSourceFragment;
 import dev.yazzin.backend.domain.observation.trace.VmInstructionFragment;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 import org.assertj.core.api.AbstractAssert;
 
@@ -38,6 +47,82 @@ public final class CompilationObservationsAssert
             assertThat(relation.targets()).containsExactly(target);
         });
         return this;
+    }
+
+    /**
+     * Requires exactly one direct mapping from the specified Hack field to the binary field.
+     * Instruction objects are matched by identity and their field IDs must be unique.
+     *
+     * @param hackInstruction exact Hack instruction object containing the source field
+     * @param hackFieldType source field type
+     * @param binaryInstruction exact binary instruction object containing the target field
+     * @param binaryFieldType target field type
+     */
+    public CompilationObservationsAssert hasOnlyFieldMapping(
+            HackInstruction hackInstruction,
+            HackFragmentType hackFieldType,
+            BinaryInstruction binaryInstruction,
+            BinaryFragmentType binaryFieldType) {
+        FragmentId hackFieldId = hackFieldId(hackInstruction, hackFieldType);
+        FragmentId binaryFieldId = binaryFieldId(binaryInstruction, binaryFieldType);
+        assertThat(actual.relations())
+                .as("%s fragment %s maps only to binary fragment %s", hackFieldType, hackFieldId, binaryFieldId)
+                .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.sources().contains(hackFieldId))
+                .extracting(Relation::sources, Relation::targets)
+                .containsExactly(tuple(Set.of(hackFieldId), Set.of(binaryFieldId)));
+        return this;
+    }
+
+    /**
+     * Requires the specified binary field to have no direct incoming mapping.
+     *
+     * @param binaryInstruction exact binary instruction object containing the field
+     * @param binaryFieldType field type that must have no incoming mapping
+     */
+    public CompilationObservationsAssert hasNoFieldMappingTo(
+            BinaryInstruction binaryInstruction, BinaryFragmentType binaryFieldType) {
+        FragmentId binaryFieldId = binaryFieldId(binaryInstruction, binaryFieldType);
+        assertThat(actual.relations())
+                .as("no fragment maps to binary field %s", binaryFieldType)
+                .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.targets().contains(binaryFieldId))
+                .isEmpty();
+        return this;
+    }
+
+    /** Finds the unique field ID belonging to the exact Hack instruction object. */
+    private FragmentId hackFieldId(HackInstruction hackInstruction, HackFragmentType hackFieldType) {
+        List<HackInstructionFragment> matchingFields = actual.hackInstructions().stream()
+                .filter(observation -> observation.instruction() == hackInstruction
+                        && observation.fragment().type() == hackFieldType)
+                .toList();
+        assertThat(matchingFields)
+                .as("one %s fragment belongs to Hack instruction %s", hackFieldType, hackInstruction)
+                .hasSize(1);
+        FragmentId fieldId = matchingFields.getFirst().fragment().id();
+        assertThat(actual.hackInstructions())
+                .as("Hack field %s has a unique fragment ID", hackFieldType)
+                .filteredOn(observation -> observation.fragment().id().equals(fieldId))
+                .hasSize(1);
+        return fieldId;
+    }
+
+    /** Finds the unique field ID belonging to the exact binary instruction object. */
+    private FragmentId binaryFieldId(BinaryInstruction binaryInstruction, BinaryFragmentType binaryFieldType) {
+        List<BinaryInstructionFragment> matchingFields = actual.binaryInstructions().stream()
+                .filter(observation -> observation.instruction() == binaryInstruction
+                        && observation.fragment().type() == binaryFieldType)
+                .toList();
+        assertThat(matchingFields)
+                .as("one %s fragment belongs to binary instruction %s", binaryFieldType, binaryInstruction)
+                .hasSize(1);
+        FragmentId fieldId = matchingFields.getFirst().fragment().id();
+        assertThat(actual.binaryInstructions())
+                .as("binary field %s has a unique fragment ID", binaryFieldType)
+                .filteredOn(observation -> observation.fragment().id().equals(fieldId))
+                .hasSize(1);
+        return fieldId;
     }
 
     /**
