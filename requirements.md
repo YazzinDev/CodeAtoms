@@ -6,7 +6,7 @@
 - Python 3.10 or later, available as `python` on Windows or `python3` on Linux.
   The launcher uses only the Python standard library. Override the command with
   `make PYTHON=<command> start` or `make PYTHON=<command> stop` if needed.
-- JDK 25, available to Gradle through `JAVA_HOME` or `PATH`.
+- JDK 21 or later, available to Gradle through `JAVA_HOME` or `PATH`.
 - Node.js 22.12 or later in the 22.x or 24.x release lines, or Node.js 26 or
   later, and npm. These versions satisfy the frontend test and build tools.
 - A web browser and free local TCP ports 5173 and 8080.

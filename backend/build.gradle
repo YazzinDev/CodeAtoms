@@ -11,10 +11,12 @@ group = 'dev.yazzin'
 version = '0.0.1-SNAPSHOT'
 
 java {
-	// Compilation and test execution use the same Java version.
-	toolchain {
-		languageVersion = JavaLanguageVersion.of(25)
-	}
+	sourceCompatibility = JavaVersion.VERSION_21
+	targetCompatibility = JavaVersion.VERSION_21
+}
+
+tasks.withType(JavaCompile).configureEach {
+	options.release = 21
 }
 
 repositories {
@@ -187,8 +189,6 @@ tasks.register('exportTraceContractFixture', JavaExec) {
 	dependsOn testClasses
 	classpath = sourceSets.test.runtimeClasspath
 	mainClass = 'dev.yazzin.backend.support.trace.TraceContractJson'
-	// The fixture exporter uses classes compiled with the project's Java toolchain.
-	javaLauncher = javaToolchains.launcherFor(java.toolchain)
 	args layout.projectDirectory.dir('src/test/resources/trace-contract').asFile.absolutePath
 }
 
