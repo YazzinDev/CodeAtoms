@@ -22,15 +22,26 @@ describe("Infrastructure DTO Zod Schemas", () => {
       expect(parseDto).toEqual(valid);
     });
 
-    it("rejects a fragment type outside the API enum", () => {
+    it("accepts a producer-defined fragment type", () => {
       // Arrange
-      const invalid = { id: "F1", type: "NON_EXISTENT_TYPE" };
+      const fragment = { id: "F1", type: "PASCAL_ASSIGNMENT" };
 
       // Act
-      const parsingError = captureThrownError(() => FragmentApiDtoSchema.parse(invalid));
+      const parsedFragment = FragmentApiDtoSchema.parse(fragment);
 
       // Assert
-      expect(parsingError).toBeInstanceOf(Error);
+      expect(parsedFragment).toEqual(fragment);
+    });
+
+    it.each(["", " ", "\t\n"])("rejects a blank fragment type", (fragmentType: string) => {
+      // Arrange
+      const fragment = { id: "F1", type: fragmentType };
+
+      // Act
+      const parsingResult = FragmentApiDtoSchema.safeParse(fragment);
+
+      // Assert
+      expect(parsingResult.success).toBe(false);
     });
   });
 

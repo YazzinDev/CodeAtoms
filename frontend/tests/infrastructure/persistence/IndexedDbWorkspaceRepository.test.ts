@@ -178,7 +178,7 @@ describe("Browser workspace repository", () => {
     expect(restored.workspace).toEqual(workspace);
   });
 
-  it("restores a trace with a producer-defined stage", async () => {
+  it("restores a trace with a producer-defined stage and fragment type", async () => {
     const workspace: SavedWorkspace = {
       ...savedWorkspace(),
       trace: deserializeCompilationTrace(customStageJson),
@@ -189,6 +189,9 @@ describe("Browser workspace repository", () => {
 
     expect(restored.workspace).toEqual(workspace);
     expect(restored.workspace?.trace?.representations[0].stage).toBe("PASCAL_SOURCE");
+    expect(restored.workspace?.trace?.representations[0].fragments[0].type).toBe(
+      "PASCAL_INTEGER_LITERAL",
+    );
   });
 
   it("restores an existing saved trace without changing its stage identifiers", async () => {

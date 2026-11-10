@@ -1,7 +1,10 @@
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
 import { OptimizationRule } from "../../../src/domain/model/compilation/OptimizationStep";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
+import { HackFragmentType } from "../../../src/domain/model/fragment/HackFragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
@@ -52,10 +55,10 @@ export class GraphTestData {
             ],
           },
           fragments: [
-            { id: "J_EXPR", type: FragmentType.BINARY_EXPRESSION },
-            { id: "J_LEFT", type: FragmentType.INTEGER_CONSTANT },
-            { id: "J_OP", type: FragmentType.OPERATOR },
-            { id: "J_RIGHT", type: FragmentType.INTEGER_CONSTANT },
+            { id: "J_EXPR", type: JackFragmentType.BINARY_EXPRESSION },
+            { id: "J_LEFT", type: JackFragmentType.INTEGER_CONSTANT },
+            { id: "J_OP", type: JackFragmentType.OPERATOR },
+            { id: "J_RIGHT", type: JackFragmentType.INTEGER_CONSTANT },
           ],
         },
         {
@@ -76,10 +79,10 @@ export class GraphTestData {
             ],
           },
           fragments: [
-            { id: "A_EXPR", type: FragmentType.BINARY_EXPRESSION_NODE },
-            { id: "A_LEFT", type: FragmentType.INTEGER_CONSTANT_NODE },
-            { id: "A_OP", type: FragmentType.OPERATOR_NODE },
-            { id: "A_RIGHT", type: FragmentType.INTEGER_CONSTANT_NODE },
+            { id: "A_EXPR", type: AstFragmentType.BINARY_EXPRESSION_NODE },
+            { id: "A_LEFT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+            { id: "A_OP", type: AstFragmentType.OPERATOR_NODE },
+            { id: "A_RIGHT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
           ],
         },
       ],
@@ -141,10 +144,10 @@ export class GraphTestData {
         ],
       },
       fragments: [
-        { id: "V_EXPR", type: FragmentType.VM_INSTRUCTION_BLOCK },
-        { id: "V_PUSH2", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_PUSH3", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_ADD", type: FragmentType.ARITHMETIC_INSTRUCTION },
+        { id: "V_EXPR", type: VmFragmentType.VM_INSTRUCTION_BLOCK },
+        { id: "V_PUSH2", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_PUSH3", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_ADD", type: VmFragmentType.ARITHMETIC_INSTRUCTION },
       ],
     });
 
@@ -238,9 +241,9 @@ export class GraphTestData {
             ],
           },
           fragments: [
-            { id: "S_BLOCK", type: FragmentType.STATEMENT_BLOCK_NODE },
-            { id: "S1", type: FragmentType.LET_STATEMENT_NODE },
-            { id: "S2", type: FragmentType.LET_STATEMENT_NODE },
+            { id: "S_BLOCK", type: AstFragmentType.STATEMENT_BLOCK_NODE },
+            { id: "S1", type: AstFragmentType.LET_STATEMENT_NODE },
+            { id: "S2", type: AstFragmentType.LET_STATEMENT_NODE },
           ],
         },
         {
@@ -261,10 +264,10 @@ export class GraphTestData {
             ],
           },
           fragments: [
-            { id: "T_BLOCK", type: FragmentType.STATEMENT_BLOCK_NODE },
-            { id: "T1", type: FragmentType.LET_STATEMENT_NODE },
-            { id: "T2", type: FragmentType.LET_STATEMENT_NODE },
-            { id: "T3", type: FragmentType.LET_STATEMENT_NODE },
+            { id: "T_BLOCK", type: AstFragmentType.STATEMENT_BLOCK_NODE },
+            { id: "T1", type: AstFragmentType.LET_STATEMENT_NODE },
+            { id: "T2", type: AstFragmentType.LET_STATEMENT_NODE },
+            { id: "T3", type: AstFragmentType.LET_STATEMENT_NODE },
           ],
         },
       ],
@@ -393,7 +396,7 @@ export class GraphTestData {
           },
         ],
       },
-      fragments: [{ id: "V_PUSH5", type: FragmentType.MEMORY_ACCESS_INSTRUCTION }],
+      fragments: [{ id: "V_PUSH5", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION }],
     });
 
     relations.push({
@@ -439,7 +442,7 @@ export class GraphTestData {
               },
             ],
           },
-          fragments: [{ id: "V_ADD", type: FragmentType.ARITHMETIC_INSTRUCTION }],
+          fragments: [{ id: "V_ADD", type: VmFragmentType.ARITHMETIC_INSTRUCTION }],
         },
         {
           id: "REP_HACK_ADD",
@@ -475,12 +478,12 @@ export class GraphTestData {
             ],
           },
           fragments: [
-            { id: "H_ADD_BLOCK", type: FragmentType.HACK_INSTRUCTION_BLOCK },
-            { id: "H_SP", type: FragmentType.A_INSTRUCTION },
-            { id: "H_DEC", type: FragmentType.C_INSTRUCTION },
-            { id: "H_LOAD", type: FragmentType.C_INSTRUCTION },
-            { id: "H_PREV", type: FragmentType.C_INSTRUCTION },
-            { id: "H_WRITE", type: FragmentType.C_INSTRUCTION },
+            { id: "H_ADD_BLOCK", type: HackFragmentType.HACK_INSTRUCTION_BLOCK },
+            { id: "H_SP", type: HackFragmentType.A_INSTRUCTION },
+            { id: "H_DEC", type: HackFragmentType.C_INSTRUCTION },
+            { id: "H_LOAD", type: HackFragmentType.C_INSTRUCTION },
+            { id: "H_PREV", type: HackFragmentType.C_INSTRUCTION },
+            { id: "H_WRITE", type: HackFragmentType.C_INSTRUCTION },
           ],
         },
       ],
@@ -530,7 +533,7 @@ export class GraphTestData {
           },
         ],
       },
-      fragments: [{ id: "J_EXPR", type: FragmentType.BINARY_EXPRESSION }],
+      fragments: [{ id: "J_EXPR", type: JackFragmentType.BINARY_EXPRESSION }],
     };
 
     const originalAst: Representation = this.createOriginalMultiplicationAstRepresentation(1);
@@ -660,10 +663,10 @@ export class GraphTestData {
         ],
       },
       fragments: [
-        { id: "B_EXPR", type: FragmentType.BINARY_EXPRESSION_NODE },
-        { id: "B_LEFT", type: FragmentType.INTEGER_CONSTANT_NODE },
-        { id: "B_OP", type: FragmentType.OPERATOR_NODE },
-        { id: "B_RIGHT", type: FragmentType.INTEGER_CONSTANT_NODE },
+        { id: "B_EXPR", type: AstFragmentType.BINARY_EXPRESSION_NODE },
+        { id: "B_LEFT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+        { id: "B_OP", type: AstFragmentType.OPERATOR_NODE },
+        { id: "B_RIGHT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
       ],
     };
   }
@@ -681,7 +684,7 @@ export class GraphTestData {
       content: {
         roots: [{ fragmentId: "C_VALUE", label: "5", children: [] }],
       },
-      fragments: [{ id: "C_VALUE", type: FragmentType.INTEGER_CONSTANT_NODE }],
+      fragments: [{ id: "C_VALUE", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
     };
   }
 

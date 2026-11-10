@@ -7,7 +7,7 @@ import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilde
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
@@ -324,7 +324,7 @@ function createRepresentation(representationId: string, fragmentIds: FragmentId[
     },
     fragments: fragmentIds.map((fragmentId) => ({
       id: fragmentId,
-      type: FragmentType.INTEGER_CONSTANT_NODE,
+      type: AstFragmentType.INTEGER_CONSTANT_NODE,
     })),
   };
 }

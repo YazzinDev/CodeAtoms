@@ -13,7 +13,10 @@ import { resolveMutedTextRanges } from "../../../src/presentation/codemirror/hig
 import { FragmentRangeIndex } from "../../../src/presentation/codemirror/content/FragmentRangeIndex";
 import type { TextContent } from "../../../src/domain/model/representation/content/TextContent";
 import { resolveRelatedFragments } from "../../../src/presentation/hooks/useRelatedFragmentIds";
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
+import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
+import { HackFragmentType } from "../../../src/domain/model/fragment/HackFragmentType";
+import { BinaryFragmentType } from "../../../src/domain/model/fragment/BinaryFragmentType";
 import { getNextSelectedFragmentId } from "../../../src/application/services/FragmentSelectionService";
 
 describe("Live Spring traces through binary", () => {
@@ -38,14 +41,14 @@ describe("Live Spring traces through binary", () => {
     const hackInstructionId = hackContent.fragmentMappings.find(
       (fragmentMapping) =>
         graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
-          FragmentType.C_INSTRUCTION &&
+          HackFragmentType.C_INSTRUCTION &&
         fragmentMapping.ranges.some((textRange) => textRange.startOffset === instructionOffset),
     )!.fragmentId;
     const binaryWordId = [
       ...resolveRelatedFragments(graphIndices, hackInstructionId).directFragmentIds,
     ].find(
       (fragmentId) =>
-        graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.BINARY_INSTRUCTION,
+        graphIndices.fragmentById.get(fragmentId)?.type === BinaryFragmentType.BINARY_INSTRUCTION,
     )!;
     const binaryFieldId = graphIndices.childrenByFragmentId.get(binaryWordId)![0];
     const hackBlockId = graphIndices.parentByFragmentId.get(hackInstructionId)!;
@@ -53,7 +56,8 @@ describe("Live Spring traces through binary", () => {
       ...resolveRelatedFragments(graphIndices, hackBlockId).directFragmentIds,
     ].find(
       (fragmentId) =>
-        graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.FUNCTION_CALL_INSTRUCTION,
+        graphIndices.fragmentById.get(fragmentId)?.type ===
+        VmFragmentType.FUNCTION_CALL_INSTRUCTION,
     )!;
     const vmBlockId = graphIndices.parentByFragmentId.get(vmCommandId)!;
     const select = (clickedFragmentId: string, selectedFragmentId: string): string =>
@@ -95,7 +99,7 @@ describe("Live Spring traces through binary", () => {
     const hackLine = hackContent.fragmentMappings.find(
       (fragmentMapping) =>
         graphIndices.fragmentById.get(fragmentMapping.fragmentId)?.type ===
-          FragmentType.C_INSTRUCTION &&
+          HackFragmentType.C_INSTRUCTION &&
         fragmentMapping.ranges.some((textRange) => textRange.startOffset === hackLineOffset),
     )!.fragmentId;
     const vmCommand = new FragmentRangeIndex(vmContent, depths).findMostSpecificFragmentIdAt(
@@ -132,7 +136,8 @@ describe("Live Spring traces through binary", () => {
     ).findMostSpecificFragmentIdAt(computationOffset)!;
     const related = resolveRelatedFragments(graphIndices, computationId);
     const binaryField = [...related.directFragmentIds].find(
-      (fragmentId) => graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.BINARY_COMP,
+      (fragmentId) =>
+        graphIndices.fragmentById.get(fragmentId)?.type === BinaryFragmentType.BINARY_COMP,
     );
     const binaryContent = trace.representations.find(
       (representation) => representation.stage === "BINARY",
@@ -142,7 +147,7 @@ describe("Live Spring traces through binary", () => {
     )!.ranges[0];
 
     // Assert
-    expect(graphIndices.fragmentById.get(computationId)?.type).toBe(FragmentType.HACK_COMP);
+    expect(graphIndices.fragmentById.get(computationId)?.type).toBe(HackFragmentType.HACK_COMP);
     expect(binaryField).toBeDefined();
     expect(binaryContent.text.slice(binaryRange.startOffset, binaryRange.endOffset + 1)).toBe(
       "1110111",
@@ -194,7 +199,8 @@ describe("Live Spring traces through binary", () => {
     const content = source.content as TextContent;
     const fragmentId = content.fragmentMappings.find(
       (mapping) =>
-        graphIndices.fragmentById.get(mapping.fragmentId)?.type === FragmentType.BINARY_EXPRESSION,
+        graphIndices.fragmentById.get(mapping.fragmentId)?.type ===
+        JackFragmentType.BINARY_EXPRESSION,
     )!.fragmentId;
 
     // Act

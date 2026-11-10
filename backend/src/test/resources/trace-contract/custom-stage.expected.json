@@ -11,7 +11,7 @@
           { "fragmentId": "VALUE", "ranges": [{ "startOffset": 0, "endOffset": 1 }] }
         ]
       },
-      "fragments": [{ "id": "VALUE", "type": "INTEGER_CONSTANT" }],
+      "fragments": [{ "id": "VALUE", "type": "PASCAL_INTEGER_LITERAL" }],
       "sourceFile": "Example.pas"
     }
   ],

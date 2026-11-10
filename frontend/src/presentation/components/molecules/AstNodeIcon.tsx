@@ -1,6 +1,7 @@
 import "./AstNodeIcon.css";
 import { SvgIcon } from "../atoms/SvgIcon";
-import { FragmentType } from "../../../domain/model/fragment/FragmentType";
+import { AstFragmentType } from "../../../domain/model/fragment/AstFragmentType";
+import type { FragmentType } from "../../../domain/model/fragment/FragmentType";
 import classIconUrl from "../../assets/icons/ast/class.svg";
 import subroutineIconUrl from "../../assets/icons/ast/subroutine.svg";
 import statementIconUrl from "../../assets/icons/ast/statement.svg";
@@ -94,30 +95,30 @@ const CATEGORY_ICON_DEFINITIONS: Record<NodeCategory, CategoryIconDefinition> = 
   },
 };
 
-const AST_NODE_CATEGORIES: Partial<Record<FragmentType, NodeCategory>> = {
-  [FragmentType.CLASS_NODE]: "class",
-  [FragmentType.CLASS_VAR_DEC_NODE]: "variable",
-  [FragmentType.SUBROUTINE_NODE]: "subroutine",
-  [FragmentType.PARAMETER_NODE]: "variable",
-  [FragmentType.VAR_DEC_NODE]: "variable",
-  [FragmentType.LET_STATEMENT_NODE]: "statement",
-  [FragmentType.IF_STATEMENT_NODE]: "statement",
-  [FragmentType.WHILE_STATEMENT_NODE]: "statement",
-  [FragmentType.DO_STATEMENT_NODE]: "statement",
-  [FragmentType.RETURN_STATEMENT_NODE]: "statement",
-  [FragmentType.STATEMENT_BLOCK_NODE]: "statement",
-  [FragmentType.BINARY_EXPRESSION_NODE]: "expression",
-  [FragmentType.UNARY_EXPRESSION_NODE]: "expression",
-  [FragmentType.OPERATOR_NODE]: "expression",
-  [FragmentType.ARRAY_ACCESS_NODE]: "array",
-  [FragmentType.ASSIGNMENT_TARGET_NODE]: "target",
-  [FragmentType.SUBROUTINE_CALL_NODE]: "subroutine",
-  [FragmentType.VARIABLE_NODE]: "variable",
-  [FragmentType.VARIABLE_REFERENCE_NODE]: "variable",
-  [FragmentType.INTEGER_CONSTANT_NODE]: "integer",
-  [FragmentType.STRING_CONSTANT_NODE]: "string",
-  [FragmentType.KEYWORD_CONSTANT_NODE]: "keyword",
-};
+const AST_NODE_CATEGORIES = new Map<FragmentType, NodeCategory>([
+  [AstFragmentType.CLASS_NODE, "class"],
+  [AstFragmentType.CLASS_VAR_DEC_NODE, "variable"],
+  [AstFragmentType.SUBROUTINE_NODE, "subroutine"],
+  [AstFragmentType.PARAMETER_NODE, "variable"],
+  [AstFragmentType.VAR_DEC_NODE, "variable"],
+  [AstFragmentType.LET_STATEMENT_NODE, "statement"],
+  [AstFragmentType.IF_STATEMENT_NODE, "statement"],
+  [AstFragmentType.WHILE_STATEMENT_NODE, "statement"],
+  [AstFragmentType.DO_STATEMENT_NODE, "statement"],
+  [AstFragmentType.RETURN_STATEMENT_NODE, "statement"],
+  [AstFragmentType.STATEMENT_BLOCK_NODE, "statement"],
+  [AstFragmentType.BINARY_EXPRESSION_NODE, "expression"],
+  [AstFragmentType.UNARY_EXPRESSION_NODE, "expression"],
+  [AstFragmentType.OPERATOR_NODE, "expression"],
+  [AstFragmentType.ARRAY_ACCESS_NODE, "array"],
+  [AstFragmentType.ASSIGNMENT_TARGET_NODE, "target"],
+  [AstFragmentType.SUBROUTINE_CALL_NODE, "subroutine"],
+  [AstFragmentType.VARIABLE_NODE, "variable"],
+  [AstFragmentType.VARIABLE_REFERENCE_NODE, "variable"],
+  [AstFragmentType.INTEGER_CONSTANT_NODE, "integer"],
+  [AstFragmentType.STRING_CONSTANT_NODE, "string"],
+  [AstFragmentType.KEYWORD_CONSTANT_NODE, "keyword"],
+]);
 
 /**
  * Visual symbol differentiating AST node categories.
@@ -125,7 +126,9 @@ const AST_NODE_CATEGORIES: Partial<Record<FragmentType, NodeCategory>> = {
  */
 export function AstNodeIcon(props: AstNodeIconProps) {
   const nodeCategory: NodeCategory =
-    props.fragmentType === undefined ? "leaf" : (AST_NODE_CATEGORIES[props.fragmentType] ?? "leaf");
+    props.fragmentType === undefined
+      ? "leaf"
+      : (AST_NODE_CATEGORIES.get(props.fragmentType) ?? "leaf");
   const iconDefinition: CategoryIconDefinition = CATEGORY_ICON_DEFINITIONS[nodeCategory];
 
   return (

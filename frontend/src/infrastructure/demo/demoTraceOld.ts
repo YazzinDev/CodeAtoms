@@ -1,6 +1,8 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import { FragmentType } from "../../domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../domain/model/fragment/VmFragmentType";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import { JackStage } from "../../domain/model/representation/JackStage";
 
@@ -49,12 +51,12 @@ export const demoTraceOld: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "J_LET", type: FragmentType.LET_STATEMENT },
-        { id: "J_TARGET", type: FragmentType.ASSIGNMENT_TARGET },
-        { id: "J_EXPR", type: FragmentType.BINARY_EXPRESSION },
-        { id: "J_LEFT", type: FragmentType.INTEGER_CONSTANT },
-        { id: "J_OP", type: FragmentType.OPERATOR },
-        { id: "J_RIGHT", type: FragmentType.INTEGER_CONSTANT },
+        { id: "J_LET", type: JackFragmentType.LET_STATEMENT },
+        { id: "J_TARGET", type: JackFragmentType.ASSIGNMENT_TARGET },
+        { id: "J_EXPR", type: JackFragmentType.BINARY_EXPRESSION },
+        { id: "J_LEFT", type: JackFragmentType.INTEGER_CONSTANT },
+        { id: "J_OP", type: JackFragmentType.OPERATOR },
+        { id: "J_RIGHT", type: JackFragmentType.INTEGER_CONSTANT },
       ],
     },
     {
@@ -98,12 +100,12 @@ export const demoTraceOld: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "A_LET", type: FragmentType.LET_STATEMENT_NODE },
-        { id: "A_TARGET", type: FragmentType.ASSIGNMENT_TARGET_NODE },
-        { id: "A_EXPR", type: FragmentType.BINARY_EXPRESSION_NODE },
-        { id: "A_LEFT", type: FragmentType.INTEGER_CONSTANT_NODE },
-        { id: "A_OP", type: FragmentType.OPERATOR_NODE },
-        { id: "A_RIGHT", type: FragmentType.INTEGER_CONSTANT_NODE },
+        { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },
+        { id: "A_TARGET", type: AstFragmentType.ASSIGNMENT_TARGET_NODE },
+        { id: "A_EXPR", type: AstFragmentType.BINARY_EXPRESSION_NODE },
+        { id: "A_LEFT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+        { id: "A_OP", type: AstFragmentType.OPERATOR_NODE },
+        { id: "A_RIGHT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
       ],
     },
     {
@@ -140,12 +142,12 @@ export const demoTraceOld: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "V_LET", type: FragmentType.VM_INSTRUCTION_BLOCK },
-        { id: "V_EXPR", type: FragmentType.VM_INSTRUCTION_BLOCK },
-        { id: "V_PUSH2", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_PUSH3", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_ADD", type: FragmentType.ARITHMETIC_INSTRUCTION },
-        { id: "V_POP", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_LET", type: VmFragmentType.VM_INSTRUCTION_BLOCK },
+        { id: "V_EXPR", type: VmFragmentType.VM_INSTRUCTION_BLOCK },
+        { id: "V_PUSH2", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_PUSH3", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_ADD", type: VmFragmentType.ARITHMETIC_INSTRUCTION },
+        { id: "V_POP", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
       ],
     },
   ],

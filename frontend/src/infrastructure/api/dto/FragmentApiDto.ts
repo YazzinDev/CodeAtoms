@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { FragmentType } from "../../../domain/model/fragment/FragmentType";
 
 /**
- * Zod schema matching the FragmentType domain enum.
+ * Fragment categories are supplied by the trace producer.
  */
-export const FragmentTypeApiDtoSchema = z.enum(FragmentType);
+export const FragmentTypeApiDtoSchema = z
+  .string()
+  .refine((fragmentType: string) => fragmentType.trim().length > 0);
 export type FragmentTypeApiDto = z.infer<typeof FragmentTypeApiDtoSchema>;
 
 /**

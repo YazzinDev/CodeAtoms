@@ -47,7 +47,6 @@ public final class TraceContractJson {
                 CUSTOM_STAGE_EXPECTED,
                 objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.customStageTrace())));
         Map<String, Object> enumCatalog = new LinkedHashMap<>();
-        enumCatalog.put("fragmentTypes", TraceContractFixtures.fragmentTypes());
         enumCatalog.put("relationTypes", List.of(RelationType.values()));
         enumCatalog.put("optimizationRules", List.of(OptimizationRule.values()));
         documents.put(ENUMS_EXPECTED, objectMapper.valueToTree(enumCatalog));

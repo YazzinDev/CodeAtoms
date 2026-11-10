@@ -4,7 +4,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
-import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
+import { AstFragmentType } from "../../../../src/domain/model/fragment/AstFragmentType";
 import { renderStatic } from "../../support/renderStatic";
 
 type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
@@ -58,11 +58,11 @@ afterEach(() => {
 describe("Tree representation", () => {
   it("displays AST labels and exposes them to screen readers", () => {
     const labels = [
-      { id: "method", label: "Method UPPER.RUN", type: FragmentType.SUBROUTINE_NODE },
-      { id: "local", label: "Local int VALUE", type: FragmentType.VAR_DEC_NODE },
-      { id: "operator", label: "Operator Less than", type: FragmentType.OPERATOR_NODE },
-      { id: "keyword", label: "Keyword True", type: FragmentType.KEYWORD_CONSTANT_NODE },
-      { id: "string", label: 'String "LOCAL METHOD"', type: FragmentType.STRING_CONSTANT_NODE },
+      { id: "method", label: "Method UPPER.RUN", type: AstFragmentType.SUBROUTINE_NODE },
+      { id: "local", label: "Local int VALUE", type: AstFragmentType.VAR_DEC_NODE },
+      { id: "operator", label: "Operator Less than", type: AstFragmentType.OPERATOR_NODE },
+      { id: "keyword", label: "Keyword True", type: AstFragmentType.KEYWORD_CONSTANT_NODE },
+      { id: "string", label: 'String "LOCAL METHOD"', type: AstFragmentType.STRING_CONSTANT_NODE },
     ];
     const view = renderStatic(
       createElement(
@@ -237,6 +237,26 @@ describe("Tree representation", () => {
     fireEvent.click(view.getByRole("option", { name: "Child, depth 2" }));
 
     // Assert
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
+  });
+
+  it("displays and selects a fragment with a producer-defined type", () => {
+    // Arrange
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
+    const onFragmentClick = vi.fn();
+    const props = treeProps({
+      onFragmentClick,
+      fragmentById: new Map([["child", { id: "child", type: "PASCAL_ASSIGNMENT" }]]),
+    });
+    const view = render(createElement(TreeRepresentationViewer, props));
+
+    // Act
+    const childRow = view.getByRole("option", { name: "Child, depth 2" });
+    fireEvent.click(childRow);
+
+    // Assert
+    expect(childRow.querySelector('[title="Terminal / Literal"]')).not.toBeNull();
     expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
   });
 

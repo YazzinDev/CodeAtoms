@@ -1,10 +1,11 @@
 import { z } from "zod";
-import { FragmentType } from "../../../domain/model/fragment/FragmentType";
 
 /**
- * Zod schema matching the FragmentType domain enum.
+ * Stored traces retain fragment categories supplied by their producer.
  */
-export const FragmentTypeDbDtoSchema = z.enum(FragmentType);
+export const FragmentTypeDbDtoSchema = z
+  .string()
+  .refine((fragmentType: string) => fragmentType.trim().length > 0);
 export type FragmentTypeDbDto = z.infer<typeof FragmentTypeDbDtoSchema>;
 
 /**

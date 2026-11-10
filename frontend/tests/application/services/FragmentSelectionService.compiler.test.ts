@@ -11,7 +11,9 @@ import {
   fragmentHighlightExtension,
   setFragmentHighlights,
 } from "../../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import { JackStage } from "../../../src/domain/model/representation/JackStage";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
@@ -66,7 +68,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
       .flatMap((relation) => [...relation.targets])
       .find(
         (fragmentId) =>
-          graphIndices.fragmentById.get(fragmentId)?.type === FragmentType.VM_INSTRUCTION_BLOCK,
+          graphIndices.fragmentById.get(fragmentId)?.type === VmFragmentType.VM_INSTRUCTION_BLOCK,
       )!;
   }
 
@@ -86,7 +88,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     return vmRepresentation.fragments.find((fragment) => {
       // Skip groups and instructions whose text does not match the requested instruction.
       if (
-        fragment.type === FragmentType.VM_INSTRUCTION_BLOCK ||
+        fragment.type === VmFragmentType.VM_INSTRUCTION_BLOCK ||
         readVmTextForFragmentRanges(fragment.id)[0] !== instructionText
       ) {
         return false;
@@ -177,7 +179,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
       selectContextualFinalAstFragmentIds(returnSelection).map(
         (fragmentId) => graphIndices.fragmentById.get(fragmentId)!.type,
       ),
-    ).toEqual([FragmentType.RETURN_STATEMENT_NODE]);
+    ).toEqual([AstFragmentType.RETURN_STATEMENT_NODE]);
   });
 
   it("selects both target ranges together without the right-hand array expression", () => {
@@ -239,7 +241,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
       selectDirectFinalAstFragmentIds(indexSelection).map(
         (fragmentId) => graphIndices.fragmentById.get(fragmentId)!.type,
       ),
-    ).toEqual([FragmentType.VARIABLE_REFERENCE_NODE]);
+    ).toEqual([AstFragmentType.VARIABLE_REFERENCE_NODE]);
   });
 
   it.each(["if-goto IF_TRUE_0", "goto WHILE_TEST_1"])(
@@ -272,7 +274,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     const declarationId = new FragmentRangeIndex(jackContent).findMostSpecificFragmentIdAt(
       jackContent.text.indexOf("var int"),
     )!;
-    expect(graphIndices.fragmentById.get(declarationId)!.type).toBe(FragmentType.LOCAL_VAR_DEC);
+    expect(graphIndices.fragmentById.get(declarationId)!.type).toBe(JackFragmentType.LOCAL_VAR_DEC);
     const selection = traverseRepresentationsBreadthFirst(declarationId, graphIndices);
     expect(new Set(selectDirectFinalAstFragmentIds(selection))).toEqual(
       new Set([

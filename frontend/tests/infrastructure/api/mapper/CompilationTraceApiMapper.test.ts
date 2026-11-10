@@ -6,7 +6,7 @@ import { RelationApiMapper } from "../../../../src/infrastructure/api/mapper/Rel
 import { FragmentApiMapper } from "../../../../src/infrastructure/api/mapper/FragmentApiMapper";
 import { RepresentationContentApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationContentApiMapper";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
-import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../../src/domain/model/fragment/JackFragmentType";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
 import type { TreeContent } from "../../../../src/domain/model/representation/content/TreeContent";
 
@@ -56,7 +56,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       // Arrange
       const fragment = {
         id: "FRAG_1",
-        type: FragmentType.LET_STATEMENT,
+        type: JackFragmentType.LET_STATEMENT,
       };
 
       // Act

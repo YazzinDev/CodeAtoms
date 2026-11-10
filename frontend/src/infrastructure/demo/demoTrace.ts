@@ -1,7 +1,12 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../domain/model/fragment/Fragment";
-import { FragmentType } from "../../domain/model/fragment/FragmentType";
+import type { FragmentType } from "../../domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../domain/model/fragment/VmFragmentType";
+import { HackFragmentType } from "../../domain/model/fragment/HackFragmentType";
+import { BinaryFragmentType } from "../../domain/model/fragment/BinaryFragmentType";
 import type { Relation } from "../../domain/model/relation/Relation";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
@@ -46,10 +51,10 @@ export const demoTrace: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "J_LET", type: FragmentType.LET_STATEMENT },
-        { id: "J_TARGET", type: FragmentType.ASSIGNMENT_TARGET },
-        { id: "J_INDEX", type: FragmentType.VARIABLE_REFERENCE },
-        { id: "J_VALUE", type: FragmentType.INTEGER_CONSTANT },
+        { id: "J_LET", type: JackFragmentType.LET_STATEMENT },
+        { id: "J_TARGET", type: JackFragmentType.ASSIGNMENT_TARGET },
+        { id: "J_INDEX", type: JackFragmentType.VARIABLE_REFERENCE },
+        { id: "J_VALUE", type: JackFragmentType.INTEGER_CONSTANT },
       ],
     },
     {
@@ -85,10 +90,10 @@ export const demoTrace: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "A_LET", type: FragmentType.LET_STATEMENT_NODE },
-        { id: "A_TARGET", type: FragmentType.ASSIGNMENT_TARGET_NODE },
-        { id: "A_INDEX", type: FragmentType.VARIABLE_REFERENCE_NODE },
-        { id: "A_VALUE", type: FragmentType.INTEGER_CONSTANT_NODE },
+        { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },
+        { id: "A_TARGET", type: AstFragmentType.ASSIGNMENT_TARGET_NODE },
+        { id: "A_INDEX", type: AstFragmentType.VARIABLE_REFERENCE_NODE },
+        { id: "A_VALUE", type: AstFragmentType.INTEGER_CONSTANT_NODE },
       ],
     },
     {
@@ -156,16 +161,16 @@ export const demoTrace: CompilationTrace = {
         ],
       },
       fragments: [
-        { id: "V_LET", type: FragmentType.VM_INSTRUCTION_BLOCK },
-        { id: "V_TARGET", type: FragmentType.VM_INSTRUCTION_BLOCK },
-        { id: "V_ARRAY_BASE", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_INDEX", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_ADDRESS_ADD", type: FragmentType.ARITHMETIC_INSTRUCTION },
-        { id: "V_VALUE", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_SAVE_VALUE", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_SET_POINTER", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_RESTORE_VALUE", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
-        { id: "V_WRITE_ELEMENT", type: FragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_LET", type: VmFragmentType.VM_INSTRUCTION_BLOCK },
+        { id: "V_TARGET", type: VmFragmentType.VM_INSTRUCTION_BLOCK },
+        { id: "V_ARRAY_BASE", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_INDEX", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_ADDRESS_ADD", type: VmFragmentType.ARITHMETIC_INSTRUCTION },
+        { id: "V_VALUE", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_SAVE_VALUE", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_SET_POINTER", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_RESTORE_VALUE", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
+        { id: "V_WRITE_ELEMENT", type: VmFragmentType.MEMORY_ACCESS_INSTRUCTION },
       ],
     },
     ...machineTrace.representations,
@@ -391,10 +396,10 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
         addFragmentWithTextRanges(
           id,
           binary
-            ? FragmentType.BINARY_INSTRUCTION
+            ? BinaryFragmentType.BINARY_INSTRUCTION
             : address
-              ? FragmentType.A_INSTRUCTION
-              : FragmentType.C_INSTRUCTION,
+              ? HackFragmentType.A_INSTRUCTION
+              : HackFragmentType.C_INSTRUCTION,
           createTextRanges(offset, offset + text.length - 1),
         );
         const fields: FragmentId[] = [];
@@ -416,12 +421,17 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
           }
         }
         if (binary) {
-          addInstructionFieldFragment("OPCODE", FragmentType.BINARY_OPCODE, 0, address ? 0 : 2);
+          addInstructionFieldFragment(
+            "OPCODE",
+            BinaryFragmentType.BINARY_OPCODE,
+            0,
+            address ? 0 : 2,
+          );
         }
         if (address) {
           addInstructionFieldFragment(
             "ADDRESS",
-            binary ? FragmentType.BINARY_ADDRESS_VALUE : FragmentType.HACK_ADDRESS_VALUE,
+            binary ? BinaryFragmentType.BINARY_ADDRESS_VALUE : HackFragmentType.HACK_ADDRESS_VALUE,
             1,
             text.length - 1,
           );
@@ -429,19 +439,19 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
           const equals = assembly.indexOf("=");
           addInstructionFieldFragment(
             "DEST",
-            binary ? FragmentType.BINARY_DEST : FragmentType.HACK_DEST,
+            binary ? BinaryFragmentType.BINARY_DEST : HackFragmentType.HACK_DEST,
             binary ? 10 : 0,
             binary ? 12 : equals - 1,
           );
           addInstructionFieldFragment(
             "COMP",
-            binary ? FragmentType.BINARY_COMP : FragmentType.HACK_COMP,
+            binary ? BinaryFragmentType.BINARY_COMP : HackFragmentType.HACK_COMP,
             binary ? 3 : equals + 1,
             binary ? 9 : assembly.length - 1,
           );
           if (binary) {
             // An absent assembly jump still occupies three bits in the word.
-            addInstructionFieldFragment("JUMP", FragmentType.BINARY_JUMP, 13, 15);
+            addInstructionFieldFragment("JUMP", BinaryFragmentType.BINARY_JUMP, 13, 15);
           }
         }
         addFragmentRelation(RelationType.CONTAINS, id, ...fields);
@@ -455,7 +465,9 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
       const blockId = `${prefix}_${block.part}`;
       addFragmentWithTextRanges(
         blockId,
-        binary ? FragmentType.BINARY_INSTRUCTION_BLOCK : FragmentType.HACK_INSTRUCTION_BLOCK,
+        binary
+          ? BinaryFragmentType.BINARY_INSTRUCTION_BLOCK
+          : HackFragmentType.HACK_INSTRUCTION_BLOCK,
         createTextRanges(start, offset - 2),
       );
       addFragmentRelation(RelationType.CONTAINS, blockId, ...children);
@@ -465,7 +477,9 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     // The semantic target spans disjoint regions around the value expression.
     addFragmentWithTextRanges(
       `${prefix}_TARGET`,
-      binary ? FragmentType.BINARY_INSTRUCTION_BLOCK : FragmentType.HACK_INSTRUCTION_BLOCK,
+      binary
+        ? BinaryFragmentType.BINARY_INSTRUCTION_BLOCK
+        : HackFragmentType.HACK_INSTRUCTION_BLOCK,
       targetParts.flatMap(
         (block) =>
           fragmentMappings.find((mapping) => mapping.fragmentId === `${prefix}_${block.part}`)!
@@ -474,7 +488,9 @@ function createArrayAssignmentMachineTrace(): CompilationTrace {
     );
     addFragmentWithTextRanges(
       `${prefix}_LET`,
-      binary ? FragmentType.BINARY_INSTRUCTION_BLOCK : FragmentType.HACK_INSTRUCTION_BLOCK,
+      binary
+        ? BinaryFragmentType.BINARY_INSTRUCTION_BLOCK
+        : HackFragmentType.HACK_INSTRUCTION_BLOCK,
       createTextRanges(0, offset - 2),
     );
     addFragmentRelation(

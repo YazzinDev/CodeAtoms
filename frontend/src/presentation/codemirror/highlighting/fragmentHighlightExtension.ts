@@ -17,7 +17,7 @@ import {
 } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../domain/model/fragment/Fragment";
-import { FragmentType } from "../../../domain/model/fragment/FragmentType";
+import { BinaryFragmentType } from "../../../domain/model/fragment/BinaryFragmentType";
 import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { BinaryLineAddressMarker } from "./BinaryLineAddressMarker";
@@ -150,7 +150,7 @@ function indexFragmentHighlightRanges(
   for (const fragmentMapping of content.fragmentMappings) {
     // Address fragments use their instruction's range to locate the line number, not to color its bits.
     const rangesByFragmentId =
-      fragmentById.get(fragmentMapping.fragmentId)?.type === FragmentType.BINARY_LINE_ADDRESS
+      fragmentById.get(fragmentMapping.fragmentId)?.type === BinaryFragmentType.BINARY_LINE_ADDRESS
         ? addressRangesByFragmentId
         : characterRangesByFragmentId;
     const existingRanges: SelectionRange[] =

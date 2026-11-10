@@ -2,7 +2,12 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import type { Fragment } from "../../domain/model/fragment/Fragment";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import { FragmentType } from "../../domain/model/fragment/FragmentType";
+import type { FragmentType } from "../../domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../domain/model/fragment/VmFragmentType";
+import { HackFragmentType } from "../../domain/model/fragment/HackFragmentType";
+import { BinaryFragmentType } from "../../domain/model/fragment/BinaryFragmentType";
 import type { Relation } from "../../domain/model/relation/Relation";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { Representation } from "../../domain/model/representation/Representation";
@@ -70,12 +75,12 @@ function createTreeNode(fragmentId: FragmentId, label: string, ...children: Tree
 function createConstantFoldingDemoTrace(): CompilationTrace {
   const relations: Relation[] = [];
   const jack = createTextRepresentation("REP_JACK", JackStage.JACK, "Jack", 0, "let x = 2 + 3;", [
-    ["J_LET", FragmentType.LET_STATEMENT, 0, 13],
-    ["J_TARGET", FragmentType.ASSIGNMENT_TARGET, 4, 4],
-    ["J_EXPRESSION", FragmentType.BINARY_EXPRESSION, 8, 12],
-    ["J_LEFT", FragmentType.INTEGER_CONSTANT, 8, 8],
-    ["J_OPERATOR", FragmentType.OPERATOR, 10, 10],
-    ["J_RIGHT", FragmentType.INTEGER_CONSTANT, 12, 12],
+    ["J_LET", JackFragmentType.LET_STATEMENT, 0, 13],
+    ["J_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
+    ["J_EXPRESSION", JackFragmentType.BINARY_EXPRESSION, 8, 12],
+    ["J_LEFT", JackFragmentType.INTEGER_CONSTANT, 8, 8],
+    ["J_OPERATOR", JackFragmentType.OPERATOR, 10, 10],
+    ["J_RIGHT", JackFragmentType.INTEGER_CONSTANT, 12, 12],
   ]);
   const ast: Representation = {
     id: "REP_AST",
@@ -100,12 +105,12 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       ],
     },
     fragments: [
-      { id: "A_LET", type: FragmentType.LET_STATEMENT_NODE },
-      { id: "A_TARGET", type: FragmentType.ASSIGNMENT_TARGET_NODE },
-      { id: "A_EXPRESSION", type: FragmentType.BINARY_EXPRESSION_NODE },
-      { id: "A_LEFT", type: FragmentType.INTEGER_CONSTANT_NODE },
-      { id: "A_OPERATOR", type: FragmentType.OPERATOR_NODE },
-      { id: "A_RIGHT", type: FragmentType.INTEGER_CONSTANT_NODE },
+      { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },
+      { id: "A_TARGET", type: AstFragmentType.ASSIGNMENT_TARGET_NODE },
+      { id: "A_EXPRESSION", type: AstFragmentType.BINARY_EXPRESSION_NODE },
+      { id: "A_LEFT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+      { id: "A_OPERATOR", type: AstFragmentType.OPERATOR_NODE },
+      { id: "A_RIGHT", type: AstFragmentType.INTEGER_CONSTANT_NODE },
     ],
   };
   const optimizedAst: Representation = {
@@ -125,9 +130,9 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       ],
     },
     fragments: [
-      { id: "O_LET", type: FragmentType.LET_STATEMENT_NODE },
-      { id: "O_TARGET", type: FragmentType.ASSIGNMENT_TARGET_NODE },
-      { id: "O_VALUE", type: FragmentType.INTEGER_CONSTANT_NODE },
+      { id: "O_LET", type: AstFragmentType.LET_STATEMENT_NODE },
+      { id: "O_TARGET", type: AstFragmentType.ASSIGNMENT_TARGET_NODE },
+      { id: "O_VALUE", type: AstFragmentType.INTEGER_CONSTANT_NODE },
     ],
   };
   const optimizedJack = createTextRepresentation(
@@ -137,9 +142,9 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     1,
     "let x = 5;",
     [
-      ["OJ_LET", FragmentType.LET_STATEMENT, 0, 9],
-      ["OJ_TARGET", FragmentType.ASSIGNMENT_TARGET, 4, 4],
-      ["OJ_VALUE", FragmentType.INTEGER_CONSTANT, 8, 8],
+      ["OJ_LET", JackFragmentType.LET_STATEMENT, 0, 9],
+      ["OJ_TARGET", JackFragmentType.ASSIGNMENT_TARGET, 4, 4],
+      ["OJ_VALUE", JackFragmentType.INTEGER_CONSTANT, 8, 8],
     ],
   );
   const vm = createTextRepresentation(
@@ -149,9 +154,9 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     2,
     "push constant 5\npop local 0",
     [
-      ["V_LET", FragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
-      ["V_VALUE", FragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
-      ["V_TARGET", FragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
+      ["V_LET", VmFragmentType.VM_INSTRUCTION_BLOCK, 0, 26],
+      ["V_VALUE", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 0, 14],
+      ["V_TARGET", VmFragmentType.MEMORY_ACCESS_INSTRUCTION, 16, 26],
     ],
   );
 
@@ -264,7 +269,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         hackFragments,
         hackMappings,
         h,
-        isAddress ? FragmentType.A_INSTRUCTION : FragmentType.C_INSTRUCTION,
+        isAddress ? HackFragmentType.A_INSTRUCTION : HackFragmentType.C_INSTRUCTION,
         hackOffset,
         hackOffset + assembly.length - 1,
       );
@@ -272,7 +277,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         binaryFragments,
         binaryMappings,
         b,
-        FragmentType.BINARY_INSTRUCTION,
+        BinaryFragmentType.BINARY_INSTRUCTION,
         binaryOffset,
         binaryOffset + 15,
       );
@@ -280,7 +285,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         binaryFragments,
         binaryMappings,
         `${b}_OPCODE`,
-        FragmentType.BINARY_OPCODE,
+        BinaryFragmentType.BINARY_OPCODE,
         binaryOffset,
         binaryOffset + (isAddress ? 0 : 2),
       );
@@ -322,8 +327,8 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       if (isAddress) {
         addMappedInstructionFields(
           "ADDRESS",
-          FragmentType.HACK_ADDRESS_VALUE,
-          FragmentType.BINARY_ADDRESS_VALUE,
+          HackFragmentType.HACK_ADDRESS_VALUE,
+          BinaryFragmentType.BINARY_ADDRESS_VALUE,
           1,
           assembly.length - 1,
           1,
@@ -333,8 +338,8 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         const equals = assembly.indexOf("=");
         addMappedInstructionFields(
           "DEST",
-          FragmentType.HACK_DEST,
-          FragmentType.BINARY_DEST,
+          HackFragmentType.HACK_DEST,
+          BinaryFragmentType.BINARY_DEST,
           0,
           equals - 1,
           10,
@@ -342,8 +347,8 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         );
         addMappedInstructionFields(
           "COMP",
-          FragmentType.HACK_COMP,
-          FragmentType.BINARY_COMP,
+          HackFragmentType.HACK_COMP,
+          BinaryFragmentType.BINARY_COMP,
           equals + 1,
           assembly.length - 1,
           3,
@@ -354,7 +359,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
           binaryFragments,
           binaryMappings,
           `${b}_JUMP`,
-          FragmentType.BINARY_JUMP,
+          BinaryFragmentType.BINARY_JUMP,
           binaryOffset + 13,
           binaryOffset + 15,
         );
@@ -378,7 +383,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       hackFragments,
       hackMappings,
       `H_${block.part}`,
-      FragmentType.HACK_INSTRUCTION_BLOCK,
+      HackFragmentType.HACK_INSTRUCTION_BLOCK,
       hackStart,
       hackOffset - 2,
     );
@@ -386,7 +391,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
       binaryFragments,
       binaryMappings,
       `B_${block.part}`,
-      FragmentType.BINARY_INSTRUCTION_BLOCK,
+      BinaryFragmentType.BINARY_INSTRUCTION_BLOCK,
       binaryStart,
       binaryOffset - 2,
     );
@@ -401,7 +406,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     hackFragments,
     hackMappings,
     "H_LET",
-    FragmentType.HACK_INSTRUCTION_BLOCK,
+    HackFragmentType.HACK_INSTRUCTION_BLOCK,
     0,
     hackOffset - 2,
   );
@@ -409,7 +414,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     binaryFragments,
     binaryMappings,
     "B_LET",
-    FragmentType.BINARY_INSTRUCTION_BLOCK,
+    BinaryFragmentType.BINARY_INSTRUCTION_BLOCK,
     0,
     binaryOffset - 2,
   );

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { EditorSelection, EditorState } from "@codemirror/state";
 import * as codemirrorView from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
-import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
+import { BinaryFragmentType } from "../../../../src/domain/model/fragment/BinaryFragmentType";
 import {
   fragmentHighlightExtension,
   mergeConsecutiveRanges,
@@ -84,8 +84,8 @@ describe("fragmentHighlightExtension", () => {
     const highlightField = fragmentHighlightExtension(
       binaryContent,
       new Map([
-        ["line-address", { id: "line-address", type: FragmentType.BINARY_LINE_ADDRESS }],
-        ["instruction", { id: "instruction", type: FragmentType.BINARY_INSTRUCTION }],
+        ["line-address", { id: "line-address", type: BinaryFragmentType.BINARY_LINE_ADDRESS }],
+        ["instruction", { id: "instruction", type: BinaryFragmentType.BINARY_INSTRUCTION }],
       ]),
     );
     const view = new codemirrorView.EditorView({

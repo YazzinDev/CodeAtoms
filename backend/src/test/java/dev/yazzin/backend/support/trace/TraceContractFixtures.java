@@ -59,7 +59,7 @@ public final class TraceContractFixtures {
             return fragmentTypes().stream()
                     .filter(type -> type.name().equals(name))
                     .findFirst()
-                    .orElseThrow(() -> new IllegalArgumentException("Unknown fragment type: " + name));
+                    .orElse(() -> name);
         }
     }
 

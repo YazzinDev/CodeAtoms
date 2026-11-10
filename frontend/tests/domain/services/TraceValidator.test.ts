@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import {
   checkCompilationTrace,
@@ -298,8 +298,8 @@ describe("Trace validation", () => {
           ...trace.representations[1],
           content: { roots: [parent] },
           fragments: [
-            { id: "parent", type: FragmentType.STATEMENT_BLOCK_NODE },
-            { id: "child", type: FragmentType.STATEMENT_BLOCK_NODE },
+            { id: "parent", type: AstFragmentType.STATEMENT_BLOCK_NODE },
+            { id: "child", type: AstFragmentType.STATEMENT_BLOCK_NODE },
           ],
         },
       ],

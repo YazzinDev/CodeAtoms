@@ -10,6 +10,7 @@ import dev.yazzin.backend.assertions.ValidationFailure;
 import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
 import dev.yazzin.backend.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
+import dev.yazzin.backend.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TreeContentDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
@@ -17,6 +18,7 @@ import dev.yazzin.backend.support.trace.TraceContractJson;
 import dev.yazzin.backend.support.trace.TraceDtoTestFactory;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.Validator;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.util.List;
@@ -75,7 +77,7 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("A producer-defined stage passes domain and DTO validation")
+    @DisplayName("A producer-defined stage and fragment type pass domain and DTO validation")
     void customStagePassesValidation() {
         // Arrange
         CompilationTrace trace = TraceContractFixtures.customStageTrace();
@@ -88,6 +90,21 @@ class CompilationTraceContractTest {
         assertThatViolations(validator.validate(traceDto)).hasNoViolations();
         assertThat(traceDto.representations().getFirst().stage()).isEqualTo("PASCAL_SOURCE");
         assertThat(traceDto.representations().getFirst().displayName()).isEqualTo("PASCAL_SOURCE");
+        assertThat(traceDto.representations().getFirst().fragments().getFirst().type())
+                .isEqualTo("PASCAL_INTEGER_LITERAL");
+    }
+
+    @Test
+    @DisplayName("Fragment DTO validation rejects a blank type")
+    void rejectsBlankFragmentType() {
+        // Arrange
+        FragmentDto fragmentDto = new FragmentDto("P_1", " ");
+
+        // Act
+        Set<ConstraintViolation<FragmentDto>> violations = validator.validate(fragmentDto);
+
+        // Assert
+        assertThatViolations(violations).hasExactlyFailures(new ValidationFailure("type", NotBlank.class));
     }
 
     @Test

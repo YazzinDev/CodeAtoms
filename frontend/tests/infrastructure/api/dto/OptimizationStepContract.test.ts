@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
+import { AstFragmentType } from "../../../../src/domain/model/fragment/AstFragmentType";
 import {
   OptimizationRule,
   type OptimizationStep,
@@ -44,7 +44,7 @@ function traceWithOptimization(): CompilationTrace {
         sequenceNumber: 1,
         sourceFile: "Main.jack",
         content: { roots: [{ fragmentId: "A_0", label: "before", children: [] }] },
-        fragments: [{ id: "A_0", type: FragmentType.INTEGER_CONSTANT_NODE }],
+        fragments: [{ id: "A_0", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
         id: "OPTIMIZED_AST_0",
@@ -52,7 +52,7 @@ function traceWithOptimization(): CompilationTrace {
         sequenceNumber: 2,
         sourceFile: "Main.jack",
         content: { roots: [{ fragmentId: "A_1", label: "after", children: [] }] },
-        fragments: [{ id: "A_1", type: FragmentType.INTEGER_CONSTANT_NODE }],
+        fragments: [{ id: "A_1", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
         id: "OPTIMIZED_JACK_0",
@@ -116,7 +116,10 @@ describe("Optimization step contract", () => {
           { fragmentId: "A_2", label: "second", children: [] },
         ],
       },
-      fragments: [...afterAst.fragments, { id: "A_2", type: FragmentType.INTEGER_CONSTANT_NODE }],
+      fragments: [
+        ...afterAst.fragments,
+        { id: "A_2", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+      ],
     };
     const expandedTrace = {
       ...trace,

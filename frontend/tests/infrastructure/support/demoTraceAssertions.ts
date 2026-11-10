@@ -1,6 +1,6 @@
 import { expect } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
-import { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { BinaryFragmentType } from "../../../src/domain/model/fragment/BinaryFragmentType";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import type { FragmentTextMapping } from "../../../src/domain/model/representation/content/FragmentTextMapping";
 
@@ -76,7 +76,7 @@ export function expectBinaryFieldsPartitionWords(trace: CompilationTrace): void 
       content.fragmentMappings.map((mapping) => [mapping.fragmentId, mapping.ranges[0]]),
     );
     const words = representation.fragments.filter(
-      (fragment) => fragment.type === FragmentType.BINARY_INSTRUCTION,
+      (fragment) => fragment.type === BinaryFragmentType.BINARY_INSTRUCTION,
     );
     for (const word of words) {
       const wordRange = mappings.get(word.id)!;

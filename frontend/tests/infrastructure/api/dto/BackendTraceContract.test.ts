@@ -2,7 +2,7 @@ import { captureThrownError } from "../../support/captureThrownError";
 import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../../src/domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../../../src/domain/model/fragment/FragmentId";
-import { FragmentType } from "../../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../../src/domain/model/fragment/JackFragmentType";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../../src/domain/model/representation/Representation";
 import { JackStage } from "../../../../src/domain/model/representation/JackStage";
@@ -53,15 +53,17 @@ function selectedText(textContent: TextContent, fragmentId: FragmentId): readonl
 }
 
 describe("Java backend trace contract", () => {
-  it("validates and preserves a producer-defined stage from the backend", () => {
+  it("validates and preserves a producer-defined stage and fragment type from the backend", () => {
     const trace = deserializeCompilationTrace(customStageJson);
 
     expect(trace.representations[0].stage).toBe("PASCAL_SOURCE");
     expect(trace.representations[0].displayName).toBe("PASCAL_SOURCE");
+    expect(trace.representations[0].fragments[0].type).toBe("PASCAL_INTEGER_LITERAL");
+    expect(selectedText(textContentAt(trace, "PASCAL_SOURCE"), "VALUE")).toEqual(["42"]);
     expect(JSON.parse(serializeCompilationTrace(trace))).toEqual(JSON.parse(customStageJson));
   });
 
-  it("keeps every backend enum value aligned with the frontend", () => {
+  it("keeps relation types and optimization rules aligned with the backend", () => {
     // Arrange
     const enumPayload = traceEnumsJson;
 
@@ -70,7 +72,6 @@ describe("Java backend trace contract", () => {
 
     // Assert
     expect(backendEnums).toEqual({
-      fragmentTypes: Object.values(FragmentType),
       relationTypes: Object.values(RelationType),
       optimizationRules: Object.values(OptimizationRule),
     });
@@ -105,7 +106,7 @@ describe("Java backend trace contract", () => {
     expect(Object.keys(traceDto.representations[1].content)).toEqual(["roots"]);
     expect(traceDto.representations[0].fragments[0]).toEqual({
       id: "J_BLOCK",
-      type: FragmentType.STATEMENT_BLOCK,
+      type: JackFragmentType.STATEMENT_BLOCK,
     });
     for (const relation of traceDto.relations) {
       expect(relation.sources, relation.id).toBeInstanceOf(Array);
