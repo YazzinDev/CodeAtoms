@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols;
 
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineSymbol;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;

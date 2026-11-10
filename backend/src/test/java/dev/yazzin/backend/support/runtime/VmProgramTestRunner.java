@@ -2,8 +2,8 @@ package dev.yazzin.backend.support.runtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmProgram;
 import dev.yazzin.backend.domain.service.vm.VmProgramAssemblyService;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import java.io.IOException;

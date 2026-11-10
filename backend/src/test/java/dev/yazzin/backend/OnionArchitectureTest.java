@@ -26,9 +26,8 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.ast.JackAstBuilder;
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
 import dev.yazzin.backend.domain.compiler.vm.VmCompiler;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.junit.jupiter.api.BeforeAll;
@@ -60,6 +59,46 @@ class OnionArchitectureTest {
         ROOT_PACKAGE + ".config.exception.."
     };
     private static JavaClasses productionClasses;
+
+    @Test
+    @DisplayName("The shared trace model does not depend on compiler-specific models")
+    void traceModelDoesNotDependOnCompilerModels() {
+        // Arrange
+        ArchRule architectureRule = noClasses()
+                .that()
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.shared.trace..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Shared source models do not depend on compiler-specific models")
+    void sourceModelDoesNotDependOnCompilerModels() {
+        // Arrange
+        ArchRule architectureRule = noClasses()
+                .that()
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.shared.source..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
 
     @Test
     @DisplayName("Hack translation consumes VM instructions without constructing them")
@@ -142,7 +181,7 @@ class OnionArchitectureTest {
                 .that()
                 .areAssignableTo(AstNode.class)
                 .should()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.ast.nodes");
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast.nodes");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -159,14 +198,14 @@ class OnionArchitectureTest {
         // Arrange
         ArchRule architectureRule = classes()
                 .that()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.ast..")
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..")
                 .and()
                 .areEnums()
                 .should()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.ast.types")
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast.types")
                 .andShould()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(ROOT_PACKAGE + ".domain.model.compiler.ast.types", "java..");
+                .resideInAnyPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast.types", "java..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -191,9 +230,9 @@ class OnionArchitectureTest {
                         SYNTAX_PACKAGE,
                         ROOT_PACKAGE + ".domain.compiler.jack.analysis.semantics.visitors..",
                         ROOT_PACKAGE + ".domain.compiler.jack.analysis.semantics.diagnostics..",
-                        ROOT_PACKAGE + ".domain.model.compiler.diagnostic..",
-                        ROOT_PACKAGE + ".domain.model.compiler.source..",
-                        ROOT_PACKAGE + ".domain.model.compiler.ast..");
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.diagnostic..",
+                        ROOT_PACKAGE + ".domain.model.shared.source..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -212,15 +251,15 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("Shared symbols are independent of AST models")
+    @DisplayName("Jack symbols are independent of AST models")
     void symbolsRemainIndependentOfAst() {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.symbol..")
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.symbol..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.ast..");
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -240,7 +279,7 @@ class OnionArchitectureTest {
                 .resideInAPackage(SEMANTICS_PACKAGE)
                 .should()
                 .dependOnClassesThat()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.ast..");
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -252,18 +291,19 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("AST and shared symbols contain no source locations or diagnostics")
+    @DisplayName("Jack AST and symbols contain no source locations or diagnostics")
     void astAndSymbolsRemainIndependentOfSourceMetadata() {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAnyPackage(
-                        ROOT_PACKAGE + ".domain.model.compiler.ast..", ROOT_PACKAGE + ".domain.model.compiler.symbol..")
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.symbol..")
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(
-                        ROOT_PACKAGE + ".domain.model.compiler.source..",
-                        ROOT_PACKAGE + ".domain.model.compiler.diagnostic..");
+                        ROOT_PACKAGE + ".domain.model.shared.source..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.diagnostic..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -275,13 +315,14 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("AST and shared symbol models do not depend on the Jack compiler implementation")
+    @DisplayName("Jack AST and symbols do not depend on the compiler implementation")
     void astAndSymbolsRemainIndependentOfJackCompiler() {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAnyPackage(
-                        ROOT_PACKAGE + ".domain.model.compiler.ast..", ROOT_PACKAGE + ".domain.model.compiler.symbol..")
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.symbol..")
                 .should()
                 .dependOnClassesThat()
                 .resideInAPackage(JACK_PACKAGE);
@@ -409,7 +450,8 @@ class OnionArchitectureTest {
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAnyPackage(
-                        ROOT_PACKAGE + ".domain.model.compiler..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris..",
+                        ROOT_PACKAGE + ".domain.model.shared.source..",
                         ROOT_PACKAGE + ".domain.service.jack..",
                         ROOT_PACKAGE + ".domain.service.hack..",
                         ROOT_PACKAGE + ".domain.service.binary..",
@@ -418,11 +460,14 @@ class OnionArchitectureTest {
                         ROOT_PACKAGE + ".domain.service.vm..",
                         ROOT_PACKAGE + ".domain.observation.compiler..")
                 .and()
-                .resideOutsideOfPackages(AST_BUILDING_PACKAGE, ROOT_PACKAGE + ".domain.observation.compiler..")
+                .resideOutsideOfPackages(
+                        AST_BUILDING_PACKAGE,
+                        ROOT_PACKAGE + ".domain.observation.compiler..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.fragment..")
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage(
-                        ROOT_PACKAGE + ".domain.model.trace..",
+                        ROOT_PACKAGE + ".domain.model.shared.trace..",
                         ROOT_PACKAGE + ".domain.service.trace..",
                         ROOT_PACKAGE + ".domain.observation.trace..");
 
@@ -436,21 +481,18 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("Source observation shares only the Jack fragment category with the trace model")
-    void sourceObservationOnlyDependsOnJackFragmentType() {
+    @DisplayName("Source observation does not depend on trace models or services")
+    void sourceObservationDoesNotDependOnTrace() {
         // Arrange
         DescribedPredicate<JavaClass> traceDependencies = resideInAnyPackage(
-                ROOT_PACKAGE + ".domain.model.trace..",
+                ROOT_PACKAGE + ".domain.model.shared.trace..",
                 ROOT_PACKAGE + ".domain.service.trace..",
                 ROOT_PACKAGE + ".domain.observation.trace..");
-        DescribedPredicate<JavaClass> otherThanJackFragmentType = DescribedPredicate.describe(
-                "other than JackFragmentType",
-                dependency -> !dependency.getName().equals(JackFragmentType.class.getName()));
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAnyPackage(AST_BUILDING_PACKAGE, ROOT_PACKAGE + ".domain.observation.compiler..")
                 .should()
-                .dependOnClassesThat(traceDependencies.and(otherThanJackFragmentType));
+                .dependOnClassesThat(traceDependencies);
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -467,10 +509,10 @@ class OnionArchitectureTest {
         // Arrange
         ArchRule architectureRule = classes()
                 .that()
-                .resideInAPackage(ROOT_PACKAGE + ".domain.model.compiler.vm..")
+                .resideInAPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.vm..")
                 .should()
                 .onlyDependOnClassesThat()
-                .resideInAnyPackage(ROOT_PACKAGE + ".domain.model.compiler.vm..", "java..", "lombok..");
+                .resideInAnyPackage(ROOT_PACKAGE + ".domain.model.nand2tetris.vm..", "java..", "lombok..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -492,8 +534,8 @@ class OnionArchitectureTest {
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage(
                         ROOT_PACKAGE + ".domain.service.vm..",
-                        ROOT_PACKAGE + ".domain.model.compiler.vm..",
-                        ROOT_PACKAGE + ".domain.model.compiler.source..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.vm..",
+                        ROOT_PACKAGE + ".domain.model.shared.source..",
                         ROOT_PACKAGE + ".domain.observation.compiler..",
                         "java..",
                         "lombok..");
@@ -900,9 +942,9 @@ class OnionArchitectureTest {
                 .resideInAnyPackage(
                         VM_GENERATION_PACKAGE,
                         ROOT_PACKAGE + ".domain.observation.compiler..",
-                        ROOT_PACKAGE + ".domain.model.compiler.ast..",
-                        ROOT_PACKAGE + ".domain.model.compiler.symbol..",
-                        ROOT_PACKAGE + ".domain.model.compiler.vm..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.symbol..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.vm..",
                         "java..",
                         "lombok..");
 
@@ -967,8 +1009,8 @@ class OnionArchitectureTest {
                 .resideInAnyPackage(
                         SEMANTICS_PACKAGE,
                         AST_BUILDING_PACKAGE,
-                        ROOT_PACKAGE + ".domain.model.compiler.ast..",
-                        ROOT_PACKAGE + ".domain.model.compiler.symbol..");
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.ast..",
+                        ROOT_PACKAGE + ".domain.model.nand2tetris.jack.symbol..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);

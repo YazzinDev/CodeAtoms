@@ -4,9 +4,9 @@ import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedRam
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmProgram;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.domain.service.vm.VmProgramAssemblyService;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;

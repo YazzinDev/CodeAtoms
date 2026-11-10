@@ -1,10 +1,10 @@
 package dev.yazzin.backend.domain.service.vm;
 
 import dev.yazzin.backend.domain.compiler.vm.VmCompiler;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.PreparedVmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;

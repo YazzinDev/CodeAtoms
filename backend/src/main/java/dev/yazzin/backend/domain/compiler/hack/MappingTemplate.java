@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.hack;
 
-import dev.yazzin.backend.domain.model.compiler.hack.*;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.*;
 import java.util.*;
 import java.util.regex.Pattern;
 

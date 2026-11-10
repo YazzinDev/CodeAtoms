@@ -5,9 +5,9 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticAn
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.JackSemanticResult;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSyntaxResult;
-import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import lombok.NonNull;

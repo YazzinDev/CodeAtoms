@@ -3,10 +3,10 @@ package dev.yazzin.backend.domain.compiler.hack;
 import static org.assertj.core.api.Assertions.*;
 
 import dev.yazzin.backend.domain.exception.compiler.VmLinkException;
-import dev.yazzin.backend.domain.model.compiler.hack.*;
-import dev.yazzin.backend.domain.model.compiler.vm.*;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationType;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.observation.trace.*;
 import dev.yazzin.backend.domain.service.hack.HackCompilerService;

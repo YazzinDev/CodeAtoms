@@ -6,15 +6,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
 import dev.yazzin.backend.application.service.CompilationService;
-import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmProgram;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.jack.JackCompilerService;
 import dev.yazzin.backend.domain.service.vm.VmCompilerService;

@@ -1,12 +1,12 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.fragment.HackFragmentType;
-import dev.yazzin.backend.domain.model.trace.representation.*;
-import dev.yazzin.backend.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.HackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.*;
 import java.util.*;
 

@@ -1,8 +1,8 @@
 package dev.yazzin.backend.support.compiler;
 
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import java.util.List;
 

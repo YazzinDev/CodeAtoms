@@ -1,10 +1,10 @@
 package dev.yazzin.backend.domain.service.vm;
 
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction.*;
-import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.Locale;
 import lombok.NonNull;

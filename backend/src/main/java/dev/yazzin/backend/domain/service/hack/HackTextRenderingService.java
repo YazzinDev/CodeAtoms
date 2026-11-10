@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.service.hack;
 
-import dev.yazzin.backend.domain.model.compiler.hack.*;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.*;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 

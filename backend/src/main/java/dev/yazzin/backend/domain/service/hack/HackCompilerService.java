@@ -1,10 +1,10 @@
 package dev.yazzin.backend.domain.service.hack;
 
 import dev.yazzin.backend.domain.compiler.hack.HackCompiler;
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
-import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.VmHackMapping;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import lombok.NonNull;

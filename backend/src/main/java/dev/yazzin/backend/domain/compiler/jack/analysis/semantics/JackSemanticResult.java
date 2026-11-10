@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.semantics;
 
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackProgramSymbolTable;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
 import java.util.List;
 
 /**

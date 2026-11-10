@@ -1,13 +1,13 @@
 package dev.yazzin.backend.domain.service.jack;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.ast.types.KeywordConstant;
-import dev.yazzin.backend.domain.model.compiler.jack.AstNodeTextSpan;
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineSymbol;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.AstNodeTextSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.types.KeywordConstant;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayDeque;
 import java.util.ArrayList;

@@ -1,11 +1,11 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.syntax;
 
 import static dev.yazzin.backend.domain.compiler.jack.analysis.syntax.ParsedJackSourceAssert.assertThatParseResult;
-import static dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase.*;
-import static dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode.*;
+import static dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationPhase.*;
+import static dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode.*;
 import static dev.yazzin.backend.support.source.JackSourceTestFactory.SOURCE_FILE_NAME;
 
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

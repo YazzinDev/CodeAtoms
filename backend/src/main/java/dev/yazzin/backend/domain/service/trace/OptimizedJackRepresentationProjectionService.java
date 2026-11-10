@@ -1,9 +1,9 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.trace.representation.*;
-import dev.yazzin.backend.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.OptimizedJackFragment;
 import java.util.List;
 import java.util.Optional;

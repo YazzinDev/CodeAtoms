@@ -1,10 +1,13 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.fragment.*;
-import dev.yazzin.backend.domain.model.trace.relation.*;
-import dev.yazzin.backend.domain.model.trace.representation.*;
-import dev.yazzin.backend.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.AstFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.JackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.VmFragmentType;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.*;
+import dev.yazzin.backend.domain.model.shared.trace.relation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;

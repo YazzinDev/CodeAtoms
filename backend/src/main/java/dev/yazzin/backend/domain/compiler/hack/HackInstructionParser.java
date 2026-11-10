@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.hack;
 
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
 
 /** Reads expanded mapping lines into the typed assembly model. */
 final class HackInstructionParser {

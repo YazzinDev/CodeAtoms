@@ -1,10 +1,10 @@
 package dev.yazzin.backend.domain.service.binary;
 
 import dev.yazzin.backend.domain.compiler.binary.BinaryCompiler;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryEncodingResult;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryEncodingResult;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;

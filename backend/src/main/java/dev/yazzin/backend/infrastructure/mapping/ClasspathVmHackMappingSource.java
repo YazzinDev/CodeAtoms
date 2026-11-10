@@ -1,7 +1,7 @@
 package dev.yazzin.backend.infrastructure.mapping;
 
 import dev.yazzin.backend.application.port.VmHackMappingSource;
-import dev.yazzin.backend.domain.model.compiler.hack.VmHackMapping;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.VmHackMapping;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;

@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols;
 
-import dev.yazzin.backend.domain.model.compiler.symbol.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.*;
 import java.util.HashMap;
 import java.util.Map;
 

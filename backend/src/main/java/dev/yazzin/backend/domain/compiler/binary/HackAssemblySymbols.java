@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.binary;
 
 import dev.yazzin.backend.domain.exception.compiler.HackAssemblyException;
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;

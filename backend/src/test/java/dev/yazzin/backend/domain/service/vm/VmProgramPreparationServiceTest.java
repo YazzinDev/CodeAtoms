@@ -3,7 +3,7 @@ package dev.yazzin.backend.domain.service.vm;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

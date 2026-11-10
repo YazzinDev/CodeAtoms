@@ -1,13 +1,13 @@
 package dev.yazzin.backend.domain.compiler.vm;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableSymbol;
-import dev.yazzin.backend.domain.model.compiler.vm.VmArithmeticCommand;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction.*;
-import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmSegment;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmArithmeticCommand;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmSegment;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;

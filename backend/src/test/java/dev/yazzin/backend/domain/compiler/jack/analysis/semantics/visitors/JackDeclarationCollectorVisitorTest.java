@@ -7,12 +7,12 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackCl
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackProgramSymbolTable;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.JackSourceParser;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.ParsedJackSource;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.symbol.JackType;
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineSymbol;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.JackType;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

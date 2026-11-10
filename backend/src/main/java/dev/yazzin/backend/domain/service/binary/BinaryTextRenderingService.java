@@ -1,8 +1,8 @@
 package dev.yazzin.backend.domain.service.binary;
 
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 

@@ -1,11 +1,11 @@
 package dev.yazzin.backend.domain.compiler.optimization.cfg;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.IfStatementNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ReturnStatementNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.StatementBlockNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.StatementNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.WhileStatementNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.IfStatementNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ReturnStatementNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.StatementBlockNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.StatementNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.SubroutineNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.WhileStatementNode;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;

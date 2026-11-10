@@ -1,8 +1,8 @@
 package dev.yazzin.backend.domain.service.jack;
 
 import dev.yazzin.backend.domain.compiler.jack.JackCompiler;
-import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import lombok.NonNull;

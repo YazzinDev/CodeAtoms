@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.optimization.cfg;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.SubroutineNode;
 import java.util.List;
 import java.util.Map;
 

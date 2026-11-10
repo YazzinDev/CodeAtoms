@@ -1,9 +1,9 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.ast.visitors;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.trace.fragment.JackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.JackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.observation.compiler.SourceOccurrence;
 import java.util.ArrayDeque;

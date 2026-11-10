@@ -3,7 +3,7 @@ package dev.yazzin.backend.domain.service.vm;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedVmText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.vm.VmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmModule;
 import dev.yazzin.backend.support.vm.VmModuleTestFactory;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;

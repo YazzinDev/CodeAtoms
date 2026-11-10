@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.service.vm;
 
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.HashSet;
 import java.util.List;

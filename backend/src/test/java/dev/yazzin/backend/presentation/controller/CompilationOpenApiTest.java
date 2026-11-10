@@ -6,8 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import dev.yazzin.backend.application.service.CompilationService;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
 import dev.yazzin.backend.presentation.request.CompilationRequest;
 import java.util.Arrays;

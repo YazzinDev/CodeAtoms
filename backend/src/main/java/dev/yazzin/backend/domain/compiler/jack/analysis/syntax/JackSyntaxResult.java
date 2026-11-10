@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.syntax;
 
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
 import java.util.List;
 
 /** Retains the program's syntax and collected errors inside the Jack compiler boundary. */

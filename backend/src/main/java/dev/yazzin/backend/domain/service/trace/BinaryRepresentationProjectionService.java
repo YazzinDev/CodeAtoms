@@ -1,11 +1,11 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.*;
 import dev.yazzin.backend.domain.observation.trace.BinaryInstructionFragment;
 import dev.yazzin.backend.domain.observation.trace.CompilationObservations;
 import java.util.List;

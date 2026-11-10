@@ -1,9 +1,9 @@
 package dev.yazzin.backend.domain.compiler.binary;
 
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryEncodingResult;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryEncodingResult;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.RenderedHackProgram;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;

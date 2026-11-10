@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
 import java.util.List;
 import lombok.NonNull;
 

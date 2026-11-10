@@ -1,10 +1,10 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.semantics.diagnostics;
 
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.SourceDiagnosticContext;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.SourceDiagnosticContext;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import java.util.ArrayList;
 import java.util.List;
 import org.antlr.v4.runtime.ParserRuleContext;

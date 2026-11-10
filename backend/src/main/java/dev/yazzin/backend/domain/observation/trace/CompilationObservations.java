@@ -1,12 +1,12 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmBootstrap;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.Relation;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;

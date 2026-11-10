@@ -1,15 +1,15 @@
 package dev.yazzin.backend.presentation.mapper;
 
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentType;
-import dev.yazzin.backend.domain.model.trace.relation.Relation;
-import dev.yazzin.backend.domain.model.trace.relation.RelationId;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.content.RepresentationContent;
-import dev.yazzin.backend.domain.model.trace.representation.content.TextContent;
-import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentType;
+import dev.yazzin.backend.domain.model.shared.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.RepresentationContent;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TextContent;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TreeContent;
 import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.presentation.dto.trace.relation.RelationDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;

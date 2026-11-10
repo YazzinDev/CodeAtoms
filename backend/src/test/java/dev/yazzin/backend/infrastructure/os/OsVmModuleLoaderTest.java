@@ -2,8 +2,8 @@ package dev.yazzin.backend.infrastructure.os;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;
 import java.util.HashMap;
 import java.util.HashSet;

@@ -1,8 +1,8 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
 
 /** A VM fragment with its instruction, module name and rendered text range. */
 public record VmInstructionFragment(

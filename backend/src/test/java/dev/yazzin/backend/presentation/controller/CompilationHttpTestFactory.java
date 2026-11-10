@@ -1,10 +1,10 @@
 package dev.yazzin.backend.presentation.controller;
 
 import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.presentation.dto.compiler.source.CompilationSourceDto;
 import dev.yazzin.backend.presentation.request.CompilationRequest;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;

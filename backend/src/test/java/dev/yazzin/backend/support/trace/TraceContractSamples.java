@@ -1,7 +1,7 @@
 package dev.yazzin.backend.support.trace;
 
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationId;
 
 /** Shared names describe the transport examples without positional JSON lookups. */
 public final class TraceContractSamples {

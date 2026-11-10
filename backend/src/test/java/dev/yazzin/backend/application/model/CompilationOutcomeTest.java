@@ -5,10 +5,10 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.application.model.CompilationOutcome.Success;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;

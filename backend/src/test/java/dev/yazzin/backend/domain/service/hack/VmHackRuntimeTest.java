@@ -3,9 +3,9 @@ package dev.yazzin.backend.domain.service.hack;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.compiler.hack.HackCompiler;
-import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.domain.service.vm.VmBootstrapService;
 import dev.yazzin.backend.domain.service.vm.VmTextRenderingService;

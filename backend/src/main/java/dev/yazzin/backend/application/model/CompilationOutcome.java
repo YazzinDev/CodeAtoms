@@ -1,7 +1,7 @@
 package dev.yazzin.backend.application.model;
 
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
 import java.util.List;
 import lombok.NonNull;
 

@@ -1,13 +1,13 @@
 package dev.yazzin.backend.domain.compiler.jack.analysis.semantics.visitors;
 
-import static dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode.*;
+import static dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode.*;
 
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.diagnostics.JackSemanticDiagnostics;
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackClassScope;
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackProgramSymbolTable;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackParser;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackParserBaseVisitor;
-import dev.yazzin.backend.domain.model.compiler.symbol.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.*;
 import java.util.List;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;

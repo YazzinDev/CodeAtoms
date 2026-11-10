@@ -1,11 +1,11 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.representation.*;
-import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
-import dev.yazzin.backend.domain.model.trace.representation.content.TreeNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TreeContent;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TreeNode;
 import dev.yazzin.backend.domain.observation.trace.AstFragment;
 import java.util.ArrayList;
 import java.util.IdentityHashMap;

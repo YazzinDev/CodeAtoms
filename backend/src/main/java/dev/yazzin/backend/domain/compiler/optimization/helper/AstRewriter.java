@@ -1,11 +1,11 @@
 package dev.yazzin.backend.domain.compiler.optimization.helper;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstNodeCorrespondence;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstRewrite;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstNodeCorrespondence;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstRewrite;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.IdentityHashMap;

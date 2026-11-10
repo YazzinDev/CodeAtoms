@@ -3,13 +3,13 @@ package dev.yazzin.backend.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.application.model.CompilationOutcome;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.OptimizationStep;
-import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.OptimizationStep;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.EnumSet;
@@ -37,10 +37,7 @@ class OptimizationHistoryTraceTest {
         // Assert
         assertThat(steps)
                 .extracting(OptimizationStep::rule)
-                .containsExactly(
-                        OptimizationRule.CONSTANT_PROPAGATION,
-                        OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION,
-                        OptimizationRule.CONSTANT_FOLDING);
+                .containsExactly("CONSTANT_PROPAGATION", "DEAD_ASSIGNMENT_ELIMINATION", "CONSTANT_FOLDING");
         assertThat(steps)
                 .extracting(OptimizationStep::sourceFile)
                 .containsExactly("Submitted.jack", "Submitted.jack", "Second.jack");

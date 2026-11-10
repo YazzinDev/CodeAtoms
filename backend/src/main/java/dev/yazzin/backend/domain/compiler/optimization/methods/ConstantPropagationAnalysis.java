@@ -2,11 +2,11 @@ package dev.yazzin.backend.domain.compiler.optimization.methods;
 
 import dev.yazzin.backend.domain.compiler.optimization.cfg.ControlFlowGraph;
 import dev.yazzin.backend.domain.compiler.optimization.cfg.ControlFlowPoint;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.ast.types.KeywordConstant;
-import dev.yazzin.backend.domain.model.compiler.ast.types.Operator;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableKind;
-import dev.yazzin.backend.domain.model.compiler.symbol.VariableSymbol;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.types.KeywordConstant;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.types.Operator;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableKind;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.VariableSymbol;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.IdentityHashMap;

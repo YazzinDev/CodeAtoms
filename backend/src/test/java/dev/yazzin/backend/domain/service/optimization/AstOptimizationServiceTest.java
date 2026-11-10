@@ -5,9 +5,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.EnumSet;

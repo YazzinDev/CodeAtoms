@@ -2,7 +2,7 @@ package dev.yazzin.backend.assertions;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
 import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.FragmentTextMappingDto;

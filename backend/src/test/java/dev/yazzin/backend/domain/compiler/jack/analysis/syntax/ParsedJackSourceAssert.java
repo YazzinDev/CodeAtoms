@@ -2,10 +2,10 @@ package dev.yazzin.backend.domain.compiler.jack.analysis.syntax;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationPhase;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.DiagnosticCode;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationPhase;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
 

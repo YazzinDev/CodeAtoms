@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.optimization.helper;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
 import java.util.ArrayList;
 import java.util.List;
 

@@ -1,16 +1,16 @@
 package dev.yazzin.backend.domain.service.trace;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.jack.JackCompilationStages;
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.OptimizationStep;
-import dev.yazzin.backend.domain.model.trace.relation.RelationId;
-import dev.yazzin.backend.domain.model.trace.representation.*;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackCompilationStages;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.OptimizationStep;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
 import dev.yazzin.backend.domain.observation.trace.*;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -148,7 +148,7 @@ public final class CompilationTraceAssemblyService {
                 ? sourceRepresentationId(JackCompilationStages.JACK, sourceIndex)
                 : optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex - 1);
         return new OptimizationStep(
-                step.rule(),
+                step.rule().name(),
                 step.explanation(),
                 collectedCompilation.sourceDocuments().get(sourceIndex).sourceFileName(),
                 List.of(beforeJack, beforeAst),

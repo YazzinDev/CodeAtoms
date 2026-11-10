@@ -1,6 +1,6 @@
 package dev.yazzin.backend.infrastructure.os;
 
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;

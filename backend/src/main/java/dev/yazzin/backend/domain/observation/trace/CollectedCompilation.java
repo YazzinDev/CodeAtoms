@@ -1,12 +1,12 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.hack.RenderedHackProgram;
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.vm.PreparedVmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.RenderedHackProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.PreparedVmProgram;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
 import java.util.List;
 import lombok.NonNull;
 

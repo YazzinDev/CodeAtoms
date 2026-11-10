@@ -3,7 +3,7 @@ package dev.yazzin.backend.domain.compiler.vm;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.EmulatorProcess;

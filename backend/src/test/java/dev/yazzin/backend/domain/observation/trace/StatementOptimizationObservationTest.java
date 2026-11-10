@@ -3,21 +3,21 @@ package dev.yazzin.backend.domain.observation.trace;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.compiler.optimization.helper.AstRewriter;
-import dev.yazzin.backend.domain.model.compiler.JackAstCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.*;
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationStep;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstRewrite.StatementReplacement;
-import dev.yazzin.backend.domain.model.compiler.optimization.OptimizationRule;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.OptimizationStep;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.relation.Relation;
-import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.JackAstCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationStep;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstRewrite.StatementReplacement;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.OptimizationStep;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
 import dev.yazzin.backend.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.domain.service.trace.AstRepresentationProjectionService;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
@@ -207,7 +207,7 @@ class StatementOptimizationObservationTest {
                     .findFirst()
                     .orElseThrow();
             steps.add(new OptimizationStep(
-                    step.rule(),
+                    step.rule().name(),
                     step.explanation(),
                     source.sourceFileName(),
                     List.of(

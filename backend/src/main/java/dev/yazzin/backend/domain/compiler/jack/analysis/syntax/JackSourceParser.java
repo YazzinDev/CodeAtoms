@@ -2,9 +2,9 @@ package dev.yazzin.backend.domain.compiler.jack.analysis.syntax;
 
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackLexer;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackParser;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.source.SourceDocument;
-import dev.yazzin.backend.domain.model.compiler.source.SourceOffsetIndex;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.shared.source.SourceDocument;
+import dev.yazzin.backend.domain.model.shared.source.SourceOffsetIndex;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;

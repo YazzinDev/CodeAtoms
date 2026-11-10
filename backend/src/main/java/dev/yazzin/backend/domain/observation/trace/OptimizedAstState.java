@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.observation.trace;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
 import java.util.List;
 
 /** Groups the AST fragments belonging to one optimized class snapshot for trace projection. */

@@ -6,7 +6,7 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.visitors.JackD
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.visitors.JackSemanticVisitor;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackParser;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
 import java.util.List;
 
 /**

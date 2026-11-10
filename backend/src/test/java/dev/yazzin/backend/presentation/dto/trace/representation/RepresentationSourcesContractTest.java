@@ -2,9 +2,9 @@ package dev.yazzin.backend.presentation.dto.trace.representation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.representation.*;
-import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.representation.*;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TreeContent;
 import dev.yazzin.backend.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceDtoTestFactory;

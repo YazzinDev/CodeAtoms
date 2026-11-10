@@ -1,8 +1,8 @@
 package dev.yazzin.backend.presentation.mapper;
 
 import dev.yazzin.backend.application.model.CompilationWarning;
-import dev.yazzin.backend.domain.model.compiler.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
+import dev.yazzin.backend.domain.model.nand2tetris.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import dev.yazzin.backend.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
 import dev.yazzin.backend.presentation.dto.compiler.diagnostic.CompilationWarningDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.content.TextRangeDto;

@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.compiler.hack;
 
 import dev.yazzin.backend.domain.exception.compiler.VmLinkException;
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import java.util.*;
 
 /** Reserves program names before allocating one shared suffix per mapping expansion. */

@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.hack;
 
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
 import java.util.List;
 import java.util.Locale;
 

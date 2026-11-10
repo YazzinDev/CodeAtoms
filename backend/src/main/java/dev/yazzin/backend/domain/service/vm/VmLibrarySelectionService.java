@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.service.vm;
 
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import java.util.*;
 
 /** Includes the OS functions needed by startup and submitted code so assembly can fit in ROM. */

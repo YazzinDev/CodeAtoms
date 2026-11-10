@@ -7,10 +7,10 @@ import static dev.yazzin.backend.support.trace.TraceContractSamples.*;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.assertions.ValidationFailure;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.content.TreeContent;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.TreeContent;
 import dev.yazzin.backend.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.presentation.dto.trace.representation.RepresentationDto;

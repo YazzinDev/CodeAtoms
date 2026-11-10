@@ -1,16 +1,16 @@
 package dev.yazzin.backend.domain.service.trace;
 
 import dev.yazzin.backend.domain.exception.trace.TraceValidationException;
-import dev.yazzin.backend.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.domain.model.trace.OptimizationStep;
-import dev.yazzin.backend.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.domain.model.trace.fragment.FragmentId;
-import dev.yazzin.backend.domain.model.trace.relation.Relation;
-import dev.yazzin.backend.domain.model.trace.relation.RelationId;
-import dev.yazzin.backend.domain.model.trace.relation.RelationType;
-import dev.yazzin.backend.domain.model.trace.representation.Representation;
-import dev.yazzin.backend.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.domain.model.shared.trace.CompilationTrace;
+import dev.yazzin.backend.domain.model.shared.trace.OptimizationStep;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.Fragment;
+import dev.yazzin.backend.domain.model.shared.trace.fragment.FragmentId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.Relation;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationId;
+import dev.yazzin.backend.domain.model.shared.trace.relation.RelationType;
+import dev.yazzin.backend.domain.model.shared.trace.representation.Representation;
+import dev.yazzin.backend.domain.model.shared.trace.representation.RepresentationId;
+import dev.yazzin.backend.domain.model.shared.trace.representation.content.*;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;

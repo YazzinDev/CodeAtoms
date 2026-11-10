@@ -3,9 +3,9 @@ package dev.yazzin.backend.domain.service.binary;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.domain.compiler.binary.BinaryCompiler;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryCompilationResult;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.compiler.hack.*;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryCompilationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.HackProgramTestRunner;

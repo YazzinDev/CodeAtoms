@@ -2,11 +2,11 @@ package dev.yazzin.backend.domain.observation.trace;
 
 import static dev.yazzin.backend.assertions.CompilationObservationsAssert.assertThatObservations;
 
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.hack.HackInstruction;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.trace.fragment.BinaryFragmentType;
-import dev.yazzin.backend.domain.model.trace.fragment.HackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.BinaryFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.fragment.HackFragmentType;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.HackInstruction;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;

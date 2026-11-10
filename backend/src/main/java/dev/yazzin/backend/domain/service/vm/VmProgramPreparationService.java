@@ -1,9 +1,9 @@
 package dev.yazzin.backend.domain.service.vm;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.SubroutineNode;
-import dev.yazzin.backend.domain.model.compiler.symbol.SubroutineKind;
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.SubroutineNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.symbol.SubroutineKind;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;

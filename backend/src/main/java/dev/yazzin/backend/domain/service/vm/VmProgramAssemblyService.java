@@ -1,7 +1,7 @@
 package dev.yazzin.backend.domain.service.vm;
 
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmProgram;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;

@@ -1,6 +1,6 @@
 package dev.yazzin.backend.domain.compiler.optimization.cfg;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.StatementNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.StatementNode;
 import java.util.Optional;
 
 /** Identifies a distinct program point. */

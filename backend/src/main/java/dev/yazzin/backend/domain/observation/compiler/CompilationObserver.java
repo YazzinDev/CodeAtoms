@@ -1,15 +1,15 @@
 package dev.yazzin.backend.domain.observation.compiler;
 
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.AstNode;
-import dev.yazzin.backend.domain.model.compiler.binary.BinaryInstruction;
-import dev.yazzin.backend.domain.model.compiler.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.domain.model.compiler.hack.*;
-import dev.yazzin.backend.domain.model.compiler.jack.RenderedJackClass;
-import dev.yazzin.backend.domain.model.compiler.optimization.AstOptimizationResult;
-import dev.yazzin.backend.domain.model.compiler.source.SourceSpan;
-import dev.yazzin.backend.domain.model.compiler.vm.RenderedVmModule;
-import dev.yazzin.backend.domain.model.compiler.vm.VmBootstrap;
-import dev.yazzin.backend.domain.model.compiler.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.BinaryInstruction;
+import dev.yazzin.backend.domain.model.nand2tetris.binary.RenderedBinaryProgram;
+import dev.yazzin.backend.domain.model.nand2tetris.hack.*;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.RenderedJackClass;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.AstNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.optimization.AstOptimizationResult;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.RenderedVmModule;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmBootstrap;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.VmInstruction;
+import dev.yazzin.backend.domain.model.shared.source.SourceSpan;
 import java.util.List;
 import java.util.Optional;
 

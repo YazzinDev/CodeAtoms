@@ -4,7 +4,7 @@ import dev.yazzin.backend.domain.compiler.jack.analysis.ast.visitors.JackAstBuil
 import dev.yazzin.backend.domain.compiler.jack.analysis.semantics.symbols.JackProgramSymbolTable;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.domain.compiler.jack.analysis.syntax.generated.JackParser;
-import dev.yazzin.backend.domain.model.compiler.ast.nodes.ClassNode;
+import dev.yazzin.backend.domain.model.nand2tetris.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 

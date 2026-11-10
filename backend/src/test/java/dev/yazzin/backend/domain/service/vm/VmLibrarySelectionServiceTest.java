@@ -2,7 +2,7 @@ package dev.yazzin.backend.domain.service.vm;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.domain.model.compiler.vm.*;
+import dev.yazzin.backend.domain.model.nand2tetris.vm.*;
 import dev.yazzin.backend.infrastructure.os.OsVmModuleLoader;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
