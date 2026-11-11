@@ -19,7 +19,7 @@ class RelationDtoTest {
     @DisplayName("The source IDs returned by a relation DTO cannot be modified")
     void rejectsMutationOfDtoRelationSources() {
         // Arrange
-        RelationDto relationDto = traceMapper.toDto(
+        RelationDto relationDto = traceMapper.toApiDto(
                 TraceCollectionTestFactory.relationWithMutableSources().relation());
 
         // Act
@@ -33,7 +33,7 @@ class RelationDtoTest {
     @DisplayName("Changing the constructor input cannot change a relation DTO's source IDs")
     void copiesSourceIdConstructorInput() {
         // Arrange
-        RelationDto mapped = traceMapper.toDto(
+        RelationDto mapped = traceMapper.toApiDto(
                 TraceCollectionTestFactory.relationWithMutableSources().relation());
         List<String> mutableSources = new ArrayList<>(mapped.sources());
         RelationDto relationDto = new RelationDto(mapped.id(), mapped.type(), mutableSources, mapped.targets());

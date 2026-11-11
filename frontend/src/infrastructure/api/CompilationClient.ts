@@ -32,7 +32,7 @@ export async function compileJackSources(
 ): Promise<CompilationResult> {
   let compilationResponse: Response;
   try {
-    compilationResponse = await fetch("/api/compilations", {
+    compilationResponse = await fetch("/api/compilations/jack", {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
       body: JSON.stringify({ sources, enabledOptimizationRules }),

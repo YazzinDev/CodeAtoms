@@ -143,6 +143,21 @@ class JackSourceParserTest {
     }
 
     @Test
+    @DisplayName("Lexer diagnostics use UTF-16 positions after a supplementary character")
+    void positionsErrorsAfterSupplementaryCharacter() {
+        // Arrange
+        String source = "/*\uD801\uDC00*/ @\r\n" + JackSourceTestFactory.assignment();
+
+        // Act
+        ParsedJackSource result = parser.parse(new SourceDocument(SOURCE_FILE_NAME, source));
+
+        // Assert
+        assertThatParseResult(result, source)
+                .hasDiagnostic(LEXICAL_ERROR, LEXING, "@")
+                .hasDiagnosticPosition(LEXICAL_ERROR, 1, 8);
+    }
+
+    @Test
     @DisplayName("Parser invocations do not share errors or recognizer state")
     void isolatesRepeatedInvocations() {
         // Arrange

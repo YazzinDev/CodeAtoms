@@ -1,0 +1,40 @@
+package dev.yazzin.backend.nand2tetris.presentation.error;
+
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
+import dev.yazzin.backend.nand2tetris.presentation.controller.CompilationController;
+import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
+import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
+import java.util.List;
+import org.jspecify.annotations.NonNull;
+import org.springframework.core.Ordered;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Reports Nand2Tetris translation errors through the common diagnostic envelope. */
+@Order(Ordered.HIGHEST_PRECEDENCE)
+@RestControllerAdvice(assignableTypes = CompilationController.class)
+public class Nand2TetrisCompilationExceptionHandler {
+    /** Reports invalid VM targets without returning a partial trace. */
+    @ExceptionHandler(VmLinkException.class)
+    ResponseEntity<@NonNull CompilationErrorResponse> handleVmLink(VmLinkException exception) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(errorResponse("INVALID_VM_PROGRAM", exception.getMessage()));
+    }
+
+    /** Reports invalid Hack programs without returning a partial trace. */
+    @ExceptionHandler(HackAssemblyException.class)
+    ResponseEntity<@NonNull CompilationErrorResponse> handleHackAssembly(HackAssemblyException exception) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(errorResponse("INVALID_HACK_PROGRAM", exception.getMessage()));
+    }
+
+    /** Omits source details for errors that are not tied to one source token. */
+    private CompilationErrorResponse errorResponse(String code, String message) {
+        return new CompilationErrorResponse(
+                List.of(new CompilationDiagnosticDto(code, null, message, null, null, null, null)));
+    }
+}

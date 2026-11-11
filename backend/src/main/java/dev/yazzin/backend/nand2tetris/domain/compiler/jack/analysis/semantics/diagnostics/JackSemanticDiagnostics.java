@@ -4,7 +4,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.SourceDiagnosticContext;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
-import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.ArrayList;
 import java.util.List;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -33,8 +32,8 @@ public final class JackSemanticDiagnostics {
     /** Converts ANTLR positions before diagnostics leave the semantic analysis phase. */
     private void report(DiagnosticCode code, String message, Token first, Token last) {
         int startOffset = first.getStartIndex();
-        int endOffset = last.getStopIndex();
-        diagnostics.add(source.error(code, message, new SourceSpan(startOffset, endOffset)));
+        int endOffsetExclusive = last.getStopIndex() + 1;
+        diagnostics.add(source.errorFromCodePoints(code, message, startOffset, endOffsetExclusive));
     }
 
     /** Publishes accumulated errors without exposing mutable per-document state. */

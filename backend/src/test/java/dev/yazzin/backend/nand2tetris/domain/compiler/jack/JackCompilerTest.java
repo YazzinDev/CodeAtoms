@@ -33,6 +33,23 @@ class JackCompilerTest {
             new JackCompiler(new JackSourceParser(), new JackSemanticAnalyzer(), new JackAstBuilder());
 
     @Test
+    @DisplayName("Semantic diagnostics select the original name after a supplementary character")
+    void positionsSemanticErrorsAfterSupplementaryCharacter() {
+        // Arrange
+        SourceDocument source = new SourceDocument(
+                "Main.jack", "/*\uD801\uDC00*/ class Main { function int value() { return missing; } }");
+
+        // Act
+        JackAstCompilationResult result = astCompiler.compile(List.of(source), CompilationObserver.NONE);
+
+        // Assert
+        assertDiagnostic(result, source, DiagnosticCode.UNKNOWN_VARIABLE, "missing");
+        JackCompilationDiagnostic diagnostic =
+                ((JackAstCompilationResult.Failure) result).diagnostics().getFirst();
+        assertThat(diagnostic.column()).isEqualTo(source.sourceCode().indexOf("missing") + 1);
+    }
+
+    @Test
     @DisplayName("Syntax errors across files prevent semantic checking of the whole program")
     void stopsBeforeSemanticsWhenAnySourceHasSyntaxErrors() {
         // Arrange

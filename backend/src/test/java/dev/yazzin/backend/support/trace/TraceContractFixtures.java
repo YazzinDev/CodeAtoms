@@ -10,6 +10,8 @@ import dev.yazzin.backend.nand2tetris.domain.model.fragment.BinaryFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.HackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.JackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.VmFragmentType;
+import dev.yazzin.backend.pascal.domain.model.fragment.JasminFragmentType;
+import dev.yazzin.backend.pascal.domain.model.fragment.PascalFragmentType;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.model.trace.fragment.*;
 import dev.yazzin.backend.shared.domain.model.trace.relation.RelationId;
@@ -51,7 +53,9 @@ public final class TraceContractFixtures {
                         AstFragmentType.values(),
                         VmFragmentType.values(),
                         HackFragmentType.values(),
-                        BinaryFragmentType.values())
+                        BinaryFragmentType.values(),
+                        PascalFragmentType.values(),
+                        JasminFragmentType.values())
                 .flatMap(Arrays::stream)
                 .toList();
     }

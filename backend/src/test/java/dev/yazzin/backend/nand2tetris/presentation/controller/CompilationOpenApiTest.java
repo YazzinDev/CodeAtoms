@@ -61,7 +61,7 @@ class CompilationOpenApiTest {
         // Assert
         assertThat(documentation.getStatus()).isEqualTo(200);
         assertThat(openApi.path("paths")
-                        .path("/api/compilations")
+                        .path("/api/compilations/jack")
                         .path("post")
                         .path("tags")
                         .get(0)
@@ -99,7 +99,7 @@ class CompilationOpenApiTest {
     }
 
     @Test
-    @DisplayName("The JACK source example in GET /v3/api-docs compiles through POST /api/compilations")
+    @DisplayName("The JACK source example in GET /v3/api-docs compiles through POST /api/compilations/jack")
     void compilesDocumentedSourceExample() throws Exception {
         // Arrange
         JsonNode sourceProperties = readOpenApi()
@@ -118,15 +118,15 @@ class CompilationOpenApiTest {
         assertThat(response.getStatus()).isEqualTo(200);
     }
 
-    @ParameterizedTest(name = "POST /api/compilations matches its documented {0} response with HTTP {2}")
+    @ParameterizedTest(name = "POST /api/compilations/jack matches its documented {0} response with HTTP {2}")
     @MethodSource("documentedResponseCases")
-    @DisplayName("POST /api/compilations returns the response body documented for each success or failure case")
+    @DisplayName("POST /api/compilations/jack returns the response body documented for each success or failure case")
     void documentedResponsesMatchCompilerResults(String exampleName, String sourceCode, int expectedStatus)
             throws Exception {
         // Arrange
         JsonNode example = readOpenApi()
                 .path("paths")
-                .path("/api/compilations")
+                .path("/api/compilations/jack")
                 .path("post")
                 .path("responses")
                 .path(String.valueOf(expectedStatus))
@@ -170,7 +170,7 @@ class CompilationOpenApiTest {
 
     /** Serializes valid request objects with the configured mapper before MVC dispatch. */
     private MockHttpServletResponse submit(CompilationRequest request) throws Exception {
-        return mockMvc.perform(post("/api/compilations")
+        return mockMvc.perform(post("/api/compilations/jack")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andReturn()

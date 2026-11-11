@@ -47,7 +47,7 @@ import tools.jackson.databind.ObjectMapper;
 @AutoConfigureMockMvc
 @DisplayName("Configured backend startup and real compilation request flow")
 class BackendApplicationTests {
-    private static final String ENDPOINT = "/api/compilations";
+    private static final String ENDPOINT = "/api/compilations/jack";
 
     @Autowired
     private ConfigurableApplicationContext applicationContext;
@@ -73,11 +73,12 @@ class BackendApplicationTests {
     @Autowired
     private CompilationTraceDtoMapper traceMapper;
 
-    @ParameterizedTest(name = "POST /api/compilations records only {0} optimization steps and includes binary output")
+    @ParameterizedTest(
+            name = "POST /api/compilations/jack records only {0} optimization steps and includes binary output")
     @EnumSource(
             value = OptimizationRuleDto.class,
             names = {"CONSTANT_FOLDING", "CONSTANT_PROPAGATION"})
-    @DisplayName("POST /api/compilations records only the selected optimization rule and includes binary output")
+    @DisplayName("POST /api/compilations/jack records only the selected optimization rule and includes binary output")
     void compilesWithSelectedRule(OptimizationRuleDto selectedRule) throws Exception {
         // Arrange
         CompilationRequest request = optimizationRequest(List.of(selectedRule));
@@ -103,7 +104,8 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations includes binary output and no optimization steps when no rules are selected")
+    @DisplayName(
+            "POST /api/compilations/jack includes binary output and no optimization steps when no rules are selected")
     void compilesWithoutOptimizationRules() throws Exception {
         // Arrange
         CompilationRequest request = optimizationRequest(List.of());
@@ -179,7 +181,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns HTTP 200 for loops, OS calls and returns in both branches")
+    @DisplayName("POST /api/compilations/jack returns HTTP 200 for loops, OS calls and returns in both branches")
     void acceptsControlFlowAndLibraryCalls() throws Exception {
         // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("general", "ControlFlow.jack");
@@ -232,7 +234,8 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns HTTP 200 with JACK, AST and VM representations for the submitted file")
+    @DisplayName(
+            "POST /api/compilations/jack returns HTTP 200 with JACK, AST and VM representations for the submitted file")
     void returnsTraceWithoutTestDoubles() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(
@@ -249,7 +252,7 @@ class BackendApplicationTests {
 
     @Test
     @DisplayName(
-            "POST /api/compilations links constant propagation and assignment removal to consecutive AST and JACK states")
+            "POST /api/compilations/jack links constant propagation and assignment removal to consecutive AST and JACK states")
     void returnsOptimizationHistory() throws Exception {
         // Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
@@ -289,7 +292,8 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns HTTP 400 with the invalid token position in the original CRLF source")
+    @DisplayName(
+            "POST /api/compilations/jack returns HTTP 400 with the invalid token position in the original CRLF source")
     void returnsRealLexicalFailure() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
@@ -313,7 +317,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns HTTP 400 for a class-level return statement")
+    @DisplayName("POST /api/compilations/jack returns HTTP 400 for a class-level return statement")
     void returnsRealSyntaxFailure() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
@@ -337,7 +341,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns an EOF diagnostic without a text range for empty source")
+    @DisplayName("POST /api/compilations/jack returns an EOF diagnostic without a text range for empty source")
     void returnsRealEndOfFileFailure() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Empty.jack", "")));
@@ -425,7 +429,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations returns HTTP 422 with the undeclared variable position in CRLF source")
+    @DisplayName("POST /api/compilations/jack returns HTTP 422 with the undeclared variable position in CRLF source")
     void returnsRealSemanticFailure() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
@@ -545,7 +549,7 @@ class BackendApplicationTests {
                 .toList();
         CompilationOutcome.Success direct = (CompilationOutcome.Success)
                 compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
-        return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toDto(direct.trace())));
+        return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toApiDto(direct.trace())));
     }
 
     /** Checks source names and representation order against the compilation service result. */
@@ -593,7 +597,7 @@ class BackendApplicationTests {
     }
 
     @Test
-    @DisplayName("POST /api/compilations exports shared BINARY words with exact text ranges")
+    @DisplayName("POST /api/compilations/jack exports shared BINARY words with exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(

@@ -47,6 +47,43 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
         return this;
     }
 
+    /** Checks the representation display names in the order presented to the frontend. */
+    public CompilationTraceJsonAssert hasRepresentationNames(String... displayNames) {
+        isNotNull();
+        assertThat(actual.required(REPRESENTATIONS)
+                        .valueStream()
+                        .map(representation ->
+                                representation.required(DISPLAY_NAME).asString())
+                        .toList())
+                .as("representation display order")
+                .containsExactly(displayNames);
+        return this;
+    }
+
+    /** Checks the complete text of one named representation, including whitespace and line endings. */
+    public CompilationTraceJsonAssert hasRepresentationText(String displayName, String expectedText) {
+        assertThat(representation(displayName)
+                        .required(CONTENT)
+                        .required("text")
+                        .asString())
+                .as("text of %s", displayName)
+                .isEqualTo(expectedText);
+        return this;
+    }
+
+    /** Checks that a named tree representation has one root with the expected label. */
+    public CompilationTraceJsonAssert hasSingleTreeRoot(String displayName, String expectedLabel) {
+        assertThat(representation(displayName)
+                        .required(CONTENT)
+                        .required("roots")
+                        .valueStream()
+                        .toList())
+                .as("root of %s", displayName)
+                .singleElement()
+                .satisfies(root -> assertThat(root.required("label").asString()).isEqualTo(expectedLabel));
+        return this;
+    }
+
     /** Checks that every relation exports only its ID, type and fragment endpoints. */
     public CompilationTraceJsonAssert hasOnlyRelationFields() {
         isNotNull();

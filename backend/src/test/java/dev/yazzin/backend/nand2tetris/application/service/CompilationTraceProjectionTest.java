@@ -36,6 +36,25 @@ class CompilationTraceProjectionTest {
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
+    @DisplayName("Jack fragments select source text after a supplementary character")
+    void projectsSourceAfterSupplementaryCharacter() {
+        // Arrange
+        SourceDocument source =
+                new SourceDocument("Main.jack", "/*\uD801\uDC00*/ class Main { function int value() { return 7; } }");
+
+        // Act
+        CompilationTrace trace = successfulTrace(compile(List.of(source)));
+
+        // Assert
+        Representation jack = trace.representations().stream()
+                .filter(representation -> representation.displayName().equals("Jack"))
+                .findFirst()
+                .orElseThrow();
+        FragmentId returnFragment = findSource(jack, JackFragmentType.RETURN_STATEMENT, "return 7;");
+        assertThat(selectedText(jack, returnFragment)).isEqualTo("return 7;");
+    }
+
+    @Test
     @DisplayName("AST labels use readable categories and preserve source names and strings")
     void projectsReadableAstLabels() {
         // Arrange

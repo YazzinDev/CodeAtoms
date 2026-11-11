@@ -71,7 +71,7 @@ class CompilationTraceContractTest {
     @DisplayName("The Jack, AST and VM fixture passes DTO validation")
     void assignmentTracePassesDtoValidation() {
         // Arrange
-        CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.assignmentTrace());
+        CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.assignmentTrace());
 
         // Act
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(traceDto);
@@ -88,7 +88,7 @@ class CompilationTraceContractTest {
 
         // Act
         new CompilationTraceValidationService().validate(trace);
-        CompilationTraceDto traceDto = traceMapper.toDto(trace);
+        CompilationTraceDto traceDto = traceMapper.toApiDto(trace);
 
         // Assert
         assertThatViolations(validator.validate(traceDto)).hasNoViolations();
@@ -111,7 +111,7 @@ class CompilationTraceContractTest {
                 List.of());
 
         // Act
-        RepresentationDto mappedRepresentation = traceMapper.toDto(representation);
+        RepresentationDto mappedRepresentation = traceMapper.toApiDto(representation);
 
         // Assert
         assertThat(mappedRepresentation.displayName()).isEqualTo("Custom Jack name");
@@ -134,7 +134,7 @@ class CompilationTraceContractTest {
     @DisplayName("DTO validation allows empty optimization targets")
     void optimizationTracePassesDtoValidation() {
         // Arrange
-        CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.optimizationTrace());
+        CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.optimizationTrace());
 
         // Act
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(traceDto);
@@ -173,7 +173,7 @@ class CompilationTraceContractTest {
     @DisplayName("Serializes IDs as strings and writes the fields expected by the frontend")
     void serializesTraceUsingFrontendJsonFields() {
         // Arrange
-        CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.assignmentTrace());
+        CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.assignmentTrace());
 
         // Act
         JsonNode serializedTrace = objectMapper.readTree(objectMapper.writeValueAsString(traceDto));
@@ -191,7 +191,7 @@ class CompilationTraceContractTest {
     @DisplayName("CompilationTraceDto serializes sorted relation endpoint IDs and empty optimization targets")
     void serializesOptimizationRelationsWithoutLosingEndpoints() {
         // Arrange
-        CompilationTraceDto traceDto = traceMapper.toDto(TraceContractFixtures.optimizationTrace());
+        CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.optimizationTrace());
 
         // Act
         JsonNode serializedTrace = objectMapper.readTree(objectMapper.writeValueAsString(traceDto));
@@ -212,7 +212,7 @@ class CompilationTraceContractTest {
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
 
         // Act
-        CompilationTraceDto traceDto = traceMapper.toDto(trace);
+        CompilationTraceDto traceDto = traceMapper.toApiDto(trace);
 
         // Assert
         assertThatTraceDto(traceDto)

@@ -21,7 +21,10 @@ public final class SourceDiagnosticContext {
     /**
      * Produces document-local inclusive ranges and one-based coordinates from the same occurrence.
      */
-    public JackCompilationDiagnostic error(DiagnosticCode code, String message, SourceSpan span) {
+    public JackCompilationDiagnostic errorFromCodePoints(
+            DiagnosticCode code, String message, int startOffset, int endOffsetExclusive) {
+        SourceSpan span =
+                offsets.spanFromCodePoints(startOffset, endOffsetExclusive).orElseThrow();
         SourcePosition position = offsets.position(span.startOffset());
         return new JackCompilationDiagnostic(
                 code,

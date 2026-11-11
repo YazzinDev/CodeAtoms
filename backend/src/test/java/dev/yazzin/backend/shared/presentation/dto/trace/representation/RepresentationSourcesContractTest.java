@@ -47,7 +47,7 @@ class RepresentationSourcesContractTest {
         CompilationTrace trace = new CompilationTrace(List.of(main, helper), List.of(), List.of());
 
         // Act
-        CompilationTraceDto dto = mapper.toDto(trace);
+        CompilationTraceDto dto = mapper.toApiDto(trace);
         JsonNode json = objectMapper.readTree(objectMapper.writeValueAsString(dto));
 
         Set<ConstraintViolation<CompilationTraceDto>> violations = validator.validate(dto);

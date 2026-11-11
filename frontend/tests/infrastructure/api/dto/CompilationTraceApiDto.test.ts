@@ -24,7 +24,7 @@ describe("Infrastructure DTO Zod Schemas", () => {
 
     it("accepts a producer-defined fragment type", () => {
       // Arrange
-      const fragment = { id: "F1", type: "PASCAL_ASSIGNMENT" };
+      const fragment = { id: "F1", type: "CUSTOM_COMPILER_NODE" };
 
       // Act
       const parsedFragment = FragmentApiDtoSchema.parse(fragment);

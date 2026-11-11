@@ -20,7 +20,7 @@ class CompilationTraceDtoTest {
     @DisplayName("The representation list returned by a trace DTO cannot be modified")
     void rejectsMutationOfDtoRepresentations() {
         // Arrange
-        CompilationTraceDto traceDto = traceMapper.toDto(
+        CompilationTraceDto traceDto = traceMapper.toApiDto(
                 TraceCollectionTestFactory.traceWithMutableLists().trace());
 
         // Act
@@ -35,7 +35,7 @@ class CompilationTraceDtoTest {
     @DisplayName("Changing the constructor input cannot change a trace DTO's representations")
     void copiesRepresentationConstructorInput() {
         // Arrange
-        CompilationTraceDto mapped = traceMapper.toDto(
+        CompilationTraceDto mapped = traceMapper.toApiDto(
                 TraceCollectionTestFactory.traceWithMutableLists().trace());
         List<RepresentationDto> mutableRepresentations = new ArrayList<>(mapped.representations());
         CompilationTraceDto traceDto = new CompilationTraceDto(mutableRepresentations, mapped.relations(), List.of());

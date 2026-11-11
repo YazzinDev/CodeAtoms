@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../../src/domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../../../src/domain/model/fragment/FragmentId";
 import { JackFragmentType } from "../../../../src/domain/model/fragment/JackFragmentType";
+import { PascalFragmentType } from "../../../../src/domain/model/fragment/PascalFragmentType";
+import { JasminFragmentType } from "../../../../src/domain/model/fragment/JasminFragmentType";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../../src/domain/model/representation/Representation";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
@@ -65,7 +67,7 @@ describe("Java backend trace contract", () => {
     );
   });
 
-  it("keeps relation types and optimization rules aligned with the backend", () => {
+  it("keeps the known enum values aligned with the backend", () => {
     // Arrange
     const enumPayload = traceEnumsJson;
 
@@ -76,6 +78,8 @@ describe("Java backend trace contract", () => {
     expect(backendEnums).toEqual({
       relationTypes: Object.values(RelationType),
       optimizationRules: Object.values(OptimizationRule),
+      pascalFragmentTypes: Object.values(PascalFragmentType),
+      jasminFragmentTypes: Object.values(JasminFragmentType),
     });
   });
 

@@ -48,13 +48,13 @@ final class JackSyntaxErrorListener extends BaseErrorListener {
     /** Uses the same source offset for the highlight and line/column so both identify the error. */
     private void addDiagnostic(
             DiagnosticCode code, CompilationPhase phase, String message, int start, int endExclusive) {
-        SourcePosition position = offsets.position(start);
+        SourcePosition position = offsets.positionFromCodePoints(start);
         diagnostics.add(new JackCompilationDiagnostic(
                 code,
                 phase,
                 message,
                 sourceFileName,
-                offsets.span(start, endExclusive),
+                offsets.spanFromCodePoints(start, endExclusive),
                 position.line(),
                 position.column()));
     }

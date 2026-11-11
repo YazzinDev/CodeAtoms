@@ -49,7 +49,7 @@ class VmFragmentProjectionTest {
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         CompilationTrace sourceTrace = selectSubmittedSourceTrace(((CompilationOutcome.Success) outcome).trace());
         CompilationTraceDtoMapper traceMapper = Mappers.getMapper(CompilationTraceDtoMapper.class);
-        JsonNode actualTrace = jsonMapper.valueToTree(traceMapper.toDto(sourceTrace));
+        JsonNode actualTrace = jsonMapper.valueToTree(traceMapper.toApiDto(sourceTrace));
         assertThat(actualTrace).isEqualTo(expectedTrace);
     }
 

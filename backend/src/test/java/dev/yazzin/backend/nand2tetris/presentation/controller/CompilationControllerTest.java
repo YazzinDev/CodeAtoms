@@ -20,6 +20,7 @@ import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationDiagnosticDtoMapper;
+import dev.yazzin.backend.shared.presentation.mapper.CompilationOutcomeResponseMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
@@ -53,11 +54,15 @@ import tools.jackson.databind.ObjectMapper;
         includeFilters =
                 @Filter(
                         type = FilterType.ASSIGNABLE_TYPE,
-                        classes = {CompilationTraceDtoMapper.class, CompilationDiagnosticDtoMapper.class}))
+                        classes = {
+                            CompilationTraceDtoMapper.class,
+                            CompilationDiagnosticDtoMapper.class,
+                            CompilationOutcomeResponseMapper.class
+                        }))
 @DisplayName("Compilation HTTP contract with controlled application outcomes")
 class CompilationControllerTest {
     private static final String REQUEST_FIXTURES = "/http-contract/compilation-requests/";
-    private static final String ENDPOINT = "/api/compilations";
+    private static final String ENDPOINT = "/api/compilations/jack";
 
     @Autowired
     private MockMvc mockMvc;
@@ -132,7 +137,7 @@ class CompilationControllerTest {
 
     @ParameterizedTest
     @ValueSource(strings = {"missing-source-code", "null-source-code"})
-    @DisplayName("POST /api/compilations rejects absent or null sourceCode in the second document")
+    @DisplayName("POST /api/compilations/jack rejects absent or null sourceCode in the second document")
     void rejectsMissingSourceCode(String scenario) throws Exception {
         // Arrange
         String requestJson = readLfText(REQUEST_FIXTURES + "source-fields/" + scenario + ".json");
@@ -373,9 +378,9 @@ class CompilationControllerTest {
         verify(compilationService).compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
     }
 
-    @ParameterizedTest(name = "POST /api/compilations interprets {0} according to the JSON request contract")
+    @ParameterizedTest(name = "POST /api/compilations/jack interprets {0} according to the JSON request contract")
     @MethodSource("validRuleContracts")
-    @DisplayName("POST /api/compilations preserves omitted, null, empty and selected optimization rules")
+    @DisplayName("POST /api/compilations/jack preserves omitted, null, empty and selected optimization rules")
     void acceptsIndependentJsonContract(String fixtureName, Set<OptimizationRule> expectedRules) throws Exception {
         // Arrange
         String requestJson = readLfText(REQUEST_FIXTURES + "valid/" + fixtureName + ".json");
@@ -402,7 +407,8 @@ class CompilationControllerTest {
     }
 
     @Test
-    @DisplayName("POST /api/compilations rejects an unknown optimization rule with HTTP 400 before calling Application")
+    @DisplayName(
+            "POST /api/compilations/jack rejects an unknown optimization rule with HTTP 400 before calling Application")
     void rejectsUnknownOptimizationRule() throws Exception {
         // Arrange
         String requestJson = readLfText(REQUEST_FIXTURES + "invalid/unknown-optimization-rule.json");

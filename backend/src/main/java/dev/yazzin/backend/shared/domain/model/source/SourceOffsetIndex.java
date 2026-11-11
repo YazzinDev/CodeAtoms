@@ -7,18 +7,21 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * Holds the immutable offset index of one source text so highlights and line/column locations
- * agree. Cached line starts avoid rescanning the source for every diagnostic.
+ * Indexes one source text for UTF-16 highlights and line/column locations.
+ * Code-point boundaries are converted to UTF-16 offsets for consistent results.
  */
 public final class SourceOffsetIndex {
     private final int sourceLength;
     private final int[] lineStarts;
+    private final int[] codePointOffsets;
 
-    /** Captures line boundaries once so all position lookups use the same original source text. */
+    /** Indexes line and code-point boundaries once for the original source text. */
     public SourceOffsetIndex(String sourceCode) {
         Objects.requireNonNull(sourceCode, "sourceCode");
 
         sourceLength = sourceCode.length();
+
+        // Keep line starts in the UTF-16 coordinates used by the source text.
         List<Integer> starts = new ArrayList<>(List.of(0));
 
         for (int offset = 0; offset < sourceLength; offset++) {
@@ -33,6 +36,28 @@ public final class SourceOffsetIndex {
             starts.add(offset + 1);
         }
         lineStarts = starts.stream().mapToInt(Integer::intValue).toArray();
+
+        // Map code-point boundaries to the same coordinates for parser locations.
+        int codePointCount = sourceCode.codePointCount(0, sourceLength);
+        codePointOffsets = new int[codePointCount + 1];
+        int utf16Offset = 0;
+        for (int index = 0; index < codePointCount; index++) {
+            codePointOffsets[index] = utf16Offset;
+            utf16Offset += Character.charCount(sourceCode.codePointAt(utf16Offset));
+        }
+        codePointOffsets[codePointCount] = utf16Offset;
+    }
+
+    /** Converts zero-based code-point boundaries with an exclusive end into an inclusive UTF-16 span. */
+    public Optional<SourceSpan> spanFromCodePoints(int startOffset, int endOffsetExclusive) {
+        Objects.checkFromToIndex(startOffset, endOffsetExclusive, codePointOffsets.length - 1);
+        return span(codePointOffsets[startOffset], codePointOffsets[endOffsetExclusive]);
+    }
+
+    /** Locates a code-point boundary in the original UTF-16 source text. */
+    public SourcePosition positionFromCodePoints(int offset) {
+        Objects.checkIndex(offset, codePointOffsets.length);
+        return position(codePointOffsets[offset]);
     }
 
     /**

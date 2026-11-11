@@ -1,6 +1,9 @@
 .gradle/
 build/
 
+# IDE-generated ANTLR sources
+/src/main/gen/
+
 ### STS ###
 .apt_generated
 .classpath

@@ -3,6 +3,8 @@ package dev.yazzin.backend.support.trace;
 import static dev.yazzin.backend.support.trace.TraceContractSamples.CONTRACT_RESOURCE_DIRECTORY;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.pascal.domain.model.fragment.JasminFragmentType;
+import dev.yazzin.backend.pascal.domain.model.fragment.PascalFragmentType;
 import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import java.io.IOException;
@@ -39,16 +41,18 @@ public final class TraceContractJson {
         Map<String, JsonNode> documents = new LinkedHashMap<>();
         documents.put(
                 ASSIGNMENT_EXPECTED,
-                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.assignmentTrace())));
+                objectMapper.valueToTree(traceMapper.toApiDto(TraceContractFixtures.assignmentTrace())));
         documents.put(
                 OPTIMIZATION_EXPECTED,
-                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.optimizationTrace())));
+                objectMapper.valueToTree(traceMapper.toApiDto(TraceContractFixtures.optimizationTrace())));
         documents.put(
                 CUSTOM_REPRESENTATION_EXPECTED,
-                objectMapper.valueToTree(traceMapper.toDto(TraceContractFixtures.customRepresentationTrace())));
+                objectMapper.valueToTree(traceMapper.toApiDto(TraceContractFixtures.customRepresentationTrace())));
         Map<String, Object> enumCatalog = new LinkedHashMap<>();
         enumCatalog.put("relationTypes", List.of(RelationType.values()));
         enumCatalog.put("optimizationRules", List.of(OptimizationRule.values()));
+        enumCatalog.put("pascalFragmentTypes", List.of(PascalFragmentType.values()));
+        enumCatalog.put("jasminFragmentTypes", List.of(JasminFragmentType.values()));
         documents.put(ENUMS_EXPECTED, objectMapper.valueToTree(enumCatalog));
         return documents;
     }

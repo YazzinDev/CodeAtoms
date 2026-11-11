@@ -27,7 +27,7 @@ describe("Spring compilation HTTP boundary", () => {
 
     // Assert
     expect(fetchRequest).toHaveBeenCalledWith(
-      "/api/compilations",
+      "/api/compilations/jack",
       expect.objectContaining({
         method: "POST",
         body: JSON.stringify(requestPayload),

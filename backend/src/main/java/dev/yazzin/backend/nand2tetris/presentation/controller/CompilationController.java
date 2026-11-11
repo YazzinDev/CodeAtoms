@@ -4,13 +4,8 @@ import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
-import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.shared.application.model.CompilationOutcome.Success;
-import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
-import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
-import dev.yazzin.backend.shared.presentation.mapper.CompilationDiagnosticDtoMapper;
-import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
+import dev.yazzin.backend.shared.presentation.mapper.CompilationOutcomeResponseMapper;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
 import dev.yazzin.backend.shared.presentation.response.CompilationTraceResponse;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -23,8 +18,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
-import org.jspecify.annotations.NonNull;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,12 +28,11 @@ import org.springframework.web.bind.annotation.RestController;
 /** Owns the HTTP contract while delegating the compilation use case to Application. */
 @RestController
 @Tag(name = "Compilation")
-@RequestMapping("/api/compilations")
+@RequestMapping("/api/compilations/jack")
 @RequiredArgsConstructor
 public class CompilationController {
     private final CompilationService compilationService;
-    private final CompilationTraceDtoMapper traceMapper;
-    private final CompilationDiagnosticDtoMapper diagnosticMapper;
+    private final CompilationOutcomeResponseMapper compilationOutcomeResponseMapper;
 
     /** Preserves document order and text so diagnostics refer to the submitted sources. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -88,20 +80,6 @@ public class CompilationController {
                 .map(rule -> OptimizationRule.valueOf(rule.name()))
                 .collect(Collectors.toUnmodifiableSet());
         CompilationOutcome outcome = compilationService.compile(sources, List.of(), enabledOptimizationRules);
-        return switch (outcome) {
-            case Success success ->
-                ResponseEntity.ok(new CompilationTraceResponse(
-                        traceMapper.toDto(success.trace()), diagnosticMapper.toApiDto(success.warnings())));
-            case Failure failure -> compilationFailure(failure);
-        };
-    }
-
-    /** Distinguishes syntax from semantic failures while keeping status codes out of Application. */
-    private ResponseEntity<@NonNull CompilationErrorResponse> compilationFailure(Failure failure) {
-        boolean syntaxFailure = failure.diagnostics().stream()
-                .anyMatch(diagnostic -> diagnostic.category() == DiagnosticCategory.SYNTAX);
-        HttpStatus status = syntaxFailure ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT;
-        List<CompilationDiagnosticDto> diagnostics = diagnosticMapper.toDiagnosticApiDtos(failure.diagnostics());
-        return ResponseEntity.status(status).body(new CompilationErrorResponse(diagnostics));
+        return compilationOutcomeResponseMapper.toApiResponse(outcome);
     }
 }

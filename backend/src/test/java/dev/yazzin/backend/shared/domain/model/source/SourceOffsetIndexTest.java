@@ -13,6 +13,38 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("Original source offsets and diagnostic positions")
 class SourceOffsetIndexTest {
     @Test
+    @DisplayName("Converts code-point ranges and positions to UTF-16 after a supplementary character")
+    void convertsCodePointOffsetsToUtf16() {
+        // Arrange
+        SourceOffsetIndex offsets = new SourceOffsetIndex("a\uD801\uDC00b");
+
+        // Act
+        Optional<SourceSpan> supplementaryCharacter = offsets.spanFromCodePoints(1, 2);
+        Optional<SourceSpan> followingCharacter = offsets.spanFromCodePoints(2, 3);
+        SourcePosition followingPosition = offsets.positionFromCodePoints(2);
+
+        // Assert
+        assertThat(supplementaryCharacter).contains(new SourceSpan(1, 2));
+        assertThat(followingCharacter).contains(new SourceSpan(3, 3));
+        assertThat(followingPosition).isEqualTo(new SourcePosition(1, 4));
+    }
+
+    @Test
+    @DisplayName("A code-point EOF has a position without a selectable range")
+    void positionsCodePointEof() {
+        // Arrange
+        SourceOffsetIndex offsets = new SourceOffsetIndex("\uD801\uDC00\r\n");
+
+        // Act
+        Optional<SourceSpan> span = offsets.spanFromCodePoints(3, 3);
+        SourcePosition position = offsets.positionFromCodePoints(3);
+
+        // Assert
+        assertThat(span).isEmpty();
+        assertThat(position).isEqualTo(new SourcePosition(2, 1));
+    }
+
+    @Test
     @DisplayName("Uses original source offsets for inclusive spans and one-based positions")
     void indexesOriginalSourceText() {
         // Arrange

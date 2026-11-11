@@ -29,6 +29,13 @@ import dev.yazzin.backend.nand2tetris.domain.compiler.vm.VmCompiler;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.AstNode;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
+import dev.yazzin.backend.pascal.domain.compiler.StupsPascalCompiler;
+import dev.yazzin.backend.pascal.domain.model.PascalCompilationResult;
+import dev.yazzin.backend.pascal.domain.model.PascalRenderedTemplate;
+import dev.yazzin.backend.pascal.domain.observation.compiler.PascalCompilationObserver;
+import dev.yazzin.backend.pascal.domain.observation.trace.PascalCompilationTraceObserver;
+import dev.yazzin.backend.pascal.domain.observation.trace.PascalTreeFragment;
+import dev.yazzin.backend.pascal.domain.service.trace.PascalParseTreeRepresentationProjectionService;
 import org.antlr.v4.runtime.tree.ParseTreeVisitor;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -37,6 +44,14 @@ import org.springframework.stereotype.Controller;
 
 @DisplayName("Backend architecture dependencies")
 class OnionArchitectureTest {
+    private static final DescribedPredicate<JavaClass> OUTSIDE_PASCAL_PARSE_TREE_HANDLING = DescribedPredicate.describe(
+            "outside Pascal parse tree handling",
+            type -> !type.getName().equals(PascalCompilationResult.Success.class.getName())
+                    && !type.getName().equals(PascalRenderedTemplate.class.getName())
+                    && !type.getName().equals(PascalCompilationObserver.class.getName())
+                    && !type.getName().equals(PascalCompilationTraceObserver.class.getName())
+                    && !type.getName().equals(PascalTreeFragment.class.getName())
+                    && !type.getName().equals(PascalParseTreeRepresentationProjectionService.class.getName()));
     private static final String ROOT_PACKAGE = BackendApplication.class.getPackageName();
     private static final String DOMAIN_PACKAGE = ROOT_PACKAGE + "..domain..";
     private static final String APPLICATION_PACKAGE = ROOT_PACKAGE + "..application..";
@@ -332,9 +347,51 @@ class OnionArchitectureTest {
                 .resideInAPackage(DOMAIN_PACKAGE)
                 .and()
                 .resideOutsideOfPackages(JACK_PACKAGE, PASCAL_COMPILER_PACKAGE)
+                .and(OUTSIDE_PASCAL_PARSE_TREE_HANDLING)
                 .should()
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage(DOMAIN_PACKAGE, "java..", "lombok..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Pascal parse tree handling only depends on Domain, ANTLR, Java and Lombok")
+    void pascalParseTreeHandlingHasNoOuterLayerDependencies() {
+        // Arrange
+        ArchRule architectureRule = classes()
+                .that(OUTSIDE_PASCAL_PARSE_TREE_HANDLING.negate())
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(DOMAIN_PACKAGE, "org.antlr..", "java..", "lombok..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Pascal compiler types depend on the observer contract without depending on trace collection")
+    void pascalCompilerDoesNotDependOnTraceCollection() {
+        // Arrange
+        ArchRule architectureRule = noClasses()
+                .that()
+                .resideInAnyPackage(PASCAL_COMPILER_PACKAGE, ROOT_PACKAGE + ".pascal.domain.observation.compiler..")
+                .should()
+                .dependOnClassesThat()
+                .resideInAnyPackage(
+                        ROOT_PACKAGE + ".pascal.domain.observation.trace..",
+                        ROOT_PACKAGE + ".shared.domain.model.trace..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -728,6 +785,7 @@ class OnionArchitectureTest {
                 .that()
                 .resideOutsideOfPackages(
                         SYNTAX_PACKAGE, SEMANTICS_PACKAGE, AST_BUILDING_PACKAGE, PASCAL_COMPILER_PACKAGE)
+                .and(OUTSIDE_PASCAL_PARSE_TREE_HANDLING)
                 .should()
                 .dependOnClassesThat()
                 .resideInAnyPackage("org.antlr..", GENERATED_ANTLR_PACKAGE, PASCAL_GENERATED_PACKAGE);
@@ -854,15 +912,17 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("Application calls Domain services instead of individual compiler algorithms")
+    @DisplayName("Application calls complete compilation entry points instead of individual compiler algorithms")
     void applicationDoesNotBypassCompleteCompilation() {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAPackage(APPLICATION_PACKAGE)
                 .should()
-                .dependOnClassesThat()
-                .resideInAPackage(ROOT_PACKAGE + "..domain.compiler..");
+                .dependOnClassesThat(resideInAnyPackage(ROOT_PACKAGE + "..domain.compiler..")
+                        .and(DescribedPredicate.describe(
+                                "other than the complete Pascal compiler",
+                                type -> !type.getName().equals(StupsPascalCompiler.class.getName()))));
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -883,7 +943,8 @@ class OnionArchitectureTest {
                 .should()
                 .callMethodWhere(DescribedPredicate.describe(
                         "invoke a compiler observation callback",
-                        methodCall -> methodCall.getTargetOwner().isAssignableTo(CompilationObserver.class)
+                        methodCall -> (methodCall.getTargetOwner().isAssignableTo(CompilationObserver.class)
+                                        || methodCall.getTargetOwner().isAssignableTo(PascalCompilationObserver.class))
                                 && !methodCall.getTarget().getName().equals("assembleCompilationObservations")));
 
         // Act

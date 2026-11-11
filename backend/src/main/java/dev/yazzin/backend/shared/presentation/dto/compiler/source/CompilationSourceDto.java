@@ -11,5 +11,5 @@ public record CompilationSourceDto(
         String sourceFileName,
 
         @NotNull(message = "sourceCode must not be null")
-        @Schema(description = "Jack source code", example = "class Main { function int test() { return 0; } }")
+        @Schema(description = "Source code", example = "class Main { function int test() { return 0; } }")
         String sourceCode) {}

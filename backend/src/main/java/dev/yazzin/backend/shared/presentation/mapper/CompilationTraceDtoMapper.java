@@ -36,20 +36,25 @@ import org.mapstruct.SubclassMapping;
         unmappedTargetPolicy = ReportingPolicy.ERROR,
         subclassExhaustiveStrategy = SubclassExhaustiveStrategy.RUNTIME_EXCEPTION)
 public interface CompilationTraceDtoMapper {
-    CompilationTraceDto toDto(CompilationTrace trace);
+    /** Maps the complete trace to the API contract used by the explorer. */
+    CompilationTraceDto toApiDto(CompilationTrace trace);
 
-    RepresentationDto toDto(Representation representation);
+    /** Preserves a representation's display data, source assignments and fragments. */
+    RepresentationDto toApiDto(Representation representation);
 
+    /** Exports relation endpoints in a deterministic order. */
     @Mapping(target = "sources", qualifiedByName = "sortedFragmentIds")
     @Mapping(target = "targets", qualifiedByName = "sortedFragmentIds")
-    RelationDto toDto(Relation relation);
+    RelationDto toApiDto(Relation relation);
 
+    /** Selects the text or tree payload mapping without adding a discriminator field. */
     @SubclassMapping(source = TextContent.class, target = TextContentDto.class)
     @SubclassMapping(source = TreeContent.class, target = TreeContentDto.class)
-    RepresentationContentDto toDto(RepresentationContent content);
+    RepresentationContentDto toApiDto(RepresentationContent content);
 
+    /** Exports text mappings and the optional syntax identifier. */
     @Mapping(target = "syntax", source = "syntax", qualifiedByName = "syntaxToApiDto")
-    TextContentDto toDto(TextContent content);
+    TextContentDto toApiDto(TextContent content);
 
     /** Converts an absent syntax to null for the optional API field. */
     @Named("syntaxToApiDto")
@@ -57,26 +62,29 @@ public interface CompilationTraceDtoMapper {
         return syntax.orElse(null);
     }
 
-    /** Preserves the existing JSON category strings for every representation enum. */
+    /** Exports the category name provided by any trace producer. */
     default String fragmentTypeToString(FragmentType fragmentType) {
         return fragmentType.name();
     }
 
+    /** Exports a fragment identifier as its API string value. */
     default String fragmentIdToString(FragmentId fragmentId) {
         return fragmentId.value();
     }
 
+    /** Exports a representation identifier as its API string value. */
     default String representationIdToString(RepresentationId representationId) {
         return representationId.value();
     }
 
+    /** Exports a relation identifier as its API string value. */
     default String relationIdToString(RelationId relationId) {
         return relationId.value();
     }
 
+    /** Sorts endpoint IDs so API arrays do not depend on set iteration order. */
     @Named("sortedFragmentIds")
     default List<String> sortedFragmentIds(Set<FragmentId> fragmentIds) {
-        // Sorting prevents JVM set iteration order from changing the exported contract.
         return fragmentIds.stream().map(FragmentId::value).sorted().toList();
     }
 }
