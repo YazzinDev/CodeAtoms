@@ -53,6 +53,9 @@ class OnionArchitectureTest {
     private static final String VM_GENERATION_PACKAGE = ROOT_PACKAGE + ".nand2tetris.domain.compiler.vm..";
     private static final String GENERATED_ANTLR_PACKAGE =
             ROOT_PACKAGE + ".nand2tetris.domain.compiler.jack.analysis.syntax.generated..";
+    private static final String PASCAL_COMPILER_PACKAGE = ROOT_PACKAGE + ".pascal.domain.compiler..";
+    private static final String STUPS_SOURCE_PACKAGE = ROOT_PACKAGE + ".pascal.domain.compiler.stups..";
+    private static final String PASCAL_GENERATED_PACKAGE = ROOT_PACKAGE + ".pascal.domain.compiler.stups.generated..";
     private static final String[] EXCEPTION_PACKAGES = {
         ROOT_PACKAGE + "..domain.exception..",
         ROOT_PACKAGE + "..application.exception..",
@@ -63,15 +66,15 @@ class OnionArchitectureTest {
     private static JavaClasses productionClasses;
 
     @Test
-    @DisplayName("Shared code does not depend on Nand2Tetris")
-    void sharedCodeDoesNotDependOnNand2tetris() {
+    @DisplayName("Shared code does not depend on compiler-specific code")
+    void sharedCodeDoesNotDependOnCompilerSpecificCode() {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
                 .resideInAPackage(ROOT_PACKAGE + ".shared..")
                 .should()
                 .dependOnClassesThat()
-                .resideInAPackage(ROOT_PACKAGE + ".nand2tetris..");
+                .resideInAnyPackage(ROOT_PACKAGE + ".nand2tetris..", ROOT_PACKAGE + ".pascal..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -321,14 +324,14 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("Domain outside Jack compilation only depends on Domain, Java and Lombok")
+    @DisplayName("Domain outside compiler implementations only depends on Domain, Java and Lombok")
     void domainClassesHaveNoOuterLayerDependencies() {
         // Arrange
         ArchRule architectureRule = classes()
                 .that()
                 .resideInAPackage(DOMAIN_PACKAGE)
                 .and()
-                .resideOutsideOfPackage(JACK_PACKAGE)
+                .resideOutsideOfPackages(JACK_PACKAGE, PASCAL_COMPILER_PACKAGE)
                 .should()
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage(DOMAIN_PACKAGE, "java..", "lombok..");
@@ -723,10 +726,11 @@ class OnionArchitectureTest {
         // Arrange
         ArchRule architectureRule = noClasses()
                 .that()
-                .resideOutsideOfPackages(SYNTAX_PACKAGE, SEMANTICS_PACKAGE, AST_BUILDING_PACKAGE)
+                .resideOutsideOfPackages(
+                        SYNTAX_PACKAGE, SEMANTICS_PACKAGE, AST_BUILDING_PACKAGE, PASCAL_COMPILER_PACKAGE)
                 .should()
                 .dependOnClassesThat()
-                .resideInAnyPackage("org.antlr..", GENERATED_ANTLR_PACKAGE);
+                .resideInAnyPackage("org.antlr..", GENERATED_ANTLR_PACKAGE, PASCAL_GENERATED_PACKAGE);
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -747,6 +751,26 @@ class OnionArchitectureTest {
                 .should()
                 .onlyDependOnClassesThat()
                 .resideInAnyPackage(DOMAIN_PACKAGE, "org.antlr..", "java..", "lombok..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Stups compilation only depends on Domain, ANTLR, StringTemplate and Java")
+    void stupsCompilationHasNoOuterLayerDependencies() {
+        // Arrange
+        ArchRule architectureRule = classes()
+                .that()
+                .resideInAPackage(PASCAL_COMPILER_PACKAGE)
+                .should()
+                .onlyDependOnClassesThat()
+                .resideInAnyPackage(DOMAIN_PACKAGE, "org.antlr..", "org.stringtemplate..", "java..", "lombok..");
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
@@ -1049,12 +1073,12 @@ class OnionArchitectureTest {
     }
 
     @Test
-    @DisplayName("Handwritten ANTLR visitors have a Visitor suffix")
+    @DisplayName("Handwritten Jack ANTLR visitors have a Visitor suffix")
     void visitorsHaveVisitorSuffix() {
         // Arrange
         ArchRule architectureRule = classes()
                 .that()
-                .resideOutsideOfPackage(GENERATED_ANTLR_PACKAGE)
+                .resideOutsideOfPackages(GENERATED_ANTLR_PACKAGE, STUPS_SOURCE_PACKAGE)
                 .and()
                 .areAssignableTo(ParseTreeVisitor.class)
                 .should()

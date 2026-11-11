@@ -1,0 +1,4 @@
+Stups compiler source
+
+Repository: https://git.hhu.de/xel58muh/coba2025.git
+Revision: 9d520c26222d011cbee898286cf8dc0499b88c29

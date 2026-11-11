@@ -1,0 +1,13 @@
+7: loc:100, p:nac
+8: globalA:50, loc:100, p:nac
+14: p:nac, res:0
+15: p:nac, res:0
+16: p:nac, res:1
+18: p:nac, res:2
+20: p:nac, res:nac
+24: globalA:10
+25: globalA:10, globalB:20
+27: globalA:10, globalB:20
+29: globalA:nac, globalB:20
+30: globalA:nac, globalB:20
+33: globalA:nac, globalB:20

@@ -37,6 +37,7 @@ spotless {
 dependencies {
 	antlr 'org.antlr:antlr4:4.13.2'
 	implementation 'org.antlr:antlr4-runtime:4.13.2'
+	implementation 'org.antlr:ST4:4.3.4'
 	implementation 'org.mapstruct:mapstruct:1.6.3'
 	implementation 'org.springframework.boot:spring-boot-starter-validation'
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'
@@ -57,12 +58,14 @@ dependencies {
 	testAnnotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
 }
 
-def generatedAntlrSources = layout.buildDirectory.dir('generated/antlr/main')
+def generatedJackSources = layout.buildDirectory.dir('generated/antlr/jack')
+def generatedPascalSources = layout.buildDirectory.dir('generated/antlr/pascal')
 
 // Jack analysis uses visitors and shared lexer tokens from one generated package.
-tasks.named('generateGrammarSource', AntlrTask) {
-	def generatedPackageDirectory = generatedAntlrSources.get().dir('dev/yazzin/backend/nand2tetris/domain/compiler/jack/analysis/syntax/generated').asFile
-	outputDirectory = generatedAntlrSources.get().asFile
+tasks.register('generateJackGrammarSource', AntlrTask) {
+	source = fileTree('src/main/antlr/dev/yazzin/backend/jack') { include '*.g4' }
+	def generatedPackageDirectory = generatedJackSources.get().dir('dev/yazzin/backend/nand2tetris/domain/compiler/jack/analysis/syntax/generated').asFile
+	outputDirectory = generatedJackSources.get().asFile
 	packageName.set('dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated')
 	arguments += [
 		'-visitor',
@@ -77,10 +80,29 @@ tasks.named('generateGrammarSource', AntlrTask) {
 	}
 }
 
+// Pascal has its own parser package so its generated types stay separate from JACK.
+tasks.register('generatePascalGrammarSource', AntlrTask) {
+	source = fileTree('src/main/antlr/dev/yazzin/backend/pascal') { include '*.g4' }
+	def generatedPackageDirectory = generatedPascalSources.get().dir('dev/yazzin/backend/pascal/domain/compiler/stups/generated').asFile
+	outputDirectory = generatedPascalSources.get().asFile
+	packageName.set('dev.yazzin.backend.pascal.domain.compiler.stups.generated')
+	arguments += ['-visitor', '-no-listener', '-Xexact-output-dir', '-lib', generatedPackageDirectory.absolutePath]
+	doFirst {
+		generatedPackageDirectory.mkdirs()
+	}
+}
+
+// The standard ANTLR task generates both compiler grammars through their own tasks.
+tasks.named('generateGrammarSource', AntlrTask) {
+	source = files()
+	dependsOn tasks.named('generateJackGrammarSource')
+	dependsOn tasks.named('generatePascalGrammarSource')
+}
+
 sourceSets {
 	main {
 		// ANTLR's custom output directory must be included in the main Java sources.
-		java.setSrcDirs(['src/main/java', generatedAntlrSources])
+		java.setSrcDirs(['src/main/java', generatedJackSources, generatedPascalSources])
 	}
 }
 
@@ -110,14 +132,15 @@ tasks.named('compileTestJava') {
 }
 
 tasks.named('compileJava') {
-	// Jack parser classes must exist before backend compilation starts.
+	// Both parser packages must exist before backend compilation starts.
 	dependsOn tasks.named('generateGrammarSource')
 }
 
 idea {
 	module {
 		// IntelliJ distinguishes generated recognizers from handwritten source files.
-		generatedSourceDirs += generatedAntlrSources.get().asFile
+		generatedSourceDirs += generatedJackSources.get().asFile
+		generatedSourceDirs += generatedPascalSources.get().asFile
 	}
 }
 
