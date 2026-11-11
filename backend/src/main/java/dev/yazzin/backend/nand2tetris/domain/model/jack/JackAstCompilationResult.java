@@ -1,6 +1,6 @@
 package dev.yazzin.backend.nand2tetris.domain.model.jack;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import java.util.List;
 import lombok.NonNull;
@@ -18,7 +18,7 @@ public sealed interface JackAstCompilationResult
         }
     }
 
-    record Failure(@NonNull List<CompilationDiagnostic> diagnostics) implements JackAstCompilationResult {
+    record Failure(@NonNull List<JackCompilationDiagnostic> diagnostics) implements JackAstCompilationResult {
         /** A failed analysis must explain its failure and cannot expose a partial success. */
         public Failure {
             diagnostics = List.copyOf(diagnostics);

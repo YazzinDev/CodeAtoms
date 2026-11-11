@@ -15,15 +15,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.nand2tetris.application.port.VmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.BinaryCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.RenderedJackClass;
@@ -46,8 +44,14 @@ import dev.yazzin.backend.nand2tetris.domain.service.trace.CompilationTraceAssem
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmBootstrapService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.shared.domain.exception.trace.TraceValidationException;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.domain.model.source.SourcePosition;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
@@ -104,8 +108,8 @@ class CompilationServiceTest {
     void returnsSyntaxFailureBeforeAttemptingTraceCompletion() {
         // Arrange
         SourceDocument source = new SourceDocument("Broken.jack", "class Main {\r\n  @ return\r\n}");
-        List<CompilationDiagnostic> diagnostics = List.of(
-                new CompilationDiagnostic(
+        List<JackCompilationDiagnostic> diagnostics = List.of(
+                new JackCompilationDiagnostic(
                         DiagnosticCode.LEXICAL_ERROR,
                         CompilationPhase.LEXING,
                         "Invalid character",
@@ -113,7 +117,7 @@ class CompilationServiceTest {
                         Optional.of(new SourceSpan(16, 16)),
                         2,
                         3),
-                new CompilationDiagnostic(
+                new JackCompilationDiagnostic(
                         DiagnosticCode.SYNTAX_ERROR,
                         CompilationPhase.PARSING,
                         "Expected a declaration",
@@ -128,7 +132,26 @@ class CompilationServiceTest {
         CompilationOutcome outcome = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
         // Assert
-        assertThat(outcome).isEqualTo(new Failure(diagnostics));
+        assertThat(outcome)
+                .isEqualTo(new Failure(List.of(
+                        new CompilerDiagnostic(
+                                "LEXICAL_ERROR",
+                                DiagnosticCategory.SYNTAX,
+                                Optional.of("LEXING"),
+                                "Invalid character",
+                                Optional.of(new DiagnosticLocation(
+                                        "Broken.jack",
+                                        Optional.of(new SourceSpan(16, 16)),
+                                        Optional.of(new SourcePosition(2, 3))))),
+                        new CompilerDiagnostic(
+                                "SYNTAX_ERROR",
+                                DiagnosticCategory.SYNTAX,
+                                Optional.of("PARSING"),
+                                "Expected a declaration",
+                                Optional.of(new DiagnosticLocation(
+                                        "Broken.jack",
+                                        Optional.of(new SourceSpan(18, 23)),
+                                        Optional.of(new SourcePosition(2, 5))))))));
         verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
         verifyNoMoreInteractions(compilerService);
         verifyNoInteractions(
@@ -329,7 +352,7 @@ class CompilationServiceTest {
         SourceDocument invalid = new SourceDocument("Helper.jack", "class Helper {\r\n  return\r\n}");
         SourceDocument empty = new SourceDocument("Empty.jack", "");
         List<SourceDocument> sources = List.of(valid, invalid, empty);
-        CompilationDiagnostic syntaxError = new CompilationDiagnostic(
+        JackCompilationDiagnostic syntaxError = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "Expected a declaration",
@@ -337,7 +360,7 @@ class CompilationServiceTest {
                 Optional.of(new SourceSpan(18, 23)),
                 2,
                 3);
-        CompilationDiagnostic eofError = new CompilationDiagnostic(
+        JackCompilationDiagnostic eofError = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "Expected a class declaration",
@@ -352,7 +375,24 @@ class CompilationServiceTest {
         CompilationOutcome outcome = service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
 
         // Assert
-        assertThat(outcome).isEqualTo(new Failure(List.of(syntaxError, eofError)));
+        assertThat(outcome)
+                .isEqualTo(new Failure(List.of(
+                        new CompilerDiagnostic(
+                                "SYNTAX_ERROR",
+                                DiagnosticCategory.SYNTAX,
+                                Optional.of("PARSING"),
+                                "Expected a declaration",
+                                Optional.of(new DiagnosticLocation(
+                                        "Helper.jack",
+                                        Optional.of(new SourceSpan(18, 23)),
+                                        Optional.of(new SourcePosition(2, 3))))),
+                        new CompilerDiagnostic(
+                                "SYNTAX_ERROR",
+                                DiagnosticCategory.SYNTAX,
+                                Optional.of("PARSING"),
+                                "Expected a class declaration",
+                                Optional.of(new DiagnosticLocation(
+                                        "Empty.jack", Optional.empty(), Optional.of(new SourcePosition(1, 1))))))));
         verify(compilerService).compile(same(sources), any(CompilationObserver.class));
         verifyNoMoreInteractions(compilerService);
         verifyNoInteractions(
@@ -383,7 +423,7 @@ class CompilationServiceTest {
         // Arrange
         SourceDocument source =
                 new SourceDocument("Main.jack", "class Main { function int compute() { return missing; } }");
-        CompilationDiagnostic diagnostic = new CompilationDiagnostic(
+        JackCompilationDiagnostic diagnostic = new JackCompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_VARIABLE,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 "Unknown local 'missing'.",
@@ -398,7 +438,16 @@ class CompilationServiceTest {
         CompilationOutcome result = service.compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
 
         // Assert
-        assertThat(result).isEqualTo(new Failure(List.of(diagnostic)));
+        assertThat(result)
+                .isEqualTo(new Failure(List.of(new CompilerDiagnostic(
+                        "UNKNOWN_VARIABLE",
+                        DiagnosticCategory.SEMANTIC,
+                        Optional.of("SEMANTIC_ANALYSIS"),
+                        "Unknown local 'missing'.",
+                        Optional.of(new DiagnosticLocation(
+                                "Main.jack",
+                                Optional.of(new SourceSpan(44, 50)),
+                                Optional.of(new SourcePosition(1, 45))))))));
         verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
     }
 }

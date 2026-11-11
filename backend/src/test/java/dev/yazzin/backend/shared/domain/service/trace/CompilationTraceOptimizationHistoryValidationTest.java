@@ -4,8 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;

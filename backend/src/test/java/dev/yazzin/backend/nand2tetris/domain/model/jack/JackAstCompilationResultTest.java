@@ -3,9 +3,9 @@ package dev.yazzin.backend.nand2tetris.domain.model.jack;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,7 +37,7 @@ class JackAstCompilationResultTest {
     @DisplayName("JackAstCompilationResult.Failure copies diagnostics and exposes an immutable list")
     void freezesDiagnostics() {
         // Arrange
-        CompilationDiagnostic diagnostic = new CompilationDiagnostic(
+        JackCompilationDiagnostic diagnostic = new JackCompilationDiagnostic(
                 DiagnosticCode.MISSING_RETURN,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 "Missing return.",
@@ -45,7 +45,7 @@ class JackAstCompilationResultTest {
                 Optional.empty(),
                 1,
                 1);
-        List<CompilationDiagnostic> diagnostics = new ArrayList<>(List.of(diagnostic));
+        List<JackCompilationDiagnostic> diagnostics = new ArrayList<>(List.of(diagnostic));
 
         // Act
         JackAstCompilationResult.Failure result = new JackAstCompilationResult.Failure(diagnostics);
@@ -63,7 +63,7 @@ class JackAstCompilationResultTest {
     @DisplayName("A compilation failure requires at least one diagnostic")
     void rejectsFailureWithoutDiagnostics() {
         // Arrange
-        List<CompilationDiagnostic> emptyDiagnostics = List.of();
+        List<JackCompilationDiagnostic> emptyDiagnostics = List.of();
 
         // Act
         Throwable failure = catchThrowable(() -> new JackAstCompilationResult.Failure(emptyDiagnostics));

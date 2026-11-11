@@ -4,7 +4,7 @@ import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedRam
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;

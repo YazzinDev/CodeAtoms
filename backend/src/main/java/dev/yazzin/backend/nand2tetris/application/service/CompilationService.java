@@ -1,8 +1,6 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationWarning;
+import dev.yazzin.backend.nand2tetris.application.mapper.JackDiagnosticMapper;
 import dev.yazzin.backend.nand2tetris.application.port.VmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.BinaryCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
@@ -22,6 +20,10 @@ import dev.yazzin.backend.nand2tetris.domain.service.jack.JackTextRenderingServi
 import dev.yazzin.backend.nand2tetris.domain.service.optimization.AstOptimizationService;
 import dev.yazzin.backend.nand2tetris.domain.service.trace.CompilationTraceAssemblyService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.shared.application.model.CompilationWarning;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
@@ -71,7 +73,10 @@ public class CompilationService {
         JackAstCompilationResult jackAstCompilationResult =
                 jackCompilerService.compile(sourceDocuments, compilationTraceObserver);
         if (jackAstCompilationResult instanceof JackAstCompilationResult.Failure jackAnalysisFailure) {
-            return new Failure(jackAnalysisFailure.diagnostics());
+            List<CompilerDiagnostic> diagnostics = jackAnalysisFailure.diagnostics().stream()
+                    .map(JackDiagnosticMapper::toCompilerDiagnostic)
+                    .toList();
+            return new Failure(diagnostics);
         }
         JackAstCompilationResult.Success checkedJackAst = (JackAstCompilationResult.Success) jackAstCompilationResult;
 

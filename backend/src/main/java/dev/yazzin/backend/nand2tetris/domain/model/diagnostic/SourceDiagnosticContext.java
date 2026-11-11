@@ -21,9 +21,9 @@ public final class SourceDiagnosticContext {
     /**
      * Produces document-local inclusive ranges and one-based coordinates from the same occurrence.
      */
-    public CompilationDiagnostic error(DiagnosticCode code, String message, SourceSpan span) {
+    public JackCompilationDiagnostic error(DiagnosticCode code, String message, SourceSpan span) {
         SourcePosition position = offsets.position(span.startOffset());
-        return new CompilationDiagnostic(
+        return new JackCompilationDiagnostic(
                 code,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 message,

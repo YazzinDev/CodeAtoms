@@ -5,8 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.ast.JackAstBuilder;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.JackSourceParser;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.*;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.types.*;
@@ -228,7 +228,7 @@ class FullJackCompilationTest {
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
                         failure -> assertThat(failure.diagnostics())
-                                .extracting(CompilationDiagnostic::code)
+                                .extracting(JackCompilationDiagnostic::code)
                                 .contains(expected));
     }
 
@@ -247,7 +247,7 @@ class FullJackCompilationTest {
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
                         failure -> assertThat(failure.diagnostics())
-                                .extracting(CompilationDiagnostic::code)
+                                .extracting(JackCompilationDiagnostic::code)
                                 .containsExactly(DiagnosticCode.UNKNOWN_VARIABLE, DiagnosticCode.UNKNOWN_VARIABLE));
     }
 

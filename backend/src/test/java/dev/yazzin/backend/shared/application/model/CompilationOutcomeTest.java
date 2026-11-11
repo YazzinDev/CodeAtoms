@@ -1,13 +1,12 @@
-package dev.yazzin.backend.nand2tetris.application.model;
+package dev.yazzin.backend.shared.application.model;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Success;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Success;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,7 +33,7 @@ class CompilationOutcomeTest {
     @DisplayName("CompilationOutcome.Failure requires a diagnostic list")
     void rejectsFailureWithoutDiagnostics() {
         // Arrange
-        List<CompilationDiagnostic> diagnostics = List.of();
+        List<CompilerDiagnostic> diagnostics = List.of();
 
         // Act
         Throwable failure = catchThrowable(() -> new Failure(diagnostics));
@@ -47,15 +46,9 @@ class CompilationOutcomeTest {
     @DisplayName("CompilationOutcome.Failure copies its diagnostics and exposes an immutable list")
     void copiesFailureDiagnostics() {
         // Arrange
-        List<CompilationDiagnostic> expected = List.of(new CompilationDiagnostic(
-                DiagnosticCode.SYNTAX_ERROR,
-                CompilationPhase.PARSING,
-                "Expected a class declaration",
-                "Empty.jack",
-                Optional.empty(),
-                1,
-                1));
-        List<CompilationDiagnostic> mutableDiagnostics = new ArrayList<>(expected);
+        List<CompilerDiagnostic> expected = List.of(new CompilerDiagnostic(
+                "SYNTAX_ERROR", DiagnosticCategory.SYNTAX, Optional.empty(), "Expected a program", Optional.empty()));
+        List<CompilerDiagnostic> mutableDiagnostics = new ArrayList<>(expected);
         Failure outcome = new Failure(mutableDiagnostics);
 
         // Act

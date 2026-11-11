@@ -6,7 +6,7 @@ import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.vi
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.visitors.JackSemanticVisitor;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated.JackParser;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import java.util.List;
 
 /**
@@ -20,7 +20,7 @@ public final class JackSemanticAnalyzer {
         collectDeclarations(analysisContexts, symbolTable);
         symbolTable.includeStandardLibrary();
         checkSemantics(analysisContexts, symbolTable);
-        List<CompilationDiagnostic> diagnostics = collectDiagnostics(analysisContexts);
+        List<JackCompilationDiagnostic> diagnostics = collectDiagnostics(analysisContexts);
         return new JackSemanticResult(symbolTable, diagnostics);
     }
 
@@ -59,10 +59,10 @@ public final class JackSemanticAnalyzer {
     }
 
     /** Preserves request order across files and discovery order within each file. */
-    private List<CompilationDiagnostic> collectDiagnostics(List<SemanticAnalysisContext> analysisContexts) {
+    private List<JackCompilationDiagnostic> collectDiagnostics(List<SemanticAnalysisContext> analysisContexts) {
         return analysisContexts.stream()
                 .flatMap(analysisContext -> {
-                    List<CompilationDiagnostic> sourceDiagnostics =
+                    List<JackCompilationDiagnostic> sourceDiagnostics =
                             analysisContext.diagnostics().diagnostics();
                     return sourceDiagnostics.stream();
                 })

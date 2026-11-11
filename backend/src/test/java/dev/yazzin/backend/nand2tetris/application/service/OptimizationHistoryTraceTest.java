@@ -2,8 +2,8 @@ package dev.yazzin.backend.nand2tetris.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.model.trace.OptimizationStep;

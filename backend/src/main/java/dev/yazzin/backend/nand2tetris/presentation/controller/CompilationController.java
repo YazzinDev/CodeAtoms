@@ -1,15 +1,15 @@
 package dev.yazzin.backend.nand2tetris.presentation.controller;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Success;
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.nand2tetris.presentation.mapper.CompilationDiagnosticDtoMapper;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Success;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
+import dev.yazzin.backend.shared.presentation.mapper.CompilationDiagnosticDtoMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
 import dev.yazzin.backend.shared.presentation.response.CompilationTraceResponse;
@@ -99,7 +99,7 @@ public class CompilationController {
     /** Distinguishes syntax from semantic failures while keeping status codes out of Application. */
     private ResponseEntity<@NonNull CompilationErrorResponse> compilationFailure(Failure failure) {
         boolean syntaxFailure = failure.diagnostics().stream()
-                .anyMatch(diagnostic -> diagnostic.phase() != CompilationPhase.SEMANTIC_ANALYSIS);
+                .anyMatch(diagnostic -> diagnostic.category() == DiagnosticCategory.SYNTAX);
         HttpStatus status = syntaxFailure ? HttpStatus.BAD_REQUEST : HttpStatus.UNPROCESSABLE_CONTENT;
         List<CompilationDiagnosticDto> diagnostics = diagnosticMapper.toDiagnosticApiDtos(failure.diagnostics());
         return ResponseEntity.status(status).body(new CompilationErrorResponse(diagnostics));

@@ -1,6 +1,6 @@
-package dev.yazzin.backend.nand2tetris.application.model;
+package dev.yazzin.backend.shared.application.model;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import java.util.List;
 import lombok.NonNull;
@@ -15,7 +15,7 @@ public sealed interface CompilationOutcome {
         }
     }
 
-    record Failure(@NonNull List<CompilationDiagnostic> diagnostics) implements CompilationOutcome {
+    record Failure(@NonNull List<CompilerDiagnostic> diagnostics) implements CompilationOutcome {
         /** Prevents an empty failure or later mutation from changing the outcome seen by the caller. */
         public Failure {
             diagnostics = List.copyOf(diagnostics);

@@ -2,9 +2,9 @@ package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.List;
 import org.assertj.core.api.AbstractAssert;
@@ -104,7 +104,7 @@ final class ParsedJackSourceAssert extends AbstractAssert<ParsedJackSourceAssert
         assertThat(actual.diagnostics()).as("failed parser invocation").isNotEmpty();
     }
 
-    private List<CompilationDiagnostic> diagnostics(DiagnosticCode code) {
+    private List<JackCompilationDiagnostic> diagnostics(DiagnosticCode code) {
         return actual.diagnostics().stream()
                 .filter(diagnostic -> diagnostic.code() == code)
                 .toList();

@@ -1,4 +1,4 @@
-package dev.yazzin.backend.nand2tetris.application.model;
+package dev.yazzin.backend.shared.application.model;
 
 import lombok.NonNull;
 

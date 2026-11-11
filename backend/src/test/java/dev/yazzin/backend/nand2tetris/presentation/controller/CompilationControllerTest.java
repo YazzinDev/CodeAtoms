@@ -9,20 +9,24 @@ import static org.mockito.Mockito.verifyNoMoreInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Success;
-import dev.yazzin.backend.nand2tetris.application.model.CompilationWarning;
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.nand2tetris.presentation.mapper.CompilationDiagnosticDtoMapper;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Success;
+import dev.yazzin.backend.shared.application.model.CompilationWarning;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.presentation.mapper.CompilationDiagnosticDtoMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
 import dev.yazzin.backend.support.trace.TraceContractJson;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
@@ -262,6 +266,90 @@ class CompilationControllerTest {
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(failure.diagnostics().getFirst());
         verify(compilationService).compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
+    }
+
+    @Test
+    @DisplayName("A compiler-defined semantic phase returns HTTP 422 without invented source coordinates")
+    void returnsUnlocatedSemanticDiagnostic() throws Exception {
+        // Arrange
+        CompilationRequest request = CompilationHttpTestFactory.validRequest();
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        CompilerDiagnostic diagnostic = new CompilerDiagnostic(
+                "UNKNOWN_SYMBOL",
+                DiagnosticCategory.SEMANTIC,
+                Optional.of("NAME_RESOLUTION"),
+                "Unknown symbol",
+                Optional.empty());
+        when(compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .thenReturn(new Failure(List.of(diagnostic)));
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        JsonNode responseDiagnostic = objectMapper
+                .readTree(response.getContentAsString())
+                .required("diagnostics")
+                .get(0);
+        assertThat(responseDiagnostic.propertyNames()).containsExactlyInAnyOrder("code", "phase", "message");
+        assertThat(responseDiagnostic.required("code").asString()).isEqualTo("UNKNOWN_SYMBOL");
+        assertThat(responseDiagnostic.required("phase").asString()).isEqualTo("NAME_RESOLUTION");
+        assertThat(responseDiagnostic.required("message").asString()).isEqualTo("Unknown symbol");
+    }
+
+    @Test
+    @DisplayName("A diagnostic without a phase or location omits both from the response")
+    void returnsDiagnosticWithoutPhaseOrLocation() throws Exception {
+        // Arrange
+        CompilationRequest request = CompilationHttpTestFactory.validRequest();
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        CompilerDiagnostic diagnostic = new CompilerDiagnostic(
+                "INVALID_PROGRAM", DiagnosticCategory.SYNTAX, Optional.empty(), "Invalid program", Optional.empty());
+        when(compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .thenReturn(new Failure(List.of(diagnostic)));
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
+                .containsOnlyUnlocatedDiagnostic("INVALID_PROGRAM", "Invalid program");
+    }
+
+    @Test
+    @DisplayName("A diagnostic with only a source name omits unavailable coordinates")
+    void returnsDiagnosticWithSourceNameOnly() throws Exception {
+        // Arrange
+        CompilationRequest request = CompilationHttpTestFactory.validRequest();
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        CompilerDiagnostic diagnostic = new CompilerDiagnostic(
+                "INVALID_PROGRAM",
+                DiagnosticCategory.SYNTAX,
+                Optional.empty(),
+                "Invalid program",
+                Optional.of(new DiagnosticLocation("Main.jack", Optional.empty(), Optional.empty())));
+        when(compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
+                .thenReturn(new Failure(List.of(diagnostic)));
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
+        JsonNode responseDiagnostic = objectMapper
+                .readTree(response.getContentAsString())
+                .required("diagnostics")
+                .get(0);
+        assertThat(responseDiagnostic.propertyNames()).containsExactlyInAnyOrder("code", "message", "sourceFileName");
+        assertThat(responseDiagnostic.required("sourceFileName").asString()).isEqualTo("Main.jack");
     }
 
     @Test

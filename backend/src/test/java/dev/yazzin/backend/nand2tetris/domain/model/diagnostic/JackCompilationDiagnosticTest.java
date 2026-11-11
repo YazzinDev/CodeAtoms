@@ -8,9 +8,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-@DisplayName("CompilationDiagnostic text and coordinate validation")
-class CompilationDiagnosticTest {
-    private static final CompilationDiagnostic DIAGNOSTIC = new CompilationDiagnostic(
+@DisplayName("JackCompilationDiagnostic text and coordinate validation")
+class JackCompilationDiagnosticTest {
+    private static final JackCompilationDiagnostic DIAGNOSTIC = new JackCompilationDiagnostic(
             DiagnosticCode.SYNTAX_ERROR,
             CompilationPhase.PARSING,
             "Expected a token",
@@ -26,10 +26,10 @@ class CompilationDiagnosticTest {
     @DisplayName("Diagnostics reject blank messages and document names during construction")
     void rejectsBlankDiagnosticText(String message, String sourceFileName) {
         // Arrange
-        CompilationDiagnostic template = DIAGNOSTIC;
+        JackCompilationDiagnostic template = DIAGNOSTIC;
 
         // Act
-        Throwable failure = catchThrowable(() -> new CompilationDiagnostic(
+        Throwable failure = catchThrowable(() -> new JackCompilationDiagnostic(
                 template.code(),
                 template.phase(),
                 message,
@@ -44,13 +44,13 @@ class CompilationDiagnosticTest {
 
     @ParameterizedTest
     @CsvSource({"0, 1", "-1, 1", "1, 0", "1, -1"})
-    @DisplayName("CompilationDiagnostic requires positive lines and columns")
+    @DisplayName("JackCompilationDiagnostic requires positive lines and columns")
     void rejectsInvalidSourceCoordinates(int line, int column) {
         // Arrange
-        CompilationDiagnostic template = DIAGNOSTIC;
+        JackCompilationDiagnostic template = DIAGNOSTIC;
 
         // Act
-        Throwable diagnosticFailure = catchThrowable(() -> new CompilationDiagnostic(
+        Throwable diagnosticFailure = catchThrowable(() -> new JackCompilationDiagnostic(
                 template.code(),
                 template.phase(),
                 template.message(),

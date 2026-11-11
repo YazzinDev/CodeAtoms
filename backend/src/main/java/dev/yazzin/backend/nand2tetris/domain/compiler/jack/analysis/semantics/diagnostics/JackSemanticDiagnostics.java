@@ -1,7 +1,7 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.diagnostics;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.SourceDiagnosticContext;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
@@ -13,7 +13,7 @@ import org.antlr.v4.runtime.Token;
 /** Keeps semantic diagnostic positions in the parse-tree stage, outside the AST. */
 public final class JackSemanticDiagnostics {
     private final SourceDiagnosticContext source;
-    private final List<CompilationDiagnostic> diagnostics = new ArrayList<>();
+    private final List<JackCompilationDiagnostic> diagnostics = new ArrayList<>();
 
     /** Reuses one position index for every diagnostic in this document. */
     public JackSemanticDiagnostics(SourceDocument document) {
@@ -38,7 +38,7 @@ public final class JackSemanticDiagnostics {
     }
 
     /** Publishes accumulated errors without exposing mutable per-document state. */
-    public List<CompilationDiagnostic> diagnostics() {
+    public List<JackCompilationDiagnostic> diagnostics() {
         return List.copyOf(diagnostics);
     }
 }

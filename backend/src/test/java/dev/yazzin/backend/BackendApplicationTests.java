@@ -4,11 +4,10 @@ import static dev.yazzin.backend.assertions.CompilationResponseJsonAssert.assert
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome;
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
@@ -19,6 +18,7 @@ import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramAssemblyService;
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.presentation.dto.compiler.source.CompilationSourceDto;
@@ -200,7 +200,7 @@ class BackendApplicationTests {
         // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingReturn.jack");
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.MISSING_RETURN,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 "Subroutine can reach its end without returning.",
@@ -294,7 +294,7 @@ class BackendApplicationTests {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Lexical.jack", "/* comment */\r\n  @\r\n" + JackSourceTestFactory.assignment())));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.LEXICAL_ERROR,
                 CompilationPhase.LEXING,
                 "token recognition error at: '@'",
@@ -318,7 +318,7 @@ class BackendApplicationTests {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "SyntaxMain.jack"))));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "extraneous input 'return' expecting {'constructor', 'function', 'method', 'field', 'static', '}'}",
@@ -341,7 +341,7 @@ class BackendApplicationTests {
     void returnsRealEndOfFileFailure() throws Exception {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Empty.jack", "")));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "mismatched input '<EOF>' expecting 'class'",
@@ -390,7 +390,7 @@ class BackendApplicationTests {
                 new CompilationSourceDto(
                         "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Syntax.jack")),
                 new CompilationSourceDto("Empty.jack", "")));
-        CompilationDiagnostic lexical = new CompilationDiagnostic(
+        JackCompilationDiagnostic lexical = new JackCompilationDiagnostic(
                 DiagnosticCode.LEXICAL_ERROR,
                 CompilationPhase.LEXING,
                 "token recognition error at: '@'",
@@ -398,7 +398,7 @@ class BackendApplicationTests {
                 Optional.of(new SourceSpan(17, 17)),
                 2,
                 3);
-        CompilationDiagnostic syntax = new CompilationDiagnostic(
+        JackCompilationDiagnostic syntax = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "extraneous input 'return' expecting {'constructor', 'function', 'method', 'field', 'static', '}'}",
@@ -406,7 +406,7 @@ class BackendApplicationTests {
                 Optional.of(new SourceSpan(18, 23)),
                 2,
                 3);
-        CompilationDiagnostic eof = new CompilationDiagnostic(
+        JackCompilationDiagnostic eof = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
                 "mismatched input '<EOF>' expecting 'class'",
@@ -430,7 +430,7 @@ class BackendApplicationTests {
         // Arrange
         CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
                 "Semantic.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Semantic.jack"))));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_VARIABLE,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 "Unknown variable 'missing'.",
@@ -459,7 +459,7 @@ class BackendApplicationTests {
                 new CompilationSourceDto(
                         "Helper.jack",
                         JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallHelper.jack"))));
-        CompilationDiagnostic expected = new CompilationDiagnostic(
+        JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_FUNCTION,
                 CompilationPhase.SEMANTIC_ANALYSIS,
                 "Unknown subroutine 'Helper.missing'.",

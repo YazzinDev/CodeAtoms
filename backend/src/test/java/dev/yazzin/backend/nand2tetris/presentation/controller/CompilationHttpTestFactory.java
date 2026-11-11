@@ -1,10 +1,11 @@
 package dev.yazzin.backend.nand2tetris.presentation.controller;
 
-import dev.yazzin.backend.nand2tetris.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
+import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
+import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
+import dev.yazzin.backend.shared.domain.model.source.SourcePosition;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.presentation.dto.compiler.source.CompilationSourceDto;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
@@ -39,14 +40,15 @@ final class CompilationHttpTestFactory {
 
     /** Supplies a controlled lexical failure so the web test checks transport rather than parsing. */
     static Failure lexicalFailure() {
-        return new Failure(List.of(new CompilationDiagnostic(
-                DiagnosticCode.LEXICAL_ERROR,
-                CompilationPhase.LEXING,
+        return new Failure(List.of(new CompilerDiagnostic(
+                "LEXICAL_ERROR",
+                DiagnosticCategory.SYNTAX,
+                Optional.of("LEXING"),
                 "token recognition error at: '@'",
-                LEXICAL_ERROR_FILE,
-                Optional.of(new SourceSpan(16, 16)),
-                2,
-                3)));
+                Optional.of(new DiagnosticLocation(
+                        LEXICAL_ERROR_FILE,
+                        Optional.of(new SourceSpan(16, 16)),
+                        Optional.of(new SourcePosition(2, 3)))))));
     }
 
     /**
@@ -59,25 +61,27 @@ final class CompilationHttpTestFactory {
 
     /** Distinct range bounds and coordinates expose swapped fields in the real mapper. */
     static Failure syntaxFailure() {
-        return new Failure(List.of(new CompilationDiagnostic(
-                DiagnosticCode.SYNTAX_ERROR,
-                CompilationPhase.PARSING,
+        return new Failure(List.of(new CompilerDiagnostic(
+                "SYNTAX_ERROR",
+                DiagnosticCategory.SYNTAX,
+                Optional.of("PARSING"),
                 "Expected a subroutine declaration",
-                SYNTAX_ERROR_FILE,
-                Optional.of(new SourceSpan(16, 21)),
-                2,
-                3)));
+                Optional.of(new DiagnosticLocation(
+                        SYNTAX_ERROR_FILE,
+                        Optional.of(new SourceSpan(16, 21)),
+                        Optional.of(new SourcePosition(2, 3)))))));
     }
 
     /** EOF on empty input has a readable position but no character that could be highlighted. */
     static Failure emptySourceFailure() {
-        return new Failure(List.of(new CompilationDiagnostic(
-                DiagnosticCode.SYNTAX_ERROR,
-                CompilationPhase.PARSING,
+        return new Failure(List.of(new CompilerDiagnostic(
+                "SYNTAX_ERROR",
+                DiagnosticCategory.SYNTAX,
+                Optional.of("PARSING"),
                 "Expected a class declaration",
-                JackSourceTestFactory.SOURCE_FILE_NAME,
-                Optional.empty(),
-                1,
-                1)));
+                Optional.of(new DiagnosticLocation(
+                        JackSourceTestFactory.SOURCE_FILE_NAME,
+                        Optional.empty(),
+                        Optional.of(new SourcePosition(1, 1)))))));
     }
 }

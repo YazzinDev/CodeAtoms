@@ -1,8 +1,8 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax;
 
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.shared.domain.model.source.SourceOffsetIndex;
 import dev.yazzin.backend.shared.domain.model.source.SourcePosition;
 import java.util.List;
@@ -18,7 +18,7 @@ import org.antlr.v4.runtime.Token;
 final class JackSyntaxErrorListener extends BaseErrorListener {
     private final String sourceFileName;
     private final SourceOffsetIndex offsets;
-    private final List<CompilationDiagnostic> diagnostics;
+    private final List<JackCompilationDiagnostic> diagnostics;
 
     /**
      * Distinguishes token errors from character errors so each diagnostic selects the right range.
@@ -49,7 +49,7 @@ final class JackSyntaxErrorListener extends BaseErrorListener {
     private void addDiagnostic(
             DiagnosticCode code, CompilationPhase phase, String message, int start, int endExclusive) {
         SourcePosition position = offsets.position(start);
-        diagnostics.add(new CompilationDiagnostic(
+        diagnostics.add(new JackCompilationDiagnostic(
                 code,
                 phase,
                 message,

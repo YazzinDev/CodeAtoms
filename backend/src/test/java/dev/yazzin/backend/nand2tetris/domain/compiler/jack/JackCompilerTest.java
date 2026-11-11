@@ -6,9 +6,9 @@ import static org.assertj.core.api.Assertions.catchThrowable;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.ast.JackAstBuilder;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.JackSemanticAnalyzer;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.JackSourceParser;
-import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.CompilationPhase;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
+import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.*;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.types.*;
@@ -47,10 +47,10 @@ class JackCompilerTest {
         // Assert
         assertThat(result).isInstanceOfSatisfying(JackAstCompilationResult.Failure.class, failure -> {
             assertThat(failure.diagnostics())
-                    .extracting(CompilationDiagnostic::sourceFileName)
+                    .extracting(JackCompilationDiagnostic::sourceFileName)
                     .containsExactly("Broken.jack", "Empty.jack");
             assertThat(failure.diagnostics())
-                    .extracting(CompilationDiagnostic::code)
+                    .extracting(JackCompilationDiagnostic::code)
                     .containsOnly(DiagnosticCode.SYNTAX_ERROR);
         });
     }
@@ -210,7 +210,7 @@ class JackCompilerTest {
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
                         failure -> assertThat(failure.diagnostics())
-                                .extracting(CompilationDiagnostic::code)
+                                .extracting(JackCompilationDiagnostic::code)
                                 .containsExactly(
                                         DiagnosticCode.INVALID_RETURN,
                                         DiagnosticCode.UNKNOWN_VARIABLE,
@@ -246,9 +246,9 @@ class JackCompilerTest {
 
         // Assert
         assertThat(result).isInstanceOf(JackAstCompilationResult.Failure.class);
-        List<CompilationDiagnostic> diagnostics = ((JackAstCompilationResult.Failure) result).diagnostics();
+        List<JackCompilationDiagnostic> diagnostics = ((JackAstCompilationResult.Failure) result).diagnostics();
         assertThat(diagnostics)
-                .extracting(CompilationDiagnostic::code)
+                .extracting(JackCompilationDiagnostic::code)
                 .containsExactly(
                         DiagnosticCode.INVALID_INTEGER_LITERAL,
                         DiagnosticCode.UNKNOWN_VARIABLE,
@@ -306,7 +306,7 @@ class JackCompilerTest {
                 .isInstanceOfSatisfying(
                         JackAstCompilationResult.Failure.class,
                         failure -> assertThat(failure.diagnostics())
-                                .extracting(CompilationDiagnostic::code)
+                                .extracting(JackCompilationDiagnostic::code)
                                 .containsExactly(DiagnosticCode.DUPLICATE_FUNCTION, DiagnosticCode.UNKNOWN_VARIABLE));
     }
 
@@ -341,10 +341,10 @@ class JackCompilerTest {
 
         // Assert
         assertThat(result.diagnostics())
-                .extracting(CompilationDiagnostic::sourceFileName)
+                .extracting(JackCompilationDiagnostic::sourceFileName)
                 .containsExactly("First.jack", "Second.jack");
         assertThat(result.diagnostics())
-                .extracting(CompilationDiagnostic::code)
+                .extracting(JackCompilationDiagnostic::code)
                 .containsExactly(DiagnosticCode.UNKNOWN_VARIABLE, DiagnosticCode.INVALID_INTEGER_LITERAL);
         assertThat(result.diagnostics()).allSatisfy(error -> {
             assertThat(error.line()).isEqualTo(3);
@@ -483,7 +483,7 @@ class JackCompilerTest {
     private void assertDiagnostic(
             JackAstCompilationResult result, SourceDocument source, DiagnosticCode code, String selected) {
         assertThat(result).isInstanceOf(JackAstCompilationResult.Failure.class);
-        List<CompilationDiagnostic> errors = ((JackAstCompilationResult.Failure) result).diagnostics();
+        List<JackCompilationDiagnostic> errors = ((JackAstCompilationResult.Failure) result).diagnostics();
         int start = source.sourceCode().lastIndexOf(selected);
         assertThat(errors).singleElement().satisfies(error -> {
             assertThat(error.code()).isEqualTo(code);
