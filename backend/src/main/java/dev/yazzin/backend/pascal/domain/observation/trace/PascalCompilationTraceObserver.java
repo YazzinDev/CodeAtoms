@@ -39,7 +39,7 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
     @Override
     public void pascalParseTreeObserved(SourceDocument sourceDocument, ParseTree parseTree) {
         SourceOffsetIndex sourceOffsets = new SourceOffsetIndex(sourceDocument.sourceCode());
-        collectParseTree(parseTree, null, null, sourceOffsets);
+        collectParseTree(parseTree, null, null, sourceOffsets, null);
     }
 
     /** Collects the complete Jasmin document and its rendered template occurrences. */
@@ -60,12 +60,16 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
 
     /** Keeps the complete parse tree and links source constructs to their corresponding nodes. */
     private void collectParseTree(
-            ParseTree syntaxNode, FragmentId treeParentId, FragmentId sourceParentId, SourceOffsetIndex sourceOffsets) {
+            ParseTree syntaxNode,
+            FragmentId treeParentId,
+            FragmentId sourceParentId,
+            SourceOffsetIndex sourceOffsets,
+            Token statementSeparator) {
         Optional<PascalFragmentType> sourceFragmentType = sourceFragmentTypeFor(syntaxNode);
         PascalFragmentType treeFragmentType = sourceFragmentType.orElse(PascalFragmentType.PASCAL_SYNTAX);
         FragmentId treeFragmentId = addTreeFragment(syntaxNode, treeFragmentType, treeParentId);
         treeFragmentIdsByNode.put(syntaxNode, treeFragmentId);
-        Optional<SourceSpan> nodeSourceSpan = sourceSpan(syntaxNode, sourceOffsets);
+        Optional<SourceSpan> nodeSourceSpan = sourceSpan(syntaxNode, sourceOffsets, statementSeparator);
         FragmentId sourceFragmentId =
                 addSourceFragment(sourceFragmentType, nodeSourceSpan, treeFragmentId, sourceParentId);
 
@@ -73,8 +77,29 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         FragmentId nextSourceParentId = sourceFragmentId == null ? sourceParentId : sourceFragmentId;
         for (int childIndex = 0; childIndex < syntaxNode.getChildCount(); childIndex++) {
             ParseTree childSyntaxNode = syntaxNode.getChild(childIndex);
-            collectParseTree(childSyntaxNode, treeFragmentId, nextSourceParentId, sourceOffsets);
+            Token childStatementSeparator = statementSeparatorForChild(syntaxNode, childIndex, statementSeparator);
+            collectParseTree(
+                    childSyntaxNode, treeFragmentId, nextSourceParentId, sourceOffsets, childStatementSeparator);
         }
+    }
+
+    /** Assigns list separators to their preceding statement without searching the whole statement list. */
+    private Token statementSeparatorForChild(ParseTree parentNode, int childIndex, Token statementSeparator) {
+        // The statement wrapper passes the separator to its single construct.
+        if (parentNode instanceof PascalParser.StatementContext) {
+            return statementSeparator;
+        }
+        if (!(parentNode instanceof PascalParser.StatementListContext)
+                || !(parentNode.getChild(childIndex) instanceof PascalParser.StatementContext statement)
+                || statement.getChildCount() == 0
+                || childIndex + 1 >= parentNode.getChildCount()) {
+            return null;
+        }
+        ParseTree nextChild = parentNode.getChild(childIndex + 1);
+        if (nextChild instanceof TerminalNode terminal && terminal.getSymbol().getType() == PascalLexer.SEMICOLON) {
+            return terminal.getSymbol();
+        }
+        return null;
     }
 
     /** Adds a tree fragment and records its parent when one exists. */
@@ -156,6 +181,7 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
             case PascalParser.ProcedureDeclContext procedure -> PascalFragmentType.PASCAL_PROCEDURE;
             case PascalParser.TypeDeclContext typeDeclaration -> PascalFragmentType.PASCAL_TYPE;
             case PascalParser.StatementListContext statements -> PascalFragmentType.PASCAL_STATEMENT_BLOCK;
+            case PascalParser.CompoundStatementContext compoundStatement -> PascalFragmentType.PASCAL_STATEMENT_BLOCK;
             case PascalParser.AssignmentContext assignment -> PascalFragmentType.PASCAL_ASSIGNMENT;
             case PascalParser.IfStatementContext ifStatement -> PascalFragmentType.PASCAL_IF_STATEMENT;
             case PascalParser.WhileStatementContext whileStatement -> PascalFragmentType.PASCAL_WHILE_STATEMENT;
@@ -250,8 +276,9 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         };
     }
 
-    /** Resolves a node's inclusive UTF-16 range, excluding empty rules and EOF. */
-    private Optional<SourceSpan> sourceSpan(ParseTree syntaxNode, SourceOffsetIndex sourceOffsets) {
+    /** Resolves an inclusive UTF-16 range with an optional statement separator. Empty nodes and EOF have no span. */
+    private Optional<SourceSpan> sourceSpan(
+            ParseTree syntaxNode, SourceOffsetIndex sourceOffsets, Token statementSeparator) {
         Token startToken;
         Token stopToken;
         if (syntaxNode instanceof TerminalNode terminal) {
@@ -261,6 +288,11 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
             ParserRuleContext context = (ParserRuleContext) syntaxNode;
             startToken = context.getStart();
             stopToken = context.getStop();
+        }
+
+        // A statement separator is a sibling of the construct in the Pascal parse tree.
+        if (statementSeparator != null) {
+            stopToken = statementSeparator;
         }
 
         // Empty rules and EOF have no characters to select in the source representation.

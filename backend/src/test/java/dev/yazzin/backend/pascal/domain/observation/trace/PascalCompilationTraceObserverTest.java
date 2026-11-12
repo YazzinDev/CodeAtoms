@@ -13,6 +13,121 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Pascal source fragment roles")
 class PascalCompilationTraceObserverTest {
     @Test
+    @DisplayName("A final statement includes its trailing separator in the source fragment")
+    void includesFinalStatementSeparator() {
+        // Arrange
+        SourceDocument sourceDocument = new SourceDocument("final.pas", "program final; begin writeln(1); end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln(1);");
+    }
+
+    @Test
+    @DisplayName("Each statement includes only its own separator")
+    void includesSeparatorsBetweenStatements() {
+        // Arrange
+        SourceDocument sourceDocument =
+                new SourceDocument("statements.pas", "program statements; begin writeln(1); writeln(2); end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln(1);", "writeln(2);");
+    }
+
+    @Test
+    @DisplayName("A separator after a skipped comment remains part of the statement range")
+    void includesSeparatorAfterComment() {
+        // Arrange
+        SourceDocument sourceDocument =
+                new SourceDocument("comment.pas", "program comment; begin writeln(1) { note } ; end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln(1) { note } ;");
+    }
+
+    @Test
+    @DisplayName("Statement separators retain UTF-16 source positions after supplementary characters")
+    void includesSeparatorAfterSupplementaryCharacter() {
+        // Arrange
+        SourceDocument sourceDocument =
+                new SourceDocument("unicode.pas", "program unicode; begin writeln('\uD801\uDC00'); end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln('\uD801\uDC00');");
+    }
+
+    @Test
+    @DisplayName("A statement without a separator ends at its own last character")
+    void keepsStatementWithoutSeparator() {
+        // Arrange
+        SourceDocument sourceDocument = new SourceDocument("no_separator.pas", "program simple; begin writeln(1) end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln(1)");
+    }
+
+    @Test
+    @DisplayName("A separator after an if statement belongs to the complete if rather than its branches")
+    void assignsControlFlowSeparatorToOuterStatement() {
+        // Arrange
+        SourceDocument sourceDocument = new SourceDocument(
+                "control.pas", "program control; begin if true then writeln(1) else writeln(2); writeln(3) end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_IF_STATEMENT, "if true then writeln(1) else writeln(2);")
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln(1)", "writeln(2)", "writeln(3)");
+    }
+
+    @Test
+    @DisplayName("A nested compound statement includes its separator in the enclosing block fragment")
+    void includesCompoundStatementSeparator() {
+        // Arrange
+        SourceDocument sourceDocument =
+                new SourceDocument("blocks.pas", "program blocks; begin begin writeln(1) end; writeln(2) end.");
+
+        // Act
+        PascalCompilationObservations observations =
+                collectedCompilation(sourceDocument).observations();
+
+        // Assert
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(
+                        PASCAL_STATEMENT_BLOCK,
+                        "begin writeln(1) end; writeln(2)",
+                        "begin writeln(1) end;",
+                        "writeln(1)");
+    }
+
+    @Test
     @DisplayName("Source containment connects constructs across grammar-only ancestors")
     void connectsNearestSourceAncestors() {
         // Arrange

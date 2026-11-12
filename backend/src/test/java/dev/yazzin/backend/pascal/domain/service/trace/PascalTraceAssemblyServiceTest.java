@@ -23,6 +23,25 @@ import org.junit.jupiter.api.Test;
 @DisplayName("Pascal trace assembly with the Stups compiler")
 class PascalTraceAssemblyServiceTest {
     @Test
+    @DisplayName("A statement including its separator maps through the parse tree to the same Jasmin block")
+    void mapsStatementIncludingSeparatorToJasmin() {
+        // Arrange
+        String sourceCode = "program hello; begin writeln(1); end.";
+        int statementStart = sourceCode.indexOf("writeln");
+
+        // Act
+        CompilationTrace trace = assembleTrace(sourceCode);
+
+        // Assert
+        assertThatPascalTrace(trace)
+                .hasMappedJasminText(
+                        PascalFragmentType.PASCAL_WRITELN_STATEMENT,
+                        new TextRange(statementStart, statementStart + "writeln(1);".length() - 1),
+                        JasminFragmentType.JASMIN_WRITELN_BLOCK,
+                        "getstatic java/lang/System/out Ljava/io/PrintStream;\n    ldc 1\n    invokevirtual java/io/PrintStream/println(I)V");
+    }
+
+    @Test
     @DisplayName("Trace assembly uses the collected fragments and relations in representation order")
     void projectsCollectedFragmentsAndRelations() {
         // Arrange
