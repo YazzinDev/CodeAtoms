@@ -46,6 +46,19 @@ final class PascalTraceAssert extends AbstractAssert<PascalTraceAssert, Compilat
         return this;
     }
 
+    /** Checks direct source containment for constructs with exact inclusive ranges. */
+    PascalTraceAssert hasSourceContainment(
+            PascalFragmentType parentType, TextRange parentRange, PascalFragmentType childType, TextRange childRange) {
+        FragmentId parentId = sourceFragmentId(parentType, parentRange);
+        FragmentId childId = sourceFragmentId(childType, childRange);
+        assertThat(actual.relations()).anySatisfy(relation -> {
+            assertThat(relation.type()).isEqualTo(RelationType.CONTAINS);
+            assertThat(relation.sources()).containsExactly(parentId);
+            assertThat(relation.targets()).containsExactly(childId);
+        });
+        return this;
+    }
+
     /** Checks every displayed parser rule and terminal, including punctuation and EOF. */
     PascalTraceAssert hasParseTreeShape(String expectedShape) {
         TreeContent treeContent =
@@ -118,7 +131,30 @@ final class PascalTraceAssert extends AbstractAssert<PascalTraceAssert, Compilat
             TextRange sourceRange,
             JasminFragmentType expectedJasminType,
             String expectedJasmin) {
-        FragmentId templateId = mappedTemplateId(sourceType, sourceRange);
+        FragmentId sourceId = sourceFragmentId(sourceType, sourceRange);
+        FragmentId treeId = singleMappedTarget(sourceId);
+        List<FragmentId> targetIds = actual.relations().stream()
+                .filter(relation -> relation.type() == RelationType.MAPS_TO)
+                .filter(relation -> relation.sources().contains(treeId))
+                .flatMap(relation -> relation.targets().stream())
+                .toList();
+        List<FragmentId> matchingIds = representation(JASMIN_REPRESENTATION).fragments().stream()
+                .filter(fragment -> fragment.type() == expectedJasminType)
+                .map(Fragment::id)
+                .filter(targetIds::contains)
+                .filter(id -> jasminText(jasminRange(id)).equals(expectedJasmin))
+                .toList();
+        assertThat(matchingIds)
+                .as("Jasmin for %s at %s", sourceType, sourceRange)
+                .hasSize(1);
+        FragmentId templateId = matchingIds.getFirst();
+        if (expectedJasminType == JasminFragmentType.JASMIN_INSTRUCTION) {
+            TextRange range = jasminRange(templateId);
+            TextContent content =
+                    (TextContent) representation(JASMIN_REPRESENTATION).content();
+            assertThat(content.text().substring(range.startOffset(), range.endOffset() + 1))
+                    .isEqualTo(expectedJasmin);
+        }
         assertThat(representation(JASMIN_REPRESENTATION).fragments())
                 .filteredOn(fragment -> fragment.id().equals(templateId))
                 .extracting(Fragment::type)
@@ -127,6 +163,67 @@ final class PascalTraceAssert extends AbstractAssert<PascalTraceAssert, Compilat
         assertThat(jasminText(jasminRange(templateId)))
                 .as("Jasmin for %s at %s", sourceType, sourceRange)
                 .isEqualTo(expectedJasmin);
+        return this;
+    }
+
+    /** Requires exactly the given Jasmin texts as direct targets of a source construct. */
+    PascalTraceAssert hasOnlyMappedJasminTexts(
+            PascalFragmentType sourceType, TextRange sourceRange, String... expectedJasmin) {
+        FragmentId sourceId = sourceFragmentId(sourceType, sourceRange);
+        FragmentId treeId = singleMappedTarget(sourceId);
+        List<String> mappedTexts = actual.relations().stream()
+                .filter(relation -> relation.type() == RelationType.MAPS_TO)
+                .filter(relation -> relation.sources().contains(treeId))
+                .flatMap(relation -> relation.targets().stream())
+                .map(this::jasminRange)
+                .map(this::jasminText)
+                .toList();
+        assertThat(mappedTexts).containsExactlyInAnyOrder(expectedJasmin);
+        return this;
+    }
+
+    /** Requires equal operators at different source positions to map to distinct output positions. */
+    PascalTraceAssert hasSeparateOperatorOutput(TextRange firstRange, TextRange secondRange, String expectedJasmin) {
+        FragmentId firstId = mappedTemplateId(PascalFragmentType.PASCAL_OPERATOR, firstRange);
+        FragmentId secondId = mappedTemplateId(PascalFragmentType.PASCAL_OPERATOR, secondRange);
+        assertThat(jasminRange(firstId)).isNotEqualTo(jasminRange(secondId));
+        assertThat(jasminText(jasminRange(firstId))).isEqualTo(expectedJasmin);
+        assertThat(jasminText(jasminRange(secondId))).isEqualTo(expectedJasmin);
+        return this;
+    }
+
+    /** Checks a parameter's exact position within one rendered Jasmin method signature. */
+    PascalTraceAssert hasParameterDescriptorInSignature(
+            TextRange sourceRange, String signature, int signatureOffset, int descriptorLength) {
+        TextContent content =
+                (TextContent) representation(JASMIN_REPRESENTATION).content();
+        int signatureStart = content.text().indexOf(signature);
+        assertThat(signatureStart).as("method signature %s", signature).isGreaterThanOrEqualTo(0);
+        FragmentId descriptorId = mappedTemplateId(PascalFragmentType.PASCAL_PARAMETER, sourceRange);
+        int expectedStart = signatureStart + signatureOffset;
+        assertThat(jasminRange(descriptorId))
+                .isEqualTo(new TextRange(expectedStart, expectedStart + descriptorLength - 1));
+        return this;
+    }
+
+    /** Distinguishes equal parameter descriptors by their rendered positions. */
+    PascalTraceAssert hasSeparateParameterDescriptors(TextRange firstRange, TextRange secondRange) {
+        FragmentId firstId = mappedTemplateId(PascalFragmentType.PASCAL_PARAMETER, firstRange);
+        FragmentId secondId = mappedTemplateId(PascalFragmentType.PASCAL_PARAMETER, secondRange);
+        assertThat(jasminRange(firstId)).isNotEqualTo(jasminRange(secondId));
+        return this;
+    }
+
+    /** Checks the direct Jasmin containment of two source constructs. */
+    PascalTraceAssert hasContainedJasmin(
+            PascalFragmentType parentType, TextRange parentRange, PascalFragmentType childType, TextRange childRange) {
+        FragmentId parentId = mappedTemplateId(parentType, parentRange);
+        FragmentId childId = mappedTemplateId(childType, childRange);
+        assertThat(actual.relations()).anySatisfy(relation -> {
+            assertThat(relation.type()).isEqualTo(RelationType.CONTAINS);
+            assertThat(relation.sources()).containsExactly(parentId);
+            assertThat(relation.targets()).containsExactly(childId);
+        });
         return this;
     }
 

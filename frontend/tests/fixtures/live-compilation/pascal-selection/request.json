@@ -1,0 +1,6 @@
+{
+  "source": {
+    "sourceFileName": "selection.pas",
+    "sourceCode": "program selection; var x: integer; begin x := 1; if x > 1 then x := x + 2 end."
+  }
+}

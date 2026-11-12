@@ -2,7 +2,7 @@ package dev.yazzin.backend.pascal.domain.observation.trace;
 
 import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalLexer;
 import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalParser;
-import dev.yazzin.backend.pascal.domain.model.PascalRenderedTemplate;
+import dev.yazzin.backend.pascal.domain.model.PascalRenderedFragment;
 import dev.yazzin.backend.pascal.domain.model.fragment.JasminFragmentType;
 import dev.yazzin.backend.pascal.domain.model.fragment.PascalFragmentType;
 import dev.yazzin.backend.pascal.domain.observation.compiler.PascalCompilationObserver;
@@ -16,10 +16,10 @@ import dev.yazzin.backend.shared.domain.model.trace.relation.RelationId;
 import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -42,15 +42,15 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         collectParseTree(parseTree, null, null, sourceOffsets, null);
     }
 
-    /** Collects the complete Jasmin document and its rendered template occurrences. */
+    /** Collects the complete Jasmin document and its rendered block and instruction ranges. */
     @Override
-    public void jasminRendered(String jasmin, List<PascalRenderedTemplate> renderedTemplates) {
+    public void jasminRendered(String jasmin, List<PascalRenderedFragment> renderedFragments) {
         Fragment documentFragment =
                 new Fragment(new FragmentId("PASCAL_JASMIN_FRAGMENT"), JasminFragmentType.JASMIN_DOCUMENT);
         SourceSpan documentSpan = new SourceSpan(0, jasmin.length() - 1);
         PascalTextFragment observedDocument = new PascalTextFragment(documentFragment, documentSpan);
         jasminFragments.add(observedDocument);
-        collectJasminTemplates(renderedTemplates, documentFragment.id());
+        collectJasminFragments(renderedFragments, documentFragment.id());
     }
 
     /** Returns an immutable snapshot of the fragments and relations collected during this run. */
@@ -58,22 +58,28 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         return new PascalCompilationObservations(sourceFragments, treeFragments, jasminFragments, collectedRelations);
     }
 
-    /** Keeps the complete parse tree and links source constructs to their corresponding nodes. */
+    /** Collects every parser node and links its source range when one is selectable. */
     private void collectParseTree(
             ParseTree syntaxNode,
             FragmentId treeParentId,
             FragmentId sourceParentId,
             SourceOffsetIndex sourceOffsets,
             Token statementSeparator) {
-        Optional<PascalFragmentType> sourceFragmentType = sourceFragmentTypeFor(syntaxNode);
-        PascalFragmentType treeFragmentType = sourceFragmentType.orElse(PascalFragmentType.PASCAL_SYNTAX);
-        FragmentId treeFragmentId = addTreeFragment(syntaxNode, treeFragmentType, treeParentId);
-        treeFragmentIdsByNode.put(syntaxNode, treeFragmentId);
+        // Collect the source fragment and its containment relation.
         Optional<SourceSpan> nodeSourceSpan = sourceSpan(syntaxNode, sourceOffsets, statementSeparator);
-        FragmentId sourceFragmentId =
-                addSourceFragment(sourceFragmentType, nodeSourceSpan, treeFragmentId, sourceParentId);
+        PascalFragmentType fragmentType = sourceFragmentTypeFor(syntaxNode);
+        FragmentId sourceFragmentId = addSourceFragment(fragmentType, nodeSourceSpan, sourceParentId);
 
-        // Structural tree nodes keep the nearest source construct as the parent of their source descendants.
+        // Collect the parse-tree fragment and its containment relation.
+        FragmentId treeFragmentId = addTreeFragment(syntaxNode, fragmentType, treeParentId);
+        treeFragmentIdsByNode.put(syntaxNode, treeFragmentId);
+
+        // Connect the fragments when the node covers source text.
+        if (sourceFragmentId != null) {
+            relate(RelationType.MAPS_TO, sourceFragmentId, treeFragmentId);
+        }
+
+        // Collect child nodes under their nearest source and tree parents.
         FragmentId nextSourceParentId = sourceFragmentId == null ? sourceParentId : sourceFragmentId;
         for (int childIndex = 0; childIndex < syntaxNode.getChildCount(); childIndex++) {
             ParseTree childSyntaxNode = syntaxNode.getChild(childIndex);
@@ -115,20 +121,20 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         return fragmentId;
     }
 
-    /** Connects rendered template occurrences to their containing templates and source nodes. */
-    private void collectJasminTemplates(List<PascalRenderedTemplate> renderedTemplates, FragmentId documentFragmentId) {
-        for (PascalRenderedTemplate renderedTemplate : renderedTemplates) {
-            JasminFragmentType fragmentType = jasminFragmentType(renderedTemplate.templateName());
-            Fragment templateFragment = new Fragment(jasminTemplateFragmentId(renderedTemplate.index()), fragmentType);
-            PascalTextFragment observedTemplate = new PascalTextFragment(templateFragment, renderedTemplate.span());
+    /** Connects rendered Jasmin fragments to their parents and source nodes. */
+    private void collectJasminFragments(List<PascalRenderedFragment> renderedFragments, FragmentId documentFragmentId) {
+        for (PascalRenderedFragment renderedFragment : renderedFragments) {
+            JasminFragmentType fragmentType = jasminFragmentType(renderedFragment.renderedKind());
+            Fragment templateFragment = new Fragment(jasminTemplateFragmentId(renderedFragment.index()), fragmentType);
+            PascalTextFragment observedTemplate = new PascalTextFragment(templateFragment, renderedFragment.span());
             jasminFragments.add(observedTemplate);
 
             // Templates without a rendered parent belong directly to the Jasmin document.
-            FragmentId parentFragmentId = renderedTemplate.parentIndex().isPresent()
-                    ? jasminTemplateFragmentId(renderedTemplate.parentIndex().getAsInt())
+            FragmentId parentFragmentId = renderedFragment.parentIndex().isPresent()
+                    ? jasminTemplateFragmentId(renderedFragment.parentIndex().getAsInt())
                     : documentFragmentId;
             relate(RelationType.CONTAINS, parentFragmentId, templateFragment.id());
-            relateTemplateSourceNodes(renderedTemplate.sourceNodes(), templateFragment.id());
+            relateTemplateSourceNodes(renderedFragment, templateFragment.id());
         }
     }
 
@@ -137,30 +143,61 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         return new FragmentId("PASCAL_JASMIN_TEMPLATE_" + templateIndex);
     }
 
-    /** Connects source nodes in a stable order despite the identity set's unspecified iteration order. */
-    private void relateTemplateSourceNodes(Set<ParseTree> sourceNodes, FragmentId templateFragmentId) {
-        List<FragmentId> sourceFragmentIds = new ArrayList<>();
-        for (ParseTree sourceNode : sourceNodes) {
-            sourceFragmentIds.add(Objects.requireNonNull(treeFragmentIdsByNode.get(sourceNode)));
+    /** Connects source nodes and their equivalent syntax nodes to the rendered fragment. */
+    private void relateTemplateSourceNodes(PascalRenderedFragment renderedFragment, FragmentId jasminFragmentId) {
+        Set<FragmentId> treeFragmentIds = new HashSet<>();
+        for (ParseTree sourceNode : renderedFragment.sourceNodes()) {
+            addTreeFragmentId(sourceNode, treeFragmentIds);
+            addEquivalentSyntaxNodes(sourceNode, renderedFragment.renderedKind(), treeFragmentIds);
         }
-        sourceFragmentIds.sort(Comparator.comparing(FragmentId::value));
-        for (FragmentId sourceFragmentId : sourceFragmentIds) {
-            relate(RelationType.MAPS_TO, sourceFragmentId, templateFragmentId);
+        List<FragmentId> sortedTreeFragmentIds = new ArrayList<>(treeFragmentIds);
+        sortedTreeFragmentIds.sort(Comparator.comparing(FragmentId::value));
+        for (FragmentId treeFragmentId : sortedTreeFragmentIds) {
+            relate(RelationType.MAPS_TO, treeFragmentId, jasminFragmentId);
         }
     }
 
-    /** Links a source construct to its tree node, or returns null when no selectable construct exists. */
+    /** Gives syntax nodes the same output when they spell the same source construct. */
+    private void addEquivalentSyntaxNodes(ParseTree sourceNode, String renderedKind, Set<FragmentId> treeFragmentIds) {
+        if (sourceNode instanceof PascalParser.RelOpContext operator && renderedKind.equals("/instruction")) {
+            addTreeFragmentId(operator.getChild(0), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.LiteralExprContext expression
+                && renderedKind.equals("/constant")) {
+            addTreeFragmentId(expression.literal(), treeFragmentIds);
+            addTreeFragmentId(expression.literal().getChild(0), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.IdentifierExprContext expression
+                && (renderedKind.equals("/loadLocal") || renderedKind.equals("/loadGlobal"))) {
+            addTreeFragmentId(expression.ID(), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.FunctionDeclContext function) {
+            addTreeFragmentId(function.ID(), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.ProcedureDeclContext procedure) {
+            addTreeFragmentId(procedure.ID(), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.FunctionCallExprContext call) {
+            addTreeFragmentId(call.ID(), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.FunctionCallContext call) {
+            addTreeFragmentId(call.ID(), treeFragmentIds);
+        } else if (sourceNode instanceof PascalParser.ProgramFileContext program) {
+            addTreeFragmentId(program.ID(), treeFragmentIds);
+        }
+    }
+
+    /** Finds the fragment belonging to the original parser node. */
+    private void addTreeFragmentId(ParseTree syntaxNode, Set<FragmentId> treeFragmentIds) {
+        FragmentId treeFragmentId = treeFragmentIdsByNode.get(syntaxNode);
+        if (treeFragmentId != null) {
+            treeFragmentIds.add(treeFragmentId);
+        }
+    }
+
+    /** Records a selectable source range and its enclosing source fragment. */
     private FragmentId addSourceFragment(
-            Optional<PascalFragmentType> sourceFragmentType,
-            Optional<SourceSpan> sourceSpan,
-            FragmentId treeFragmentId,
-            FragmentId parentFragmentId) {
-        if (sourceFragmentType.isEmpty() || sourceSpan.isEmpty()) {
+            PascalFragmentType sourceFragmentType, Optional<SourceSpan> sourceSpan, FragmentId parentFragmentId) {
+        if (sourceSpan.isEmpty()) {
             return null;
         }
 
         FragmentId fragmentId = new FragmentId("PASCAL_SOURCE_FRAGMENT_" + sourceFragments.size());
-        Fragment sourceFragment = new Fragment(fragmentId, sourceFragmentType.orElseThrow());
+        Fragment sourceFragment = new Fragment(fragmentId, sourceFragmentType);
         PascalTextFragment observedSource = new PascalTextFragment(sourceFragment, sourceSpan.orElseThrow());
         sourceFragments.add(observedSource);
 
@@ -168,12 +205,11 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         if (parentFragmentId != null) {
             relate(RelationType.CONTAINS, parentFragmentId, fragmentId);
         }
-        relate(RelationType.MAPS_TO, fragmentId, treeFragmentId);
         return fragmentId;
     }
 
-    /** Selects source constructs by their role while leaving grammar wrappers and punctuation in the tree. */
-    private Optional<PascalFragmentType> sourceFragmentTypeFor(ParseTree syntaxNode) {
+    /** Classifies source constructs and retains ranges for structural Pascal nodes. */
+    private PascalFragmentType sourceFragmentTypeFor(ParseTree syntaxNode) {
         PascalFragmentType sourceFragmentType = switch (syntaxNode) {
             case PascalParser.ProgramFileContext program -> PascalFragmentType.PASCAL_PROGRAM;
             case PascalParser.VarDeclarationContext declaration -> PascalFragmentType.PASCAL_VARIABLE_DECLARATION;
@@ -201,7 +237,7 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
             case TerminalNode terminal -> terminalSourceFragmentType(terminal);
             default -> null;
         };
-        return Optional.ofNullable(sourceFragmentType);
+        return sourceFragmentType == null ? PascalFragmentType.PASCAL_SYNTAX : sourceFragmentType;
     }
 
     /** Recognizes declaration names, assignment targets and expression operators from their surrounding rule. */
@@ -247,11 +283,12 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
         };
     }
 
-    /** Classifies rendered blocks by their template definition without inspecting generated Jasmin text. */
+    /** Classifies rendered Jasmin blocks and instructions by their recorded kind. */
     private JasminFragmentType jasminFragmentType(String templateName) {
         return switch (templateName) {
             case "/programFile" -> JasminFragmentType.JASMIN_PROGRAM;
             case "/fieldDecl" -> JasminFragmentType.JASMIN_FIELD;
+            case "/parameterDescriptor" -> JasminFragmentType.JASMIN_PARAMETER_TYPE;
             case "/functionDecl" -> JasminFragmentType.JASMIN_METHOD;
             case "/statementList" -> JasminFragmentType.JASMIN_STATEMENT_BLOCK;
             case "/assignment" -> JasminFragmentType.JASMIN_ASSIGNMENT_BLOCK;
@@ -261,7 +298,7 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
             case "/storeGlobal" -> JasminFragmentType.JASMIN_STORE_GLOBAL;
             case "/loadGlobal" -> JasminFragmentType.JASMIN_LOAD_GLOBAL;
             case "/constant" -> JasminFragmentType.JASMIN_CONSTANT;
-            case "/binaryOp" -> JasminFragmentType.JASMIN_INSTRUCTION;
+            case "/binaryOp", "/instruction" -> JasminFragmentType.JASMIN_INSTRUCTION;
             case "/cast" -> JasminFragmentType.JASMIN_CAST;
             case "/ifStmt" -> JasminFragmentType.JASMIN_IF_BLOCK;
             case "/whileStmt" -> JasminFragmentType.JASMIN_WHILE_BLOCK;

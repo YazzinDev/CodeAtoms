@@ -8,6 +8,7 @@ public enum JasminFragmentType implements FragmentType {
     JASMIN_PROGRAM,
     JASMIN_FIELD,
     JASMIN_METHOD,
+    JASMIN_PARAMETER_TYPE,
     JASMIN_STATEMENT_BLOCK,
     JASMIN_ASSIGNMENT_BLOCK,
     JASMIN_RETURN,

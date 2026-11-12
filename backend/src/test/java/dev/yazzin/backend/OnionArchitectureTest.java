@@ -31,7 +31,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.pascal.domain.compiler.StupsPascalCompiler;
 import dev.yazzin.backend.pascal.domain.model.PascalCompilationResult;
-import dev.yazzin.backend.pascal.domain.model.PascalRenderedTemplate;
+import dev.yazzin.backend.pascal.domain.model.PascalRenderedFragment;
 import dev.yazzin.backend.pascal.domain.observation.compiler.PascalCompilationObserver;
 import dev.yazzin.backend.pascal.domain.observation.trace.PascalCompilationTraceObserver;
 import dev.yazzin.backend.pascal.domain.observation.trace.PascalTreeFragment;
@@ -47,7 +47,7 @@ class OnionArchitectureTest {
     private static final DescribedPredicate<JavaClass> OUTSIDE_PASCAL_PARSE_TREE_HANDLING = DescribedPredicate.describe(
             "outside Pascal parse tree handling",
             type -> !type.getName().equals(PascalCompilationResult.Success.class.getName())
-                    && !type.getName().equals(PascalRenderedTemplate.class.getName())
+                    && !type.getName().equals(PascalRenderedFragment.class.getName())
                     && !type.getName().equals(PascalCompilationObserver.class.getName())
                     && !type.getName().equals(PascalCompilationTraceObserver.class.getName())
                     && !type.getName().equals(PascalTreeFragment.class.getName())

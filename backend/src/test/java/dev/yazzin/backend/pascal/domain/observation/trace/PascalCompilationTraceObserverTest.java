@@ -3,7 +3,6 @@ package dev.yazzin.backend.pascal.domain.observation.trace;
 import static dev.yazzin.backend.pascal.domain.model.fragment.PascalFragmentType.*;
 import static dev.yazzin.backend.pascal.domain.observation.trace.PascalCompilationObservationsAssert.assertThatPascalObservations;
 import static dev.yazzin.backend.pascal.support.PascalTraceTestFactory.collectedCompilation;
-import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
@@ -128,19 +127,55 @@ class PascalCompilationTraceObserverTest {
     }
 
     @Test
-    @DisplayName("Source containment connects constructs across grammar-only ancestors")
-    void connectsNearestSourceAncestors() {
-        // Arrange
+    @DisplayName("The complete parse tree includes grammar rules and terminals")
+    void retainsEveryTreeNode() {
         SourceDocument sourceDocument = new SourceDocument("parents.pas", "program parents; begin writeln((1)) end.");
+        CollectedPascalCompilation collectedCompilation = collectedCompilation(sourceDocument);
+        assertThatPascalObservations(collectedCompilation.observations(), sourceDocument)
+                .hasCompleteParseTree(collectedCompilation.compilationResult().parseTree())
+                .hasSourceMappingsForNodesWithText();
+    }
 
-        // Act
+    @Test
+    @DisplayName("Empty statement lists and EOF remain in the parse tree")
+    void retainsEmptyStatementList() {
+        SourceDocument sourceDocument = new SourceDocument("empty.pas", "program empty; begin end.");
+        CollectedPascalCompilation collectedCompilation = collectedCompilation(sourceDocument);
+        assertThatPascalObservations(collectedCompilation.observations(), sourceDocument)
+                .hasCompleteParseTree(collectedCompilation.compilationResult().parseTree())
+                .hasSourceMappingsForNodesWithText();
+    }
+
+    @Test
+    @DisplayName("Control-flow parse trees retain every syntax node")
+    void preservesControlFlowTreeNodes() {
+        SourceDocument sourceDocument = new SourceDocument(
+                "control.pas", "program control; var x: integer; begin if x < 1 then x := 1 else x := 2 end.");
+        CollectedPascalCompilation collectedCompilation = collectedCompilation(sourceDocument);
+        assertThatPascalObservations(collectedCompilation.observations(), sourceDocument)
+                .hasCompleteParseTree(collectedCompilation.compilationResult().parseTree())
+                .hasSourceMappingsForNodesWithText();
+    }
+
+    @Test
+    @DisplayName("Atomic expressions keep specific source fragments when syntax terminals are retained")
+    void preservesAtomicSourceSelection() {
+        SourceDocument sourceDocument =
+                new SourceDocument("atomic.pas", "program atomic; var x: integer; begin writeln(x < 1) end.");
         PascalCompilationObservations observations =
                 collectedCompilation(sourceDocument).observations();
-
-        // Assert
+        int variableOffset = sourceDocument.sourceCode().indexOf("x <");
+        int operatorOffset = sourceDocument.sourceCode().indexOf('<');
+        int literalOffset = sourceDocument.sourceCode().indexOf('1');
         assertThatPascalObservations(observations, sourceDocument)
-                .hasSourceContainment(PASCAL_PROGRAM, PASCAL_STATEMENT_BLOCK)
-                .hasSourceContainment(PASCAL_WRITELN_STATEMENT, PASCAL_INTEGER_CONSTANT);
+                .hasSourceRolesAtSpan(
+                        new SourceSpan(variableOffset, variableOffset), PASCAL_VARIABLE_REFERENCE, PASCAL_SYNTAX)
+                .hasSourceRolesAtSpan(new SourceSpan(operatorOffset, operatorOffset), PASCAL_OPERATOR, PASCAL_SYNTAX)
+                .hasSourceRolesAtSpan(
+                        new SourceSpan(literalOffset, literalOffset),
+                        PASCAL_INTEGER_CONSTANT,
+                        PASCAL_SYNTAX,
+                        PASCAL_SYNTAX);
     }
 
     @Test
@@ -238,8 +273,8 @@ class PascalCompilationTraceObserverTest {
     }
 
     @Test
-    @DisplayName("Source fragments describe language constructs while grammar-only nodes stay in the parse tree")
-    void collectsOnlySourceConstructs() {
+    @DisplayName("Source fragments cover constructs and their displayed structural nodes")
+    void collectsSourceConstructsAndStructure() {
         // Arrange
         SourceDocument sourceDocument = new SourceDocument("source.pas", "program source; begin writeln((1)); end.");
 
@@ -248,10 +283,9 @@ class PascalCompilationTraceObserverTest {
                 collectedCompilation(sourceDocument).observations();
 
         // Assert
-        assertThat(observations.sourceFragments())
-                .extracting(sourceFragment -> sourceFragment.fragment().type())
-                .as("source constructs in tree order")
-                .containsExactly(
-                        PASCAL_PROGRAM, PASCAL_STATEMENT_BLOCK, PASCAL_WRITELN_STATEMENT, PASCAL_INTEGER_CONSTANT);
+        assertThatPascalObservations(observations, sourceDocument)
+                .hasSourceTexts(PASCAL_PROGRAM, sourceDocument.sourceCode())
+                .hasSourceTexts(PASCAL_WRITELN_STATEMENT, "writeln((1));")
+                .hasSourceTexts(PASCAL_INTEGER_CONSTANT, "1");
     }
 }

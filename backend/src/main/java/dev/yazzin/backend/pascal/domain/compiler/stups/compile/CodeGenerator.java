@@ -6,7 +6,10 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.BiConsumer;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.antlr.v4.runtime.tree.ParseTreeProperty;
+import org.antlr.v4.runtime.tree.RuleNode;
 import org.antlr.v4.runtime.tree.TerminalNode;
 import org.stringtemplate.v4.ST;
 import org.stringtemplate.v4.STGroup;
@@ -15,6 +18,7 @@ import org.stringtemplate.v4.STGroupFile;
 public class CodeGenerator extends PascalParserBaseVisitor<ST> {
 
     private final STGroup stGroup = new STGroupFile("templates/pascal/pascal_codegen.stg");
+    private final BiConsumer<ParseTree, ST> templateObserver;
     private final ParseTreeProperty<Type> nodeTypes;
     private final SymbolTable globalScope;
     private final String className;
@@ -25,9 +29,43 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
     private Map<String, Type> varTypes = new HashMap<>();
 
     public CodeGenerator(ParseTreeProperty<Type> nodeTypes, SymbolTable globalScope, String className) {
+        this(nodeTypes, globalScope, className, (syntaxNode, template) -> {});
+    }
+
+    /** Reports source and template associations while retaining the generated Jasmin output. */
+    public CodeGenerator(
+            ParseTreeProperty<Type> nodeTypes,
+            SymbolTable globalScope,
+            String className,
+            BiConsumer<ParseTree, ST> templateObserver) {
+        this.templateObserver = templateObserver;
         this.nodeTypes = nodeTypes;
         this.globalScope = globalScope;
         this.className = className;
+    }
+
+    /** Associates nodes passed to visit with their generated templates. */
+    @Override
+    public ST visit(ParseTree syntaxNode) {
+        ST template = super.visit(syntaxNode);
+        // Links visited constructs to their output, for example a literal to its constant template.
+        templateObserver.accept(syntaxNode, template);
+        return template;
+    }
+
+    /** Overwritten version, functionally the same as the ANTLR function, but using our overwritten visit method to observe. */
+    @Override
+    public ST visitChildren(RuleNode parentNode) {
+        ST accumulatedTemplate = defaultResult();
+        for (int childIndex = 0; childIndex < parentNode.getChildCount(); childIndex++) {
+            if (!shouldVisitNextChild(parentNode, accumulatedTemplate)) {
+                break;
+            }
+            ParseTree childNode = parentNode.getChild(childIndex);
+            ST childTemplate = visit(childNode);
+            accumulatedTemplate = aggregateResult(accumulatedTemplate, childTemplate);
+        }
+        return accumulatedTemplate;
     }
 
     @Override
@@ -54,6 +92,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
                     ST fieldST = stGroup.getInstanceOf("fieldDecl");
                     fieldST.add("name", varName);
                     fieldST.add("descriptor", desc);
+                    // Links a global variable to its field declaration, for example x to .field public static x I.
+                    templateObserver.accept(idNode, fieldST);
                     fieldSTs.add(fieldST);
                 }
             }
@@ -106,6 +146,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
 
             statementListST.add("statements", stmtST);
         }
+        // Links a statement list to its output block, for example the statements inside begin and end.
+        templateObserver.accept(ctx, statementListST);
         return statementListST;
     }
 
@@ -143,6 +185,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
             storeST.add("descriptor", getDescriptor(type));
         }
 
+        // Links the assignment target to its store instruction, for example x to istore 1.
+        templateObserver.accept(ctx.ID(), storeST);
         ST assignmentST = stGroup.getInstanceOf("assignment");
         assignmentST.add("value", valueST);
         assignmentST.add("storeInstruction", storeST);
@@ -251,12 +295,12 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
 
     @Override
     public ST visitAdditiveExpr(AdditiveExprContext ctx) {
-        return generateBinaryOp(ctx.expression(0), ctx.expression(1), ctx.op.getText());
+        return generateBinaryOp(ctx.expression(0), ctx.expression(1), ctx.getToken(ctx.op.getType(), 0));
     }
 
     @Override
     public ST visitMultiplicativeExpr(MultiplicativeExprContext ctx) {
-        return generateBinaryOp(ctx.expression(0), ctx.expression(1), ctx.op.getText());
+        return generateBinaryOp(ctx.expression(0), ctx.expression(1), ctx.getToken(ctx.op.getType(), 0));
     }
 
     @Override
@@ -329,6 +373,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
         st.add("prepareOpcode", prepareOpcode);
         st.add("branchOpcode", branchOpcode);
         st.add("labelTrue", getNewLabel());
+        // Links a comparison operator to its template, for example > to the template containing if_icmpgt.
+        templateObserver.accept(ctx.relOp(), st);
         st.add("labelEnd", getNewLabel());
 
         return st;
@@ -419,11 +465,15 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
                 ST st = stGroup.getInstanceOf("unaryExpression");
                 st.add("value", valueST);
                 st.add("opcode", (type == Type.DOUBLE) ? "dneg" : "ineg");
+                // Links unary minus to its template, for example integer -x to the instruction ineg.
+                templateObserver.accept(ctx.getToken(ctx.op.getType(), 0), st);
                 yield st;
             }
             case "not" -> {
                 ST st = stGroup.getInstanceOf("booleanNot");
                 st.add("value", valueST);
+                // Links not to its template, for example not x to iconst_1 and ixor.
+                templateObserver.accept(ctx.getToken(ctx.op.getType(), 0), st);
                 yield st;
             }
             default -> null;
@@ -465,6 +515,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
                 // Map each id to a local variable slot
                 for (var id : p.ID()) {
                     paramDescriptors.add(jvmDesc);
+                    // Links a parameter to its method template, for example x: integer to descriptor I.
+                    templateObserver.accept(id, functionST);
                     currentLocals.put(id.getText(), localSlotCounter);
                     varTypes.put(id.getText(), pType);
 
@@ -525,7 +577,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
         return functionST;
     }
 
-    private ST generateBinaryOp(ExpressionContext leftCtx, ExpressionContext rightCtx, String op) {
+    private ST generateBinaryOp(ExpressionContext leftCtx, ExpressionContext rightCtx, TerminalNode operator) {
+        String op = operator.getText();
         ST leftST = visit(leftCtx);
         ST rightST = visit(rightCtx);
 
@@ -561,6 +614,8 @@ public class CodeGenerator extends PascalParserBaseVisitor<ST> {
         binaryST.add("left", leftST);
         binaryST.add("right", rightST);
         binaryST.add("opcode", finalOpcode);
+        // Links the operator to this template so the renderer can find its instruction, for example + to iadd.
+        templateObserver.accept(operator, binaryST);
 
         return binaryST;
     }

@@ -1,22 +1,15 @@
 package dev.yazzin.backend.pascal.domain.compiler;
 
+import dev.yazzin.backend.pascal.domain.compiler.stups.compile.CodeGenerator;
 import dev.yazzin.backend.pascal.domain.compiler.stups.compile.TypeChecker;
 import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalLexer;
 import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalParser;
 import dev.yazzin.backend.pascal.domain.model.PascalCompilationResult;
-import dev.yazzin.backend.pascal.domain.model.PascalRenderedTemplate;
 import dev.yazzin.backend.pascal.domain.observation.compiler.PascalCompilationObserver;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourceOffsetIndex;
-import java.io.StringWriter;
-import java.util.List;
-import java.util.Locale;
 import org.antlr.v4.runtime.CharStreams;
 import org.antlr.v4.runtime.CommonTokenStream;
-import org.antlr.v4.runtime.tree.ParseTree;
-import org.stringtemplate.v4.AutoIndentWriter;
-import org.stringtemplate.v4.InstanceScope;
-import org.stringtemplate.v4.Interpreter;
 import org.stringtemplate.v4.ST;
 
 /** Runs the Stups compiler for one submitted Pascal source. */
@@ -64,30 +57,14 @@ public final class StupsPascalCompiler {
             PascalParser.ProgramFileContext parseTree,
             TypeChecker typeChecker,
             PascalCompilationObserver compilationObserver) {
-        PascalTemplateObserver pascalTemplateObserver = new PascalTemplateObserver();
-        ObservedPascalCodeGeneratorVisitor codeGeneratorVisitor = new ObservedPascalCodeGeneratorVisitor(
+        PascalJasminRenderer pascalJasminRenderer = new PascalJasminRenderer();
+        CodeGenerator codeGeneratorVisitor = new CodeGenerator(
                 typeChecker.getNodeTypes(),
                 typeChecker.getGlobalScope(),
                 parseTree.ID().getText(),
-                pascalTemplateObserver);
+                pascalJasminRenderer::associateTemplate);
         ST programTemplate = codeGeneratorVisitor.visit(parseTree);
-        return renderJasmin(parseTree, programTemplate, pascalTemplateObserver, compilationObserver);
-    }
-
-    /** Renders Jasmin and records template ranges from the same output stream. */
-    private PascalCompilationResult.Success renderJasmin(
-            ParseTree parseTree,
-            ST programTemplate,
-            PascalTemplateObserver pascalTemplateObserver,
-            PascalCompilationObserver compilationObserver) {
-        StringWriter jasminOutput = new StringWriter();
-        Interpreter interpreter =
-                new Interpreter(programTemplate.groupThatCreatedThisInstance, Locale.getDefault(), true);
-        interpreter.exec(new AutoIndentWriter(jasminOutput), new InstanceScope(null, programTemplate));
-        List<PascalRenderedTemplate> renderedTemplates =
-                pascalTemplateObserver.renderedTemplates(interpreter.getEvents());
-        String jasmin = jasminOutput.toString();
-        compilationObserver.jasminRendered(jasmin, renderedTemplates);
+        String jasmin = pascalJasminRenderer.render(programTemplate, compilationObserver);
         return new PascalCompilationResult.Success(parseTree, jasmin);
     }
 }

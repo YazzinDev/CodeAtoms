@@ -2,7 +2,7 @@ package dev.yazzin.backend.pascal.domain.model.fragment;
 
 import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentType;
 
-/** Identifies Pascal source constructs and structural nodes in the complete parse-tree representation. */
+/** Identifies Pascal source constructs and structural nodes in the parse-tree representation. */
 public enum PascalFragmentType implements FragmentType {
     PASCAL_PROGRAM,
     PASCAL_VARIABLE_DECLARATION,

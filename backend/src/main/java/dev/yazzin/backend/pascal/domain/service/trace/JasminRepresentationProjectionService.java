@@ -16,12 +16,15 @@ import java.util.Optional;
 public final class JasminRepresentationProjectionService {
     /** Associates the unchanged Jasmin output with its observed document and template fragments. */
     public Representation project(CollectedPascalCompilation collectedCompilation) {
+        // Keep the observed fragments and their rendered ranges together.
         List<PascalTextFragment> jasminFragments =
                 collectedCompilation.observations().jasminFragments();
         List<Fragment> fragments =
                 jasminFragments.stream().map(PascalTextFragment::fragment).toList();
         List<FragmentTextMapping> fragmentTextMappings =
                 jasminFragments.stream().map(this::textMapping).toList();
+
+        // Use the rendered Jasmin text so the recorded ranges remain valid.
         String jasmin = collectedCompilation.compilationResult().jasmin();
         TextContent jasminContent = new TextContent(jasmin, fragmentTextMappings, List.of(), Optional.of("jasmin"));
         return new Representation(

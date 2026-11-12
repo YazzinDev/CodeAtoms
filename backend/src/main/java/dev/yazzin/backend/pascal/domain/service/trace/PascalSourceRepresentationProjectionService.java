@@ -17,6 +17,7 @@ import java.util.Optional;
 public final class PascalSourceRepresentationProjectionService {
     /** Preserves the submitted text and associates its characters with the observed source fragments. */
     public Representation project(CollectedPascalCompilation collectedCompilation) {
+        // Keep the observed fragments and their source ranges together.
         SourceDocument sourceDocument = collectedCompilation.sourceDocument();
         List<PascalTextFragment> sourceFragments =
                 collectedCompilation.observations().sourceFragments();
@@ -24,6 +25,8 @@ public final class PascalSourceRepresentationProjectionService {
                 sourceFragments.stream().map(PascalTextFragment::fragment).toList();
         List<FragmentTextMapping> fragmentTextMappings =
                 sourceFragments.stream().map(this::textMapping).toList();
+
+        // Use the submitted text so the recorded ranges remain valid.
         TextContent sourceContent =
                 new TextContent(sourceDocument.sourceCode(), fragmentTextMappings, List.of(), Optional.of("pascal"));
         return new Representation(
