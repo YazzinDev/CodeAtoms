@@ -15,6 +15,7 @@ export const WorkspaceDbMapper = {
         sourceFileName: compilationSource.sourceFileName,
         sourceCode: compilationSource.sourceCode,
       })),
+      selectedCompiler: workspace.selectedCompiler,
       selectedOptimizationRules: [...workspace.selectedOptimizationRules],
     };
   },

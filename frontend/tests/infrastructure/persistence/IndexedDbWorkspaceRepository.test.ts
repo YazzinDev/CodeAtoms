@@ -1,3 +1,4 @@
+import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -13,6 +14,7 @@ import customRepresentationJson from "../../../../backend/src/test/resources/tra
 function savedWorkspace(): SavedWorkspace {
   return {
     sources: [{ sourceFileName: "Main.jack", sourceCode: "class Main {}" }],
+    selectedCompiler: TargetCompiler.JACK,
     selectedOptimizationRules: [],
     trace: structuredClone(compiledExampleTrace),
   };
@@ -39,6 +41,27 @@ afterEach(() => {
 });
 
 describe("Browser workspace repository", () => {
+  it("restores the selected Pascal compiler while retaining the current trace", async () => {
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace = { ...savedWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
+    await repository.saveWorkspace(workspace);
+
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    expect(restored.workspace).toEqual(workspace);
+  });
+
+  it("restores an existing project without a compiler selection as Jack", async () => {
+    const database = await openTestDatabase();
+    const previousProject = { sources: savedWorkspace().sources, selectedOptimizationRules: [] };
+    await database.put("projects", previousProject, "current");
+
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    expect(restored.workspace?.selectedCompiler).toBe(TargetCompiler.JACK);
+    expect(restored.workspace?.sources).toEqual(previousProject.sources);
+  });
+
   it.each(["saved", "restored"])(
     "saves checkbox selections without mapping or writing the %s trace",
     async (workspaceOrigin) => {
@@ -64,6 +87,7 @@ describe("Browser workspace repository", () => {
       expect(databaseWriteSpy).toHaveBeenCalledExactlyOnceWith(
         {
           sources: workspace.sources,
+          selectedCompiler: TargetCompiler.JACK,
           selectedOptimizationRules: ["CONSTANT_FOLDING"],
         },
         "current",

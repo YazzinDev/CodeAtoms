@@ -1,0 +1,13 @@
+.selection-dropdown__value {
+  display: grid;
+  text-align: left;
+}
+
+.selection-dropdown__value > * {
+  grid-area: 1 / 1;
+}
+
+.selection-dropdown__measure {
+  visibility: hidden;
+  white-space: pre;
+}

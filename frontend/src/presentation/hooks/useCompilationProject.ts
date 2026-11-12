@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { CompilationDiagnostic } from "../../application/model/CompilationDiagnostic";
 import type { CompilationSource } from "../../application/model/CompilationSource";
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
-import { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
-import { compileJackSources } from "../../infrastructure/api/CompilationClient";
+import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
+import { compileTargetSources } from "../../infrastructure/api/CompilationClient";
+import { TARGET_COMPILERS, TargetCompiler } from "../../application/model/TargetCompiler";
 import { compiledExampleTrace } from "../../infrastructure/demo/compiledExampleTrace";
 import type { SavedWorkspace } from "../../application/model/SavedWorkspace";
 import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepository";
@@ -13,10 +14,19 @@ import { useWorkspacePersistence } from "./useWorkspacePersistence";
 export function useCompilationProject(repository: WorkspaceRepository) {
   const [workspace, setWorkspace] = useState<SavedWorkspace>({
     sources: [],
-    selectedOptimizationRules: Object.values(OptimizationRule),
+    selectedCompiler: TargetCompiler.JACK,
+    selectedOptimizationRules: [...TARGET_COMPILERS[TargetCompiler.JACK].supportedOptimizations],
     trace: compiledExampleTrace,
   });
-  const { sources: currentSources, selectedOptimizationRules } = workspace;
+  const { sources: currentSources, selectedOptimizationRules, selectedCompiler } = workspace;
+  const compilerDefinition = TARGET_COMPILERS[selectedCompiler];
+  const allSourcesMatchCompiler: boolean = currentSources.every((source) =>
+    source.sourceFileName.toLowerCase().endsWith(compilerDefinition.sourceExtension),
+  );
+  const canApplyOptimizationRules: boolean =
+    compilerDefinition.supportedOptimizations.length > 0 &&
+    currentSources.length > 0 &&
+    allSourcesMatchCompiler;
   const trace = workspace.trace ?? compiledExampleTrace;
   const persistence = useWorkspacePersistence(repository, workspace, setWorkspace);
   const setSelectedOptimizationRules = useCallback((rules: readonly OptimizationRule[]): void => {
@@ -45,6 +55,19 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     dismissCompilationMessages();
   }, [dismissCompilationMessages]);
 
+  /** Changes the next compiler while retaining the displayed trace and Jack settings. */
+  const selectCompiler = useCallback(
+    (compiler: TargetCompiler): void => {
+      // Reselecting the active compiler must not cancel its current compilation.
+      if (compiler === selectedCompiler) {
+        return;
+      }
+      cancelCompilation();
+      setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedCompiler: compiler }));
+    },
+    [cancelCompilation, selectedCompiler],
+  );
+
   const displayTrace = useCallback(
     (selectedTrace: CompilationTrace): void => {
       cancelCompilation();
@@ -61,10 +84,12 @@ export function useCompilationProject(repository: WorkspaceRepository) {
   const compileSources = useCallback(
     async (
       sources: readonly CompilationSource[],
+      compiler: TargetCompiler,
       enabledOptimizationRules: readonly OptimizationRule[],
       compilationRequest: AbortController,
     ): Promise<void> => {
-      const compilationResult = await compileJackSources(
+      const compilationResult = await compileTargetSources(
+        compiler,
         sources,
         compilationRequest.signal,
         enabledOptimizationRules,
@@ -97,9 +122,11 @@ export function useCompilationProject(repository: WorkspaceRepository) {
       }
       cancelCompilation();
       const compilationRequest = new AbortController();
-      const enabledOptimizationRules = [...selectedOptimizationRules];
+      const enabledOptimizationRules = selectedOptimizationRules.filter((rule) =>
+        compilerDefinition.supportedOptimizations.includes(rule),
+      );
       pendingRequest.current = compilationRequest;
-      setBusyMessage("Compiling JACK project");
+      setBusyMessage(`Compiling ${compilerDefinition.sourceDescription}`);
       try {
         const sources = await loadSources();
         // A cancelled file read must not replace the current project's sources.
@@ -110,14 +137,19 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         if (replacesSources) {
           setWorkspace((savedWorkspace) => ({ ...savedWorkspace, sources }));
         }
-        await compileSources(sources, enabledOptimizationRules, compilationRequest);
+        await compileSources(
+          sources,
+          selectedCompiler,
+          enabledOptimizationRules,
+          compilationRequest,
+        );
       } catch (compilationError) {
         // Cancelled work must not overwrite messages belonging to a newer request.
         if (!compilationRequest.signal.aborted) {
           setErrorMessage(
             compilationError instanceof Error
               ? compilationError.message
-              : "Could not compile JACK project.",
+              : "Could not compile the selected sources.",
           );
         }
       } finally {
@@ -128,11 +160,18 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         }
       }
     },
-    [cancelCompilation, compileSources, selectedOptimizationRules, persistence.isRestoring],
+    [
+      cancelCompilation,
+      compileSources,
+      selectedCompiler,
+      compilerDefinition,
+      selectedOptimizationRules,
+      persistence.isRestoring,
+    ],
   );
 
-  /** Reads and compiles JACK files, retaining their sources for recompilation. */
-  const compileJackFiles = useCallback(
+  /** Reads source files for the selected compiler and retains them for recompilation. */
+  const compileFiles = useCallback(
     async (sourceFiles: readonly File[]): Promise<void> => {
       await runCompilation(async () => {
         const sourceFileNames = sourceFiles.map((sourceFile) => sourceFile.name);
@@ -140,11 +179,22 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         if (new Set(sourceFileNames).size !== sourceFileNames.length) {
           throw new Error("Choose files with distinct filenames.");
         }
-        // Trace imports are not JACK inputs and cannot be recompiled as source.
+        const expectedSourceDescription = compilerDefinition.allowsMultipleSources
+          ? compilerDefinition.sourceDescription
+          : `one ${compilerDefinition.sourceDescription}`;
+        const invalidSourcesMessage = `Choose ${expectedSourceDescription} (${compilerDefinition.sourceExtension}).`;
+        // Single-source compilers cannot combine multiple uploaded programs.
+        if (!compilerDefinition.allowsMultipleSources && sourceFiles.length !== 1) {
+          throw new Error(invalidSourcesMessage);
+        }
+        // Each compiler accepts only its own source files.
         if (
-          sourceFileNames.some((sourceFileName) => !sourceFileName.toLowerCase().endsWith(".jack"))
+          sourceFileNames.some(
+            (sourceFileName) =>
+              !sourceFileName.toLowerCase().endsWith(compilerDefinition.sourceExtension),
+          )
         ) {
-          throw new Error("Choose JACK files (.jack).");
+          throw new Error(invalidSourcesMessage);
         }
         return Promise.all(
           sourceFiles.map(async (sourceFile) => ({
@@ -154,22 +204,24 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         );
       }, true);
     },
-    [runCompilation],
+    [runCompilation, compilerDefinition],
   );
 
-  /** Applies the draft selection to every retained project source in one compilation. */
+  /** Applies the selected optimization rules to the retained source project. */
   const applyOptimizationRules = useCallback(async (): Promise<void> => {
-    // Examples have no retained source project to compile.
-    if (currentSources.length === 0) {
+    // Optimization requires supported rules and sources for the selected compiler.
+    if (!canApplyOptimizationRules) {
       return;
     }
     await runCompilation(async () => currentSources, false);
-  }, [currentSources, runCompilation]);
+  }, [currentSources, runCompilation, canApplyOptimizationRules]);
 
   return {
     ...persistence,
     trace,
-    currentSourceCount: currentSources.length,
+    canApplyOptimizationRules,
+    selectedCompiler,
+    selectCompiler,
     selectedOptimizationRules,
     setSelectedOptimizationRules,
     applyOptimizationRules,
@@ -179,7 +231,7 @@ export function useCompilationProject(repository: WorkspaceRepository) {
     dismissCompilationMessages,
     busyMessage,
     cancelCompilation,
-    compileJackFiles,
+    compileFiles,
     displayTrace,
   };
 }

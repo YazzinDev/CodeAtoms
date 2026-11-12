@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import { act, useLayoutEffect, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -9,6 +10,7 @@ import type {
   WorkspaceRestoreResult,
 } from "../../../src/application/ports/WorkspaceRepository";
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -28,6 +30,7 @@ function earlierWorkspace(): SavedWorkspace {
   return {
     sources: [{ sourceFileName: "Earlier.jack", sourceCode: "class Earlier {}" }],
     trace: compiledExampleTrace,
+    selectedCompiler: TargetCompiler.JACK,
     selectedOptimizationRules: [],
   };
 }
@@ -70,6 +73,151 @@ afterEach(async () => {
 });
 
 describe("Workspace restoration and saving", () => {
+  it("retains the trace and optimization selection when changing the selected compiler", async () => {
+    storedWorkspace = earlierWorkspace();
+    storedWorkspace = { ...storedWorkspace, selectedOptimizationRules: ["CONSTANT_FOLDING"] };
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.selectCompiler(TargetCompiler.PASCAL));
+
+    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
+    expect(storedWorkspace?.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(storedWorkspace?.sources).toEqual(earlierWorkspace().sources);
+  });
+
+  it("restores the selected compiler after remounting", async () => {
+    storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
+
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.trace).toBe(compiledExampleTrace);
+  });
+
+  it("rejects Jack files for Pascal without replacing the stored project or trace", async () => {
+    storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
+    const fetchRequest = vi.fn();
+    vi.stubGlobal("fetch", fetchRequest);
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.compileFiles([new File(["class X {}"], "X.jack")]));
+
+    expect(project.errorMessage).toBe("Choose one Pascal file (.pas).");
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(storedWorkspace?.sources).toEqual(earlierWorkspace().sources);
+    expect(fetchRequest).not.toHaveBeenCalled();
+  });
+
+  it("rejects multiple Pascal programs before sending a compilation request", async () => {
+    storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
+    const fetchRequest = vi.fn();
+    vi.stubGlobal("fetch", fetchRequest);
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.compileFiles([new File([], "one.pas"), new File([], "two.pas")]));
+
+    expect(project.errorMessage).toBe("Choose one Pascal file (.pas).");
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(fetchRequest).not.toHaveBeenCalled();
+  });
+
+  it("keeps the previous trace when Pascal compilation returns diagnostics", async () => {
+    storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
+    const diagnostics = [{ code: "SYNTAX_ERROR", message: "Invalid Pascal." }];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(new Response(JSON.stringify({ diagnostics }), { status: 400 })),
+    );
+    const sourceFile = new File(["program broken"], "broken.pas");
+    Object.defineProperty(sourceFile, "text", { value: async () => "program broken" });
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.compileFiles([sourceFile]));
+
+    expect(project.diagnostics).toEqual(diagnostics);
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(storedWorkspace?.sources).toEqual([
+      { sourceFileName: "broken.pas", sourceCode: "program broken" },
+    ]);
+  });
+
+  it("does not apply Jack optimizations to retained Pascal sources", async () => {
+    storedWorkspace = {
+      ...earlierWorkspace(),
+      sources: [{ sourceFileName: "example.pas", sourceCode: "program example; begin end." }],
+    };
+    const fetchRequest = vi.fn();
+    vi.stubGlobal("fetch", fetchRequest);
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.applyOptimizationRules());
+
+    expect(project.canApplyOptimizationRules).toBe(false);
+    expect(fetchRequest).not.toHaveBeenCalled();
+  });
+
+  it("does not apply Jack optimizations when a retained source has a different extension", async () => {
+    storedWorkspace = {
+      ...earlierWorkspace(),
+      sources: [
+        { sourceFileName: "Main.jack", sourceCode: "class Main {}" },
+        { sourceFileName: "example.pas", sourceCode: "program example; begin end." },
+      ],
+    };
+    const fetchRequest = vi.fn();
+    vi.stubGlobal("fetch", fetchRequest);
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    await act(async () => project.applyOptimizationRules());
+
+    expect(project.canApplyOptimizationRules).toBe(false);
+    expect(fetchRequest).not.toHaveBeenCalled();
+  });
+
+  it("allows optimization of Jack files with uppercase extensions", async () => {
+    storedWorkspace = {
+      ...earlierWorkspace(),
+      sources: [{ sourceFileName: "Main.JACK", sourceCode: "class Main {}" }],
+    };
+
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    expect(project.canApplyOptimizationRules).toBe(true);
+  });
+
+  it("cancels an in-flight compilation when the selected compiler changes", async () => {
+    let finishResponse!: (response: Response) => void;
+    const fetchRequest = vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          finishResponse = resolve;
+        }),
+    );
+    vi.stubGlobal("fetch", fetchRequest);
+    await act(async () => root.render(<WorkspaceHarness />));
+    const sourceFile = new File(["class New {}"], "New.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class New {}" });
+    let compilation!: Promise<void>;
+    await act(async () => {
+      compilation = project.compileFiles([sourceFile]);
+    });
+
+    await act(async () => project.selectCompiler(TargetCompiler.PASCAL));
+    await act(async () => {
+      finishResponse(new Response(JSON.stringify(responsePayload)));
+      await compilation;
+    });
+
+    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.busyMessage).toBeNull();
+    expect(
+      (fetchRequest.mock.calls[0] as unknown as [string, RequestInit])[1].signal?.aborted,
+    ).toBe(true);
+  });
+
   it("saves new source files with the last successful trace when compilation fails", async () => {
     // Arrange
     storedWorkspace = earlierWorkspace();
@@ -77,7 +225,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     // Act
-    await act(async () => project.compileJackFiles([sourceFile]));
+    await act(async () => project.compileFiles([sourceFile]));
 
     // Assert
     expect(project.diagnostics).toEqual([{ code: "INVALID_SOURCE", message: "Invalid source." }]);
@@ -92,7 +240,7 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = earlierWorkspace();
     const sourceFile = rejectedSourceFile();
     await act(async () => root.render(<WorkspaceHarness />));
-    await act(async () => project.compileJackFiles([sourceFile]));
+    await act(async () => project.compileFiles([sourceFile]));
 
     // Act
     await act(async () => root.unmount());
@@ -100,7 +248,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     // Assert
-    expect(project.currentSourceCount).toBe(1);
+    expect(project.canApplyOptimizationRules).toBe(true);
     expect(project.trace).toBe(compiledExampleTrace);
     expect(storedWorkspace?.sources).toEqual([
       { sourceFileName: "Broken.jack", sourceCode: "class Broken {" },
@@ -144,7 +292,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     expect(project.trace).toBe(compiledExampleTrace);
-    expect(project.currentSourceCount).toBe(1);
+    expect(project.canApplyOptimizationRules).toBe(true);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
@@ -159,6 +307,7 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = {
       sources,
       trace: compiledExampleTrace,
+      selectedCompiler: TargetCompiler.JACK,
       selectedOptimizationRules: [],
     };
     const fetchRequest = vi.fn();
@@ -174,7 +323,7 @@ describe("Workspace restoration and saving", () => {
     );
 
     // Assert
-    expect(project.currentSourceCount).toBe(sources.length);
+    expect(project.canApplyOptimizationRules).toBe(true);
     expect(project.trace).toBe(compiledExampleTrace);
     expect(project.selectedOptimizationRules).toEqual([]);
     expect(fetchRequest).not.toHaveBeenCalled();

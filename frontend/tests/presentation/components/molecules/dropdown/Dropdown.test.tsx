@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SelectionDropdown } from "../../../../../src/presentation/components/molecules/dropdown/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../../../../../src/presentation/components/molecules/OptimizationSettingsDropdown";
+import { OptimizationRule } from "../../../../../src/domain/model/compilation/OptimizationStep";
 
 afterEach(cleanup);
 
@@ -115,8 +116,9 @@ describe("Shared dropdown choices", () => {
     const applyRules = vi.fn();
     const view = render(
       <OptimizationSettingsDropdown
+        supportedOptimizations={[OptimizationRule.CONSTANT_FOLDING]}
         selectedOptimizationRules={[]}
-        currentSourceCount={1}
+        canApplyOptimizationRules
         isBusy={false}
         onSelectOptimizationRules={selectRules}
         onApplyOptimizationRules={applyRules}

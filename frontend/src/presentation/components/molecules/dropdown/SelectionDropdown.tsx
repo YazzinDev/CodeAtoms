@@ -1,5 +1,6 @@
 import { Dropdown } from "./Dropdown";
 import { DropdownRow } from "./DropdownRow";
+import "./SelectionDropdown.css";
 
 export interface SelectChoice<ChoiceValue extends string> {
   readonly value: ChoiceValue;
@@ -13,6 +14,7 @@ interface SelectionDropdownProps<ChoiceValue extends string> {
   readonly disabled?: boolean;
   readonly value: ChoiceValue;
   readonly placeholder?: string;
+  readonly valuePrefix?: string;
   readonly choices: readonly SelectChoice<ChoiceValue>[];
   readonly onValueChange: (chosenValue: ChoiceValue) => void;
 }
@@ -24,14 +26,33 @@ export function SelectionDropdown<ChoiceValue extends string>(
   const selectedChoice = props.choices.find(
     (candidateChoice) => candidateChoice.value === props.value,
   );
+  const selectedLabel = selectedChoice?.label ?? props.placeholder ?? "";
+  const desktopLabel = props.valuePrefix ? `${props.valuePrefix}: ${selectedLabel}` : selectedLabel;
   return (
     <Dropdown
       label={props.sectionLabel ?? props.accessibleLabel}
       triggerId={props.inputId}
       disabled={props.disabled}
       trigger={
-        <span data-desktop-label={selectedChoice?.label ?? props.placeholder}>
-          {props.sectionLabel ?? selectedChoice?.label ?? props.placeholder}
+        <span className={props.valuePrefix ? "selection-dropdown__value" : undefined}>
+          <span data-desktop-label={desktopLabel}>
+            {props.valuePrefix ? desktopLabel : (props.sectionLabel ?? selectedLabel)}
+          </span>
+          {props.valuePrefix &&
+            props.choices.map((dropdownChoice) => (
+              <span
+                className="selection-dropdown__measure"
+                aria-hidden="true"
+                key={dropdownChoice.value}
+              >
+                {props.valuePrefix}: {dropdownChoice.label}
+              </span>
+            ))}
+          {props.valuePrefix && props.placeholder && (
+            <span className="selection-dropdown__measure" aria-hidden="true">
+              {props.valuePrefix}: {props.placeholder}
+            </span>
+          )}
         </span>
       }
     >

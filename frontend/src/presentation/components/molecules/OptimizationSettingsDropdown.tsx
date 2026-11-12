@@ -4,16 +4,17 @@ import { Dropdown } from "./dropdown/Dropdown";
 import { DropdownRow } from "./dropdown/DropdownRow";
 import "./OptimizationSettingsDropdown.css";
 
-const OPTIMIZATION_CHOICES: readonly { rule: OptimizationRule; label: string }[] = [
-  { rule: OptimizationRule.CONSTANT_FOLDING, label: "Constant Folding" },
-  { rule: OptimizationRule.CONSTANT_PROPAGATION, label: "Constant Propagation" },
-  { rule: OptimizationRule.UNREACHABLE_CODE_ELIMINATION, label: "Dead Code Elimination" },
-  { rule: OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION, label: "Dead Assignment Elimination" },
-];
+const OPTIMIZATION_LABELS: Record<OptimizationRule, string> = {
+  [OptimizationRule.CONSTANT_FOLDING]: "Constant Folding",
+  [OptimizationRule.CONSTANT_PROPAGATION]: "Constant Propagation",
+  [OptimizationRule.UNREACHABLE_CODE_ELIMINATION]: "Dead Code Elimination",
+  [OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION]: "Dead Assignment Elimination",
+};
 
 interface OptimizationSettingsDropdownProps {
+  readonly supportedOptimizations: readonly OptimizationRule[];
   readonly selectedOptimizationRules: readonly OptimizationRule[];
-  readonly currentSourceCount: number;
+  readonly canApplyOptimizationRules: boolean;
   readonly isBusy: boolean;
   readonly disabled?: boolean;
   readonly onSelectOptimizationRules: (rules: readonly OptimizationRule[]) => void;
@@ -28,16 +29,16 @@ export function OptimizationSettingsDropdown(props: OptimizationSettingsDropdown
         <>
           <fieldset className="optimization-settings__choices">
             <legend className="ui-accessible-text">Enabled optimizations</legend>
-            {OPTIMIZATION_CHOICES.map((optimizationChoice) => (
+            {props.supportedOptimizations.map((optimizationRule) => (
               <DropdownRow
-                key={optimizationChoice.rule}
-                label={optimizationChoice.label}
-                checked={props.selectedOptimizationRules.includes(optimizationChoice.rule)}
+                key={optimizationRule}
+                label={OPTIMIZATION_LABELS[optimizationRule]}
+                checked={props.selectedOptimizationRules.includes(optimizationRule)}
                 onCheckedChange={(isRuleSelected) => {
                   const selectedRules: readonly OptimizationRule[] = isRuleSelected
-                    ? [...props.selectedOptimizationRules, optimizationChoice.rule]
+                    ? [...props.selectedOptimizationRules, optimizationRule]
                     : props.selectedOptimizationRules.filter(
-                        (selectedRule) => selectedRule !== optimizationChoice.rule,
+                        (selectedRule) => selectedRule !== optimizationRule,
                       );
                   props.onSelectOptimizationRules(selectedRules);
                 }}
@@ -49,11 +50,11 @@ export function OptimizationSettingsDropdown(props: OptimizationSettingsDropdown
               appearance="primary"
               className="optimization-settings__apply"
               title={
-                props.currentSourceCount === 0
-                  ? "Open JACK files to apply optimizations"
-                  : "Apply to all current JACK files"
+                props.canApplyOptimizationRules
+                  ? "Apply to all current source files"
+                  : "Open compatible source files to apply optimizations"
               }
-              disabled={props.currentSourceCount === 0 || props.isBusy}
+              disabled={!props.canApplyOptimizationRules || props.isBusy}
               onClick={async () => {
                 await props.onApplyOptimizationRules();
                 closeDropdown();

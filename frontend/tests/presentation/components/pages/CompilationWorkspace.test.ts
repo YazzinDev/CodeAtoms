@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { createElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -77,6 +78,7 @@ it.each(["saved", "empty", "failure"] as const)(
           restoreOutcome === "saved"
             ? {
                 sources: [],
+                selectedCompiler: TargetCompiler.JACK,
                 selectedOptimizationRules: [],
                 trace: deserializeCompilationTrace(JSON.stringify(twoFilesResponse.trace)),
               }
@@ -119,7 +121,7 @@ it("opens the example in named file tabs when browser storage has no project", a
   });
 
   // Assert
-  expect(view.getByRole("button", { name: /Open JACK files/ })).toBeDefined();
+  expect(view.getByRole("button", { name: "Open files" })).toBeDefined();
   expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();
   expect(view.getByRole("tab", { name: "Main.jack" })).toBeDefined();
   expect(view.getByRole("tab", { name: "Helper.jack" })).toBeDefined();

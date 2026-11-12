@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { compileJackSources } from "../../../src/infrastructure/api/CompilationClient";
+import {
+  compileJackSources,
+  compilePascalSource,
+} from "../../../src/infrastructure/api/CompilationClient";
 import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
 import { responseWithoutBinary } from "../../fixtures/live-compilation/two-files/responseWithoutBinary";
 import requestPayload from "../../fixtures/live-compilation/two-files/request.json";
@@ -10,6 +13,25 @@ import invalidTraceResponse from "../../fixtures/http-contract/invalid-responses
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Spring compilation HTTP boundary", () => {
+  it("sends a single Pascal source using the Pascal request contract", async () => {
+    const fetchRequest = vi.fn().mockResolvedValue(new Response(JSON.stringify(responsePayload)));
+    vi.stubGlobal("fetch", fetchRequest);
+    const source = { sourceFileName: "example.pas", sourceCode: "program example; begin end." };
+    const request = new AbortController();
+
+    const result = await compilePascalSource(source, request.signal);
+
+    expect(fetchRequest).toHaveBeenCalledWith(
+      "/api/compilations/pascal",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ source }),
+        signal: request.signal,
+      }),
+    );
+    expect(result.kind).toBe("success");
+  });
+
   it("sends every source in one request and restores domain relation sets", async () => {
     // Arrange
     const fetchRequest = vi.fn().mockResolvedValue(new Response(JSON.stringify(responsePayload)));

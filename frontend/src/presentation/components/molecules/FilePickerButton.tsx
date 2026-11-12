@@ -1,6 +1,8 @@
 import { useRef, type ChangeEvent } from "react";
 import { Button } from "../atoms/Button";
 import { FileInput } from "../atoms/FileInput";
+import { SvgIcon } from "../atoms/SvgIcon";
+import plusIconUrl from "../../assets/icons/controls/plus.svg";
 
 interface FilePickerButtonProps {
   readonly label: string;
@@ -43,6 +45,7 @@ export function FilePickerButton({
         disabled={disabled}
         onClick={() => fileInputRef.current?.click()}
       >
+        <SvgIcon iconUrl={plusIconUrl} size={14} />
         {label}
       </Button>
       <FileInput

@@ -19,7 +19,7 @@ beforeEach(() => {
     const isMeasurementHeader = this.classList.contains("compiler-explorer__header--measurement");
     const exampleLabel = this.querySelector("[data-desktop-label]")?.textContent;
     const measuredWidth = isMeasurementHeader
-      ? expandedHeaderWidth + (exampleLabel === "Array assignment" ? 120 : 0)
+      ? expandedHeaderWidth + (exampleLabel === "Example: Array assignment" ? 120 : 0)
       : headerWidth;
     return {
       x: 0,
@@ -63,7 +63,7 @@ describe("Compact explorer header", () => {
     fireEvent.click(menu);
 
     expect(menu.getAttribute("aria-expanded")).toBe("true");
-    expect(view.getByText("Examples")).toBeDefined();
+    expect(view.getByRole("button", { name: "Examples" })).toBeDefined();
     expect(view.getByRole("button", { name: "Open JACK files" })).toBeDefined();
   });
 

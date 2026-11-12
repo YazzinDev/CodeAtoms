@@ -6,7 +6,7 @@ import { CompilerExplorerPage } from "./CompilerExplorerPage";
 import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
 
 /**
- * Connects JACK file compilation and workspace restoration to the explorer.
+ * Connects source compilation and workspace restoration to the explorer.
  * Keeps compilation controls, status and errors separate from the trace display.
  */
 export function CompilationWorkspace({ repository }: { readonly repository: WorkspaceRepository }) {
@@ -19,11 +19,13 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
       fileActions={
         <CompilationControls
           isRestoring={project.isRestoring}
+          selectedCompiler={project.selectedCompiler}
           selectedOptimizationRules={project.selectedOptimizationRules}
           onSelectOptimizationRules={project.setSelectedOptimizationRules}
-          currentSourceCount={project.currentSourceCount}
+          canApplyOptimizationRules={project.canApplyOptimizationRules}
           isBusy={project.busyMessage !== null}
-          onCompileJackFiles={project.compileJackFiles}
+          onSelectCompiler={project.selectCompiler}
+          onCompileFiles={project.compileFiles}
           onApplyOptimizationRules={project.applyOptimizationRules}
         />
       }

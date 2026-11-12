@@ -5,6 +5,7 @@ import "./LabeledSelect.css";
 
 interface LabeledSelectProps<ChoiceValue extends string> {
   readonly label: string;
+  readonly labelInButton?: boolean;
   readonly sectionLabel?: string;
   readonly accessibleLabel?: string;
   readonly disabled?: boolean;
@@ -17,6 +18,7 @@ interface LabeledSelectProps<ChoiceValue extends string> {
 /** Each picker owns its label association so callers cannot reuse an input ID by mistake. */
 export function LabeledSelect<ChoiceValue extends string>({
   label,
+  labelInButton = false,
   sectionLabel,
   ...selectProps
 }: LabeledSelectProps<ChoiceValue>) {
@@ -24,11 +26,12 @@ export function LabeledSelect<ChoiceValue extends string>({
   const isInline = useContext(DropdownLayoutContext) === "inline";
   return (
     <div className="labeled-select">
-      <label htmlFor={inputId} hidden={isInline}>
+      <label htmlFor={inputId} hidden={isInline || labelInButton}>
         {label}
       </label>
       <SelectionDropdown
         {...selectProps}
+        valuePrefix={labelInButton ? label.replace(/:\s*$/, "") : undefined}
         sectionLabel={isInline ? (sectionLabel ?? label.replace(/:\s*$/, "")) : undefined}
         accessibleLabel={selectProps.accessibleLabel ?? label}
         inputId={inputId}

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { createElement, forwardRef } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
@@ -64,6 +65,7 @@ describe("Dismissible project errors", () => {
         loadWorkspace: async () => ({
           workspace: {
             sources: [],
+            selectedCompiler: TargetCompiler.JACK,
             selectedOptimizationRules: [],
             trace: demoTrace,
           },

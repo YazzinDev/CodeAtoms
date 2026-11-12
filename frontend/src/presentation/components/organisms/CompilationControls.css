@@ -1,7 +1,22 @@
 .compiler-explorer__project-actions {
   display: contents;
 }
+.compiler-explorer__compiler-settings {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.compiler-explorer__header[data-compact="true"] .compiler-explorer__compiler-settings {
+  display: contents;
+}
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__project-actions > .ui-button {
+  width: 100%;
+  min-height: 36px;
+  justify-content: flex-start;
+  padding: 8px;
+}
+.compiler-explorer__header[data-compact="true"] .compiler-explorer__compiler-settings > .ui-button {
   width: 100%;
   min-height: 36px;
   justify-content: flex-start;

@@ -79,10 +79,11 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
             <LabeledSelect
               disabled={props.isBusy}
               label="Example:"
+              labelInButton
               sectionLabel="Examples"
               accessibleLabel="Open example"
               value={props.selectedExampleKey}
-              placeholder="Choose example"
+              placeholder="None"
               choices={EXAMPLE_CHOICES}
               onValueChange={props.onSelectExample}
             />

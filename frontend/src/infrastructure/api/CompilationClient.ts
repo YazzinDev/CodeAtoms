@@ -2,6 +2,7 @@ import type { OptimizationRule } from "../../domain/model/compilation/Optimizati
 import { z } from "zod";
 import type { CompilationResult } from "../../application/model/CompilationResult";
 import type { CompilationSource } from "../../application/model/CompilationSource";
+import { TargetCompiler } from "../../application/model/TargetCompiler";
 import { CompilationTraceApiDtoSchema } from "./dto/CompilationTraceApiDto";
 import { TextRangeApiDtoSchema } from "./dto/RepresentationContentApiDto";
 import { CompilationTraceApiMapper } from "./mapper/CompilationTraceApiMapper";
@@ -24,18 +25,60 @@ const diagnosticResponseSchema = z.object({
   diagnostics: z.array(diagnosticSchema).min(1),
 });
 
-/** Keeps HTTP envelopes outside the trace model and rejects incomplete or malformed responses. */
+/** Compiles JACK source files with the selected optimization rules. */
 export async function compileJackSources(
   sources: readonly CompilationSource[],
   signal: AbortSignal,
   enabledOptimizationRules?: readonly OptimizationRule[],
 ): Promise<CompilationResult> {
+  return compileSources("/api/compilations/jack", { sources, enabledOptimizationRules }, signal);
+}
+
+/** Sends one Pascal program through the shared response and diagnostic contract. */
+export async function compilePascalSource(
+  source: CompilationSource,
+  signal: AbortSignal,
+): Promise<CompilationResult> {
+  return compileSources("/api/compilations/pascal", { source }, signal);
+}
+
+const compilerRequests: Readonly<
+  Record<
+    TargetCompiler,
+    (
+      sources: readonly CompilationSource[],
+      signal: AbortSignal,
+      enabledOptimizationRules: readonly OptimizationRule[],
+    ) => Promise<CompilationResult>
+  >
+> = {
+  [TargetCompiler.JACK]: (sources, signal, enabledOptimizationRules) =>
+    compileJackSources(sources, signal, enabledOptimizationRules),
+  [TargetCompiler.PASCAL]: (sources, signal) => compilePascalSource(sources[0], signal),
+};
+
+/** Routes source files to the selected compiler's request contract. */
+export function compileTargetSources(
+  compiler: TargetCompiler,
+  sources: readonly CompilationSource[],
+  signal: AbortSignal,
+  enabledOptimizationRules: readonly OptimizationRule[],
+): Promise<CompilationResult> {
+  return compilerRequests[compiler](sources, signal, enabledOptimizationRules);
+}
+
+/** Validates compiler responses before allowing them to replace the displayed trace. */
+async function compileSources(
+  endpoint: string,
+  requestBody: object,
+  signal: AbortSignal,
+): Promise<CompilationResult> {
   let compilationResponse: Response;
   try {
-    compilationResponse = await fetch("/api/compilations/jack", {
+    compilationResponse = await fetch(endpoint, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ sources, enabledOptimizationRules }),
+      body: JSON.stringify(requestBody),
       signal,
     });
   } catch (connectionError) {
