@@ -1,0 +1,194 @@
+@top Program {
+  keyword<"program"> ProgramName ";"
+  VariableBlock? SubroutineDeclaration* MainBlock
+}
+
+// Program declarations and types
+
+ProgramName {
+  Identifier
+}
+
+VariableName {
+  Identifier
+}
+
+SubroutineName {
+  Identifier
+}
+
+VariableBlock {
+  keyword<"var"> VariableDeclaration+
+}
+
+VariableDeclaration {
+  VariableName ("," VariableName)* ":" Type ("=" Expression)? ";"
+}
+
+Type {
+  keyword<"integer"> | keyword<"double"> | keyword<"boolean"> | keyword<"string">
+}
+
+// Functions and procedures
+
+SubroutineDeclaration {
+  FunctionDeclaration | ProcedureDeclaration
+}
+
+FunctionDeclaration {
+  keyword<"function"> SubroutineName "(" ParameterList? ")" ":" Type ";"
+  VariableBlock? Block ";"
+}
+
+ProcedureDeclaration {
+  keyword<"procedure"> SubroutineName ("(" ParameterList? ")")? ";"
+  VariableBlock? Block ";"
+}
+
+ParameterList {
+  Parameter (";" Parameter)*
+}
+
+Parameter {
+  VariableName ("," VariableName)* ":" Type
+}
+
+MainBlock {
+  Block "."
+}
+
+// Statements and control flow
+
+Block {
+  keyword<"begin"> StatementList keyword<"end">
+}
+
+StatementList {
+  Statement? (";" Statement?)*
+}
+
+Statement {
+  Assignment | CallStatement | Block | IfStatement | WhileStatement | WritelnStatement
+}
+
+Assignment {
+  VariableName ":=" Expression
+}
+
+CallStatement {
+  SubroutineName "(" ArgumentList? ")"
+}
+
+IfStatement {
+  keyword<"if"> Expression keyword<"then"> Statement? (!else keyword<"else"> Statement?)?
+}
+
+WhileStatement {
+  keyword<"while"> Expression keyword<"do"> Statement?
+}
+
+WritelnStatement {
+  keyword<"writeln"> "(" Expression ")"
+}
+
+// Expressions and calls
+
+Expression {
+  AdditiveExpression (ComparisonOperator AdditiveExpression)*
+}
+
+AdditiveExpression {
+  MultiplicativeExpression (AdditiveOperator MultiplicativeExpression)*
+}
+
+MultiplicativeExpression {
+  UnaryExpression (MultiplicativeOperator UnaryExpression)*
+}
+
+UnaryExpression {
+  UnaryOperator UnaryExpression | PrimaryExpression
+}
+
+PrimaryExpression {
+  Number | String | BooleanLiteral | IdentifierExpression | "(" Expression ")"
+}
+
+IdentifierExpression {
+  Identifier ("(" ArgumentList? ")")?
+}
+
+ArgumentList {
+  Expression ("," Expression)*
+}
+
+BooleanLiteral {
+  keyword<"true"> | keyword<"false">
+}
+
+ComparisonOperator {
+  "=" | "<>" | "<" | "<=" | ">" | ">="
+}
+
+AdditiveOperator {
+  "+" | "-" | keyword<"or">
+}
+
+MultiplicativeOperator {
+  "*" | "/" | keyword<"mod"> | keyword<"and">
+}
+
+UnaryOperator {
+  "+" | "-" | keyword<"not">
+}
+
+// Keywords remain distinct from longer identifiers.
+keyword<word> {
+  @specialize[@name={word}]<Identifier, word>
+}
+
+// An else branch belongs to the nearest enclosing if statement.
+@precedence {
+  else @right
+}
+
+// Whitespace, literals and comments
+
+@skip {
+  whitespace | LineComment | BraceComment | ParenthesizedComment
+}
+
+@tokens {
+  whitespace {
+    $[ \t\r\n]+
+  }
+
+  Identifier {
+    $[a-zA-Z_] $[a-zA-Z_0-9]*
+  }
+
+  Number {
+    $[0-9]+ ("." $[0-9]+)?
+  }
+
+  String {
+    "'" ![']* "'"
+  }
+
+  LineComment {
+    "//" ![\r\n]*
+  }
+
+  BraceComment {
+    "{" ![}]* "}"
+  }
+
+  ParenthesizedComment {
+    "(*" (![*] | "*"+ ![*)])* "*"+ ")"
+  }
+
+  ":=" "=" "<>" "<" "<=" ">" ">=" "+" "-" "*" "/" "(" ")" ";" ":" "." ","
+
+  @precedence {
+    LineComment, ParenthesizedComment, "/", "("
+  }
+}

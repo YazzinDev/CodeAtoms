@@ -171,7 +171,54 @@ describe("Representation syntax", () => {
     expect(tokens).toContainEqual({ text: "this", classes: "tok-atom" });
   });
 
-  it.each([undefined, "pascal"])("leaves %s without language tokens", (syntax) => {
+  it("highlights Pascal constructs without treating comments or strings as code", () => {
+    const source = "program Demo; var x: integer; begin x := 2 + 3; writeln('if'); { var } end.";
+    const tokens = highlightedTokens(source, "pascal");
+    expect(tokens).toContainEqual({ text: "program", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "integer", classes: "tok-typeName" });
+    expect(tokens).toContainEqual({ text: "2", classes: "tok-number" });
+    expect(tokens).toContainEqual({ text: "'if'", classes: "tok-string" });
+    expect(tokens).toContainEqual({ text: "{ var }", classes: "tok-comment" });
+  });
+
+  it("keeps longer Pascal identifiers distinct from keywords and types", () => {
+    const source = "program programName; var integerValue: integer; begin integerValue := 1 end.";
+    const tokens = highlightedTokens(source, "pascal");
+    expect(tokens).toContainEqual({ text: "program", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "programName", classes: "tok-variableName" });
+    expect(tokens).toContainEqual({ text: "integerValue", classes: "tok-variableName" });
+    expect(tokens).toContainEqual({ text: "integer", classes: "tok-typeName" });
+  });
+
+  it("highlights Pascal code while the program is incomplete", () => {
+    const source = "program Example; begin writeln(42";
+    const tokens = highlightedTokens(source, "pascal");
+    expect(tokens).toContainEqual({ text: "begin", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "writeln", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "42", classes: "tok-number" });
+  });
+
+  it("highlights Jasmin directives, instructions and literals", () => {
+    const source =
+      ".method public static run([Ljava/lang/String;)V\n  ldc 2\n  iadd\n  return\n.end method";
+    const tokens = highlightedTokens(source, "jasmin");
+    expect(tokens).toContainEqual({ text: ".method", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "ldc", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "iadd", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "2", classes: "tok-number" });
+    expect(tokens).toContainEqual({ text: "Ljava/lang/String;", classes: "tok-typeName" });
+  });
+
+  it("keeps longer Jasmin symbols distinct from instruction names", () => {
+    const source = "iadd\niaddResult:\npop2Suffix:\ngetstatic Example/iadd I";
+    const tokens = highlightedTokens(source, "jasmin");
+    expect(tokens).toContainEqual({ text: "iadd", classes: "tok-keyword" });
+    expect(tokens).toContainEqual({ text: "iaddResult", classes: "tok-labelName" });
+    expect(tokens).toContainEqual({ text: "pop2Suffix", classes: "tok-labelName" });
+    expect(tokens).toContainEqual({ text: "Example/iadd", classes: "tok-variableName" });
+  });
+
+  it.each([undefined, "unknown"])("leaves %s without language tokens", (syntax) => {
     // Arrange
     const source = "0000000000000010";
 

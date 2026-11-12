@@ -29,9 +29,7 @@ describe("Compiler explorer page", () => {
     { scenario: "optimization", trace: demoTraceFull },
   ])("renders the supplied $scenario representations in trace order", ({ trace }) => {
     // Arrange
-    const suppliedNames = trace.representations.map(
-      (representation) => representation.displayName,
-    );
+    const suppliedNames = trace.representations.map((representation) => representation.displayName);
 
     // Act
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));

@@ -1,0 +1,88 @@
+@top Program {
+  (Line? newline)* Line?
+}
+
+Line {
+  Directive | LabelDeclaration | Instruction
+}
+
+// Directives and labels
+
+Directive {
+  DirectiveName Argument*
+}
+
+LabelDeclaration {
+  Symbol ":"
+}
+
+// Instructions and operands
+
+Instruction {
+  Opcode Argument*
+}
+
+Argument {
+  ReferenceType | Symbol | Number | String | "(" | ")" | "[" | "]" | "<" | ">"
+}
+
+// Specialize complete symbols so longer names remain identifiers.
+Opcode {
+  @specialize<Symbol,
+    "ldc" | "ldc2_w" | "iload" | "dload" | "aload" | "aload_0" | "getstatic" |
+    "istore" | "dstore" | "astore" | "putstatic" |
+    "iadd" | "isub" | "imul" | "idiv" | "irem" |
+    "dadd" | "dsub" | "dmul" | "ddiv" | "drem" |
+    "ineg" | "dneg" | "iand" | "ior" | "ixor" | "i2d" | "dcmpg" | "dcmpl" |
+    "ifeq" | "ifne" | "iflt" | "ifle" | "ifgt" | "ifge" |
+    "if_icmpeq" | "if_icmpne" | "if_icmplt" | "if_icmple" | "if_icmpgt" | "if_icmpge" | "goto" |
+    "invokestatic" | "invokevirtual" | "invokespecial" |
+    "return" | "ireturn" | "dreturn" | "areturn" | "iconst_0" | "iconst_1" | "pop" | "pop2"
+  >
+}
+
+// Whitespace, directives, descriptors and comments
+
+@skip {
+  space | Comment
+}
+
+@tokens {
+  space {
+    $[ \t]+
+  }
+
+  newline {
+    "\r\n" | $[\r\n]
+  }
+
+  DirectiveName {
+    "." $[a-zA-Z_]+
+  }
+
+  ReferenceType {
+    "L" $[a-zA-Z_0-9$/]+ ";"
+  }
+
+  Symbol {
+    $[a-zA-Z_$] $[a-zA-Z_0-9$/]*
+  }
+
+  Number {
+    "-"? $[0-9]+ ("." $[0-9]+)?
+  }
+
+  String {
+    '"' (!["\\] | "\\" _)* '"'
+  }
+
+  Comment {
+    ";" ![\r\n]*
+  }
+
+  "(" ")" ":" "[" "]" "<" ">"
+
+  @precedence {
+    ReferenceType, Symbol
+  }
+}
