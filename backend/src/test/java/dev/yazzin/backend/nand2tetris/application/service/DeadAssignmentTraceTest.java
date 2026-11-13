@@ -30,8 +30,8 @@ class DeadAssignmentTraceTest {
         SourceDocument source = new SourceDocument("Example.jack", sourceCode);
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         Representation originalAst = trace.representations().stream()
                 .filter(representation -> "AST".equals(representation.displayName()))

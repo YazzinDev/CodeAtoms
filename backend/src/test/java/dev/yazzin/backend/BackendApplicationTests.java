@@ -547,8 +547,8 @@ class BackendApplicationTests {
         List<SourceDocument> sources = request.sources().stream()
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
-        CompilationOutcome.Success direct = (CompilationOutcome.Success)
-                compilationService.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success direct =
+                (CompilationOutcome.Success) compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class));
         return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toApiDto(direct.trace())));
     }
 

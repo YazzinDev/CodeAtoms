@@ -1,21 +1,26 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.hack;
 
-import dev.yazzin.backend.nand2tetris.domain.model.hack.*;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
+import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
+import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
-import java.util.*;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
-/** Applies resource mappings with one shared label counter for the whole compilation. */
+/** Translates VM modules to Hack instructions using mappings and one shared label namespace. */
 public final class HackCompiler {
 
     /** Creates fresh mapping and symbol state so repeated compilations cannot affect each other. */
     public List<HackInstruction> compile(
             List<RenderedVmModule> modules,
             boolean initializeStack,
-            List<VmHackMapping> defaults,
-            List<VmHackMapping> replacements,
+            List<VmHackMapping> vmHackMappings,
             CompilationObserver observer) {
-        List<MappingTemplate> mappings = prepareMappings(defaults, replacements);
+        List<MappingTemplate> mappingTemplates = createMappingTemplates(vmHackMappings);
         HackSymbols hackSymbols = new HackSymbols(modules);
         List<HackInstruction> instructions = new ArrayList<>();
         if (initializeStack) {
@@ -24,33 +29,31 @@ public final class HackCompiler {
             observer.hackStackInitializationEmitted(stackInitialization);
         }
         for (RenderedVmModule module : modules) {
-            translateModule(module, mappings, hackSymbols, instructions, observer);
+            translateVmModule(module, mappingTemplates, hackSymbols, instructions, observer);
         }
         return List.copyOf(instructions);
     }
 
-    /** Replaces existing variants in a run-local table without modifying the resource defaults. */
-    private List<MappingTemplate> prepareMappings(List<VmHackMapping> defaults, List<VmHackMapping> replacements) {
+    /** Builds a complete template list with exactly one mapping per VM variant. */
+    private List<MappingTemplate> createMappingTemplates(List<VmHackMapping> vmHackMappings) {
         Map<String, MappingTemplate> templates = new LinkedHashMap<>();
-        for (VmHackMapping mapping : defaults) {
+        for (VmHackMapping mapping : vmHackMappings) {
             MappingTemplate template = new MappingTemplate(mapping);
-            if (templates.putIfAbsent(template.key(), template) != null)
+            String vmPatternKey = template.vmPatternKey();
+            if (templates.containsKey(vmPatternKey)) {
                 throw new IllegalArgumentException("Duplicate VM mapping: " + mapping.vm());
+            }
+            templates.put(vmPatternKey, template);
         }
         // The supported VM grammar has exactly 32 distinct command variants.
-        if (templates.size() != 32) throw new IllegalArgumentException("Expected all 32 VM mapping variants");
-        Set<String> replaced = new HashSet<>();
-        for (VmHackMapping mapping : replacements) {
-            MappingTemplate template = new MappingTemplate(mapping);
-            if (!templates.containsKey(template.key()) || !replaced.add(template.key()))
-                throw new IllegalArgumentException("Unknown or repeated replacement: " + mapping.vm());
-            templates.put(template.key(), template);
+        if (templates.size() != 32) {
+            throw new IllegalArgumentException("Expected all 32 VM mapping variants");
         }
         return List.copyOf(templates.values());
     }
 
-    /** Reports each completed mapping against its original VM instruction object. */
-    private void translateModule(
+    /** Translates each VM instruction and reports its generated Hack instructions. */
+    private void translateVmModule(
             RenderedVmModule module,
             List<MappingTemplate> mappings,
             HackSymbols hackSymbols,
@@ -58,21 +61,28 @@ public final class HackCompiler {
             CompilationObserver observer) {
         for (VmInstruction instruction : module.module().instructions()) {
             List<HackInstruction> emittedInstructions =
-                    expand(instruction, module.module().moduleName(), mappings, hackSymbols);
+                    translateVmInstruction(instruction, module.module().moduleName(), mappings, hackSymbols);
             instructions.addAll(emittedInstructions);
             observer.hackMappingEmitted(instruction, emittedInstructions);
         }
     }
 
-    /** Chooses the rule from typed VM operands, including the two separate pointer variants. */
-    private List<HackInstruction> expand(
+    /** Translates a VM instruction with the template matching its operands. */
+    private List<HackInstruction> translateVmInstruction(
             VmInstruction instruction, String moduleName, List<MappingTemplate> mappings, HackSymbols hackSymbols) {
-        List<String> operands = VmCommandOperands.of(instruction);
+        // Use the instruction's typed operands to find its VM pattern.
+        List<String> vmInstructionParts = VmCommandOperands.of(instruction);
+
+        // A matching template supplies the parameter values for Hack generation.
         for (MappingTemplate mapping : mappings) {
-            Map<String, String> values = mapping.bind(operands);
-            if (values != null) return mapping.expand(moduleName, values, hackSymbols);
+            Map<String, String> vmOperandValuesByParameter = mapping.matchVmOperands(vmInstructionParts);
+            if (vmOperandValuesByParameter != null) {
+                return mapping.createHackInstructions(moduleName, vmOperandValuesByParameter, hackSymbols);
+            }
         }
-        throw new IllegalArgumentException("Missing VM mapping: " + String.join(" ", operands));
+
+        // Every VM instruction needs a matching template to produce Hack code.
+        throw new IllegalArgumentException("Missing VM mapping: " + String.join(" ", vmInstructionParts));
     }
 
     /** Sets the VM stack start address. Standard VM commands cannot set SP directly. */

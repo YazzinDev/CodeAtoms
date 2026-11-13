@@ -23,11 +23,9 @@ public final class HackCompilerService {
     public RenderedHackProgram compile(
             List<RenderedVmModule> modules,
             boolean initializeStack,
-            List<VmHackMapping> defaults,
-            List<VmHackMapping> replacements,
+            List<VmHackMapping> vmHackMappings,
             CompilationObserver observer) {
-        List<HackInstruction> instructions =
-                hackCompiler.compile(modules, initializeStack, defaults, replacements, observer);
+        List<HackInstruction> instructions = hackCompiler.compile(modules, initializeStack, vmHackMappings, observer);
         return hackTextRenderingService.render(instructions, initializeStack, observer);
     }
 }

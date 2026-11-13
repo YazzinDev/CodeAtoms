@@ -151,7 +151,7 @@ class BinaryTraceProjectionTest {
 
         // Act
         CompilationTrace trace = ((CompilationOutcome.Success)
-                        service.compile(List.of(source), List.of(), EnumSet.noneOf(OptimizationRule.class)))
+                        service.compile(List.of(source), EnumSet.noneOf(OptimizationRule.class)))
                 .trace();
 
         // Assert
@@ -245,8 +245,7 @@ class BinaryTraceProjectionTest {
 
     /** Returns the validated trace from the same compilation service used by the HTTP endpoint. */
     private CompilationTrace compile(List<SourceDocument> sources) {
-        return ((CompilationOutcome.Success) service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class)))
-                .trace();
+        return ((CompilationOutcome.Success) service.compile(sources, EnumSet.allOf(OptimizationRule.class))).trace();
     }
 
     /** Finds the requested representation by name because the number of OS representations can vary. */

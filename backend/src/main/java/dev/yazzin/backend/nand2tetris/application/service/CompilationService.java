@@ -64,9 +64,7 @@ public class CompilationService {
 
     /** Returns a validated trace and warnings or source diagnostics for the submitted JACK files. */
     public CompilationOutcome compile(
-            @NonNull List<SourceDocument> sourceDocuments,
-            @NonNull List<VmHackMapping> vmHackMappingReplacements,
-            @NonNull Set<OptimizationRule> enabledOptimizationRules) {
+            @NonNull List<SourceDocument> sourceDocuments, @NonNull Set<OptimizationRule> enabledOptimizationRules) {
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
 
         // JACK -> AST
@@ -93,12 +91,11 @@ public class CompilationService {
                 vmCompilerService.compile(astOptimizationResult.finalClassNodes(), compilationTraceObserver);
 
         // VM -> Hack
-        List<VmHackMapping> defaultVmHackMappings = vmHackMappingSource.loadMappings();
+        List<VmHackMapping> vmHackMappings = vmHackMappingSource.loadMappings();
         RenderedHackProgram renderedHackProgram = hackCompilerService.compile(
                 preparedVmProgram.modules(),
                 preparedVmProgram.initializeStack(),
-                defaultVmHackMappings,
-                vmHackMappingReplacements,
+                vmHackMappings,
                 compilationTraceObserver);
 
         // Hack -> Binary

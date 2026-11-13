@@ -79,7 +79,7 @@ public class CompilationController {
         Set<OptimizationRule> enabledOptimizationRules = request.enabledOptimizationRules().stream()
                 .map(rule -> OptimizationRule.valueOf(rule.name()))
                 .collect(Collectors.toUnmodifiableSet());
-        CompilationOutcome outcome = compilationService.compile(sources, List.of(), enabledOptimizationRules);
+        CompilationOutcome outcome = compilationService.compile(sources, enabledOptimizationRules);
         return compilationOutcomeResponseMapper.toApiResponse(outcome);
     }
 }

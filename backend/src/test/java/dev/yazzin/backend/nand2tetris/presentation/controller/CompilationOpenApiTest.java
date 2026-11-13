@@ -141,7 +141,6 @@ class CompilationOpenApiTest {
                     .when(compilationService)
                     .compile(
                             List.of(new SourceDocument("Main.jack", sourceCode)),
-                            List.of(),
                             EnumSet.allOf(OptimizationRule.class));
         }
 

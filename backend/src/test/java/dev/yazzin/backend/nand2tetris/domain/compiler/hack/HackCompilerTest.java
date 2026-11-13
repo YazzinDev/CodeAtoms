@@ -23,7 +23,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class HackCompilerTest {
     private final HackCompilerService compiler =
             new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
-    private final List<VmHackMapping> defaults = new ClasspathVmHackMappingSource().loadMappings();
+    private final List<VmHackMapping> vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
 
     @Test
     @DisplayName("All local labels share a free suffix while VM labels remain unchanged")
@@ -37,9 +37,9 @@ class HackCompilerTest {
 
         // Act
         RenderedHackProgram output =
-                compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
+                compiler.compile(program.modules(), false, vmHackMappings, CompilationObserver.NONE);
         RenderedHackProgram repeated =
-                compiler.compile(program.modules(), false, defaults, List.of(), CompilationObserver.NONE);
+                compiler.compile(program.modules(), false, vmHackMappings, CompilationObserver.NONE);
 
         // Assert
         assertThat(output.text())
@@ -64,8 +64,8 @@ class HackCompilerTest {
     }
 
     @Test
-    @DisplayName("Static variables keep module names and overrides affect only one compilation")
-    void isolatesStaticNamesAndOverrides() {
+    @DisplayName("Static variables keep module names across independent mapping sets")
+    void isolatesStaticNamesAndMappingSets() {
         // Arrange
         RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Push(VmSegment.CONSTANT, 7));
@@ -81,11 +81,70 @@ class HackCompilerTest {
         assertThat(changed.text()).contains("@7\nD=A\n@SP\nAM=M-1");
         assertThat(original.text()).contains("@7\nD=A\n@SP\nA=M\nM=D\n@SP\nM=M+1");
         assertThat(original.instructions()).hasSize(changed.instructions().size() + 5);
-        assertThat(defaults).hasSize(32);
+        assertThat(vmHackMappings).hasSize(32);
+    }
+
+    @Test
+    @DisplayName("Static push and pop addresses use the current VM module")
+    void usesModuleNameForStaticAddresses() {
+        // Arrange
+        RenderedVmModule first = VmModuleTestFactory.renderModule(
+                "Main", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Pop(VmSegment.STATIC, 3));
+        RenderedVmModule second = VmModuleTestFactory.renderModule(
+                "Other", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Pop(VmSegment.STATIC, 3));
+
+        // Act
+        String assembly = compiler.compile(List.of(first, second), false, vmHackMappings, CompilationObserver.NONE)
+                .text();
+
+        // Assert
+        assertThat(assembly.lines().filter(line -> line.equals("@Main.3"))).hasSize(2);
+        assertThat(assembly.lines().filter(line -> line.equals("@Other.3"))).hasSize(2);
+        assertThat(assembly).doesNotContain("{class}", "@STATIC.");
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"@{hidden}", "@MISSING", "D=Q", "(SP)", "@32768", "@STATIC.{value}"})
+    @ValueSource(strings = {"@{class}", "@{class}.{value}", "({class})", "@prefix.{class}.{index}"})
+    @DisplayName("The class parameter is limited to static addresses with the declared index")
+    void rejectsInvalidClassPlaceholder(String hackTemplateLine) {
+        // Arrange
+        VmHackMapping mapping = new VmHackMapping("push static {index}", List.of(hackTemplateLine));
+
+        // Act
+        Throwable failure = catchThrowable(() -> new MappingTemplate(mapping));
+
+        // Assert
+        assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Class parameter");
+    }
+
+    @Test
+    @DisplayName("The class parameter cannot be declared as a VM operand")
+    void rejectsClassAsVmParameter() {
+        // Arrange
+        VmHackMapping mapping = new VmHackMapping("push static {class}", List.of("@{class}.{class}"));
+
+        // Act
+        Throwable failure = catchThrowable(() -> new MappingTemplate(mapping));
+
+        // Assert
+        assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Reserved VM parameter");
+    }
+
+    @Test
+    @DisplayName("The class parameter is unavailable to non-static VM commands")
+    void rejectsClassForNonStaticCommand() {
+        // Arrange
+        VmHackMapping mapping = new VmHackMapping("push constant {value}", List.of("@{class}.{value}"));
+
+        // Act
+        Throwable failure = catchThrowable(() -> new MappingTemplate(mapping));
+
+        // Assert
+        assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Class parameter");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"@{hidden}", "@MISSING", "D=Q", "(SP)", "@32768"})
     @DisplayName("Invalid templates fail before they can produce misleading assembly")
     void rejectsBadTemplate(String line) {
         // Arrange
@@ -96,6 +155,22 @@ class HackCompilerTest {
 
         // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    @DisplayName("Invalid Hack syntax reports the template line and parser cause")
+    void reportsInvalidHackTemplateLine() {
+        // Arrange
+        VmHackMapping mapping = new VmHackMapping("push constant {value}", List.of("  @{value}! // invalid"));
+
+        // Act
+        Throwable failure = catchThrowable(() -> compile(List.of(), List.of(mapping)));
+
+        // Assert
+        assertThat(failure)
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("  @{value}! // invalid")
+                .hasCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -141,7 +216,7 @@ class HackCompilerTest {
         new VmTextRenderingService().render(module.module(), observer);
 
         // Act
-        RenderedHackProgram program = compiler.compile(List.of(module), false, defaults, List.of(), observer);
+        RenderedHackProgram program = compiler.compile(List.of(module), false, vmHackMappings, observer);
         CompilationObservations collected = observer.assembleCompilationObservations();
 
         // Assert
@@ -209,15 +284,15 @@ class HackCompilerTest {
     void requiresExactlyOneRulePerVariant() {
         // Arrange
         VmProgram empty = new VmProgram(List.of(), List.of());
-        List<VmHackMapping> duplicated = new ArrayList<>(defaults);
-        duplicated.add(defaults.getFirst());
+        List<VmHackMapping> duplicated = new ArrayList<>(vmHackMappings);
+        duplicated.add(vmHackMappings.getFirst());
         VmHackMapping duplicateLabel = new VmHackMapping("eq", List.of("(TRUE)", "(TRUE)"));
 
         // Act
         Throwable missing = catchThrowable(() -> compiler.compile(
-                empty.modules(), false, defaults.subList(1, defaults.size()), List.of(), CompilationObserver.NONE));
-        Throwable duplicate = catchThrowable(
-                () -> compiler.compile(empty.modules(), false, duplicated, List.of(), CompilationObserver.NONE));
+                empty.modules(), false, vmHackMappings.subList(1, vmHackMappings.size()), CompilationObserver.NONE));
+        Throwable duplicate =
+                catchThrowable(() -> compiler.compile(empty.modules(), false, duplicated, CompilationObserver.NONE));
         Throwable label = catchThrowable(() -> compile(List.of(), List.of(duplicateLabel)));
 
         // Assert
@@ -227,7 +302,16 @@ class HackCompilerTest {
     }
 
     /** Uses no observer so these tests also cover the compiler's no-op observation path. */
-    private RenderedHackProgram compile(List<RenderedVmModule> modules, List<VmHackMapping> replacements) {
-        return compiler.compile(modules, false, defaults, replacements, CompilationObserver.NONE);
+    private RenderedHackProgram compile(List<RenderedVmModule> modules, List<VmHackMapping> customMappings) {
+        List<VmHackMapping> selectedMappings = new ArrayList<>(vmHackMappings);
+        for (VmHackMapping replacement : customMappings) {
+            String command = replacement.vm().split(" ")[0];
+            String segment =
+                    replacement.vm().startsWith("push ") ? replacement.vm().split(" ")[1] : "";
+            selectedMappings.removeIf(mapping -> mapping.vm().split(" ")[0].equals(command)
+                    && (segment.isEmpty() || mapping.vm().split(" ")[1].equals(segment)));
+            selectedMappings.add(replacement);
+        }
+        return compiler.compile(modules, false, selectedMappings, CompilationObserver.NONE);
     }
 }

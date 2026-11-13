@@ -141,7 +141,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
         // Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         CompilationTrace trace = ((CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                        .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class)))
+                        .compile(List.of(source), EnumSet.allOf(OptimizationRule.class)))
                 .trace();
         OptimizationStep first = trace.optimizationSteps().getFirst();
         Relation foreignRelation = trace.relations().stream()
@@ -168,8 +168,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     /** Compiles the history fixture independently for each validation scenario. */
     private CompilationTrace compileOptimizationHistory() {
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
-        CompilationOutcome outcome = TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome outcome =
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
     }

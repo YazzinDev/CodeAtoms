@@ -30,7 +30,7 @@ class OptimizationHistoryTraceTest {
 
         // Act
         CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(first, second, unchanged), List.of(), EnumSet.allOf(OptimizationRule.class));
+                .compile(List.of(first, second, unchanged), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<OptimizationStep> steps = trace.optimizationSteps();
 

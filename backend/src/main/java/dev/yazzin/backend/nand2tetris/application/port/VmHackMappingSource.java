@@ -5,6 +5,6 @@ import java.util.List;
 
 /** Supplies mapping data without exposing resource access to the compiler. */
 public interface VmHackMappingSource {
-    /** Reads the current defaults once for the requested compilation. */
+    /** Reads the mappings for the requested compilation. */
     List<VmHackMapping> loadMappings();
 }

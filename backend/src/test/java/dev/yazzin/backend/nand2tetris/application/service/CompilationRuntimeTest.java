@@ -47,7 +47,7 @@ class CompilationRuntimeTest {
                 JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
+        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
         String assemblyText = compiledStageText(compilation, "Hack");
         List<Integer> observedRamValues = hackProgramTestRunner.runAssembly(
                 directory, assemblyText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
@@ -65,7 +65,7 @@ class CompilationRuntimeTest {
                 JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
+        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
         String binaryText = compiledStageText(compilation, "Binary");
         List<Integer> observedRamValues = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
@@ -91,7 +91,7 @@ class CompilationRuntimeTest {
         observedRamAddresses.addAll(observedScreenAddresses);
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, List.of(), Set.of());
+        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
         String binaryText = compiledStageText(compilation, "Binary");
         List<Integer> observedRamWords = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), observedRamAddresses, CHARACTER_OUTPUT_CPU_CYCLE_BUDGET);

@@ -114,7 +114,7 @@
     {
       "vm": "push static {index}",
       "hack": [
-        "@STATIC.{index}",
+        "@{class}.{index}",
         "D=M",
         "@SP",
         "A=M",
@@ -234,7 +234,7 @@
         "@SP",
         "AM=M-1",
         "D=M",
-        "@STATIC.{index}",
+        "@{class}.{index}",
         "M=D"
       ]
     },

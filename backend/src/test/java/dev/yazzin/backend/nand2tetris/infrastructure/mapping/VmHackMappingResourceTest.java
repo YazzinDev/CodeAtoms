@@ -14,7 +14,7 @@ import tools.jackson.databind.json.JsonMapper;
 @DisplayName("VM-to-Hack mapping resource conventions")
 class VmHackMappingResourceTest {
     @Test
-    @DisplayName("Mappings use plain symbols and only parameters declared in their VM pattern")
+    @DisplayName("Mapping placeholders come from VM patterns or the static class context")
     void usesPlainSymbolsAndDeclaredParameters() throws Exception {
         // Arrange
         Pattern parameter = Pattern.compile("\\{(\\w+)\\}");
@@ -36,6 +36,11 @@ class VmHackMappingResourceTest {
             for (JsonNode instruction : mapping.path("hack")) {
                 String line = instruction.asString();
                 assertThat(line).doesNotContain("$");
+                if (line.contains("{class}")) {
+                    assertThat(vm).isIn("push static {index}", "pop static {index}");
+                    assertThat(line).isEqualTo("@{class}.{index}");
+                    continue;
+                }
                 parameter
                         .matcher(line)
                         .results()

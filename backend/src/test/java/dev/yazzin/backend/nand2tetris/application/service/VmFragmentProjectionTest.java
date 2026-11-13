@@ -42,8 +42,7 @@ class VmFragmentProjectionTest {
         JsonNode expectedTrace = jsonMapper.readTree(readLfText(SCENARIO + expectedFile));
 
         // Act
-        CompilationOutcome outcome =
-                TraceProjectionTestFactory.service().compile(List.of(source), List.of(), enabledRules);
+        CompilationOutcome outcome = TraceProjectionTestFactory.service().compile(List.of(source), enabledRules);
 
         // Assert
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);

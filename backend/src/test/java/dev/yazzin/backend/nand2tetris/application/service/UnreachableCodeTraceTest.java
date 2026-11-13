@@ -32,8 +32,8 @@ class UnreachableCodeTraceTest {
                 JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "TraceExample.jack");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
                 .filter(representation -> "AST".equals(representation.displayName())

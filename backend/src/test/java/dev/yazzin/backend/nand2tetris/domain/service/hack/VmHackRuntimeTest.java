@@ -201,7 +201,6 @@ class VmHackRuntimeTest {
                 orderedModules,
                 includeBootstrap,
                 new ClasspathVmHackMappingSource().loadMappings(),
-                List.of(),
                 CompilationObserver.NONE);
     }
 

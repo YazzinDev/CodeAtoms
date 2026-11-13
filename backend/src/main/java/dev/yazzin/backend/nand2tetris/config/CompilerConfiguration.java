@@ -47,7 +47,7 @@ public class CompilerConfiguration {
         return new VmCompilerService(new VmCompiler(), vmTextRenderingService, vmProgramPreparationService);
     }
 
-    /** Creates the loader for the default VM-to-Hack mapping file used by the compilation service. */
+    /** Creates the loader for the VM-to-Hack mapping file used by the compilation service. */
     @Bean
     VmHackMappingSource vmHackMappingSource() {
         return new ClasspathVmHackMappingSource();

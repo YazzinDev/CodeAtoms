@@ -6,9 +6,12 @@ import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 final class HackInstructionParser {
     /** Accepts one instruction after comments and whitespace have been removed. */
     HackInstruction parse(String line) {
-        if (line.startsWith("@")) return new HackInstruction.Address(line.substring(1));
-        if (line.startsWith("(") && line.endsWith(")"))
+        if (line.startsWith("@")) {
+            return new HackInstruction.Address(line.substring(1));
+        }
+        if (line.startsWith("(") && line.endsWith(")")) {
             return new HackInstruction.Label(line.substring(1, line.length() - 1));
+        }
         int equals = line.indexOf('=');
         int semicolon = line.indexOf(';');
         if (equals == 0 || semicolon == line.length() - 1 || (semicolon >= 0 && equals > semicolon)) {

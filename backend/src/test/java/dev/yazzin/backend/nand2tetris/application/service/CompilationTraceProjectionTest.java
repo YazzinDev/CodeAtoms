@@ -8,6 +8,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.fragment.JackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.VmFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -355,7 +356,7 @@ class CompilationTraceProjectionTest {
 
         // Act
         CompilationOutcome.Success outcome =
-                (CompilationOutcome.Success) service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
+                (CompilationOutcome.Success) service.compile(sources, EnumSet.allOf(OptimizationRule.class));
 
         // Assert
         assertThat(outcome.warnings())
@@ -377,8 +378,9 @@ class CompilationTraceProjectionTest {
                 new VmHackMapping("push constant {value}", List.of("@{value}")),
                 new VmHackMapping("return", returnInstructions));
 
+        CompilationService customMappingService = serviceWithMappings(replacements);
         CompilationOutcome.Success outcome =
-                (CompilationOutcome.Success) service.compile(List.of(source), replacements, Set.of());
+                (CompilationOutcome.Success) customMappingService.compile(List.of(source), Set.of());
 
         CompilationTrace trace = outcome.trace();
         Representation hack = trace.representations().getLast();
@@ -445,8 +447,8 @@ class CompilationTraceProjectionTest {
     }
 
     @Test
-    @DisplayName("Replacement lengths change actual Hack block ranges and keep VM provenance")
-    void projectsReplacedMappingRanges() {
+    @DisplayName("Supplied mapping lengths determine Hack block ranges and keep VM provenance")
+    void projectsSuppliedMappingRanges() {
         // Arrange
         SourceDocument source =
                 new SourceDocument("Helper.jack", "class Helper { function int value() { return 7; } }");
@@ -454,8 +456,9 @@ class CompilationTraceProjectionTest {
                 "push constant {number}", List.of("@{number}", "D=A", "@SP", "M=M+1", "A=M-1", "M=D"));
 
         // Act
+        CompilationService customMappingService = serviceWithMappings(List.of(replacement));
         CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                service.compile(List.of(source), List.of(replacement), EnumSet.allOf(OptimizationRule.class));
+                customMappingService.compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
 
         // Assert
@@ -554,9 +557,21 @@ class CompilationTraceProjectionTest {
         }
     }
 
+    /** Supplies a complete mapping set with the selected variants for trace projection scenarios. */
+    private CompilationService serviceWithMappings(List<VmHackMapping> selectedMappings) {
+        List<VmHackMapping> mappings = new ArrayList<>(new ClasspathVmHackMappingSource().loadMappings());
+        for (VmHackMapping selectedMapping : selectedMappings) {
+            String selectedPattern = selectedMapping.vm().replaceAll("\\{[^}]+}", "{}");
+            mappings.removeIf(
+                    mapping -> mapping.vm().replaceAll("\\{[^}]+}", "{}").equals(selectedPattern));
+            mappings.add(selectedMapping);
+        }
+        return TraceProjectionTestFactory.service(() -> mappings);
+    }
+
     /** Compiles source documents through the application service and returns its success or diagnostic result. */
     private CompilationOutcome compile(List<SourceDocument> sources) {
-        return service.compile(sources, List.of(), EnumSet.allOf(OptimizationRule.class));
+        return service.compile(sources, EnumSet.allOf(OptimizationRule.class));
     }
 
     /** Checks compilation success before inspecting the complete trace. */

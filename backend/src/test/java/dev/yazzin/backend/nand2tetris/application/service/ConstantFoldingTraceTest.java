@@ -28,8 +28,8 @@ class ConstantFoldingTraceTest {
                 new SourceDocument("Example.jack", "class Example { function int value() { return (2 + 3) + 4; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(rep -> "Optimized Jack".equals(rep.displayName()))
@@ -72,8 +72,8 @@ class ConstantFoldingTraceTest {
                 "Example.jack", "class Example { function boolean value() { return (2 < 3) & true; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(representation -> "Optimized Jack".equals(representation.displayName()))
@@ -96,8 +96,8 @@ class ConstantFoldingTraceTest {
                 new SourceDocument("Example.jack", "class Example { function int value() { return 32767 + 1; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(List.of(source), List.of(), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
         CompilationTrace trace = outcome.trace();
         Representation optimizedAst = trace.representations().stream()
                 .filter(representation -> "Optimized AST".equals(representation.displayName()))
