@@ -1,7 +1,6 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
 import dev.yazzin.backend.nand2tetris.application.mapper.JackDiagnosticMapper;
-import dev.yazzin.backend.nand2tetris.application.port.VmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.BinaryCompilationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
@@ -28,6 +27,7 @@ import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -48,9 +48,6 @@ public class CompilationService {
     private final JackTextRenderingService jackTextRenderingService;
 
     @NonNull
-    private final VmHackMappingSource vmHackMappingSource;
-
-    @NonNull
     private final HackCompilerService hackCompilerService;
 
     @NonNull
@@ -64,7 +61,9 @@ public class CompilationService {
 
     /** Returns a validated trace and warnings or source diagnostics for the submitted JACK files. */
     public CompilationOutcome compile(
-            @NonNull List<SourceDocument> sourceDocuments, @NonNull Set<OptimizationRule> enabledOptimizationRules) {
+            @NonNull List<SourceDocument> sourceDocuments,
+            @NonNull Set<OptimizationRule> enabledOptimizationRules,
+            @NonNull List<VmHackMapping> vmHackMappings) {
         CompilationTraceObserver compilationTraceObserver = new CompilationTraceObserver();
 
         // JACK -> AST
@@ -91,16 +90,22 @@ public class CompilationService {
                 vmCompilerService.compile(astOptimizationResult.finalClassNodes(), compilationTraceObserver);
 
         // VM -> Hack
-        List<VmHackMapping> vmHackMappings = vmHackMappingSource.loadMappings();
-        RenderedHackProgram renderedHackProgram = hackCompilerService.compile(
-                preparedVmProgram.modules(),
-                preparedVmProgram.initializeStack(),
-                vmHackMappings,
-                compilationTraceObserver);
+        Optional<RenderedHackProgram> renderedHackProgram = Optional.empty();
+        boolean completeMappings = hackCompilerService.hasCompleteMappings(vmHackMappings);
+        if (completeMappings) {
+            renderedHackProgram = Optional.of(hackCompilerService.compile(
+                    preparedVmProgram.modules(),
+                    preparedVmProgram.initializeStack(),
+                    vmHackMappings,
+                    compilationTraceObserver));
+        }
 
         // Hack -> Binary
-        BinaryCompilationResult binaryCompilationResult =
-                binaryCompilerService.compile(renderedHackProgram, compilationTraceObserver);
+        Optional<BinaryCompilationResult> binaryCompilationResult = Optional.empty();
+        if (renderedHackProgram.isPresent()) {
+            binaryCompilationResult = Optional.of(
+                    binaryCompilerService.compile(renderedHackProgram.orElseThrow(), compilationTraceObserver));
+        }
 
         // Build and validate the available trace.
         CompilationObservations compilationObservations = compilationTraceObserver.assembleCompilationObservations();
@@ -115,7 +120,20 @@ public class CompilationService {
                 compilationObservations);
         CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(collectedCompilation);
         compilationTraceValidationService.validate(compilationTrace);
-        List<CompilationWarning> warnings = switch (binaryCompilationResult) {
+        List<CompilationWarning> warnings = createCompilationWarnings(binaryCompilationResult);
+        return new CompilationOutcome.Success(compilationTrace, warnings);
+    }
+
+    /** Reports unavailable machine output for incomplete mappings or programs beyond the Hack ROM limit. */
+    private List<CompilationWarning> createCompilationWarnings(
+            Optional<BinaryCompilationResult> binaryCompilationResult) {
+        if (binaryCompilationResult.isEmpty()) {
+            return List.of(new CompilationWarning(
+                    "INCOMPLETE_VM_HACK_MAPPINGS",
+                    "VM-to-Hack mappings are incomplete. Hack and binary output are unavailable."));
+        }
+
+        return switch (binaryCompilationResult.orElseThrow()) {
             case BinaryCompilationResult.Success ignored -> List.of();
             case BinaryCompilationResult.RomLimitExceeded ignored ->
                 List.of(
@@ -123,6 +141,5 @@ public class CompilationService {
                                 "HACK_ROM_LIMIT_EXCEEDED",
                                 "The program exceeds the Hack ROM capacity of 32768 instructions or has a label beyond address 32767. Binary output is unavailable."));
         };
-        return new CompilationOutcome.Success(compilationTrace, warnings);
     }
 }

@@ -1,6 +1,8 @@
 package dev.yazzin.backend;
 
 import static dev.yazzin.backend.assertions.CompilationResponseJsonAssert.assertThatCompilationResponse;
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.localMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -16,6 +18,8 @@ import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObs
 import dev.yazzin.backend.nand2tetris.domain.service.jack.JackCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramAssemblyService;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
+import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
@@ -80,6 +84,7 @@ class BackendApplicationTests {
             names = {"CONSTANT_FOLDING", "CONSTANT_PROPAGATION"})
     @DisplayName("POST /api/compilations/jack records only the selected optimization rule and includes binary output")
     void compilesWithSelectedRule(OptimizationRuleDto selectedRule) throws Exception {
+        assumeLocalMappingsAvailable();
         // Arrange
         CompilationRequest request = optimizationRequest(List.of(selectedRule));
 
@@ -107,6 +112,7 @@ class BackendApplicationTests {
     @DisplayName(
             "POST /api/compilations/jack includes binary output and no optimization steps when no rules are selected")
     void compilesWithoutOptimizationRules() throws Exception {
+        assumeLocalMappingsAvailable();
         // Arrange
         CompilationRequest request = optimizationRequest(List.of());
 
@@ -131,7 +137,8 @@ class BackendApplicationTests {
                 List.of(new CompilationSourceDto(
                         "Example.jack",
                         JackSourceTestFactory.httpCompilationSource("optimization-selection", "Example.jack"))),
-                selectedRules);
+                selectedRules,
+                List.of());
     }
 
     @Test
@@ -183,9 +190,12 @@ class BackendApplicationTests {
     @Test
     @DisplayName("POST /api/compilations/jack returns HTTP 200 for loops, OS calls and returns in both branches")
     void acceptsControlFlowAndLibraryCalls() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("general", "ControlFlow.jack");
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
+        CompilationRequest request =
+                new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)), null, null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -201,7 +211,8 @@ class BackendApplicationTests {
     void reportsMissingReturnPath() throws Exception {
         // Arrange
         String source = JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingReturn.jack");
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)));
+        CompilationRequest request =
+                new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", source)), null, null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.MISSING_RETURN,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -237,9 +248,14 @@ class BackendApplicationTests {
     @DisplayName(
             "POST /api/compilations/jack returns HTTP 200 with JACK, AST and VM representations for the submitted file")
     void returnsTraceWithoutTestDoubles() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment())));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment())),
+                null,
+                null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -254,12 +270,17 @@ class BackendApplicationTests {
     @DisplayName(
             "POST /api/compilations/jack links constant propagation and assignment removal to consecutive AST and JACK states")
     void returnsOptimizationHistory() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         SourceDocument unchanged = JackSourceTestFactory.optimizationProgram("optimization-history", "Unchanged.jack");
-        CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto(source.sourceFileName(), source.sourceCode()),
-                new CompilationSourceDto(unchanged.sourceFileName(), unchanged.sourceCode())));
+        CompilationRequest request = new CompilationRequest(
+                List.of(
+                        new CompilationSourceDto(source.sourceFileName(), source.sourceCode()),
+                        new CompilationSourceDto(unchanged.sourceFileName(), unchanged.sourceCode())),
+                null,
+                null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -296,8 +317,11 @@ class BackendApplicationTests {
             "POST /api/compilations/jack returns HTTP 400 with the invalid token position in the original CRLF source")
     void returnsRealLexicalFailure() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Lexical.jack", "/* comment */\r\n  @\r\n" + JackSourceTestFactory.assignment())));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Lexical.jack", "/* comment */\r\n  @\r\n" + JackSourceTestFactory.assignment())),
+                null,
+                null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.LEXICAL_ERROR,
                 CompilationPhase.LEXING,
@@ -320,8 +344,12 @@ class BackendApplicationTests {
     @DisplayName("POST /api/compilations/jack returns HTTP 400 for a class-level return statement")
     void returnsRealSyntaxFailure() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "SyntaxMain.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Syntax.jack",
+                        JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "SyntaxMain.jack"))),
+                null,
+                null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
@@ -344,7 +372,8 @@ class BackendApplicationTests {
     @DisplayName("POST /api/compilations/jack returns an EOF diagnostic without a text range for empty source")
     void returnsRealEndOfFileFailure() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Empty.jack", "")));
+        CompilationRequest request =
+                new CompilationRequest(List.of(new CompilationSourceDto("Empty.jack", "")), null, null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.SYNTAX_ERROR,
                 CompilationPhase.PARSING,
@@ -367,12 +396,17 @@ class BackendApplicationTests {
     @ValueSource(booleans = {false, true})
     @DisplayName("Both document orders return separate file representations in one HTTP 200 trace")
     void analyzesTwoClassesInEitherOrder(boolean reverseOrder) throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> orderedSources = reverseOrder ? sources.reversed() : sources;
-        CompilationRequest request = new CompilationRequest(orderedSources.stream()
-                .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
-                .toList());
+        CompilationRequest request = new CompilationRequest(
+                orderedSources.stream()
+                        .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
+                        .toList(),
+                null,
+                null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -387,13 +421,18 @@ class BackendApplicationTests {
     @DisplayName("One request reports every failing file with its own filename, range and EOF position")
     void returnsDiagnosticsAcrossAllSources() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto(
-                        "Lexical.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Lexical.jack")),
-                new CompilationSourceDto("Main.jack", JackSourceTestFactory.assignment()),
-                new CompilationSourceDto(
-                        "Syntax.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Syntax.jack")),
-                new CompilationSourceDto("Empty.jack", "")));
+        CompilationRequest request = new CompilationRequest(
+                List.of(
+                        new CompilationSourceDto(
+                                "Lexical.jack",
+                                JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Lexical.jack")),
+                        new CompilationSourceDto("Main.jack", JackSourceTestFactory.assignment()),
+                        new CompilationSourceDto(
+                                "Syntax.jack",
+                                JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Syntax.jack")),
+                        new CompilationSourceDto("Empty.jack", "")),
+                null,
+                null);
         JackCompilationDiagnostic lexical = new JackCompilationDiagnostic(
                 DiagnosticCode.LEXICAL_ERROR,
                 CompilationPhase.LEXING,
@@ -432,8 +471,12 @@ class BackendApplicationTests {
     @DisplayName("POST /api/compilations/jack returns HTTP 422 with the undeclared variable position in CRLF source")
     void returnsRealSemanticFailure() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Semantic.jack", JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Semantic.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Semantic.jack",
+                        JackSourceTestFactory.httpCompilationCrlfSource("diagnostics", "Semantic.jack"))),
+                null,
+                null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_VARIABLE,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -456,13 +499,16 @@ class BackendApplicationTests {
     @DisplayName("A missing cross-file call target reports HTTP 422 at the caller document")
     void returnsRealCallResolutionFailure() throws Exception {
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto(
-                        "Main.jack",
-                        JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallMain.jack")),
-                new CompilationSourceDto(
-                        "Helper.jack",
-                        JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallHelper.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(
+                        new CompilationSourceDto(
+                                "Main.jack",
+                                JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallMain.jack")),
+                        new CompilationSourceDto(
+                                "Helper.jack",
+                                JackSourceTestFactory.httpCompilationSource("diagnostics", "MissingCallHelper.jack"))),
+                null,
+                null);
         JackCompilationDiagnostic expected = new JackCompilationDiagnostic(
                 DiagnosticCode.UNKNOWN_FUNCTION,
                 CompilationPhase.SEMANTIC_ANALYSIS,
@@ -484,9 +530,14 @@ class BackendApplicationTests {
     @Test
     @DisplayName("An individual class receives required OS functions and binary output without bootstrap")
     void compilesStandaloneClassThroughBinary() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Helper.jack", JackSourceTestFactory.httpCompilationSource("linking", "Helper.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Helper.jack", JackSourceTestFactory.httpCompilationSource("linking", "Helper.jack"))),
+                null,
+                null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -520,12 +571,16 @@ class BackendApplicationTests {
     @Test
     @DisplayName("A replacement OS class with a missing required function fails with HTTP 422")
     void rejectsIncompleteOsReplacement() throws Exception {
+        assumeLocalMappingsAvailable();
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(
-                new CompilationSourceDto(
-                        "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack")),
-                new CompilationSourceDto(
-                        "Memory.jack", JackSourceTestFactory.httpCompilationSource("linking", "Memory.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(
+                        new CompilationSourceDto(
+                                "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack")),
+                        new CompilationSourceDto(
+                                "Memory.jack", JackSourceTestFactory.httpCompilationSource("linking", "Memory.jack"))),
+                null,
+                null);
 
         // Act
         MockHttpServletResponse response = submit(request);
@@ -547,8 +602,8 @@ class BackendApplicationTests {
         List<SourceDocument> sources = request.sources().stream()
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
-        CompilationOutcome.Success direct =
-                (CompilationOutcome.Success) compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success direct = (CompilationOutcome.Success) compilationService.compile(
+                sources, EnumSet.allOf(OptimizationRule.class), new ClasspathVmHackMappingSource().loadMappings());
         return objectMapper.readTree(objectMapper.writeValueAsString(traceMapper.toApiDto(direct.trace())));
     }
 
@@ -599,9 +654,14 @@ class BackendApplicationTests {
     @Test
     @DisplayName("POST /api/compilations/jack exports shared BINARY words with exact text ranges")
     void exportsCompleteBinaryTrace() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                "Start.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"))));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        "Start.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack"))),
+                null,
+                null);
 
         // Act
         JsonNode directTrace = compileTraceDirectly(request);
@@ -630,11 +690,15 @@ class BackendApplicationTests {
     @Test
     @DisplayName("A program exceeding ROM returns a trace through Hack and an HTTP warning")
     void reportsRomOverflow() throws Exception {
+        assumeLocalMappingsAvailable();
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram("Average", "Main.jack");
-        CompilationRequest request = new CompilationRequest(sources.stream()
-                .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
-                .toList());
+        CompilationRequest request = new CompilationRequest(
+                sources.stream()
+                        .map(source -> new CompilationSourceDto(source.sourceFileName(), source.sourceCode()))
+                        .toList(),
+                null,
+                null);
 
         // Act
         MockHttpServletResponse response = submit(request);
@@ -658,6 +722,13 @@ class BackendApplicationTests {
      * Submits a compilation request through Spring MVC using the real services, validation and JSON mapping.
      */
     private MockHttpServletResponse submit(CompilationRequest request) throws Exception {
+        if (localMappingsAvailable() && request.mappings().isEmpty()) {
+            List<VmHackMappingDto> testMappings = new ClasspathVmHackMappingSource()
+                    .loadMappings().stream()
+                            .map(mapping -> new VmHackMappingDto(mapping.vm(), mapping.hack()))
+                            .toList();
+            request = new CompilationRequest(request.sources(), request.enabledOptimizationRules(), testMappings);
+        }
         return mockMvc.perform(post(ENDPOINT)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

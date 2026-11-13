@@ -1,6 +1,8 @@
 package dev.yazzin.backend.nand2tetris.infrastructure.mapping;
 
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.RESOURCE_PATH;
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;
@@ -16,10 +18,12 @@ class VmHackMappingResourceTest {
     @Test
     @DisplayName("Mapping placeholders come from VM patterns or the static class context")
     void usesPlainSymbolsAndDeclaredParameters() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         Pattern parameter = Pattern.compile("\\{(\\w+)\\}");
         JsonMapper mapper = JsonMapper.builder().build();
-        String resource = readLfText("/mappings/vm-hack-mappings.json");
+        String resource = readLfText(RESOURCE_PATH);
 
         // Act
         JsonNode mappings = mapper.readTree(resource).path("mappings");

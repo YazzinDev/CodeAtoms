@@ -1,9 +1,11 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -23,13 +25,18 @@ class ConstantFoldingTraceTest {
     @Test
     @DisplayName("Nested constant expressions produce ordered states and final VM code")
     void recordsEachFoldAndUsesTheFinalAstForVm() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 new SourceDocument("Example.jack", "class Example { function int value() { return (2 + 3) + 4; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(
+                        List.of(source),
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings());
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(rep -> "Optimized Jack".equals(rep.displayName()))
@@ -67,13 +74,18 @@ class ConstantFoldingTraceTest {
     @Test
     @DisplayName("A comparison and boolean operation produce separate linked optimization states")
     void recordsBooleanFoldingAfterIntegerComparison() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument(
                 "Example.jack", "class Example { function boolean value() { return (2 < 3) & true; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(
+                        List.of(source),
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings());
         CompilationTrace trace = outcome.trace();
         List<Representation> jackStates = trace.representations().stream()
                 .filter(representation -> "Optimized Jack".equals(representation.displayName()))
@@ -91,13 +103,18 @@ class ConstantFoldingTraceTest {
     @Test
     @DisplayName("The minimum signed word has a unary replacement in AST, JACK and VM")
     void recordsMinimumWordReplacement() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 new SourceDocument("Example.jack", "class Example { function int value() { return 32767 + 1; } }");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(
+                        List.of(source),
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings());
         CompilationTrace trace = outcome.trace();
         Representation optimizedAst = trace.representations().stream()
                 .filter(representation -> "Optimized AST".equals(representation.displayName()))

@@ -1,9 +1,11 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -32,6 +34,8 @@ class VmFragmentProjectionTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("The shared navigation fixture matches actual compiler fragments, relations and text ranges")
     void projectsNavigationScenario(boolean enableConstantFolding) {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument("Example.jack", readLfText(SCENARIO + "Example.jack"));
         Set<OptimizationRule> enabledRules = enableConstantFolding
@@ -42,7 +46,8 @@ class VmFragmentProjectionTest {
         JsonNode expectedTrace = jsonMapper.readTree(readLfText(SCENARIO + expectedFile));
 
         // Act
-        CompilationOutcome outcome = TraceProjectionTestFactory.service().compile(List.of(source), enabledRules);
+        CompilationOutcome outcome = TraceProjectionTestFactory.service()
+                .compile(List.of(source), enabledRules, new ClasspathVmHackMappingSource().loadMappings());
 
         // Assert
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);

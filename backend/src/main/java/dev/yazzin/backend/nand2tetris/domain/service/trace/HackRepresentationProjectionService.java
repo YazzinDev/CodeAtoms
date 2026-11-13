@@ -27,8 +27,8 @@ public final class HackRepresentationProjectionService {
                 indexInstructionSpans(collectedCompilation.observations().hackInstructions());
         appendInstructions(collectedCompilation.observations().hackInstructions(), fragments, mappings);
         appendBlocks(collectedCompilation.observations().hackBlocks(), spans, fragments, mappings);
-        TextContent content =
-                new TextContent(collectedCompilation.hackProgram().text(), mappings, List.of(), Optional.of("hack"));
+        TextContent content = new TextContent(
+                collectedCompilation.hackProgram().orElseThrow().text(), mappings, List.of(), Optional.of("hack"));
         return new Representation(new RepresentationId("HACK"), "Hack", content, fragments, List.of());
     }
 

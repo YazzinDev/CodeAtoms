@@ -1,6 +1,5 @@
 package dev.yazzin.backend.nand2tetris.config;
 
-import dev.yazzin.backend.nand2tetris.application.port.VmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
 import dev.yazzin.backend.nand2tetris.domain.compiler.binary.BinaryCompiler;
 import dev.yazzin.backend.nand2tetris.domain.compiler.hack.HackCompiler;
@@ -19,7 +18,6 @@ import dev.yazzin.backend.nand2tetris.domain.service.optimization.AstOptimizatio
 import dev.yazzin.backend.nand2tetris.domain.service.trace.*;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.*;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
-import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import org.springframework.context.annotation.Bean;
@@ -45,12 +43,6 @@ public class CompilerConfiguration {
     VmCompilerService vmCompilerService(
             VmTextRenderingService vmTextRenderingService, VmProgramPreparationService vmProgramPreparationService) {
         return new VmCompilerService(new VmCompiler(), vmTextRenderingService, vmProgramPreparationService);
-    }
-
-    /** Creates the loader for the VM-to-Hack mapping file used by the compilation service. */
-    @Bean
-    VmHackMappingSource vmHackMappingSource() {
-        return new ClasspathVmHackMappingSource();
     }
 
     /** Connects the services that prepare generated VM, required OS code and optional bootstrap code. */
@@ -155,7 +147,6 @@ public class CompilerConfiguration {
             VmCompilerService vmCompiler,
             AstOptimizationService astOptimizationService,
             JackTextRenderingService jackTextRenderingService,
-            VmHackMappingSource mappings,
             HackCompilerService hackCompiler,
             BinaryCompilerService binaryCompiler,
             CompilationTraceAssemblyService traceAssembly,
@@ -165,7 +156,6 @@ public class CompilerConfiguration {
                 vmCompiler,
                 astOptimizationService,
                 jackTextRenderingService,
-                mappings,
                 hackCompiler,
                 binaryCompiler,
                 traceAssembly,

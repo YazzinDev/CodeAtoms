@@ -5,6 +5,7 @@
 # Build output and dependency caches
 .gradle/
 **/build/
+backend/src/test/resources/local-mappings/
 **/node_modules/
 frontend/dist/
 frontend/dist-ssr/

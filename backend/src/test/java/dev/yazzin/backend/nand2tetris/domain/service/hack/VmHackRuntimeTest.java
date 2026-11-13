@@ -1,5 +1,6 @@
 package dev.yazzin.backend.nand2tetris.domain.service.hack;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.compiler.hack.HackCompiler;
@@ -47,6 +48,8 @@ class VmHackRuntimeTest {
     })
     @DisplayName("Push and pop use each segment's actual base and preserve VM temp storage")
     void executesMemoryVariants(VmSegment segment, int index, int expectedSegmentRamAddress) throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         RenderedVmModule module = VmModuleTestFactory.renderModule(
                 "One",
@@ -68,6 +71,8 @@ class VmHackRuntimeTest {
     @CsvSource({"ADD,7,3,10", "SUB,7,3,4", "AND,6,3,2", "OR,6,3,7", "NEG,7,0,-7", "NOT,7,0,-8"})
     @DisplayName("Arithmetic leaves one correct result on the stack")
     void executesArithmetic(VmArithmeticCommand command, int left, int right, int expectedStackValue) throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         boolean unary = command == VmArithmeticCommand.NEG || command == VmArithmeticCommand.NOT;
         RenderedVmModule module = VmModuleTestFactory.renderModule("One", new VmInstruction.Arithmetic(command));
@@ -91,6 +96,8 @@ class VmHackRuntimeTest {
             names = {"EQ", "LT", "GT"})
     @DisplayName("Comparisons handle every pair of signed boundary values without overflow")
     void executesSignedComparisons(VmArithmeticCommand command) throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         int[] signedBoundaryOperands = {-32768, -32767, -1, 0, 1, 32766, 32767};
         List<VmInstruction> instructions = new ArrayList<>();
@@ -128,6 +135,8 @@ class VmHackRuntimeTest {
     @Test
     @DisplayName("Conditional jumps consume their value and statics remain separate across modules")
     void executesBranchesAndModuleStatics() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One",
@@ -161,6 +170,8 @@ class VmHackRuntimeTest {
     @Test
     @DisplayName("Recursive calls restore callers and initialize zero and multiple local variables")
     void executesRecursiveCalls() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
                 "cpu-runtime/call-frames", "Sys.jack", "Calc.jack", "Memory.jack");

@@ -1,10 +1,12 @@
 package dev.yazzin.backend.shared.domain.service.trace;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
@@ -27,6 +29,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Consecutive states can list their representations in a different order")
     void acceptsReorderedConsecutiveStates() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep secondStep = trace.optimizationSteps().get(1);
@@ -49,6 +53,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Optimization steps reject duplicate representation references on one side")
     void rejectsDuplicateRepresentationReferences() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         OptimizationStep step = compileOptimizationHistory().optimizationSteps().getFirst();
         RepresentationId repeatedId = step.beforeRepresentationIds().getFirst();
@@ -69,6 +75,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation accepts different numbers of representations with custom names")
     void acceptsProducerDefinedOptimizationViews() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep firstStep = trace.optimizationSteps().getFirst();
@@ -107,6 +115,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation requires steps for optimization relations")
     void rejectsMissingSteps() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         CompilationTrace invalidTrace = new CompilationTrace(trace.representations(), trace.relations(), List.of());
@@ -121,6 +131,8 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation requires metadata for every optimization relation")
     void rejectsTruncatedSteps() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         CompilationTrace invalidTrace = new CompilationTrace(
@@ -138,10 +150,15 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation rejects a step whose relation belongs to another state")
     void rejectsForeignOptimizationRelation() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         CompilationTrace trace = ((CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                        .compile(List.of(source), EnumSet.allOf(OptimizationRule.class)))
+                        .compile(
+                                List.of(source),
+                                EnumSet.allOf(OptimizationRule.class),
+                                new ClasspathVmHackMappingSource().loadMappings()))
                 .trace();
         OptimizationStep first = trace.optimizationSteps().getFirst();
         Relation foreignRelation = trace.relations().stream()
@@ -168,8 +185,11 @@ class CompilationTraceOptimizationHistoryValidationTest {
     /** Compiles the history fixture independently for each validation scenario. */
     private CompilationTrace compileOptimizationHistory() {
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
-        CompilationOutcome outcome =
-                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome outcome = TraceProjectionTestFactory.service()
+                .compile(
+                        List.of(source),
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings());
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
     }

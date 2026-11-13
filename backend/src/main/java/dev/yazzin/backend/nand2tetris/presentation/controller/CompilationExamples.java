@@ -13,18 +13,14 @@ final class CompilationExamples {
                    "content":{"roots":[{"fragmentId":"A_1","label":"Class Main","children":[]}]},
                    "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sources":["Main.jack"]},
                   {"id":"VM_0","displayName":"VM",
-                   "content":{"text":"","syntax":"vm","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]},
-                  {"id":"HACK","displayName":"Hack",
-                   "content":{"text":"","syntax":"hack","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]},
-                  {"id":"BINARY","displayName":"Binary",
-                   "content":{"text":"","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]}
+                   "content":{"text":"","syntax":"vm","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]}
                 ],
                 "relations":[
                   {"id":"R_0","type":"MAPS_TO","sources":["J_0"],"targets":["A_1"]}
                 ],
                 "optimizationSteps": []
               },
-              "warnings": []
+              "warnings": [{"code":"INCOMPLETE_VM_HACK_MAPPINGS","message":"VM-to-Hack mappings are incomplete. Hack and binary output are unavailable."}]
             }
             """;
     static final String SYNTAX_ERROR = """

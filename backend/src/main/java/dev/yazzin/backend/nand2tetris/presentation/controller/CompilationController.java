@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.presentation.controller;
 
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
+import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
@@ -79,7 +80,10 @@ public class CompilationController {
         Set<OptimizationRule> enabledOptimizationRules = request.enabledOptimizationRules().stream()
                 .map(rule -> OptimizationRule.valueOf(rule.name()))
                 .collect(Collectors.toUnmodifiableSet());
-        CompilationOutcome outcome = compilationService.compile(sources, enabledOptimizationRules);
+        List<VmHackMapping> mappings = request.mappings().stream()
+                .map(mapping -> new VmHackMapping(mapping.vm(), mapping.hack()))
+                .toList();
+        CompilationOutcome outcome = compilationService.compile(sources, enabledOptimizationRules, mappings);
         return compilationOutcomeResponseMapper.toApiResponse(outcome);
     }
 }

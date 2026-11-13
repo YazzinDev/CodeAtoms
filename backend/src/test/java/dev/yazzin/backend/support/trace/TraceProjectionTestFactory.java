@@ -1,6 +1,5 @@
 package dev.yazzin.backend.support.trace;
 
-import dev.yazzin.backend.nand2tetris.application.port.VmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
 import dev.yazzin.backend.nand2tetris.domain.compiler.binary.BinaryCompiler;
 import dev.yazzin.backend.nand2tetris.domain.compiler.hack.HackCompiler;
@@ -23,7 +22,6 @@ import dev.yazzin.backend.nand2tetris.domain.service.vm.VmLibrarySelectionServic
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramAssemblyService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramPreparationService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
-import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 
@@ -33,11 +31,6 @@ public final class TraceProjectionTestFactory {
 
     /** Returns the configured compilation service. Each compile call creates its own trace observer. */
     public static CompilationService service() {
-        return service(new ClasspathVmHackMappingSource());
-    }
-
-    /** Builds a real compilation pipeline with the supplied mapping source. */
-    public static CompilationService service(VmHackMappingSource vmHackMappingSource) {
         JackCompiler astCompiler =
                 new JackCompiler(new JackSourceParser(), new JackSemanticAnalyzer(), new JackAstBuilder());
         JackCompilerService compiler = new JackCompilerService(astCompiler);
@@ -55,7 +48,6 @@ public final class TraceProjectionTestFactory {
                 new VmCompilerService(new VmCompiler(), new VmTextRenderingService(), preparation),
                 new AstOptimizationService(),
                 new JackTextRenderingService(),
-                vmHackMappingSource,
                 hack,
                 binary,
                 assembly,

@@ -1,5 +1,6 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
@@ -39,6 +40,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Jack fragments select source text after a supplementary character")
     void projectsSourceAfterSupplementaryCharacter() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 new SourceDocument("Main.jack", "/*\uD801\uDC00*/ class Main { function int value() { return 7; } }");
@@ -58,6 +61,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("AST labels use readable categories and preserve source names and strings")
     void projectsReadableAstLabels() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument("UPPER.jack", """
                 class UPPER {
@@ -115,6 +120,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("An unchanged class maps original AST fragments directly to VM")
     void projectsUnchangedFinalState() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 new SourceDocument("Renamed.jack", "class Example { function int value() { return 0 / 0; } }");
@@ -151,6 +158,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Empty blocks and implicit receivers keep AST fragments without invented JACK text fragments")
     void projectsOnlyWrittenJackNodes() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument(
                 "Example.jack",
@@ -187,6 +196,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Nested expressions keep exact VM blocks and equal-range blocks keep their AST order")
     void projectsNestedExpressionBlocks() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         String code = "class Main {\r\n function int compute() { return 0 / 0 - 1; }\r\n}";
         SourceDocument source = new SourceDocument("Renamed.jack", code);
@@ -235,6 +246,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Shared Hack and binary representations list both source files")
     void assignsBothSourcesToSharedRepresentations() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
 
@@ -254,6 +267,8 @@ class CompilationTraceProjectionTest {
     @ValueSource(booleans = {false, true})
     @DisplayName("Two files retain their own texts, local offsets and original filenames in either order")
     void separatesFiles(boolean reversed) {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> original = JackSourceTestFactory.twoClassProgram();
         List<SourceDocument> sources = reversed ? original.reversed() : original;
@@ -303,6 +318,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("A class without functions still exports its JACK and AST plus an empty VM module")
     void projectsEmptyClass() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument("Storage.jack", "class Storage { field int x, y; }");
 
@@ -325,6 +342,8 @@ class CompilationTraceProjectionTest {
     @CsvSource({"Seven, Main.jack", "ConvertToBin, Main.jack"})
     @DisplayName("Official programs that fit Hack ROM produce a complete validated binary trace")
     void projectsOfficialPrograms(String program, String fileNames) {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
 
@@ -351,12 +370,14 @@ class CompilationTraceProjectionTest {
     })
     @DisplayName("Oversized official programs return a validated trace through Hack with a warning")
     void returnsProgramsBeyondRom(String program, String fileNames) {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
 
         // Act
-        CompilationOutcome.Success outcome =
-                (CompilationOutcome.Success) service.compile(sources, EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) service.compile(
+                sources, EnumSet.allOf(OptimizationRule.class), new ClasspathVmHackMappingSource().loadMappings());
 
         // Assert
         assertThat(outcome.warnings())
@@ -370,6 +391,9 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("A label after the last ROM word returns a trace through Hack with a warning")
     void returnsTraceForUnaddressableLabel() {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
         SourceDocument source = new SourceDocument("Example.jack", "class Example { function void run() { return; } }");
         List<String> returnInstructions = new ArrayList<>(Collections.nCopies(32767, "@0"));
         returnInstructions.add("(END)");
@@ -378,10 +402,13 @@ class CompilationTraceProjectionTest {
                 new VmHackMapping("push constant {value}", List.of("@{value}")),
                 new VmHackMapping("return", returnInstructions));
 
-        CompilationService customMappingService = serviceWithMappings(replacements);
-        CompilationOutcome.Success outcome =
-                (CompilationOutcome.Success) customMappingService.compile(List.of(source), Set.of());
+        List<VmHackMapping> customMappings = mappingsWithVariants(replacements);
 
+        // Act
+        CompilationOutcome.Success outcome =
+                (CompilationOutcome.Success) service.compile(List.of(source), Set.of(), customMappings);
+
+        // Assert
         CompilationTrace trace = outcome.trace();
         Representation hack = trace.representations().getLast();
         String hackText = ((TextContent) hack.content()).text();
@@ -399,6 +426,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Focused language fixtures cover every AST form in trace projection")
     void projectsFocusedPrograms() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = List.of(
                         "Arrays",
@@ -431,6 +460,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Repeated and concurrent calls on one service produce independent identical traces")
     void isolatesRuns() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         CompilationOutcome expectedOutcome = compile(sources);
@@ -449,6 +480,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Supplied mapping lengths determine Hack block ranges and keep VM provenance")
     void projectsSuppliedMappingRanges() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 new SourceDocument("Helper.jack", "class Helper { function int value() { return 7; } }");
@@ -456,9 +489,9 @@ class CompilationTraceProjectionTest {
                 "push constant {number}", List.of("@{number}", "D=A", "@SP", "M=M+1", "A=M-1", "M=D"));
 
         // Act
-        CompilationService customMappingService = serviceWithMappings(List.of(replacement));
+        List<VmHackMapping> customMappings = mappingsWithVariants(List.of(replacement));
         CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                customMappingService.compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+                service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), customMappings);
         CompilationTrace trace = outcome.trace();
 
         // Assert
@@ -490,6 +523,8 @@ class CompilationTraceProjectionTest {
     @Test
     @DisplayName("Bootstrap block contains its VM instructions and maps to stack initialization")
     void projectsBootstrapAndLibraryOrigins() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument("Start.jack", "class Main { function void main() { return; } }");
 
@@ -558,7 +593,7 @@ class CompilationTraceProjectionTest {
     }
 
     /** Supplies a complete mapping set with the selected variants for trace projection scenarios. */
-    private CompilationService serviceWithMappings(List<VmHackMapping> selectedMappings) {
+    private List<VmHackMapping> mappingsWithVariants(List<VmHackMapping> selectedMappings) {
         List<VmHackMapping> mappings = new ArrayList<>(new ClasspathVmHackMappingSource().loadMappings());
         for (VmHackMapping selectedMapping : selectedMappings) {
             String selectedPattern = selectedMapping.vm().replaceAll("\\{[^}]+}", "{}");
@@ -566,12 +601,13 @@ class CompilationTraceProjectionTest {
                     mapping -> mapping.vm().replaceAll("\\{[^}]+}", "{}").equals(selectedPattern));
             mappings.add(selectedMapping);
         }
-        return TraceProjectionTestFactory.service(() -> mappings);
+        return List.copyOf(mappings);
     }
 
     /** Compiles source documents through the application service and returns its success or diagnostic result. */
     private CompilationOutcome compile(List<SourceDocument> sources) {
-        return service.compile(sources, EnumSet.allOf(OptimizationRule.class));
+        return service.compile(
+                sources, EnumSet.allOf(OptimizationRule.class), new ClasspathVmHackMappingSource().loadMappings());
     }
 
     /** Checks compilation success before inspecting the complete trace. */

@@ -1,10 +1,12 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.BinaryFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.HackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -27,6 +29,8 @@ class BinaryTraceProjectionTest {
     @Test
     @DisplayName("Each A or C instruction maps to one binary word and labels occupy no words")
     void mapsEveryMachineWord() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = program();
 
@@ -96,6 +100,8 @@ class BinaryTraceProjectionTest {
     @Test
     @DisplayName("Hack fields map to their corresponding binary bit fields")
     void mapsInstructionFields() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = program();
 
@@ -144,14 +150,18 @@ class BinaryTraceProjectionTest {
     @Test
     @DisplayName("Hack labels map to line addresses of the binary instructions at their ROM addresses")
     void mapsLabelTargets() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source = new SourceDocument(
                 "Labels.jack",
                 "class Labels { function int choose(int value) { if (value) { return 1; } return 2; } }");
 
         // Act
-        CompilationTrace trace = ((CompilationOutcome.Success)
-                        service.compile(List.of(source), EnumSet.noneOf(OptimizationRule.class)))
+        CompilationTrace trace = ((CompilationOutcome.Success) service.compile(
+                        List.of(source),
+                        EnumSet.noneOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings()))
                 .trace();
 
         // Assert
@@ -197,6 +207,8 @@ class BinaryTraceProjectionTest {
     @Test
     @DisplayName("Both source files reach distinct binary words through their own VM instructions")
     void retainsFileOwnershipThroughBinary() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = program();
 
@@ -224,6 +236,8 @@ class BinaryTraceProjectionTest {
     @Test
     @DisplayName("Concurrent complete compilations preserve word addresses, IDs and relations")
     void isolatesCompleteRuns() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources = program();
         CompilationTrace expected = compile(sources);
@@ -245,7 +259,11 @@ class BinaryTraceProjectionTest {
 
     /** Returns the validated trace from the same compilation service used by the HTTP endpoint. */
     private CompilationTrace compile(List<SourceDocument> sources) {
-        return ((CompilationOutcome.Success) service.compile(sources, EnumSet.allOf(OptimizationRule.class))).trace();
+        return ((CompilationOutcome.Success) service.compile(
+                        sources,
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings()))
+                .trace();
     }
 
     /** Finds the requested representation by name because the number of OS representations can vary. */

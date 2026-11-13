@@ -29,6 +29,7 @@ import dev.yazzin.backend.shared.domain.model.trace.representation.content.TreeN
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -126,8 +127,8 @@ class CompilationTraceAssemblyServiceTest {
                 optimizationResult,
                 renderedOptimizedJack,
                 new PreparedVmProgram(List.of(renderedVmModule), false),
-                new RenderedHackProgram(List.of(), "", false),
-                new BinaryCompilationResult.Success(new RenderedBinaryProgram(List.of(), "")),
+                Optional.of(new RenderedHackProgram(List.of(), "", false)),
+                Optional.of(new BinaryCompilationResult.Success(new RenderedBinaryProgram(List.of(), ""))),
                 observer.assembleCompilationObservations());
     }
 

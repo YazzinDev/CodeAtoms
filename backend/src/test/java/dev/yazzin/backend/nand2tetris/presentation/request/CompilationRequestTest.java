@@ -17,7 +17,7 @@ class CompilationRequestTest {
         // Arrange
         CompilationSourceDto source = new CompilationSourceDto("Main.jack", "class Main {}");
         List<CompilationSourceDto> sources = new ArrayList<>(List.of(source));
-        CompilationRequest request = new CompilationRequest(sources);
+        CompilationRequest request = new CompilationRequest(sources, null, null);
 
         // Act
         sources.clear();

@@ -1,9 +1,11 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -27,13 +29,18 @@ class UnreachableCodeTraceTest {
     @Test
     @DisplayName("Folding, retained branch and removed loop produce consecutive complete trace states")
     void tracesFoldedConditionAndControlFlowChanges() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         SourceDocument source =
                 JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "TraceExample.jack");
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                TraceProjectionTestFactory.service().compile(List.of(source), EnumSet.allOf(OptimizationRule.class));
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
+                .compile(
+                        List.of(source),
+                        EnumSet.allOf(OptimizationRule.class),
+                        new ClasspathVmHackMappingSource().loadMappings());
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
                 .filter(representation -> "AST".equals(representation.displayName())

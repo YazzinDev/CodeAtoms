@@ -58,15 +58,19 @@ public final class CompilationTraceAssemblyService {
         List<Representation> supportVmRepresentations = projectOsAndBootstrapVmRepresentations(collectedCompilation);
 
         // HACK
-        Representation hackRepresentation = hackRepresentationProjectionService.project(collectedCompilation);
+        Optional<Representation> hackRepresentation = collectedCompilation
+                .hackProgram()
+                .map(ignored -> hackRepresentationProjectionService.project(collectedCompilation));
 
         // BINARY
-        Optional<Representation> binaryRepresentation = switch (collectedCompilation.binaryResult()) {
-            case BinaryCompilationResult.Success success ->
-                Optional.of(binaryRepresentationProjectionService.project(
-                        success.binaryProgram(), collectedCompilation.observations()));
-            case BinaryCompilationResult.RomLimitExceeded ignored -> Optional.empty();
-        };
+        Optional<Representation> binaryRepresentation = collectedCompilation
+                .binaryResult()
+                .flatMap(binaryResult -> switch (binaryResult) {
+                    case BinaryCompilationResult.Success success ->
+                        Optional.of(binaryRepresentationProjectionService.project(
+                                success.binaryProgram(), collectedCompilation.observations()));
+                    case BinaryCompilationResult.RomLimitExceeded ignored -> Optional.empty();
+                });
 
         // Complete trace
         List<Representation> representations = assembleRepresentations(
@@ -162,7 +166,7 @@ public final class CompilationTraceAssemblyService {
     private List<Representation> assembleRepresentations(
             List<Representation> sourceRepresentations,
             List<Representation> supportVmRepresentations,
-            Representation hackRepresentation,
+            Optional<Representation> hackRepresentation,
             Optional<Representation> binaryRepresentation) {
         List<Representation> representations = new ArrayList<>(sourceRepresentations);
         Set<String> sourceNames = new LinkedHashSet<>();
@@ -177,7 +181,9 @@ public final class CompilationTraceAssemblyService {
             representations.add(support.withSources(List.of(sourceName)));
         }
         List<String> sharedSources = List.copyOf(sourceNames);
-        representations.add(hackRepresentation.withSources(sharedSources));
+        hackRepresentation
+                .map(representation -> representation.withSources(sharedSources))
+                .ifPresent(representations::add);
         binaryRepresentation
                 .map(representation -> representation.withSources(sharedSources))
                 .ifPresent(representations::add);

@@ -1,5 +1,6 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.hack;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.*;
 
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
@@ -23,12 +24,15 @@ import org.junit.jupiter.params.provider.ValueSource;
 class HackCompilerTest {
     private final HackCompilerService compiler =
             new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
-    private final List<VmHackMapping> vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
+    private List<VmHackMapping> vmHackMappings;
 
     @Test
     @DisplayName("All local labels share a free suffix while VM labels remain unchanged")
     void suffixesWholeGroupsAcrossModules() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Label("TRUE_0"), new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
         RenderedVmModule second =
@@ -50,7 +54,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("An operand named TRUE is not renamed as a local label")
     void substitutesOperandsAfterRenaming() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         VmHackMapping replacement =
                 new VmHackMapping("goto {target}", List.of("@{target}", "0;JMP", "(TRUE)", "@TRUE", "0;JMP"));
         RenderedVmModule module = VmModuleTestFactory.renderModule(
@@ -66,7 +73,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Static variables keep module names across independent mapping sets")
     void isolatesStaticNamesAndMappingSets() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Push(VmSegment.CONSTANT, 7));
         RenderedVmModule second = VmModuleTestFactory.renderModule("Two", new VmInstruction.Pop(VmSegment.STATIC, 3));
@@ -87,7 +97,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Static push and pop addresses use the current VM module")
     void usesModuleNameForStaticAddresses() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule first = VmModuleTestFactory.renderModule(
                 "Main", new VmInstruction.Push(VmSegment.STATIC, 3), new VmInstruction.Pop(VmSegment.STATIC, 3));
         RenderedVmModule second = VmModuleTestFactory.renderModule(
@@ -147,7 +160,10 @@ class HackCompilerTest {
     @ValueSource(strings = {"@{hidden}", "@MISSING", "D=Q", "(SP)", "@32768"})
     @DisplayName("Invalid templates fail before they can produce misleading assembly")
     void rejectsBadTemplate(String line) {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         VmHackMapping replacement = new VmHackMapping("push constant {value}", List.of(line));
 
         // Act
@@ -160,7 +176,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Invalid Hack syntax reports the template line and parser cause")
     void reportsInvalidHackTemplateLine() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         VmHackMapping mapping = new VmHackMapping("push constant {value}", List.of("  @{value}! // invalid"));
 
         // Act
@@ -176,7 +195,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Duplicate labels and unresolved VM jumps are reported as link errors")
     void rejectsBrokenVmSymbols() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule duplicate = VmModuleTestFactory.renderModule(
                 "One", new VmInstruction.Label("SAME"), new VmInstruction.Label("SAME"));
         RenderedVmModule missing = VmModuleTestFactory.renderModule("One", new VmInstruction.Goto("MISSING"));
@@ -193,7 +215,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Missing function targets fail even when bootstrap is disabled")
     void rejectsUnresolvedCallsWithoutBootstrap() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule module = VmModuleTestFactory.renderModule("One", new VmInstruction.Call("Math.multiply", 2));
 
         // Act
@@ -206,7 +231,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Equal VM objects keep separate Hack blocks and exact rendered ranges")
     void preservesInstructionIdentity() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         VmInstruction first = new VmInstruction.Push(VmSegment.CONSTANT, 7);
         VmInstruction second = new VmInstruction.Push(VmSegment.CONSTANT, 7);
         RenderedVmModule module = VmModuleTestFactory.renderModule(
@@ -265,7 +293,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("A function in class STATIC remains a call target rather than a static variable")
     void preservesStaticNamedClass() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         RenderedVmModule module = VmModuleTestFactory.renderModule(
                 "Other",
                 new VmInstruction.Call("STATIC.value", 0),
@@ -282,7 +313,10 @@ class HackCompilerTest {
     @Test
     @DisplayName("Missing and duplicate rule variants fail even for an empty compilation")
     void requiresExactlyOneRulePerVariant() {
+        assumeLocalMappingsAvailable();
+
         // Arrange
+        vmHackMappings = new ClasspathVmHackMappingSource().loadMappings();
         VmProgram empty = new VmProgram(List.of(), List.of());
         List<VmHackMapping> duplicated = new ArrayList<>(vmHackMappings);
         duplicated.add(vmHackMappings.getFirst());

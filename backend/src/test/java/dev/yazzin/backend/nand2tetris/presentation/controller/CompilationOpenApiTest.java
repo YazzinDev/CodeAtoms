@@ -107,9 +107,12 @@ class CompilationOpenApiTest {
                 .path("schemas")
                 .path("CompilationSourceDto")
                 .path("properties");
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto(
-                sourceProperties.path("sourceFileName").path("example").asString(),
-                sourceProperties.path("sourceCode").path("example").asString())));
+        CompilationRequest request = new CompilationRequest(
+                List.of(new CompilationSourceDto(
+                        sourceProperties.path("sourceFileName").path("example").asString(),
+                        sourceProperties.path("sourceCode").path("example").asString())),
+                null,
+                null);
 
         // Act
         MockHttpServletResponse response = submit(request);
@@ -135,13 +138,15 @@ class CompilationOpenApiTest {
                 .path("examples")
                 .path(exampleName)
                 .path("value");
-        CompilationRequest request = new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", sourceCode)));
+        CompilationRequest request =
+                new CompilationRequest(List.of(new CompilationSourceDto("Main.jack", sourceCode)), null, null);
         if (expectedStatus == 500) {
             doThrow(new IllegalStateException("Test failure"))
                     .when(compilationService)
                     .compile(
                             List.of(new SourceDocument("Main.jack", sourceCode)),
-                            EnumSet.allOf(OptimizationRule.class));
+                            EnumSet.allOf(OptimizationRule.class),
+                            List.of());
         }
 
         // Act

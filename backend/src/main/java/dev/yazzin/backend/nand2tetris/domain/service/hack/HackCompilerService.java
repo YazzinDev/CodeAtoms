@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.domain.service.hack;
 
 import dev.yazzin.backend.nand2tetris.domain.compiler.hack.HackCompiler;
+import dev.yazzin.backend.nand2tetris.domain.compiler.hack.VmHackMappingCatalog;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
@@ -18,6 +19,11 @@ public final class HackCompilerService {
 
     @NonNull
     private final HackTextRenderingService hackTextRenderingService;
+
+    /** Checks whether valid mappings cover every VM command variant. */
+    public boolean hasCompleteMappings(List<VmHackMapping> vmHackMappings) {
+        return VmHackMappingCatalog.isComplete(vmHackMappings);
+    }
 
     /** Uses supplied mappings without loading resources or depending on Application. */
     public RenderedHackProgram compile(

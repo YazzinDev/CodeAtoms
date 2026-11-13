@@ -1,9 +1,11 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
+import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedRamValues;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
@@ -42,12 +44,15 @@ class CompilationRuntimeTest {
     @Test
     @DisplayName("Compiled Hack assembly runs bundled OS arithmetic, class statics and recursive calls")
     void executesCompleteProgramAsAssembly() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources =
                 JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
+        CompilationOutcome compilation =
+                compilationService.compile(sources, Set.of(), new ClasspathVmHackMappingSource().loadMappings());
         String assemblyText = compiledStageText(compilation, "Hack");
         List<Integer> observedRamValues = hackProgramTestRunner.runAssembly(
                 directory, assemblyText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
@@ -60,12 +65,15 @@ class CompilationRuntimeTest {
     @Test
     @DisplayName("Compiled binary runs bundled OS arithmetic, class statics and recursive calls without reassembly")
     void executesCompleteProgramAsBinary() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         List<SourceDocument> sources =
                 JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
+        CompilationOutcome compilation =
+                compilationService.compile(sources, Set.of(), new ClasspathVmHackMappingSource().loadMappings());
         String binaryText = compiledStageText(compilation, "Binary");
         List<Integer> observedRamValues = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), OBSERVED_RAM_ADDRESSES, CPU_CYCLE_BUDGET);
@@ -77,6 +85,8 @@ class CompilationRuntimeTest {
     @Test
     @DisplayName("Compiled binary renders every font character with the expected screen pixels")
     void rendersEveryCharacterAsBinary() throws Exception {
+        assumeLocalMappingsAvailable();
+
         // Arrange
         String characterOutputSource = readLfText("/bundled-os/character-output/Main.jack");
         List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", characterOutputSource));
@@ -91,7 +101,8 @@ class CompilationRuntimeTest {
         observedRamAddresses.addAll(observedScreenAddresses);
 
         // Act
-        CompilationOutcome compilation = compilationService.compile(sources, Set.of());
+        CompilationOutcome compilation =
+                compilationService.compile(sources, Set.of(), new ClasspathVmHackMappingSource().loadMappings());
         String binaryText = compiledStageText(compilation, "Binary");
         List<Integer> observedRamWords = hackProgramTestRunner.runBinary(
                 directory, binaryText, Map.of(), observedRamAddresses, CHARACTER_OUTPUT_CPU_CYCLE_BUDGET);

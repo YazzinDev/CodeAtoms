@@ -21,21 +21,27 @@ final class CompilationHttpTestFactory {
 
     /** Two distinct documents expose dropped files, reordered input and source normalization. */
     static CompilationRequest validRequest() {
-        return new CompilationRequest(List.of(
-                new CompilationSourceDto(
-                        JackSourceTestFactory.SOURCE_FILE_NAME, "\r\n" + JackSourceTestFactory.assignment() + "\r\n"),
-                new CompilationSourceDto("Helper.jack", "class Helper { function int value() { return 7; } }\n")));
+        return new CompilationRequest(
+                List.of(
+                        new CompilationSourceDto(
+                                JackSourceTestFactory.SOURCE_FILE_NAME,
+                                "\r\n" + JackSourceTestFactory.assignment() + "\r\n"),
+                        new CompilationSourceDto(
+                                "Helper.jack", "class Helper { function int value() { return 7; } }\n")),
+                null,
+                null);
     }
 
     /** Empty source is a parser input, not a missing HTTP field. */
     static CompilationRequest emptySourceRequest() {
-        return new CompilationRequest(List.of(new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, "")));
+        return new CompilationRequest(
+                List.of(new CompilationSourceDto(JackSourceTestFactory.SOURCE_FILE_NAME, "")), null, null);
     }
 
     /** A single invalid token gives the mapped diagnostic an independently known source location. */
     static CompilationRequest lexicalErrorRequest() {
         return new CompilationRequest(
-                List.of(new CompilationSourceDto(LEXICAL_ERROR_FILE, "class Main {\r\n  @\r\n}")));
+                List.of(new CompilationSourceDto(LEXICAL_ERROR_FILE, "class Main {\r\n  @\r\n}")), null, null);
     }
 
     /** Supplies a controlled lexical failure so the web test checks transport rather than parsing. */
@@ -56,7 +62,7 @@ final class CompilationHttpTestFactory {
      */
     static CompilationRequest syntaxErrorRequest() {
         return new CompilationRequest(
-                List.of(new CompilationSourceDto(SYNTAX_ERROR_FILE, "class Main {\r\n  return\r\n}")));
+                List.of(new CompilationSourceDto(SYNTAX_ERROR_FILE, "class Main {\r\n  return\r\n}")), null, null);
     }
 
     /** Distinct range bounds and coordinates expose swapped fields in the real mapper. */

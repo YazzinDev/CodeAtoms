@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.presentation.error;
 
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
 import dev.yazzin.backend.nand2tetris.presentation.controller.CompilationController;
 import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
@@ -18,6 +19,12 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = CompilationController.class)
 public class Nand2TetrisCompilationExceptionHandler {
+    /** Reports malformed user mappings without exposing internal failures. */
+    @ExceptionHandler(InvalidVmHackMappingException.class)
+    ResponseEntity<@NonNull CompilationErrorResponse> handleInvalidMapping(InvalidVmHackMappingException exception) {
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
+                .body(errorResponse("INVALID_VM_HACK_MAPPING", exception.getMessage()));
+    }
     /** Reports invalid VM targets without returning a partial trace. */
     @ExceptionHandler(VmLinkException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleVmLink(VmLinkException exception) {

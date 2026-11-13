@@ -81,7 +81,7 @@ class CompilationControllerTest {
         List<SourceDocument> sources = List.of(
                 new SourceDocument("Main.jack", "\r\n" + JackSourceTestFactory.assignment() + "\r\n"),
                 new SourceDocument("Helper.jack", "class Helper { function int value() { return 7; } }\n"));
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of()));
         JsonNode expectedTrace =
                 TraceContractJson.expectedDocuments(objectMapper).get("assignment.expected.json");
@@ -94,7 +94,7 @@ class CompilationControllerTest {
         assertThat(response.getContentType()).isEqualTo(MediaType.APPLICATION_JSON_VALUE);
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsTraceWithoutWarnings(expectedTrace);
-        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class));
+        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
         verifyNoMoreInteractions(compilationService);
     }
 
@@ -106,7 +106,7 @@ class CompilationControllerTest {
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
         CompilationWarning warning = new CompilationWarning("HACK_ROM_LIMIT_EXCEEDED", "Binary output is unavailable.");
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of(warning)));
 
         MockHttpServletResponse response = submit(request);
@@ -216,7 +216,7 @@ class CompilationControllerTest {
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
         Failure failure = CompilationHttpTestFactory.lexicalFailure();
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(failure);
 
         // Act
@@ -226,7 +226,7 @@ class CompilationControllerTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(failure.diagnostics().getFirst());
-        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class));
+        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
     }
 
     @Test
@@ -238,7 +238,7 @@ class CompilationControllerTest {
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
         Failure failure = CompilationHttpTestFactory.syntaxFailure();
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(failure);
 
         // Act
@@ -248,7 +248,7 @@ class CompilationControllerTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(failure.diagnostics().getFirst());
-        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class));
+        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
     }
 
     @Test
@@ -260,7 +260,7 @@ class CompilationControllerTest {
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
         Failure failure = CompilationHttpTestFactory.emptySourceFailure();
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(failure);
 
         // Act
@@ -270,7 +270,7 @@ class CompilationControllerTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlySourceDiagnostics(failure.diagnostics().getFirst());
-        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class));
+        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
     }
 
     @Test
@@ -287,7 +287,7 @@ class CompilationControllerTest {
                 Optional.of("NAME_RESOLUTION"),
                 "Unknown symbol",
                 Optional.empty());
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(new Failure(List.of(diagnostic)));
 
         // Act
@@ -315,7 +315,7 @@ class CompilationControllerTest {
                 .toList();
         CompilerDiagnostic diagnostic = new CompilerDiagnostic(
                 "INVALID_PROGRAM", DiagnosticCategory.SYNTAX, Optional.empty(), "Invalid program", Optional.empty());
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(new Failure(List.of(diagnostic)));
 
         // Act
@@ -341,7 +341,7 @@ class CompilationControllerTest {
                 Optional.empty(),
                 "Invalid program",
                 Optional.of(new DiagnosticLocation("Main.jack", Optional.empty(), Optional.empty())));
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenReturn(new Failure(List.of(diagnostic)));
 
         // Act
@@ -365,7 +365,7 @@ class CompilationControllerTest {
         List<SourceDocument> sources = request.sources().stream()
                 .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
                 .toList();
-        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class)))
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
                 .thenThrow(new IllegalStateException("Internal implementation detail"));
 
         // Act
@@ -375,7 +375,7 @@ class CompilationControllerTest {
         assertThat(response.getStatus()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlyUnlocatedDiagnostic("INTERNAL_ERROR", "Compilation failed unexpectedly.");
-        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class));
+        verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
     }
 
     @ParameterizedTest(name = "POST /api/compilations/jack interprets {0} according to the JSON request contract")
@@ -385,7 +385,7 @@ class CompilationControllerTest {
         // Arrange
         String requestJson = readLfText(REQUEST_FIXTURES + "valid/" + fixtureName + ".json");
         List<SourceDocument> expectedSources = List.of(new SourceDocument("Example.jack", "class Example {}"));
-        when(compilationService.compile(expectedSources, expectedRules))
+        when(compilationService.compile(expectedSources, expectedRules, List.of()))
                 .thenReturn(new Success(TraceContractFixtures.assignmentTrace(), List.of()));
 
         // Act
@@ -393,7 +393,7 @@ class CompilationControllerTest {
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(HttpStatus.OK.value());
-        verify(compilationService).compile(expectedSources, expectedRules);
+        verify(compilationService).compile(expectedSources, expectedRules, List.of());
         verifyNoMoreInteractions(compilationService);
     }
 

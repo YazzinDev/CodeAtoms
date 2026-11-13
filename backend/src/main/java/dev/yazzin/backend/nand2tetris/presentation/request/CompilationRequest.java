@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.presentation.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.shared.presentation.dto.compiler.source.CompilationSourceDto;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -24,16 +25,16 @@ public record CompilationRequest(
         @Schema(
                 description =
                         "Enabled optimization rules. Omission enables all rules. An empty list disables optimization.")
-        List<@NotNull OptimizationRuleDto> enabledOptimizationRules) {
-    /** Creates a compilation request with all optimization rules enabled. */
-    public CompilationRequest(List<CompilationSourceDto> sources) {
-        this(sources, null);
-    }
-    /** Copies submitted lists while preserving invalid entries for validation and defaults omitted rules to all rules. */
+        List<@NotNull OptimizationRuleDto> enabledOptimizationRules,
+
+        @Schema(description = "VM-to-Hack mappings. An incomplete set produces a trace through VM with a warning.")
+        @Valid List<@NotNull VmHackMappingDto> mappings) {
+    /** Copies submitted lists and applies defaults for omitted optimization rules and mappings. */
     public CompilationRequest {
         enabledOptimizationRules = enabledOptimizationRules == null
                 ? List.of(OptimizationRuleDto.values())
                 : Collections.unmodifiableList(new ArrayList<>(enabledOptimizationRules));
+        mappings = mappings == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(mappings));
         if (sources != null) {
             sources = Collections.unmodifiableList(new ArrayList<>(sources));
         }
