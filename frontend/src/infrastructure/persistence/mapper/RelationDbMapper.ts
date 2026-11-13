@@ -12,7 +12,7 @@ export const RelationDbMapper = {
     };
   },
 
-  toDto(relation: Relation): RelationDbDto {
+  toDbDto(relation: Relation): RelationDbDto {
     return {
       id: relation.id,
       type: relation.type,

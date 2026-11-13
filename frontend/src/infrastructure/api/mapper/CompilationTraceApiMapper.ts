@@ -21,12 +21,12 @@ export const CompilationTraceApiMapper = {
     };
   },
 
-  toDto(domain: CompilationTrace): CompilationTraceApiDto {
+  toApiDto(domain: CompilationTrace): CompilationTraceApiDto {
     return {
       representations: domain.representations.map((representation) =>
-        RepresentationApiMapper.toDto(representation),
+        RepresentationApiMapper.toApiDto(representation),
       ),
-      relations: domain.relations.map((relation) => RelationApiMapper.toDto(relation)),
+      relations: domain.relations.map((relation) => RelationApiMapper.toApiDto(relation)),
       optimizationSteps: domain.optimizationSteps.map((optimizationStep) => ({
         ...optimizationStep,
         beforeRepresentationIds: [...optimizationStep.beforeRepresentationIds],

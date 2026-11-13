@@ -20,7 +20,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       const sourceTrace = structuredClone(exampleTrace);
 
       // Act
-      const dto = CompilationTraceApiMapper.toDto(sourceTrace);
+      const dto = CompilationTraceApiMapper.toApiDto(sourceTrace);
       const restoredTrace = CompilationTraceApiMapper.toDomain(dto);
 
       // Assert
@@ -30,7 +30,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
   });
 
   describe("RelationApiMapper", () => {
-    it("converts Set to Array in toDto and Array to Set in toDomain", () => {
+    it("converts Set to Array in toApiDto and Array to Set in toDomain", () => {
       // Arrange
       const relation = {
         id: "REL_1",
@@ -40,7 +40,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       };
 
       // Act
-      const dto = RelationApiMapper.toDto(relation);
+      const dto = RelationApiMapper.toApiDto(relation);
       const restoredDomain = RelationApiMapper.toDomain(dto);
 
       // Assert
@@ -60,7 +60,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       };
 
       // Act
-      const dto = FragmentApiMapper.toDto(fragment);
+      const dto = FragmentApiMapper.toApiDto(fragment);
       const domain = FragmentApiMapper.toDomain(dto);
 
       // Assert
@@ -85,7 +85,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       };
 
       // Act
-      const dto = RepresentationContentApiMapper.toDto(textContent);
+      const dto = RepresentationContentApiMapper.toApiDto(textContent);
       const domain = RepresentationContentApiMapper.toDomain(dto);
 
       // Assert
@@ -112,7 +112,7 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
       };
 
       // Act
-      const dto = RepresentationContentApiMapper.toDto(treeContent);
+      const dto = RepresentationContentApiMapper.toApiDto(treeContent);
       const domain = RepresentationContentApiMapper.toDomain(dto);
 
       // Assert

@@ -17,13 +17,13 @@ export const RepresentationDbMapper = {
     };
   },
 
-  toDto(representation: Representation): RepresentationDbDto {
+  toDbDto(representation: Representation): RepresentationDbDto {
     return {
       id: representation.id,
       sources: [...representation.sources],
       displayName: representation.displayName,
-      content: RepresentationContentDbMapper.toDto(representation.content),
-      fragments: representation.fragments.map((fragment) => FragmentDbMapper.toDto(fragment)),
+      content: RepresentationContentDbMapper.toDbDto(representation.content),
+      fragments: representation.fragments.map((fragment) => FragmentDbMapper.toDbDto(fragment)),
     };
   },
 };

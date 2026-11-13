@@ -35,10 +35,10 @@ describe("Database trace mapping", () => {
     };
 
     expect(
-      RepresentationContentApiMapper.toDomain(RepresentationContentApiMapper.toDto(content)),
+      RepresentationContentApiMapper.toDomain(RepresentationContentApiMapper.toApiDto(content)),
     ).toEqual(content);
     expect(
-      RepresentationContentDbMapper.toDomain(RepresentationContentDbMapper.toDto(content)),
+      RepresentationContentDbMapper.toDomain(RepresentationContentDbMapper.toDbDto(content)),
     ).toEqual(content);
   });
 

@@ -13,7 +13,7 @@ export const OptimizationStepDbMapper = {
       relationId: storedStep.relationId,
     };
   },
-  toDto(optimizationStep: OptimizationStep): OptimizationStepDbDto {
+  toDbDto(optimizationStep: OptimizationStep): OptimizationStepDbDto {
     return {
       rule: optimizationStep.rule,
       explanation: optimizationStep.explanation,

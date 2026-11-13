@@ -18,7 +18,7 @@ describe("Representation sources", () => {
       RepresentationApiDtoSchema.parse(sharedRepresentation),
     );
     expect(representation.sources).toEqual(["Main.jack", "Helper.jack"]);
-    expect(RepresentationApiMapper.toDto(representation)).toEqual(sharedRepresentation);
+    expect(RepresentationApiMapper.toApiDto(representation)).toEqual(sharedRepresentation);
   });
 
   it.each(["", " ", "\t", "\r\n"])("rejects blank source names: %j", (sourceName) => {

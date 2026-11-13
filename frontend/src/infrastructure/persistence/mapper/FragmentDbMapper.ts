@@ -10,7 +10,7 @@ export const FragmentDbMapper = {
     };
   },
 
-  toDto(fragment: Fragment): FragmentDbDto {
+  toDbDto(fragment: Fragment): FragmentDbDto {
     return {
       id: fragment.id,
       type: fragment.type,

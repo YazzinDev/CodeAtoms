@@ -20,11 +20,11 @@ export const CompilationTraceDbMapper = {
   toDbDto(trace: CompilationTrace): CompilationTraceDbDto {
     return {
       representations: trace.representations.map((representation) =>
-        RepresentationDbMapper.toDto(representation),
+        RepresentationDbMapper.toDbDto(representation),
       ),
-      relations: trace.relations.map((relation) => RelationDbMapper.toDto(relation)),
+      relations: trace.relations.map((relation) => RelationDbMapper.toDbDto(relation)),
       optimizationSteps: trace.optimizationSteps.map((optimizationStep) =>
-        OptimizationStepDbMapper.toDto(optimizationStep),
+        OptimizationStepDbMapper.toDbDto(optimizationStep),
       ),
     };
   },

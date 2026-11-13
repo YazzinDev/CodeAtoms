@@ -12,7 +12,7 @@ export const FragmentApiMapper = {
     };
   },
 
-  toDto(domain: Fragment): FragmentApiDto {
+  toApiDto(domain: Fragment): FragmentApiDto {
     return {
       id: domain.id,
       type: domain.type,

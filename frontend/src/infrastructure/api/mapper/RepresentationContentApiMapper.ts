@@ -24,11 +24,11 @@ export const RepresentationContentApiMapper = {
     return this.treeContentToDomain(dto);
   },
 
-  toDto(domain: RepresentationContent): RepresentationContentApiDto {
+  toApiDto(domain: RepresentationContent): RepresentationContentApiDto {
     if ("text" in domain) {
-      return this.textContentToDto(domain);
+      return this.textContentToApiDto(domain);
     }
-    return this.treeContentToDto(domain);
+    return this.treeContentToApiDto(domain);
   },
 
   textRangeToDomain(dto: TextRangeApiDto): TextRange {
@@ -38,7 +38,7 @@ export const RepresentationContentApiMapper = {
     };
   },
 
-  textRangeToDto(domain: TextRange): TextRangeApiDto {
+  textRangeToApiDto(domain: TextRange): TextRangeApiDto {
     return {
       startOffset: domain.startOffset,
       endOffset: domain.endOffset,
@@ -52,10 +52,10 @@ export const RepresentationContentApiMapper = {
     };
   },
 
-  fragmentTextMappingToDto(domain: FragmentTextMapping): FragmentTextMappingApiDto {
+  fragmentTextMappingToApiDto(domain: FragmentTextMapping): FragmentTextMappingApiDto {
     return {
       fragmentId: domain.fragmentId,
-      ranges: domain.ranges.map((range) => this.textRangeToDto(range)),
+      ranges: domain.ranges.map((range) => this.textRangeToApiDto(range)),
     };
   },
 
@@ -72,7 +72,7 @@ export const RepresentationContentApiMapper = {
     };
   },
 
-  textContentToDto(domain: TextContent): TextContentApiDto {
+  textContentToApiDto(domain: TextContent): TextContentApiDto {
     return {
       text: domain.text,
       ...(domain.syntax !== undefined ? { syntax: domain.syntax } : {}),
@@ -80,7 +80,7 @@ export const RepresentationContentApiMapper = {
         ...fragmentLineNumberMapping,
       })),
       fragmentTextMappings: domain.fragmentTextMappings.map((mapping) =>
-        this.fragmentTextMappingToDto(mapping),
+        this.fragmentTextMappingToApiDto(mapping),
       ),
     };
   },
@@ -93,11 +93,11 @@ export const RepresentationContentApiMapper = {
     };
   },
 
-  treeNodeToDto(domain: TreeNode): TreeNodeApiDto {
+  treeNodeToApiDto(domain: TreeNode): TreeNodeApiDto {
     return {
       fragmentId: domain.fragmentId,
       label: domain.label,
-      children: domain.children.map((child) => this.treeNodeToDto(child)),
+      children: domain.children.map((child) => this.treeNodeToApiDto(child)),
     };
   },
 
@@ -107,9 +107,9 @@ export const RepresentationContentApiMapper = {
     };
   },
 
-  treeContentToDto(domain: TreeContent): TreeContentApiDto {
+  treeContentToApiDto(domain: TreeContent): TreeContentApiDto {
     return {
-      roots: domain.roots.map((root) => this.treeNodeToDto(root)),
+      roots: domain.roots.map((root) => this.treeNodeToApiDto(root)),
     };
   },
 };

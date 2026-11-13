@@ -24,11 +24,11 @@ export const RepresentationContentDbMapper = {
     return this.treeContentToDomain(dto);
   },
 
-  toDto(domain: RepresentationContent): RepresentationContentDbDto {
+  toDbDto(domain: RepresentationContent): RepresentationContentDbDto {
     if ("text" in domain) {
-      return this.textContentToDto(domain);
+      return this.textContentToDbDto(domain);
     }
-    return this.treeContentToDto(domain);
+    return this.treeContentToDbDto(domain);
   },
 
   textRangeToDomain(dto: TextRangeDbDto): TextRange {
@@ -38,7 +38,7 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  textRangeToDto(domain: TextRange): TextRangeDbDto {
+  textRangeToDbDto(domain: TextRange): TextRangeDbDto {
     return {
       startOffset: domain.startOffset,
       endOffset: domain.endOffset,
@@ -52,10 +52,10 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  fragmentTextMappingToDto(domain: FragmentTextMapping): FragmentTextMappingDbDto {
+  fragmentTextMappingToDbDto(domain: FragmentTextMapping): FragmentTextMappingDbDto {
     return {
       fragmentId: domain.fragmentId,
-      ranges: domain.ranges.map((range) => this.textRangeToDto(range)),
+      ranges: domain.ranges.map((range) => this.textRangeToDbDto(range)),
     };
   },
 
@@ -72,7 +72,7 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  textContentToDto(domain: TextContent): TextContentDbDto {
+  textContentToDbDto(domain: TextContent): TextContentDbDto {
     return {
       text: domain.text,
       ...(domain.syntax !== undefined ? { syntax: domain.syntax } : {}),
@@ -80,7 +80,7 @@ export const RepresentationContentDbMapper = {
         ...fragmentLineNumberMapping,
       })),
       fragmentTextMappings: domain.fragmentTextMappings.map((mapping) =>
-        this.fragmentTextMappingToDto(mapping),
+        this.fragmentTextMappingToDbDto(mapping),
       ),
     };
   },
@@ -93,11 +93,11 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  treeNodeToDto(domain: TreeNode): TreeNodeDbDto {
+  treeNodeToDbDto(domain: TreeNode): TreeNodeDbDto {
     return {
       fragmentId: domain.fragmentId,
       label: domain.label,
-      children: domain.children.map((child) => this.treeNodeToDto(child)),
+      children: domain.children.map((child) => this.treeNodeToDbDto(child)),
     };
   },
 
@@ -107,9 +107,9 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  treeContentToDto(domain: TreeContent): TreeContentDbDto {
+  treeContentToDbDto(domain: TreeContent): TreeContentDbDto {
     return {
-      roots: domain.roots.map((root) => this.treeNodeToDto(root)),
+      roots: domain.roots.map((root) => this.treeNodeToDbDto(root)),
     };
   },
 };

@@ -17,13 +17,13 @@ export const RepresentationApiMapper = {
     };
   },
 
-  toDto(domain: Representation): RepresentationApiDto {
+  toApiDto(domain: Representation): RepresentationApiDto {
     return {
       id: domain.id,
       sources: [...domain.sources],
       displayName: domain.displayName,
-      content: RepresentationContentApiMapper.toDto(domain.content),
-      fragments: domain.fragments.map((fragment) => FragmentApiMapper.toDto(fragment)),
+      content: RepresentationContentApiMapper.toApiDto(domain.content),
+      fragments: domain.fragments.map((fragment) => FragmentApiMapper.toApiDto(fragment)),
     };
   },
 };

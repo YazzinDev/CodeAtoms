@@ -12,7 +12,7 @@ export const CompilationTraceSerializer = {
    * Serializes a domain CompilationTrace into a formatted JSON string.
    */
   serialize(trace: CompilationTrace): string {
-    const traceDto = CompilationTraceApiMapper.toDto(trace);
+    const traceDto = CompilationTraceApiMapper.toApiDto(trace);
     return JSON.stringify(traceDto, null, 2);
   },
 

@@ -126,7 +126,7 @@ describe("Optimization step contract", () => {
     const trace = traceWithOptimization();
 
     // Act
-    const dto = CompilationTraceApiDtoSchema.parse(CompilationTraceApiMapper.toDto(trace));
+    const dto = CompilationTraceApiDtoSchema.parse(CompilationTraceApiMapper.toApiDto(trace));
     const restored = deserializeCompilationTrace(serializeCompilationTrace(trace));
 
     // Assert
@@ -209,7 +209,7 @@ describe("Optimization step contract", () => {
 
   it("rejects a step with an empty before list", () => {
     const trace = traceWithOptimization();
-    const dto = CompilationTraceApiMapper.toDto(trace);
+    const dto = CompilationTraceApiMapper.toApiDto(trace);
     const invalid = {
       ...dto,
       optimizationSteps: [{ ...dto.optimizationSteps[0], beforeRepresentationIds: [] }],
@@ -240,7 +240,7 @@ describe("Optimization step contract", () => {
 
   it("requires the history property on the wire", () => {
     // Arrange
-    const dto = CompilationTraceApiMapper.toDto(traceWithOptimization());
+    const dto = CompilationTraceApiMapper.toApiDto(traceWithOptimization());
     const missingHistory = { representations: dto.representations, relations: dto.relations };
 
     // Act
@@ -252,7 +252,7 @@ describe("Optimization step contract", () => {
 
   it("rejects unknown optimization rules on the wire", () => {
     // Arrange
-    const dto = CompilationTraceApiMapper.toDto(traceWithOptimization());
+    const dto = CompilationTraceApiMapper.toApiDto(traceWithOptimization());
     const unknownRule = { ...dto, optimizationSteps: [{ ...step, rule: "UNKNOWN" }] };
 
     // Act

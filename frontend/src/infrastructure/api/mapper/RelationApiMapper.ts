@@ -15,7 +15,7 @@ export const RelationApiMapper = {
     };
   },
 
-  toDto(domain: Relation): RelationApiDto {
+  toApiDto(domain: Relation): RelationApiDto {
     return {
       id: domain.id,
       type: domain.type,
