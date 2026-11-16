@@ -1,0 +1,82 @@
+package dev.yazzin.backend.nand2tetris.presentation.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+
+import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
+import dev.yazzin.backend.nand2tetris.presentation.request.VmHackMappingValidationRequest;
+import java.util.List;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.ObjectMapper;
+
+@SpringBootTest(properties = "NAND2TETRIS_TOOLS=")
+@AutoConfigureMockMvc
+@DisplayName("Configured mapping validation without external CPU tools")
+class MappingValidationIntegrationTest {
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @ParameterizedTest
+    @ValueSource(strings = {"add", "sub", "and", "or", "neg", "not"})
+    @DisplayName("Supported templates report unavailable tools instead of approval")
+    void reportsMissingTools(String vmPattern) throws Exception {
+        // Arrange
+        VmHackMappingDto mapping = new VmHackMappingDto(vmPattern, List.of("@0"));
+
+        // Act
+        MockHttpServletResponse response = validate(mapping);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(503);
+        assertThat(response.getContentAsString()).contains("CPU_VALIDATION_UNAVAILABLE");
+    }
+
+    @Test
+    @DisplayName("Template syntax is checked before starting the CPU")
+    void rejectsInvalidSyntax() throws Exception {
+        // Arrange
+        VmHackMappingDto mapping = new VmHackMappingDto("add", List.of("D=BAD"));
+
+        // Act
+        MockHttpServletResponse response = validate(mapping);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getContentAsString()).contains("INVALID_VM_HACK_MAPPING", "D=BAD");
+    }
+
+    @Test
+    @DisplayName("Mappings without a semantic case group are rejected")
+    void rejectsUnsupportedVariant() throws Exception {
+        // Arrange
+        VmHackMappingDto mapping = new VmHackMappingDto("eq", List.of("@0"));
+
+        // Act
+        MockHttpServletResponse response = validate(mapping);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getContentAsString()).contains("No semantic test cases are defined", "eq");
+    }
+
+    /** Exercises actual template compilation while the CPU installation is explicitly absent. */
+    private MockHttpServletResponse validate(VmHackMappingDto mapping) throws Exception {
+        return mockMvc.perform(post("/api/mappings/vm-hack/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new VmHackMappingValidationRequest(mapping))))
+                .andReturn()
+                .getResponse();
+    }
+}

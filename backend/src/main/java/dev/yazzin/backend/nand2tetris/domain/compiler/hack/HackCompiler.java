@@ -1,5 +1,6 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.hack;
 
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
@@ -13,6 +14,19 @@ import java.util.Map;
 
 /** Translates VM modules to Hack instructions using mappings and one shared label namespace. */
 public final class HackCompiler {
+
+    /** Translates a VM module with one submitted template, checking its syntax and symbol references. */
+    public List<HackInstruction> compileMapping(RenderedVmModule module, VmHackMapping mapping) {
+        try {
+            MappingTemplate template = new MappingTemplate(mapping);
+            HackSymbols hackSymbols = new HackSymbols(List.of(module));
+            List<HackInstruction> instructions = new ArrayList<>();
+            translateVmModule(module, List.of(template), hackSymbols, instructions, CompilationObserver.NONE);
+            return List.copyOf(instructions);
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidVmHackMappingException(exception.getMessage(), exception);
+        }
+    }
 
     /** Creates fresh mapping and symbol state so repeated compilations cannot affect each other. */
     public List<HackInstruction> compile(

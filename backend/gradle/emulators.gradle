@@ -1,0 +1,91 @@
+// Worker compilation and runtime tests use the same external tools installation.
+def configuredToolsPath = providers.environmentVariable('NAND2TETRIS_TOOLS').orElse('').get().strip()
+def emulatorToolsDirectory = configuredToolsPath.isEmpty() ? null : file(configuredToolsPath)
+def emulatorLibraries = emulatorToolsDirectory == null ? files() : files(
+	['Hack', 'HackGUI', 'Simulators', 'SimulatorsGUI', 'Compilers'].collect { libraryName ->
+		new File(emulatorToolsDirectory, "bin/lib/${libraryName}.jar")
+	})
+def emulatorLibrariesAvailable = emulatorToolsDirectory != null && emulatorLibraries.every { it.isFile() }
+
+// Compile the worker separately so its classes stay outside the backend's main output.
+def cpuWorkerSources = 'dev/yazzin/backend/nand2tetris/infrastructure/emulator/worker/**/*.java'
+sourceSets.main.java.exclude(cpuWorkerSources)
+
+def compileCpuEmulatorWorker = tasks.register('compileCpuEmulatorWorker', JavaCompile) {
+	description = 'Compiles the CPU validation worker when the external tools are available.'
+	source = emulatorLibrariesAvailable ? fileTree('src/main/java') { include cpuWorkerSources } : files()
+	classpath = emulatorLibraries
+	destinationDirectory = layout.buildDirectory.dir('classes/java/cpuEmulatorWorker')
+}
+
+def cpuEmulatorWorkerJar = tasks.register('cpuEmulatorWorkerJar', Jar) {
+	description = 'Packages the CPU validation worker without external emulator libraries.'
+	archiveFileName = 'cpu-emulator-worker.jar'
+	from compileCpuEmulatorWorker.flatMap { it.destinationDirectory }
+	onlyIf { emulatorLibrariesAvailable }
+}
+
+// Only the worker JAR is embedded. CpuEmulatorProcess loads the external libraries in its child JVM.
+def cpuEmulatorResources = layout.buildDirectory.dir('generated/cpu-emulator-resources')
+def stageCpuEmulatorWorker = tasks.register('stageCpuEmulatorWorker', Sync) {
+	into cpuEmulatorResources
+	if (emulatorLibrariesAvailable) {
+		from(cpuEmulatorWorkerJar) {
+			into 'cpu-emulator'
+		}
+	}
+}
+sourceSets.main.resources.srcDir(stageCpuEmulatorWorker)
+
+// Expose emulator types to the IDE and VM test compiler without adding them to the runtime classpath.
+dependencies {
+	if (emulatorLibrariesAvailable) {
+		compileOnly emulatorLibraries
+		testCompileOnly emulatorLibraries
+	}
+}
+tasks.named('compileTestJava') {
+	if (!emulatorLibrariesAvailable) {
+		// Other tests remain compilable so missing tools can be reported as skipped tests.
+		exclude 'dev/yazzin/backend/support/runtime/EmulatorTestProcessMain.java'
+	}
+}
+
+// Both emulator suites select tagged cases from the ordinary test classes.
+tasks.register('vmRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated VM code with the configured Nand2Tetris tools.'
+	useJUnitPlatform {
+		includeTags 'vm-runtime'
+	}
+}
+
+tasks.register('hackRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated Hack assembly and binary with the configured Nand2Tetris tools.'
+	useJUnitPlatform {
+		includeTags 'hack-runtime'
+	}
+}
+
+tasks.withType(Test).configureEach {
+	// Only the child JVM loads the test entry point and its external API types.
+	exclude 'dev/yazzin/backend/support/runtime/EmulatorTestProcessMain.class'
+	// An absolute path keeps tool lookup independent of each test process's working directory.
+	environment 'NAND2TETRIS_TOOLS', emulatorToolsDirectory?.absolutePath ?: ''
+}
+
+tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest'] }.configureEach {
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+
+	// Changes to external libraries or built-in files require another emulator test run.
+	inputs.files(emulatorToolsDirectory == null ? files() : fileTree(emulatorToolsDirectory))
+		.withPropertyName('externalEmulatorTools')
+	testLogging {
+		events 'skipped'
+		showStandardStreams = true
+	}
+	// Missing libraries keep skip reports visible on every requested emulator test run.
+	outputs.upToDateWhen { emulatorLibrariesAvailable }
+}

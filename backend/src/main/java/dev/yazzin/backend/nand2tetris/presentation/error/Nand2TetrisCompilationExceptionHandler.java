@@ -1,9 +1,12 @@
 package dev.yazzin.backend.nand2tetris.presentation.error;
 
+import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorExecutionException;
+import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorUnavailableException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
 import dev.yazzin.backend.nand2tetris.presentation.controller.CompilationController;
+import dev.yazzin.backend.nand2tetris.presentation.controller.VmHackMappingValidationController;
 import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
 import java.util.List;
@@ -15,10 +18,24 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Reports Nand2Tetris translation errors through the common diagnostic envelope. */
+/** Returns Nand2Tetris translation and CPU validation errors using the API's diagnostics response. */
 @Order(Ordered.HIGHEST_PRECEDENCE)
-@RestControllerAdvice(assignableTypes = CompilationController.class)
+@RestControllerAdvice(assignableTypes = {CompilationController.class, VmHackMappingValidationController.class})
 public class Nand2TetrisCompilationExceptionHandler {
+    /** Returns HTTP 503 when the CPU tools or worker JAR are unavailable. */
+    @ExceptionHandler(CpuEmulatorUnavailableException.class)
+    ResponseEntity<@NonNull CompilationErrorResponse> handleCpuUnavailable(CpuEmulatorUnavailableException exception) {
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(errorResponse("CPU_VALIDATION_UNAVAILABLE", exception.getMessage()));
+    }
+
+    /** Returns HTTP 500 for a failed CPU execution without exposing internal error details. */
+    @ExceptionHandler(CpuEmulatorExecutionException.class)
+    ResponseEntity<@NonNull CompilationErrorResponse> handleCpuExecution(CpuEmulatorExecutionException exception) {
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .body(errorResponse("CPU_VALIDATION_ERROR", "CPU validation could not complete. Please retry."));
+    }
+
     /** Reports malformed user mappings without exposing internal failures. */
     @ExceptionHandler(InvalidVmHackMappingException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleInvalidMapping(InvalidVmHackMappingException exception) {
