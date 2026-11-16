@@ -5,7 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Defines RAM inputs and expected results for unary and binary arithmetic and bitwise VM mappings. */
+/** Defines RAM inputs and expected results for arithmetic, bitwise and comparison VM mappings. */
 public final class ArithmeticMappingTestCaseService {
     /** Covers signed addition and both overflow directions with independently specified results. */
     public List<MappingTestCase> createAdditionCases() {
@@ -136,6 +136,96 @@ public final class ArithmeticMappingTestCaseService {
                         (short) 0b1000_0000_0000_0000,
                         (short) 0b0111_1111_1111_1111));
         // spotless:on
+    }
+
+    /** Checks equal and distinct signed words, including zero and both 16-bit limits. */
+    public List<MappingTestCase> createEqualityCases() {
+        return List.of(
+                createBinaryArithmeticCase("minimum-vs-minimum", 258, -32768, -32768, -1),
+                createBinaryArithmeticCase("minimum-vs-negative-one", 402, -32768, -1, 0),
+                createBinaryArithmeticCase("minimum-vs-zero", 258, -32768, 0, 0),
+                createBinaryArithmeticCase("minimum-vs-positive-one", 402, -32768, 1, 0),
+                createBinaryArithmeticCase("minimum-vs-maximum", 258, -32768, 32767, 0),
+                createBinaryArithmeticCase("negative-one-vs-minimum", 402, -1, -32768, 0),
+                createBinaryArithmeticCase("negative-one-vs-negative-one", 258, -1, -1, -1),
+                createBinaryArithmeticCase("negative-one-vs-zero", 402, -1, 0, 0),
+                createBinaryArithmeticCase("negative-one-vs-positive-one", 258, -1, 1, 0),
+                createBinaryArithmeticCase("negative-one-vs-maximum", 402, -1, 32767, 0),
+                createBinaryArithmeticCase("zero-vs-minimum", 258, 0, -32768, 0),
+                createBinaryArithmeticCase("zero-vs-negative-one", 402, 0, -1, 0),
+                createBinaryArithmeticCase("zero-vs-zero", 258, 0, 0, -1),
+                createBinaryArithmeticCase("zero-vs-positive-one", 402, 0, 1, 0),
+                createBinaryArithmeticCase("zero-vs-maximum", 258, 0, 32767, 0),
+                createBinaryArithmeticCase("positive-one-vs-minimum", 402, 1, -32768, 0),
+                createBinaryArithmeticCase("positive-one-vs-negative-one", 258, 1, -1, 0),
+                createBinaryArithmeticCase("positive-one-vs-zero", 402, 1, 0, 0),
+                createBinaryArithmeticCase("positive-one-vs-positive-one", 258, 1, 1, -1),
+                createBinaryArithmeticCase("positive-one-vs-maximum", 402, 1, 32767, 0),
+                createBinaryArithmeticCase("maximum-vs-minimum", 258, 32767, -32768, 0),
+                createBinaryArithmeticCase("maximum-vs-negative-one", 402, 32767, -1, 0),
+                createBinaryArithmeticCase("maximum-vs-zero", 258, 32767, 0, 0),
+                createBinaryArithmeticCase("maximum-vs-positive-one", 402, 32767, 1, 0),
+                createBinaryArithmeticCase("maximum-vs-maximum", 258, 32767, 32767, -1));
+    }
+
+    /** Checks signed less-than results when operands share a sign or their subtraction overflows. */
+    public List<MappingTestCase> createLessThanCases() {
+        return List.of(
+                createBinaryArithmeticCase("minimum-vs-minimum", 258, -32768, -32768, 0),
+                createBinaryArithmeticCase("minimum-vs-negative-one", 402, -32768, -1, -1),
+                createBinaryArithmeticCase("minimum-vs-zero", 258, -32768, 0, -1),
+                createBinaryArithmeticCase("minimum-vs-positive-one", 402, -32768, 1, -1),
+                createBinaryArithmeticCase("minimum-vs-maximum", 258, -32768, 32767, -1),
+                createBinaryArithmeticCase("negative-one-vs-minimum", 402, -1, -32768, 0),
+                createBinaryArithmeticCase("negative-one-vs-negative-one", 258, -1, -1, 0),
+                createBinaryArithmeticCase("negative-one-vs-zero", 402, -1, 0, -1),
+                createBinaryArithmeticCase("negative-one-vs-positive-one", 258, -1, 1, -1),
+                createBinaryArithmeticCase("negative-one-vs-maximum", 402, -1, 32767, -1),
+                createBinaryArithmeticCase("zero-vs-minimum", 258, 0, -32768, 0),
+                createBinaryArithmeticCase("zero-vs-negative-one", 402, 0, -1, 0),
+                createBinaryArithmeticCase("zero-vs-zero", 258, 0, 0, 0),
+                createBinaryArithmeticCase("zero-vs-positive-one", 402, 0, 1, -1),
+                createBinaryArithmeticCase("zero-vs-maximum", 258, 0, 32767, -1),
+                createBinaryArithmeticCase("positive-one-vs-minimum", 402, 1, -32768, 0),
+                createBinaryArithmeticCase("positive-one-vs-negative-one", 258, 1, -1, 0),
+                createBinaryArithmeticCase("positive-one-vs-zero", 402, 1, 0, 0),
+                createBinaryArithmeticCase("positive-one-vs-positive-one", 258, 1, 1, 0),
+                createBinaryArithmeticCase("positive-one-vs-maximum", 402, 1, 32767, -1),
+                createBinaryArithmeticCase("maximum-vs-minimum", 258, 32767, -32768, 0),
+                createBinaryArithmeticCase("maximum-vs-negative-one", 402, 32767, -1, 0),
+                createBinaryArithmeticCase("maximum-vs-zero", 258, 32767, 0, 0),
+                createBinaryArithmeticCase("maximum-vs-positive-one", 402, 32767, 1, 0),
+                createBinaryArithmeticCase("maximum-vs-maximum", 258, 32767, 32767, 0));
+    }
+
+    /** Checks signed greater-than results when operands share a sign or their subtraction overflows. */
+    public List<MappingTestCase> createGreaterThanCases() {
+        return List.of(
+                createBinaryArithmeticCase("minimum-vs-minimum", 258, -32768, -32768, 0),
+                createBinaryArithmeticCase("minimum-vs-negative-one", 402, -32768, -1, 0),
+                createBinaryArithmeticCase("minimum-vs-zero", 258, -32768, 0, 0),
+                createBinaryArithmeticCase("minimum-vs-positive-one", 402, -32768, 1, 0),
+                createBinaryArithmeticCase("minimum-vs-maximum", 258, -32768, 32767, 0),
+                createBinaryArithmeticCase("negative-one-vs-minimum", 402, -1, -32768, -1),
+                createBinaryArithmeticCase("negative-one-vs-negative-one", 258, -1, -1, 0),
+                createBinaryArithmeticCase("negative-one-vs-zero", 402, -1, 0, 0),
+                createBinaryArithmeticCase("negative-one-vs-positive-one", 258, -1, 1, 0),
+                createBinaryArithmeticCase("negative-one-vs-maximum", 402, -1, 32767, 0),
+                createBinaryArithmeticCase("zero-vs-minimum", 258, 0, -32768, -1),
+                createBinaryArithmeticCase("zero-vs-negative-one", 402, 0, -1, -1),
+                createBinaryArithmeticCase("zero-vs-zero", 258, 0, 0, 0),
+                createBinaryArithmeticCase("zero-vs-positive-one", 402, 0, 1, 0),
+                createBinaryArithmeticCase("zero-vs-maximum", 258, 0, 32767, 0),
+                createBinaryArithmeticCase("positive-one-vs-minimum", 402, 1, -32768, -1),
+                createBinaryArithmeticCase("positive-one-vs-negative-one", 258, 1, -1, -1),
+                createBinaryArithmeticCase("positive-one-vs-zero", 402, 1, 0, -1),
+                createBinaryArithmeticCase("positive-one-vs-positive-one", 258, 1, 1, 0),
+                createBinaryArithmeticCase("positive-one-vs-maximum", 402, 1, 32767, 0),
+                createBinaryArithmeticCase("maximum-vs-minimum", 258, 32767, -32768, -1),
+                createBinaryArithmeticCase("maximum-vs-negative-one", 402, 32767, -1, -1),
+                createBinaryArithmeticCase("maximum-vs-zero", 258, 32767, 0, -1),
+                createBinaryArithmeticCase("maximum-vs-positive-one", 402, 32767, 1, -1),
+                createBinaryArithmeticCase("maximum-vs-maximum", 258, 32767, 32767, 0));
     }
 
     /** Places the left operand below the right operand and checks storage outside the consumed stack cells. */

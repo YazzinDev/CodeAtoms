@@ -24,6 +24,7 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(
@@ -51,16 +52,17 @@ class VmHackMappingValidationControllerTest {
         // Arrange
         MappingCaseResult caseResult = new MappingCaseResult(
                 "positive-operands",
+                false,
                 CpuExecutionResult.StopReason.COMPLETED,
                 1,
                 1,
                 1,
                 List.of(
-                        new RamValueCheck(0, 258, 257, 258),
-                        new RamValueCheck(256, 7, 10, 7),
-                        new RamValueCheck(257, 3, null, 42)));
+                        new RamValueCheck(0, 258, 257, 258, false),
+                        new RamValueCheck(256, 7, 10, 7, false),
+                        new RamValueCheck(257, 3, null, 42, null)));
         when(service.validate(new VmHackMapping("add", List.of("@0"))))
-                .thenReturn(new MappingValidationResult("add", List.of(caseResult)));
+                .thenReturn(new MappingValidationResult("add", false, List.of(caseResult)));
 
         // Act
         MockHttpServletResponse response = submit(VALID_REQUEST);
@@ -70,7 +72,9 @@ class VmHackMappingValidationControllerTest {
         MappingValidationResponse report =
                 objectMapper.readValue(response.getContentAsString(), MappingValidationResponse.class);
         assertThat(report.vmPattern()).isEqualTo("add");
-        assertThat(report.status()).isEqualTo("FAILED");
+        assertThat(report.passed()).isFalse();
+        JsonNode responseBody = objectMapper.readTree(response.getContentAsString());
+        assertThat(responseBody.path("passed").isBoolean()).isTrue();
         assertThat(report.cases().getFirst().passed()).isFalse();
         assertThat(report.cases().getFirst().ramChecks().getFirst())
                 .hasFieldOrPropertyWithValue("address", 0)
@@ -88,6 +92,37 @@ class VmHackMappingValidationControllerTest {
                 .doesNotContain("initialRamValues")
                 .contains("\"expectedValue\":null", "\"passed\":null");
         verify(service).validate(new VmHackMapping("add", List.of("@0")));
+    }
+
+    @Test
+    @DisplayName("Returns the stored passing outcome at mapping, case and RAM levels")
+    void returnsPassingOutcome() throws Exception {
+        // Arrange
+        MappingCaseResult caseResult = new MappingCaseResult(
+                "positive-operands",
+                true,
+                CpuExecutionResult.StopReason.COMPLETED,
+                1,
+                1,
+                1,
+                List.of(new RamValueCheck(0, 258, 257, 257, true)));
+        when(service.validate(new VmHackMapping("add", List.of("@0"))))
+                .thenReturn(new MappingValidationResult("add", true, List.of(caseResult)));
+
+        // Act
+        MockHttpServletResponse response = submit(VALID_REQUEST);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(200);
+        MappingValidationResponse report =
+                objectMapper.readValue(response.getContentAsString(), MappingValidationResponse.class);
+        assertThat(report.passed()).isTrue();
+        assertThat(report.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.passed()).isTrue();
+            assertThat(testCase.ramChecks())
+                    .singleElement()
+                    .satisfies(check -> assertThat(check.passed()).isTrue());
+        });
     }
 
     @ParameterizedTest
@@ -130,7 +165,7 @@ class VmHackMappingValidationControllerTest {
         assertThat(response.getStatus()).isEqualTo(503);
         assertThat(response.getContentAsString())
                 .contains("CPU_VALIDATION_UNAVAILABLE")
-                .doesNotContain("PASSED");
+                .doesNotContain("\"passed\"");
     }
 
     @Test
@@ -146,7 +181,7 @@ class VmHackMappingValidationControllerTest {
         assertThat(response.getStatus()).isEqualTo(500);
         assertThat(response.getContentAsString())
                 .contains("CPU_VALIDATION_ERROR")
-                .doesNotContain("private path", "FAILED");
+                .doesNotContain("private path", "\"passed\"");
     }
 
     /** Sends raw JSON so the test exercises request validation and response serialization. */

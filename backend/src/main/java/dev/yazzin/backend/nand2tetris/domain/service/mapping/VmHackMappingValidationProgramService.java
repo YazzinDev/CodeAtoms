@@ -55,6 +55,18 @@ public final class VmHackMappingValidationProgramService {
                 createInstructionTestSuite(
                         new VmInstruction.Arithmetic(VmArithmeticCommand.NOT),
                         arithmeticMappingTestCaseService.createBitwiseNotCases());
+            case "eq" ->
+                createInstructionTestSuite(
+                        new VmInstruction.Arithmetic(VmArithmeticCommand.EQ),
+                        arithmeticMappingTestCaseService.createEqualityCases());
+            case "lt" ->
+                createInstructionTestSuite(
+                        new VmInstruction.Arithmetic(VmArithmeticCommand.LT),
+                        arithmeticMappingTestCaseService.createLessThanCases());
+            case "gt" ->
+                createInstructionTestSuite(
+                        new VmInstruction.Arithmetic(VmArithmeticCommand.GT),
+                        arithmeticMappingTestCaseService.createGreaterThanCases());
             default ->
                 throw new InvalidVmHackMappingException(
                         "No semantic test cases are defined for VM pattern: " + vmPattern);
@@ -85,27 +97,56 @@ public final class VmHackMappingValidationProgramService {
         if (executions.size() != testCases.size()) {
             throw new IllegalStateException("CPU result count does not match the mapping cases");
         }
+
+        // Compare each CPU execution with the RAM and completion requirements of its case.
         List<MappingCaseResult> caseResults = new ArrayList<>();
         for (int caseIndex = 0; caseIndex < testCases.size(); caseIndex++) {
             MappingTestCase testCase = testCases.get(caseIndex);
             CpuExecutionResult execution = executions.get(caseIndex);
-            // Include every prepared cell so the report also shows operands without a required final value.
-            List<RamValueCheck> ramChecks = testCase.initialRamValues().keySet().stream()
-                    .sorted()
-                    .map(address -> new RamValueCheck(
-                            address,
-                            testCase.initialRamValues().get(address),
-                            testCase.expectedRamValues().get(address),
-                            execution.ramValues().get(address)))
-                    .toList();
-            caseResults.add(new MappingCaseResult(
-                    testCase.name(),
-                    execution.stopReason(),
-                    expectedProgramCounter,
-                    execution.programCounter(),
-                    execution.executedCycles(),
-                    ramChecks));
+            MappingCaseResult caseResult = compareTestCase(testCase, execution, expectedProgramCounter);
+            caseResults.add(caseResult);
         }
-        return new MappingValidationResult(vmPattern, caseResults);
+
+        // A mapping passes only when every executed case passes.
+        boolean passed = caseResults.stream().allMatch(MappingCaseResult::passed);
+        return new MappingValidationResult(vmPattern, passed, caseResults);
+    }
+
+    /** Determines one case's outcome from its RAM comparisons and the CPU stopping position. */
+    private MappingCaseResult compareTestCase(
+            MappingTestCase testCase, CpuExecutionResult execution, int expectedProgramCounter) {
+        List<RamValueCheck> ramChecks = compareRamValues(testCase, execution);
+
+        // Matching RAM alone is insufficient if execution stops before or beyond the expected exit.
+        boolean reachedExpectedExit = execution.stopReason() == CpuExecutionResult.StopReason.COMPLETED
+                && execution.programCounter() == expectedProgramCounter;
+        boolean passed = reachedExpectedExit
+                && ramChecks.stream()
+                        .filter(check -> check.expectedValue() != null)
+                        .allMatch(RamValueCheck::passed);
+        return new MappingCaseResult(
+                testCase.name(),
+                passed,
+                execution.stopReason(),
+                expectedProgramCounter,
+                execution.programCounter(),
+                execution.executedCycles(),
+                ramChecks);
+    }
+
+    /** Compares every prepared RAM cell and leaves its outcome null when no final value is required. */
+    private List<RamValueCheck> compareRamValues(MappingTestCase testCase, CpuExecutionResult execution) {
+        // Include every prepared cell so the report also shows operands without a required final value.
+        List<Integer> preparedAddresses =
+                testCase.initialRamValues().keySet().stream().sorted().toList();
+        List<RamValueCheck> ramChecks = new ArrayList<>();
+        for (int address : preparedAddresses) {
+            int initialValue = testCase.initialRamValues().get(address);
+            Integer expectedValue = testCase.expectedRamValues().get(address);
+            int actualValue = execution.ramValues().get(address);
+            Boolean passed = expectedValue == null ? null : actualValue == expectedValue;
+            ramChecks.add(new RamValueCheck(address, initialValue, expectedValue, actualValue, passed));
+        }
+        return List.copyOf(ramChecks);
     }
 }

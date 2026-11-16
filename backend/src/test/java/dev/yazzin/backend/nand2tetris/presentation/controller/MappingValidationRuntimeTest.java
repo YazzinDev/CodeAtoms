@@ -48,7 +48,10 @@ class MappingValidationRuntimeTest {
         "and, 5, 257, 3,",
         "or, 5, 257, 3,",
         "neg, 4, 258, 7, -7",
-        "not, 4, 258, 0, -1"
+        "not, 4, 258, 0, -1",
+        "eq, 25, 257, -32768,",
+        "lt, 25, 257, -32768,",
+        "gt, 25, 257, -32768,"
     })
     @DisplayName("An inert template reports unchanged RAM and fails each supported mapping")
     void rejectsInertMapping(
@@ -61,7 +64,7 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(mapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.vmPattern()).isEqualTo(vmPattern);
         assertThat(response.cases()).hasSize(caseCount).allSatisfy(testCase -> {
             assertThat(testCase.stopReason()).isEqualTo("COMPLETED");
@@ -92,7 +95,7 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(mapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.cases()).hasSize(5).allSatisfy(testCase -> {
             assertThat(testCase.stopReason()).isEqualTo("CYCLE_LIMIT_EXCEEDED");
             assertThat(testCase.executedCycles()).isEqualTo(10000);
@@ -109,7 +112,7 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(mapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.cases()).allSatisfy(testCase -> {
             assertThat(testCase.stopReason()).isEqualTo("INVALID_PC");
             assertThat(testCase.actualProgramCounter()).isEqualTo(9999);
@@ -117,7 +120,7 @@ class MappingValidationRuntimeTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"add, 5", "sub, 6", "and, 5", "or, 5", "neg, 4", "not, 4"})
+    @CsvSource({"add, 5", "sub, 6", "and, 5", "or, 5", "neg, 4", "not, 4", "eq, 25", "lt, 25", "gt, 25"})
     @DisplayName("Local arithmetic mappings pass their operand, stack and storage checks")
     void validatesLocalArithmeticMapping(String vmPattern, int caseCount) throws Exception {
         assumeLocalMappingsAvailable();
@@ -133,7 +136,7 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(mapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("PASSED");
+        assertThat(response.passed()).isTrue();
         assertThat(response.vmPattern()).isEqualTo(vmPattern);
         assertThat(response.cases()).hasSize(caseCount).allSatisfy(testCase -> {
             assertThat(testCase.passed()).isTrue();
@@ -147,7 +150,8 @@ class MappingValidationRuntimeTest {
     @ParameterizedTest
     @CsvSource({
         "add, SP", "add, R5", "sub, SP", "sub, R5", "and, SP", "and, R5",
-        "or, SP", "or, R5", "neg, SP", "neg, R5", "not, SP", "not, R5"
+        "or, SP", "or, R5", "neg, SP", "neg, R5", "not, SP", "not, R5",
+        "eq, SP", "eq, R5", "lt, SP", "lt, R5", "gt, SP", "gt, R5"
     })
     @DisplayName("Correct arithmetic cannot hide an incorrect stack pointer or changed temp cell")
     void rejectsCorruptedVmStorage(String vmPattern, String symbol) throws Exception {
@@ -169,7 +173,7 @@ class MappingValidationRuntimeTest {
 
         // Assert
         int changedAddress = symbol.equals("SP") ? 0 : 5;
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.cases())
                 .allSatisfy(testCase -> assertThat(testCase.ramChecks()).anySatisfy(check -> {
                     assertThat(check.address()).isEqualTo(changedAddress);
@@ -183,7 +187,10 @@ class MappingValidationRuntimeTest {
         "and, or, 256, 2, 7",
         "or, and, 256, 7, 2",
         "neg, not, 257, -7, -8",
-        "not, neg, 257, -1, 0"
+        "not, neg, 257, -1, 0",
+        "eq, lt, 256, -1, 0",
+        "lt, eq, 256, 0, -1",
+        "gt, eq, 256, 0, -1"
     })
     @DisplayName("Using another operation's code reports the expected and actual result")
     void rejectsWrongOperation(
@@ -203,12 +210,48 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(incorrectMapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.cases().getFirst().ramChecks()).anySatisfy(check -> {
             assertThat(check.address()).isEqualTo(resultAddress);
             assertThat(check.expectedValue()).isEqualTo(expectedValue);
             assertThat(check.actualValue()).isEqualTo(actualValue);
             assertThat(check.passed()).isFalse();
+        });
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"eq", "lt", "gt"})
+    @DisplayName("Comparison results must be -1 or 0 instead of a positive truth value")
+    void rejectsPositiveComparisonResult(String vmPattern) throws Exception {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
+        VmHackMapping localMapping = new ClasspathVmHackMappingSource()
+                .loadMappings().stream()
+                        .filter(candidate -> candidate.vm().equals(vmPattern))
+                        .findFirst()
+                        .orElseThrow();
+        List<String> modifiedLines = new ArrayList<>(localMapping.hack());
+        modifiedLines.addAll(List.of("@SP", "A=M-1", "M=1"));
+        VmHackMapping incorrectMapping = new VmHackMapping(vmPattern, modifiedLines);
+
+        // Act
+        MappingValidationResponse response = validate(incorrectMapping);
+
+        // Assert
+        assertThat(response.passed()).isFalse();
+        assertThat(response.cases()).hasSize(25).allSatisfy(testCase -> {
+            int initialStackPointer = testCase.ramChecks().stream()
+                    .filter(check -> check.address() == 0)
+                    .findFirst()
+                    .orElseThrow()
+                    .initialValue();
+            assertThat(testCase.ramChecks()).anySatisfy(check -> {
+                assertThat(check.address()).isEqualTo(initialStackPointer - 2);
+                assertThat(check.expectedValue()).isIn(-1, 0);
+                assertThat(check.actualValue()).isEqualTo(1);
+                assertThat(check.passed()).isFalse();
+            });
         });
     }
 
@@ -232,7 +275,7 @@ class MappingValidationRuntimeTest {
         MappingValidationResponse response = validate(incorrectMapping);
 
         // Assert
-        assertThat(response.status()).isEqualTo("FAILED");
+        assertThat(response.passed()).isFalse();
         assertThat(response.cases()).allSatisfy(testCase -> {
             int initialStackPointer = testCase.ramChecks().stream()
                     .filter(check -> check.address() == 0)

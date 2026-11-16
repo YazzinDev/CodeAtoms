@@ -29,7 +29,7 @@ class MappingValidationIntegrationTest {
     private ObjectMapper objectMapper;
 
     @ParameterizedTest
-    @ValueSource(strings = {"add", "sub", "and", "or", "neg", "not"})
+    @ValueSource(strings = {"add", "sub", "and", "or", "neg", "not", "eq", "lt", "gt"})
     @DisplayName("Supported templates report unavailable tools instead of approval")
     void reportsMissingTools(String vmPattern) throws Exception {
         // Arrange
@@ -61,14 +61,15 @@ class MappingValidationIntegrationTest {
     @DisplayName("Mappings without a semantic case group are rejected")
     void rejectsUnsupportedVariant() throws Exception {
         // Arrange
-        VmHackMappingDto mapping = new VmHackMappingDto("eq", List.of("@0"));
+        VmHackMappingDto mapping = new VmHackMappingDto("push constant {value}", List.of("@0"));
 
         // Act
         MockHttpServletResponse response = validate(mapping);
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(422);
-        assertThat(response.getContentAsString()).contains("No semantic test cases are defined", "eq");
+        assertThat(response.getContentAsString())
+                .contains("No semantic test cases are defined", "push constant {value}");
     }
 
     /** Exercises actual template compilation while the CPU installation is explicitly absent. */

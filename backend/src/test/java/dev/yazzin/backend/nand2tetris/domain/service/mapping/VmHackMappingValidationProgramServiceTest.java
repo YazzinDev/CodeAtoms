@@ -21,7 +21,17 @@ class VmHackMappingValidationProgramServiceTest {
             new VmHackMappingValidationProgramService(new ArithmeticMappingTestCaseService());
 
     @ParameterizedTest
-    @CsvSource({"add, ADD, 5", "sub, SUB, 6", "and, AND, 5", "or, OR, 5", "neg, NEG, 4", "not, NOT, 4"})
+    @CsvSource({
+        "add, ADD, 5",
+        "sub, SUB, 6",
+        "and, AND, 5",
+        "or, OR, 5",
+        "neg, NEG, 4",
+        "not, NOT, 4",
+        "eq, EQ, 25",
+        "lt, LT, 25",
+        "gt, GT, 25"
+    })
     @DisplayName("The submitted command selects its matching VM instruction and nonempty case group")
     void selectsMatchingInstructionAndCases(String vmPattern, VmArithmeticCommand command, int caseCount) {
         // Arrange
@@ -48,9 +58,10 @@ class VmHackMappingValidationProgramServiceTest {
         MappingValidationResult result = service.compareResults("add", List.of(testCase), List.of(execution), 9);
 
         // Assert
-        assertThat(result.status()).isEqualTo(MappingValidationResult.Status.FAILED);
+        assertThat(result.passed()).isFalse();
+        assertThat(result.cases().getFirst().passed()).isFalse();
         assertThat(result.cases().getFirst().ramChecks())
-                .containsExactly(new RamValueCheck(0, 258, 257, 258), new RamValueCheck(256, 7, 10, 10));
+                .containsExactly(new RamValueCheck(0, 258, 257, 258, false), new RamValueCheck(256, 7, 10, 10, true));
     }
 
     @Test
@@ -66,45 +77,66 @@ class VmHackMappingValidationProgramServiceTest {
         MappingValidationResult result = service.compareResults("add", List.of(testCase), List.of(execution), 9);
 
         // Assert
-        assertThat(result.status()).isEqualTo(MappingValidationResult.Status.PASSED);
+        assertThat(result.passed()).isTrue();
+        assertThat(result.cases().getFirst().passed()).isTrue();
         assertThat(result.cases().getFirst().ramChecks())
                 .containsExactly(
-                        new RamValueCheck(0, 258, 257, 257),
-                        new RamValueCheck(13, 113, null, -1),
-                        new RamValueCheck(256, 7, 10, 10),
-                        new RamValueCheck(257, 3, null, 42));
+                        new RamValueCheck(0, 258, 257, 257, true),
+                        new RamValueCheck(13, 113, null, -1, null),
+                        new RamValueCheck(256, 7, 10, 10, true),
+                        new RamValueCheck(257, 3, null, 42, null));
         assertThat(result.cases().getFirst().ramChecks())
                 .filteredOn(check -> check.expectedValue() == null)
                 .allSatisfy(check -> assertThat(check.passed()).isNull());
     }
 
-    @Test
-    @DisplayName("Matching RAM cannot pass when execution has not reached its exit")
-    void rejectsUnfinishedExecution() {
+    @ParameterizedTest
+    @CsvSource({"CYCLE_LIMIT_EXCEEDED, 0", "INVALID_PC, 10", "COMPLETED, 8"})
+    @DisplayName("Matching RAM cannot pass without completion at the expected exit")
+    void rejectsIncorrectExecutionEnd(CpuExecutionResult.StopReason stopReason, int actualProgramCounter) {
         // Arrange
         MappingTestCase testCase = new MappingTestCase("addition", Map.of(0, 258), Map.of(0, 257));
-        CpuExecutionResult execution =
-                new CpuExecutionResult(CpuExecutionResult.StopReason.CYCLE_LIMIT_EXCEEDED, 0, 10000, Map.of(0, 257));
+        CpuExecutionResult execution = new CpuExecutionResult(stopReason, actualProgramCounter, 10000, Map.of(0, 257));
 
         // Act
         MappingValidationResult result = service.compareResults("add", List.of(testCase), List.of(execution), 9);
 
         // Assert
-        assertThat(result.status()).isEqualTo(MappingValidationResult.Status.FAILED);
+        assertThat(result.passed()).isFalse();
         assertThat(result.cases().getFirst().ramChecks()).allMatch(RamValueCheck::passed);
         assertThat(result.cases().getFirst().passed()).isFalse();
+    }
+
+    @Test
+    @DisplayName("One failed case makes the complete mapping fail even when another case passes")
+    void rejectsPartiallyPassingMapping() {
+        // Arrange
+        MappingTestCase firstCase = new MappingTestCase("first", Map.of(0, 258), Map.of(0, 257));
+        MappingTestCase secondCase = new MappingTestCase("second", Map.of(0, 402), Map.of(0, 401));
+        CpuExecutionResult firstExecution =
+                new CpuExecutionResult(CpuExecutionResult.StopReason.COMPLETED, 9, 9, Map.of(0, 257));
+        CpuExecutionResult secondExecution =
+                new CpuExecutionResult(CpuExecutionResult.StopReason.COMPLETED, 9, 9, Map.of(0, 402));
+
+        // Act
+        MappingValidationResult result = service.compareResults(
+                "add", List.of(firstCase, secondCase), List.of(firstExecution, secondExecution), 9);
+
+        // Assert
+        assertThat(result.passed()).isFalse();
+        assertThat(result.cases()).extracting(MappingCaseResult::passed).containsExactly(true, false);
     }
 
     @Test
     @DisplayName("Only a mapping with a defined case group can be validated")
     void rejectsOtherVmCommands() {
         // Arrange
-        VmHackMapping mapping = new VmHackMapping("eq", List.of("@0"));
+        VmHackMapping mapping = new VmHackMapping("push constant {value}", List.of("@0"));
 
         // Act
         // Assert
         assertThatThrownBy(() -> service.createTestSuite(mapping))
                 .isInstanceOf(InvalidVmHackMappingException.class)
-                .hasMessageContaining("No semantic test cases are defined", "eq");
+                .hasMessageContaining("No semantic test cases are defined", "push constant {value}");
     }
 }
