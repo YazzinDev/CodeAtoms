@@ -273,6 +273,10 @@ function handleTreeKeyboardNavigation(
   scrollToIndex: (targetIndex: number) => void,
   onFragmentClick?: (targetFragmentId: FragmentId) => void,
 ): void {
+  // Space selects a row and must not scroll, even when the tree has no rows.
+  if (event.key === " ") {
+    event.preventDefault();
+  }
   if (projectedTreeRows.length === 0) {
     return;
   }

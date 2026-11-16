@@ -292,6 +292,17 @@ describe("Tree representation", () => {
     expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
   });
 
+  it("prevents Space from scrolling an empty tree", () => {
+    const view = render(
+      createElement(TreeRepresentationViewer, treeProps({ content: { roots: [] } })),
+    );
+    const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+
+    fireEvent(view.getByRole("listbox"), spaceKey);
+
+    expect(spaceKey.defaultPrevented).toBe(true);
+  });
+
   it("scrolls the focused tree horizontally without selecting a node", () => {
     const onFragmentClick = vi.fn();
     const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));

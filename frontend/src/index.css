@@ -9,6 +9,11 @@
 
 * {
   box-sizing: border-box;
+  /* Keep adjacent code characters visually distinct while editing. */
+  font-variant-ligatures: none;
+  font-feature-settings:
+    "liga" 0,
+    "calt" 0;
 }
 
 html,

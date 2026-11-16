@@ -151,6 +151,10 @@ describe("Optimization comparison view", () => {
     expect(steps[0].getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(stepList, { key: "ArrowDown", shiftKey: true });
     expect(steps[0].getAttribute("aria-selected")).toBe("true");
+    const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
+    fireEvent(stepList, spaceKey);
+    expect(spaceKey.defaultPrevented).toBe(true);
+    expect(steps[0].getAttribute("aria-selected")).toBe("true");
     expect(steps.every((step) => step.tabIndex === -1)).toBe(true);
   });
   it("shows the first step selected beside its four representations", () => {

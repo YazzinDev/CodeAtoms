@@ -2,10 +2,11 @@ import { useRef, type ChangeEvent } from "react";
 import { Button } from "../atoms/Button";
 import { FileInput } from "../atoms/FileInput";
 import { SvgIcon } from "../atoms/SvgIcon";
-import plusIconUrl from "../../assets/icons/controls/plus.svg";
 
 interface FilePickerButtonProps {
   readonly label: string;
+  readonly iconUrl: string;
+  readonly appearance: "default" | "primary";
   readonly inputLabel: string;
   readonly title?: string;
   readonly accept: string;
@@ -17,6 +18,8 @@ interface FilePickerButtonProps {
 /** Opens the file picker and forwards the selected files for compilation. */
 export function FilePickerButton({
   label,
+  iconUrl,
+  appearance,
   inputLabel,
   title,
   accept,
@@ -40,12 +43,12 @@ export function FilePickerButton({
   return (
     <>
       <Button
-        appearance="primary"
+        appearance={appearance}
         title={title}
         disabled={disabled}
         onClick={() => fileInputRef.current?.click()}
       >
-        <SvgIcon iconUrl={plusIconUrl} size={14} />
+        <SvgIcon iconUrl={iconUrl} size={14} />
         {label}
       </Button>
       <FileInput

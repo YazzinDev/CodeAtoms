@@ -41,3 +41,13 @@
   flex: 1;
   min-height: 0;
 }
+
+.compiler-explorer__trace-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.compiler-explorer__trace-content[hidden] {
+  display: none;
+}

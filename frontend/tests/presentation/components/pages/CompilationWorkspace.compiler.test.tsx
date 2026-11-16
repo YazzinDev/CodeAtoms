@@ -11,12 +11,23 @@ import { stubResizeObserver } from "../../support/resizeObserver";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
   ...(await importOriginal()),
-  default: forwardRef<ReactCodeMirrorRef, ReactCodeMirrorProps>(({ value }, _ref) =>
-    createElement("pre", null, value),
+  default: forwardRef<ReactCodeMirrorRef, ReactCodeMirrorProps>(
+    ({ value, onChange, editable }, _ref) =>
+      editable === false || !onChange
+        ? createElement("pre", null, value)
+        : createElement("textarea", {
+            "aria-label": "Hack template editor",
+            value,
+            onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) =>
+              onChange(event.target.value, {} as never),
+          }),
   ),
 }));
 
-beforeEach(() => stubResizeObserver());
+beforeEach(() => {
+  localStorage.clear();
+  stubResizeObserver();
+});
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
@@ -53,7 +64,7 @@ describe("Compiler selection", () => {
         ?.textContent,
     ).toBe("Example: Two classes");
     expect((view.getByRole("button", { name: "Mappings" }) as HTMLButtonElement).disabled).toBe(
-      true,
+      false,
     );
     const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
     const originalHeadings = within(workbench)
@@ -88,6 +99,201 @@ describe("Compiler selection", () => {
     const jackInput = view.getByLabelText("Open JACK files") as HTMLInputElement;
     expect(jackInput.accept).toBe(".jack");
     expect(jackInput.multiple).toBe(true);
+  });
+
+  it("retains untested mapping drafts without sending them with JACK compilations", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    const fetchRequest = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          diagnostics: [{ code: "INVALID_MAPPING", message: "Invalid mapping" }],
+        }),
+        { status: 422 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchRequest);
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    fireEvent.keyDown(mappingList, { key: "ArrowDown" });
+    expect(
+      view.getByRole("option", { name: "push local {index} Empty" }).getAttribute("aria-selected"),
+    ).toBe("true");
+    fireEvent.keyDown(mappingList, { key: "ArrowUp" });
+    expect(
+      view
+        .getByRole("option", { name: "push constant {value} Empty" })
+        .getAttribute("aria-selected"),
+    ).toBe("true");
+    fireEvent.change(view.getByLabelText("Hack template editor"), {
+      target: { value: "@{value}\nD=A" },
+    });
+    fireEvent.click(view.getByRole("option", { name: "add Empty" }));
+    fireEvent.change(view.getByLabelText("Hack template editor"), { target: { value: "D=M" } });
+    fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
+    expect(view.getByRole("region", { name: "Compiler Pipeline Workbench" })).toBeDefined();
+    const sourceFile = new File(["class Main {}"], "Main.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
+    await act(async () => {
+      fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
+    });
+    const requestBody = JSON.parse(fetchRequest.mock.calls[0][1].body);
+    expect(requestBody.mappings).toEqual([]);
+    view.unmount();
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
+      "@{value}\nD=A",
+    );
+  });
+
+  it("sends only approved mappings and removes approval after an edit", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    localStorage.setItem(
+      "compiler-explorer.vm-hack-mappings",
+      JSON.stringify({
+        "push constant {value}": { hackText: "@{value}\nD=A", approvedHackText: "@{value}\nD=A" },
+        add: { hackText: "D=M", approvedHackText: null },
+        sub: { hackText: "D=A", approvedHackText: "D=M" },
+      }),
+    );
+    const fetchRequest = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          diagnostics: [{ code: "INVALID_SOURCE", message: "Invalid source." }],
+        }),
+        { status: 400 },
+      ),
+    );
+    vi.stubGlobal("fetch", fetchRequest);
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    expect(view.getByRole("option", { name: "push constant {value} Approved" })).toBeDefined();
+    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "sub Untested" })).toBeDefined();
+    fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
+    const sourceFile = new File(["class Main {}"], "Main.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
+    const compileSource = async () =>
+      act(async () => {
+        fireEvent.change(view.getByLabelText("Open JACK files"), {
+          target: { files: [sourceFile] },
+        });
+      });
+    await compileSource();
+    expect(JSON.parse(fetchRequest.mock.calls[0][1].body).mappings).toEqual([
+      { vm: "push constant {value}", hack: ["@{value}", "D=A"] },
+    ]);
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.change(view.getByLabelText("Hack template editor"), {
+      target: { value: "@{value}\nD=M" },
+    });
+    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+    fireEvent.change(view.getByLabelText("Hack template editor"), {
+      target: { value: "@{value}\nD=A" },
+    });
+    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+    fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
+    await compileSource();
+    expect(JSON.parse(fetchRequest.mock.calls[1][1].body).mappings).toEqual([]);
+    view.unmount();
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+  });
+
+  it("imports drafts and exports or deletes them only after confirmation", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    const showModal = vi.fn(function (this: HTMLDialogElement) {
+      this.setAttribute("open", "");
+    });
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
+      configurable: true,
+      value: showModal,
+    });
+    Object.defineProperty(URL, "createObjectURL", {
+      configurable: true,
+      value: vi.fn(() => "blob:test"),
+    });
+    Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
+    const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
+    const confirmImport = vi.spyOn(window, "confirm").mockReturnValue(false);
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.change(view.getByLabelText("Hack template editor"), { target: { value: "@7" } });
+    const importedFile = new File([], "mappings.json", { type: "application/json" });
+    Object.defineProperty(importedFile, "text", {
+      value: async () =>
+        JSON.stringify({
+          mappings: [
+            { vm: "push constant {number}", hack: ["@{number}"] },
+            { vm: "add", hack: ["D=M"] },
+          ],
+        }),
+    });
+    const chooseMappingFile = async () =>
+      act(async () => {
+        fireEvent.change(view.getByLabelText("Import mapping file"), {
+          target: { files: [importedFile] },
+        });
+      });
+    await chooseMappingFile();
+    expect(confirmImport).toHaveBeenCalled();
+    expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe("@7");
+    expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
+    confirmImport.mockReturnValue(true);
+    await chooseMappingFile();
+    expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
+      "@{value}",
+    );
+    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    const invalidFile = new File([], "invalid.json");
+    Object.defineProperty(invalidFile, "text", { value: async () => "not json" });
+    await act(async () => {
+      fireEvent.change(view.getByLabelText("Import mapping file"), {
+        target: { files: [invalidFile] },
+      });
+    });
+    expect(view.getByRole("alert").textContent).toContain("valid JSON");
+    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
+    const dialog = view.getByRole("dialog", { name: "Delete mappings?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Export mappings" }));
+    expect(download).toHaveBeenCalledOnce();
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
+    fireEvent.click(
+      within(view.getByRole("dialog")).getByRole("button", { name: "Confirm delete" }),
+    );
+    expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
+    expect(localStorage.getItem("compiler-explorer.vm-hack-mappings")).toBeNull();
+    confirmImport.mockRestore();
+    download.mockRestore();
+    Reflect.deleteProperty(URL, "createObjectURL");
+    Reflect.deleteProperty(URL, "revokeObjectURL");
   });
 
   it("uploads a Pascal program and displays its returned source representation", async () => {

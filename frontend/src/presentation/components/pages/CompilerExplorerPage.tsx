@@ -36,6 +36,7 @@ import {
 
 interface CompilerExplorerPageProps {
   readonly loadingMessage?: string;
+  readonly mappingWorkbench?: ReactNode;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
   readonly notice?: ReactNode;
@@ -239,7 +240,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
 
   return (
     <main className="compiler-explorer">
-      {!activeTraceTab?.optimizationSourceFile && (
+      {!props.mappingWorkbench && !activeTraceTab?.optimizationSourceFile && (
         <FragmentSelectionStatus
           selectedFragmentId={fragmentSelection.selectedFragmentId}
           relatedFragments={relatedFragments}
@@ -261,78 +262,87 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       ) : (
         <>
           {props.notice}
-          <TraceTabBar
-            tabs={openTraceTabs}
-            activeTabKey={activeTraceTab?.key}
-            tabIdPrefix={fileTabId}
-            panelId={workbenchId}
-            closedTabs={closedTraceTabs}
-            hiddenRepresentations={hiddenRepresentations}
-            onSelectTraceTab={handleSelectTraceTab}
-            onReopenTraceTab={handleReopenTraceTab}
-            onCloseTraceTab={handleCloseTraceTab}
-            onReopenRepresentation={handleToggleRepresentationVisibility}
-          />
+          {/* Keep trace views mounted so their state survives the mapping editor. */}
           <div
-            className="compiler-explorer__file-window"
-            id={workbenchId}
-            role="tabpanel"
-            aria-labelledby={
-              activeTraceTab === undefined
-                ? undefined
-                : `${fileTabId}-${openTraceTabs.indexOf(activeTraceTab)}`
-            }
+            className="compiler-explorer__trace-content"
+            hidden={Boolean(props.mappingWorkbench)}
           >
-            {activeTraceTab?.optimizationSourceFile ? (
-              <OptimizationComparisonView
-                key={activeTraceTab.key}
-                trace={activeTrace}
-                sourceFile={activeTraceTab.optimizationSourceFile}
-                graphIndices={graphIndices}
-                selectedRelationId={selectedOptimizationStepBySource.get(
-                  activeTraceTab.optimizationSourceFile,
-                )}
-                onSelectOptimizationStep={(relationId) =>
-                  handleSelectOptimizationStep(activeTraceTab.optimizationSourceFile!, relationId)
-                }
-              />
-            ) : (
-              <div className="compiler-explorer__workbench">
-                <RepresentationPanels
-                  key={activeTraceTab?.key}
-                  label="Compiler Pipeline Workbench"
-                  choices={representationChoices}
-                >
-                  {visibleRepresentations.map((representation) => (
-                    <RepresentationPanel
-                      key={representation.id}
-                      representation={representation}
-                      fragmentById={graphIndices.fragmentById}
-                      fragmentDepths={fragmentDepths}
-                      sourceFileFragments={
-                        representation.sources.length > 1 ? focusedTabFragments : undefined
-                      }
-                      selectedDirectFragmentIds={relatedFragments.directFragmentIds}
-                      selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
-                      previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
-                      previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
-                      hoveredFragmentId={fragmentSelection.hoveredFragmentId}
-                      originRepresentationId={fragmentSelection.originRepresentationId}
-                      onHideRepresentation={() =>
-                        handleToggleRepresentationVisibility(representation.id)
-                      }
-                      onFragmentClick={handleFragmentClick}
-                      onFragmentHover={fragmentSelection.onFragmentHover}
-                      onFragmentKeyboardPreview={fragmentSelection.onFragmentKeyboardPreview}
-                    />
-                  ))}
-                </RepresentationPanels>
-              </div>
-            )}
+            <TraceTabBar
+              tabs={openTraceTabs}
+              activeTabKey={activeTraceTab?.key}
+              tabIdPrefix={fileTabId}
+              panelId={workbenchId}
+              closedTabs={closedTraceTabs}
+              hiddenRepresentations={hiddenRepresentations}
+              onSelectTraceTab={handleSelectTraceTab}
+              onReopenTraceTab={handleReopenTraceTab}
+              onCloseTraceTab={handleCloseTraceTab}
+              onReopenRepresentation={handleToggleRepresentationVisibility}
+            />
+            <div
+              className="compiler-explorer__file-window"
+              id={workbenchId}
+              role="tabpanel"
+              aria-labelledby={
+                activeTraceTab === undefined
+                  ? undefined
+                  : `${fileTabId}-${openTraceTabs.indexOf(activeTraceTab)}`
+              }
+            >
+              {activeTraceTab?.optimizationSourceFile ? (
+                <OptimizationComparisonView
+                  key={activeTraceTab.key}
+                  trace={activeTrace}
+                  sourceFile={activeTraceTab.optimizationSourceFile}
+                  graphIndices={graphIndices}
+                  selectedRelationId={selectedOptimizationStepBySource.get(
+                    activeTraceTab.optimizationSourceFile,
+                  )}
+                  onSelectOptimizationStep={(relationId) =>
+                    handleSelectOptimizationStep(activeTraceTab.optimizationSourceFile!, relationId)
+                  }
+                />
+              ) : (
+                <div className="compiler-explorer__workbench">
+                  <RepresentationPanels
+                    key={activeTraceTab?.key}
+                    label="Compiler Pipeline Workbench"
+                    choices={representationChoices}
+                  >
+                    {visibleRepresentations.map((representation) => (
+                      <RepresentationPanel
+                        key={representation.id}
+                        representation={representation}
+                        fragmentById={graphIndices.fragmentById}
+                        fragmentDepths={fragmentDepths}
+                        sourceFileFragments={
+                          representation.sources.length > 1 ? focusedTabFragments : undefined
+                        }
+                        selectedDirectFragmentIds={relatedFragments.directFragmentIds}
+                        selectedContextualFragmentIds={relatedFragments.contextualFragmentIds}
+                        previewDirectFragmentIds={previewRelatedFragments.directFragmentIds}
+                        previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
+                        hoveredFragmentId={fragmentSelection.hoveredFragmentId}
+                        originRepresentationId={fragmentSelection.originRepresentationId}
+                        onHideRepresentation={() =>
+                          handleToggleRepresentationVisibility(representation.id)
+                        }
+                        onFragmentClick={handleFragmentClick}
+                        onFragmentHover={fragmentSelection.onFragmentHover}
+                        onFragmentKeyboardPreview={fragmentSelection.onFragmentKeyboardPreview}
+                      />
+                    ))}
+                  </RepresentationPanels>
+                </div>
+              )}
+            </div>
           </div>
+          {props.mappingWorkbench}
         </>
       )}
-      <ExplorerFooter showOptimizationChanges={Boolean(activeTraceTab?.optimizationSourceFile)} />
+      {!props.mappingWorkbench && (
+        <ExplorerFooter showOptimizationChanges={Boolean(activeTraceTab?.optimizationSourceFile)} />
+      )}
     </main>
   );
 }

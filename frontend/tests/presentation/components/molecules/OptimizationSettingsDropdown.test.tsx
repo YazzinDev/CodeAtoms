@@ -37,7 +37,7 @@ async function renderSettings() {
   const fetchRequest = vi.fn().mockImplementation(async () => successfulResponse());
   vi.stubGlobal("fetch", fetchRequest);
   function ProjectHarness() {
-    const compilationProject = useCompilationProject(workspaceRepository);
+    const compilationProject = useCompilationProject(workspaceRepository, []);
     useLayoutEffect(() => {
       project = compilationProject;
     });

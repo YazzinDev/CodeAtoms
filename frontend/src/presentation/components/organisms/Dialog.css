@@ -1,0 +1,13 @@
+.ui-dialog {
+  width: min(480px, calc(100vw - 32px));
+  padding: 20px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  color: var(--ui-text);
+  background: var(--ui-surface);
+  box-shadow: var(--ui-shadow);
+  font: var(--ui-text-body);
+}
+.ui-dialog::backdrop {
+  background: #0f172a80;
+}

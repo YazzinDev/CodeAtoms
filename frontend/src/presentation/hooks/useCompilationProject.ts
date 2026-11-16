@@ -1,3 +1,4 @@
+import type { VmHackMapping } from "../../application/model/VmHackMapping";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CompilationDiagnostic } from "../../application/model/CompilationDiagnostic";
 import type { CompilationSource } from "../../application/model/CompilationSource";
@@ -11,7 +12,10 @@ import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepos
 import { useWorkspacePersistence } from "./useWorkspacePersistence";
 
 /** Opening files compiles the complete project. Failed requests leave the displayed trace intact. */
-export function useCompilationProject(repository: WorkspaceRepository) {
+export function useCompilationProject(
+  repository: WorkspaceRepository,
+  vmHackMappings: readonly VmHackMapping[],
+) {
   const [workspace, setWorkspace] = useState<SavedWorkspace>({
     sources: [],
     selectedCompiler: TargetCompiler.JACK,
@@ -93,6 +97,7 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         sources,
         compilationRequest.signal,
         enabledOptimizationRules,
+        vmHackMappings,
       );
       // A newer request or example selection owns the display after cancellation.
       if (compilationRequest.signal.aborted) {
@@ -108,7 +113,7 @@ export function useCompilationProject(repository: WorkspaceRepository) {
         setDiagnostics(compilationResult.diagnostics);
       }
     },
-    [],
+    [vmHackMappings],
   );
 
   /** File reading and recompilation share cancellation and error handling. */

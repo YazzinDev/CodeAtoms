@@ -5,10 +5,12 @@ import { LabeledSelect } from "../molecules/LabeledSelect";
 import type { SelectChoice } from "../molecules/dropdown/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../molecules/OptimizationSettingsDropdown";
 import { Button } from "../atoms/Button";
+import plusIconUrl from "../../assets/icons/controls/plus.svg";
 import "./CompilationControls.css";
 
 interface CompilationControlsProps {
   readonly isRestoring: boolean;
+  readonly onShowMappings: () => void;
   readonly selectedCompiler: TargetCompiler;
   readonly selectedOptimizationRules: readonly OptimizationRule[];
   readonly canApplyOptimizationRules: boolean;
@@ -31,6 +33,8 @@ export function CompilationControls(props: CompilationControlsProps) {
     <span className="compiler-explorer__project-actions" inert={props.isRestoring}>
       <FilePickerButton
         label="Open files"
+        appearance="primary"
+        iconUrl={plusIconUrl}
         inputLabel={openSourcesLabel}
         accept={compilerDefinition.sourceExtension}
         multiple={compilerDefinition.allowsMultipleSources}
@@ -62,7 +66,7 @@ export function CompilationControls(props: CompilationControlsProps) {
             />
           )}
           {compilerDefinition.showJackMappings && (
-            <Button disabled title="Mapping settings are not available yet">
+            <Button disabled={props.isRestoring} onClick={props.onShowMappings}>
               Mappings
             </Button>
           )}

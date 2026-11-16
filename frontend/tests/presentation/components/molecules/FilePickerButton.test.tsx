@@ -16,6 +16,8 @@ describe("File picker button", () => {
     const view = render(
       <FilePickerButton
         label="Open files"
+        appearance="primary"
+        iconUrl="plus.svg"
         inputLabel="Source files"
         accept=".jack"
         multiple

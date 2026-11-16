@@ -19,7 +19,7 @@ let storedWorkspace: SavedWorkspace | null;
 let repository: WorkspaceRepository;
 
 function WorkspaceHarness() {
-  const compilationProject = useCompilationProject(repository);
+  const compilationProject = useCompilationProject(repository, []);
   useLayoutEffect(() => {
     project = compilationProject;
   });

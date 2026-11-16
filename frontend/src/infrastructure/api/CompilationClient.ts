@@ -1,3 +1,4 @@
+import type { VmHackMapping } from "../../application/model/VmHackMapping";
 import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import { z } from "zod";
 import type { CompilationResult } from "../../application/model/CompilationResult";
@@ -30,8 +31,13 @@ export async function compileJackSources(
   sources: readonly CompilationSource[],
   signal: AbortSignal,
   enabledOptimizationRules?: readonly OptimizationRule[],
+  mappings?: readonly VmHackMapping[],
 ): Promise<CompilationResult> {
-  return compileSources("/api/compilations/jack", { sources, enabledOptimizationRules }, signal);
+  return compileSources(
+    "/api/compilations/jack",
+    { sources, enabledOptimizationRules, mappings },
+    signal,
+  );
 }
 
 /** Sends one Pascal program through the shared response and diagnostic contract. */
@@ -49,11 +55,12 @@ const compilerRequests: Readonly<
       sources: readonly CompilationSource[],
       signal: AbortSignal,
       enabledOptimizationRules: readonly OptimizationRule[],
+      mappings: readonly VmHackMapping[],
     ) => Promise<CompilationResult>
   >
 > = {
-  [TargetCompiler.JACK]: (sources, signal, enabledOptimizationRules) =>
-    compileJackSources(sources, signal, enabledOptimizationRules),
+  [TargetCompiler.JACK]: (sources, signal, enabledOptimizationRules, mappings) =>
+    compileJackSources(sources, signal, enabledOptimizationRules, mappings),
   [TargetCompiler.PASCAL]: (sources, signal) => compilePascalSource(sources[0], signal),
 };
 
@@ -63,8 +70,9 @@ export function compileTargetSources(
   sources: readonly CompilationSource[],
   signal: AbortSignal,
   enabledOptimizationRules: readonly OptimizationRule[],
+  mappings: readonly VmHackMapping[],
 ): Promise<CompilationResult> {
-  return compilerRequests[compiler](sources, signal, enabledOptimizationRules);
+  return compilerRequests[compiler](sources, signal, enabledOptimizationRules, mappings);
 }
 
 /** Validates compiler responses before allowing them to replace the displayed trace. */
