@@ -5,6 +5,8 @@ import dev.yazzin.backend.nand2tetris.application.service.VmHackMappingValidatio
 import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.ArithmeticMappingTestCaseService;
+import dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingRamPreparationService;
+import dev.yazzin.backend.nand2tetris.domain.service.mapping.MemoryMappingTestCaseService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.VmHackMappingValidationProgramService;
 import dev.yazzin.backend.nand2tetris.infrastructure.emulator.CpuEmulatorProcess;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,13 +19,21 @@ public class MappingValidationConfiguration {
     /** Configures the CPU process with the server's NAND2TETRIS_TOOLS directory. */
     @Bean
     CpuEmulator cpuEmulator(@Value("${NAND2TETRIS_TOOLS:}") String toolsPath) {
-        return new CpuEmulatorProcess(toolsPath);
+        CpuEmulator cpuEmulator = new CpuEmulatorProcess(toolsPath);
+        return cpuEmulator;
     }
 
     /** Creates the service that prepares isolated mapping programs and compares CPU results. */
     @Bean
     VmHackMappingValidationProgramService vmHackMappingValidationProgramService() {
-        return new VmHackMappingValidationProgramService(new ArithmeticMappingTestCaseService());
+        MappingRamPreparationService mappingRamPreparationService = new MappingRamPreparationService();
+        ArithmeticMappingTestCaseService arithmeticMappingTestCaseService =
+                new ArithmeticMappingTestCaseService(mappingRamPreparationService);
+        MemoryMappingTestCaseService memoryMappingTestCaseService =
+                new MemoryMappingTestCaseService(mappingRamPreparationService);
+        VmHackMappingValidationProgramService validationProgramService = new VmHackMappingValidationProgramService(
+                arithmeticMappingTestCaseService, memoryMappingTestCaseService);
+        return validationProgramService;
     }
 
     /** Connects compilation, execution and comparison for one submitted mapping. */
@@ -33,7 +43,8 @@ public class MappingValidationConfiguration {
             BinaryCompilerService binaryCompilerService,
             VmHackMappingValidationProgramService vmHackMappingValidationProgramService,
             CpuEmulator cpuEmulator) {
-        return new VmHackMappingValidationService(
+        VmHackMappingValidationService mappingValidationService = new VmHackMappingValidationService(
                 hackCompilerService, binaryCompilerService, vmHackMappingValidationProgramService, cpuEmulator);
+        return mappingValidationService;
     }
 }

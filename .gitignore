@@ -4,6 +4,7 @@
 
 # Build output and dependency caches
 .gradle/
+graphify-out/
 **/build/
 backend/src/test/resources/local-mappings/
 **/node_modules/

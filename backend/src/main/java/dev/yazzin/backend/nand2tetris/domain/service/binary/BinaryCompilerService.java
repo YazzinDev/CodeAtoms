@@ -21,15 +21,15 @@ public final class BinaryCompilerService {
     /** Returns rendered machine words or reports the Hack ROM limit. */
     public BinaryCompilationResult compile(RenderedHackProgram program, CompilationObserver observer) {
         BinaryEncodingResult binaryEncodingResult = binaryCompiler.compile(program, observer);
-        switch (binaryEncodingResult) {
+        BinaryCompilationResult compilationResult = switch (binaryEncodingResult) {
             case BinaryEncodingResult.Success success -> {
-                RenderedBinaryProgram binaryProgram =
-                        binaryTextRenderingService.render(success.instructions(), observer);
-                return new BinaryCompilationResult.Success(binaryProgram);
+                RenderedBinaryProgram binaryProgram = binaryTextRenderingService.render(success, observer);
+                yield new BinaryCompilationResult.Success(binaryProgram);
             }
             case BinaryEncodingResult.RomLimitExceeded ignored -> {
-                return new BinaryCompilationResult.RomLimitExceeded();
+                yield new BinaryCompilationResult.RomLimitExceeded();
             }
-        }
+        };
+        return compilationResult;
     }
 }

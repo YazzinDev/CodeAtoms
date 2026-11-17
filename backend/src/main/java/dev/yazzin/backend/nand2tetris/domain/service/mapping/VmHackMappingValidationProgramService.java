@@ -1,6 +1,8 @@
 package dev.yazzin.backend.nand2tetris.domain.service.mapping;
 
+import dev.yazzin.backend.nand2tetris.domain.compiler.hack.VmHackMappingCatalog;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
+import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
@@ -11,105 +13,175 @@ import dev.yazzin.backend.nand2tetris.domain.service.hack.HackTextRenderingServi
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
 /** Builds isolated mapping programs and compares their CPU results with the supplied test cases. */
 @RequiredArgsConstructor
 public final class VmHackMappingValidationProgramService {
+    private static final String PUSH_PATTERN_PREFIX = "push ";
+    private static final String POP_PATTERN_PREFIX = "pop ";
+    private static final String ARITHMETIC_MODULE_NAME = "MappingValidation";
+
     @NonNull
     private final ArithmeticMappingTestCaseService arithmeticMappingTestCaseService;
 
-    /** Selects the VM instruction and its RAM cases, rejecting unsupported commands and oversized templates. */
-    public MappingTestSuite createTestSuite(VmHackMapping mapping) {
+    @NonNull
+    private final MemoryMappingTestCaseService memoryMappingTestCaseService;
+
+    /** Validates the submitted template and selects concrete VM programs for its supported command variant. */
+    public List<RenderedVmModule> createTestPrograms(VmHackMapping mapping) {
         // Limit how much user code a validation request compiles.
         if (mapping.hack().size() > 1024
                 || mapping.hack().stream().mapToLong(String::length).sum() > 65536) {
             throw new InvalidVmHackMappingException("The mapping exceeds 1024 lines or 65536 characters.");
         }
 
-        // Select the instruction together with its cases so compilation and expectations use the same command.
-        String vmPattern = mapping.vm().strip();
-        return switch (vmPattern) {
-            case "add" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.ADD),
-                        arithmeticMappingTestCaseService.createAdditionCases());
-            case "sub" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.SUB),
-                        arithmeticMappingTestCaseService.createSubtractionCases());
-            case "and" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.AND),
-                        arithmeticMappingTestCaseService.createBitwiseAndCases());
-            case "or" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.OR),
-                        arithmeticMappingTestCaseService.createBitwiseOrCases());
-            case "neg" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.NEG),
-                        arithmeticMappingTestCaseService.createNegationCases());
-            case "not" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.NOT),
-                        arithmeticMappingTestCaseService.createBitwiseNotCases());
-            case "eq" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.EQ),
-                        arithmeticMappingTestCaseService.createEqualityCases());
-            case "lt" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.LT),
-                        arithmeticMappingTestCaseService.createLessThanCases());
-            case "gt" ->
-                createInstructionTestSuite(
-                        new VmInstruction.Arithmetic(VmArithmeticCommand.GT),
-                        arithmeticMappingTestCaseService.createGreaterThanCases());
+        String patternKey = VmHackMappingCatalog.validatedPatternKey(mapping);
+        List<VmModule> testModules = createVmTestModulesForPattern(patternKey, mapping.vm());
+
+        // Pair each test module with its rendered plain VM text for Hack compilation.
+        VmTextRenderingService vmTextRenderingService = new VmTextRenderingService();
+        List<RenderedVmModule> collectedTestModules = new ArrayList<>();
+        for (VmModule testModule : testModules) {
+            String vmText = vmTextRenderingService.render(testModule);
+            RenderedVmModule renderedTestModule = new RenderedVmModule(testModule, vmText);
+            collectedTestModules.add(renderedTestModule);
+        }
+        List<RenderedVmModule> renderedTestModules = List.copyOf(collectedTestModules);
+        return renderedTestModules;
+    }
+
+    /** Creates VM test modules for the validated mapping pattern. */
+    private List<VmModule> createVmTestModulesForPattern(String patternKey, String submittedPattern) {
+        if (patternKey.startsWith(PUSH_PATTERN_PREFIX) || patternKey.startsWith(POP_PATTERN_PREFIX)) {
+            List<VmModule> testModules = memoryMappingTestCaseService.createTestModules(patternKey);
+            return testModules;
+        }
+        VmArithmeticCommand command = switch (patternKey) {
+            case "add" -> VmArithmeticCommand.ADD;
+            case "sub" -> VmArithmeticCommand.SUB;
+            case "and" -> VmArithmeticCommand.AND;
+            case "or" -> VmArithmeticCommand.OR;
+            case "neg" -> VmArithmeticCommand.NEG;
+            case "not" -> VmArithmeticCommand.NOT;
+            case "eq" -> VmArithmeticCommand.EQ;
+            case "lt" -> VmArithmeticCommand.LT;
+            case "gt" -> VmArithmeticCommand.GT;
             default ->
                 throw new InvalidVmHackMappingException(
-                        "No semantic test cases are defined for VM pattern: " + vmPattern);
+                        "No test cases are defined for VM pattern: " + submittedPattern);
         };
+        VmInstruction testInstruction = new VmInstruction.Arithmetic(command);
+        List<VmInstruction> testInstructions = List.of(testInstruction);
+        VmModule testModule = new VmModule(ARITHMETIC_MODULE_NAME, testInstructions);
+        List<VmModule> testModules = List.of(testModule);
+        return testModules;
     }
 
-    /** Wraps one VM instruction in a program whose machine state is supplied directly by the test cases. */
-    private MappingTestSuite createInstructionTestSuite(VmInstruction vmInstruction, List<MappingTestCase> testCases) {
-        VmModule module = new VmModule("MappingValidation", List.of(vmInstruction));
-        RenderedVmModule vmModule = new RenderedVmModule(module, new VmTextRenderingService().render(module));
-        return new MappingTestSuite(vmModule, testCases);
-    }
+    /** Adds static allocation references before the entry and a stopping instruction after the mapping. */
+    public RenderedHackProgram prepareExecutionProgram(RenderedVmModule vmModule, RenderedHackProgram mappingProgram) {
+        // The CPU starts after these references. They only reserve distinct RAM cells during assembly.
+        VmModule testModule = vmModule.module();
+        List<String> staticSymbols = memoryMappingTestCaseService.staticFixtureSymbols(testModule);
+        List<HackInstruction> instructions = new ArrayList<>();
+        for (String staticSymbol : staticSymbols) {
+            HackInstruction allocationReference = new HackInstruction.Address(staticSymbol);
+            instructions.add(allocationReference);
+        }
+        instructions.addAll(mappingProgram.instructions());
 
-    /** Adds a final instruction so the CPU can stop at a known ROM address before executing it. */
-    public RenderedHackProgram appendExecutionBoundary(RenderedHackProgram mappingProgram) {
-        List<HackInstruction> instructions = new ArrayList<>(mappingProgram.instructions());
         // Even a template containing only labels needs a ROM word for the emulator to load.
-        instructions.add(new HackInstruction.Address("0"));
-        return new HackTextRenderingService().render(instructions, false, CompilationObserver.NONE);
+        HackInstruction stoppingInstruction = new HackInstruction.Address("0");
+        instructions.add(stoppingInstruction);
+        HackTextRenderingService hackTextRenderingService = new HackTextRenderingService();
+        RenderedHackProgram executionProgram =
+                hackTextRenderingService.render(instructions, false, CompilationObserver.NONE);
+        return executionProgram;
+    }
+
+    /** Creates RAM test cases and combines them with the compiled program in a test suite. */
+    public CompiledMappingTestSuite createCompiledTestSuite(
+            RenderedVmModule vmModule, RenderedBinaryProgram binaryProgram) {
+        VmModule testModule = vmModule.module();
+        List<String> staticSymbols = memoryMappingTestCaseService.staticFixtureSymbols(testModule);
+        Map<String, Integer> variableAddresses = binaryProgram.variableAddresses();
+        Set<String> allocatedVariableNames = variableAddresses.keySet();
+        if (!allocatedVariableNames.containsAll(staticSymbols)) {
+            throw new InvalidVmHackMappingException("Static test symbols must refer to RAM variables, not ROM labels.");
+        }
+
+        // Create test cases for the VM instruction, using static addresses for memory cases.
+        VmInstruction testInstruction = testModule.instructions().getFirst();
+        List<MappingTestCase> testCases = switch (testInstruction) {
+            case VmInstruction.Arithmetic arithmetic -> createArithmeticCases(arithmetic.command());
+            case VmInstruction.Push push -> memoryMappingTestCaseService.createTestCases(testModule, variableAddresses);
+            case VmInstruction.Pop pop -> memoryMappingTestCaseService.createTestCases(testModule, variableAddresses);
+            default -> throw new IllegalArgumentException("No test cases are defined for this VM instruction");
+        };
+        // Combine the compiled program, its entry address and the test cases.
+        int entryProgramCounter = staticSymbols.size();
+        CompiledMappingTestSuite testSuite =
+                new CompiledMappingTestSuite(binaryProgram, entryProgramCounter, testCases);
+        return testSuite;
+    }
+
+    /** Selects the RAM expectations that belong to the arithmetic instruction under test. */
+    private List<MappingTestCase> createArithmeticCases(VmArithmeticCommand command) {
+        List<MappingTestCase> testCases = switch (command) {
+            case ADD -> arithmeticMappingTestCaseService.createAdditionCases();
+            case SUB -> arithmeticMappingTestCaseService.createSubtractionCases();
+            case AND -> arithmeticMappingTestCaseService.createBitwiseAndCases();
+            case OR -> arithmeticMappingTestCaseService.createBitwiseOrCases();
+            case NEG -> arithmeticMappingTestCaseService.createNegationCases();
+            case NOT -> arithmeticMappingTestCaseService.createBitwiseNotCases();
+            case EQ -> arithmeticMappingTestCaseService.createEqualityCases();
+            case LT -> arithmeticMappingTestCaseService.createLessThanCases();
+            case GT -> arithmeticMappingTestCaseService.createGreaterThanCases();
+        };
+        return testCases;
     }
 
     /** Pairs each CPU execution with its test case and returns RAM comparisons and completion details. */
     public MappingValidationResult compareResults(
-            String vmPattern,
-            List<MappingTestCase> testCases,
-            List<CpuExecutionResult> executions,
-            int expectedProgramCounter) {
-        if (executions.size() != testCases.size()) {
+            String vmPattern, List<CompiledMappingTestSuite> testSuites, List<CpuExecutionResult> executions) {
+        int caseCount =
+                testSuites.stream().mapToInt(suite -> suite.cases().size()).sum();
+        if (executions.size() != caseCount) {
             throw new IllegalStateException("CPU result count does not match the mapping cases");
         }
 
-        // Compare each CPU execution with the RAM and completion requirements of its case.
+        // Results follow program order and then case order, with an exit address for each compiled program.
         List<MappingCaseResult> caseResults = new ArrayList<>();
-        for (int caseIndex = 0; caseIndex < testCases.size(); caseIndex++) {
-            MappingTestCase testCase = testCases.get(caseIndex);
-            CpuExecutionResult execution = executions.get(caseIndex);
-            MappingCaseResult caseResult = compareTestCase(testCase, execution, expectedProgramCounter);
-            caseResults.add(caseResult);
+        for (CompiledMappingTestSuite testSuite : testSuites) {
+            int firstExecutionIndex = caseResults.size();
+            int endExecutionIndex = firstExecutionIndex + testSuite.cases().size();
+            List<CpuExecutionResult> suiteExecutions = executions.subList(firstExecutionIndex, endExecutionIndex);
+            List<MappingCaseResult> suiteResults = compareSuiteResults(testSuite, suiteExecutions);
+            caseResults.addAll(suiteResults);
         }
 
         // A mapping passes only when every executed case passes.
         boolean passed = caseResults.stream().allMatch(MappingCaseResult::passed);
-        return new MappingValidationResult(vmPattern, passed, caseResults);
+        MappingValidationResult validationResult = new MappingValidationResult(vmPattern, passed, caseResults);
+        return validationResult;
+    }
+
+    /** Compares one program's cases using the exit address of that compiled program. */
+    private List<MappingCaseResult> compareSuiteResults(
+            CompiledMappingTestSuite testSuite, List<CpuExecutionResult> executionResults) {
+        int expectedProgramCounter = testSuite.program().instructions().size() - 1;
+        List<MappingCaseResult> caseResults = new ArrayList<>();
+        for (int caseIndex = 0; caseIndex < testSuite.cases().size(); caseIndex++) {
+            MappingTestCase testCase = testSuite.cases().get(caseIndex);
+            CpuExecutionResult executionResult = executionResults.get(caseIndex);
+            MappingCaseResult caseResult = compareTestCase(testCase, executionResult, expectedProgramCounter);
+            caseResults.add(caseResult);
+        }
+        List<MappingCaseResult> caseResultSnapshot = List.copyOf(caseResults);
+        return caseResultSnapshot;
     }
 
     /** Determines one case's outcome from its RAM comparisons and the CPU stopping position. */
@@ -124,7 +196,7 @@ public final class VmHackMappingValidationProgramService {
                 && ramChecks.stream()
                         .filter(check -> check.expectedValue() != null)
                         .allMatch(RamValueCheck::passed);
-        return new MappingCaseResult(
+        MappingCaseResult caseResult = new MappingCaseResult(
                 testCase.name(),
                 passed,
                 execution.stopReason(),
@@ -132,6 +204,7 @@ public final class VmHackMappingValidationProgramService {
                 execution.programCounter(),
                 execution.executedCycles(),
                 ramChecks);
+        return caseResult;
     }
 
     /** Compares every prepared RAM cell and leaves its outcome null when no final value is required. */
@@ -145,8 +218,10 @@ public final class VmHackMappingValidationProgramService {
             Integer expectedValue = testCase.expectedRamValues().get(address);
             int actualValue = execution.ramValues().get(address);
             Boolean passed = expectedValue == null ? null : actualValue == expectedValue;
-            ramChecks.add(new RamValueCheck(address, initialValue, expectedValue, actualValue, passed));
+            RamValueCheck ramCheck = new RamValueCheck(address, initialValue, expectedValue, actualValue, passed);
+            ramChecks.add(ramCheck);
         }
-        return List.copyOf(ramChecks);
+        List<RamValueCheck> ramCheckSnapshot = List.copyOf(ramChecks);
+        return ramCheckSnapshot;
     }
 }

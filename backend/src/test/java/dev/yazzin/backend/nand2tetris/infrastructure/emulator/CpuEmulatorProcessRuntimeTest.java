@@ -10,6 +10,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.binary.BinaryInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.CompiledMappingTestSuite;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.CpuExecutionResult;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
@@ -45,7 +46,8 @@ class CpuEmulatorProcessRuntimeTest {
                 Map.of(1, 402, 2, 0, 3, 0, 4, 0, 5, 0, 6, 0, 7, 0));
 
         // Act
-        List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(binaryProgram, List.of(firstCase, secondCase));
+        List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(
+                List.of(new CompiledMappingTestSuite(binaryProgram, 0, List.of(firstCase, secondCase))));
 
         // Assert
         assertThat(executions).hasSize(2).allSatisfy(execution -> {
@@ -66,20 +68,59 @@ class CpuEmulatorProcessRuntimeTest {
         // Arrange
         CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
         RenderedBinaryProgram binaryProgram =
-                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000");
+                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of());
         MappingTestCase testCase = new MappingTestCase("observation", Map.of(0, 258), Map.of(0, 258));
 
         // Act
         // Assert
         Thread.currentThread().interrupt();
         try {
-            assertThatThrownBy(() -> cpuEmulatorProcess.execute(binaryProgram, List.of(testCase)))
+            assertThatThrownBy(() -> cpuEmulatorProcess.execute(
+                            List.of(new CompiledMappingTestSuite(binaryProgram, 0, List.of(testCase)))))
                     .isInstanceOf(CpuEmulatorExecutionException.class)
                     .hasCauseInstanceOf(InterruptedException.class);
             assertThat(Thread.currentThread().isInterrupted()).isTrue();
         } finally {
             Thread.interrupted();
         }
+    }
+
+    @Test
+    @DisplayName("The shared CPU loads each program and starts after its allocation references")
+    void loadsProgramsWithTheirOwnEntryAndExit() {
+        // Arrange
+        CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
+        RenderedBinaryProgram firstProgram = createRamResetProbe();
+        MappingTestCase firstCase = new MappingTestCase("first-program", Map.of(0, 258), Map.of(0, 1));
+        List<HackInstruction> secondInstructions = List.of(
+                new HackInstruction.Address("7"),
+                new HackInstruction.Compute("M", "1", ""),
+                new HackInstruction.Address("1"),
+                new HackInstruction.Compute("M", "-1", ""),
+                new HackInstruction.Address("0"));
+        RenderedHackProgram secondHackProgram =
+                new HackTextRenderingService().render(secondInstructions, false, CompilationObserver.NONE);
+        BinaryCompilerService compiler =
+                new BinaryCompilerService(new BinaryCompiler(), new BinaryTextRenderingService());
+        RenderedBinaryProgram secondProgram = ((BinaryCompilationResult.Success)
+                        compiler.compile(secondHackProgram, CompilationObserver.NONE))
+                .binaryProgram();
+        MappingTestCase secondCase = new MappingTestCase("second-program", Map.of(1, 33, 7, 99), Map.of(1, -1, 7, 99));
+        List<CompiledMappingTestSuite> suites = List.of(
+                new CompiledMappingTestSuite(firstProgram, 0, List.of(firstCase)),
+                new CompiledMappingTestSuite(secondProgram, 2, List.of(secondCase)));
+
+        // Act
+        List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(suites);
+
+        // Assert
+        assertThat(executions)
+                .hasSize(2)
+                .allSatisfy(execution ->
+                        assertThat(execution.stopReason()).isEqualTo(CpuExecutionResult.StopReason.COMPLETED));
+        assertThat(executions).extracting(CpuExecutionResult::programCounter).containsExactly(42, 4);
+        assertThat(executions).extracting(CpuExecutionResult::executedCycles).containsExactly(42, 2);
+        assertThat(executions.getLast().ramValues()).containsExactlyInAnyOrderEntriesOf(Map.of(1, -1, 7, 99));
     }
 
     /** Copies prepared RAM, scratch RAM, heap, screen and keyboard cells into RAM[1..7], then overwrites each source. */

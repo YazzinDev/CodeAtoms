@@ -16,7 +16,8 @@ public final class BinaryCompiler {
         List<HackInstruction> instructions = program.instructions();
         HackAssemblySymbols hackAssemblySymbols = new HackAssemblySymbols(instructions);
         if (hackAssemblySymbols.romLimitExceeded()) {
-            return new BinaryEncodingResult.RomLimitExceeded();
+            BinaryEncodingResult romLimitResult = new BinaryEncodingResult.RomLimitExceeded();
+            return romLimitResult;
         }
         List<BinaryInstruction> words = new ArrayList<>();
         List<HackInstruction.Label> labelsAwaitingInstruction = new ArrayList<>();
@@ -37,7 +38,9 @@ public final class BinaryCompiler {
             }
             labelsAwaitingInstruction.clear();
         }
-        return new BinaryEncodingResult.Success(words);
+        BinaryEncodingResult.Success encodingResult =
+                new BinaryEncodingResult.Success(words, hackAssemblySymbols.variableAddresses());
+        return encodingResult;
     }
 
     /** Combines the fixed instruction prefix with the resolved address or C instruction fields. */

@@ -8,15 +8,17 @@ import java.util.Map;
 
 /** One assembly run's ROM labels and RAM variables. */
 final class HackAssemblySymbols {
-    private final Map<String, Integer> addresses = new HashMap<>();
+    private final Map<String, Integer> labelAndPredefinedAddresses = new HashMap<>();
+    private final Map<String, Integer> variableAddresses = new HashMap<>();
     private int nextVariableAddress = 16;
     private boolean romLimitExceeded;
 
     /** Registers predefined addresses and all labels before resolving forward references. */
     HackAssemblySymbols(List<HackInstruction> instructions) {
-        addresses.putAll(Map.of("SP", 0, "LCL", 1, "ARG", 2, "THIS", 3, "THAT", 4, "SCREEN", 16384, "KBD", 24576));
+        labelAndPredefinedAddresses.putAll(
+                Map.of("SP", 0, "LCL", 1, "ARG", 2, "THIS", 3, "THAT", 4, "SCREEN", 16384, "KBD", 24576));
         for (int register = 0; register < 16; register++) {
-            addresses.put("R" + register, register);
+            labelAndPredefinedAddresses.put("R" + register, register);
         }
         collectLabels(instructions);
     }
@@ -37,9 +39,10 @@ final class HackAssemblySymbols {
 
     /** Rejects duplicate and reserved names so label references stay unambiguous. */
     private void declareLabel(String name, int romAddress) {
-        if (addresses.putIfAbsent(name, romAddress) != null) {
+        if (labelAndPredefinedAddresses.containsKey(name)) {
             throw new HackAssemblyException("Duplicate or reserved Hack label '" + name + "'.");
         }
+        labelAndPredefinedAddresses.put(name, romAddress);
     }
 
     /** Reports whether instructions or labels exceed the Hack ROM address range. */
@@ -50,17 +53,34 @@ final class HackAssemblySymbols {
     /** Allocates unknown RAM symbols in first-use order after all ROM labels are known. */
     int resolve(String operand) {
         if (operand.matches("[0-9]+")) {
-            return Integer.parseInt(operand);
+            int literalAddress = Integer.parseInt(operand);
+            return literalAddress;
         }
-        Integer existing = addresses.get(operand);
-        if (existing != null) {
-            return existing;
+
+        // Labels and predefined registers already have addresses before variables are allocated.
+        Integer predefinedOrLabelAddress = labelAndPredefinedAddresses.get(operand);
+        if (predefinedOrLabelAddress != null) {
+            return predefinedOrLabelAddress;
         }
+        Integer variableAddress = variableAddresses.get(operand);
+        if (variableAddress != null) {
+            return variableAddress;
+        }
+
         if (nextVariableAddress >= 16384) {
             throw new HackAssemblyException("Hack variables exceed RAM addresses 16 through 16383.");
         }
         int address = nextVariableAddress++;
-        addresses.put(operand, address);
+        variableAddresses.put(operand, address);
         return address;
+    }
+
+    /**
+     * Returns allocated RAM variable addresses, excluding ROM labels and predefined registers.
+     * Mapping tests use these addresses to prepare and check the RAM cells of static variables.
+     */
+    Map<String, Integer> variableAddresses() {
+        Map<String, Integer> variableAddressSnapshot = Map.copyOf(variableAddresses);
+        return variableAddressSnapshot;
     }
 }

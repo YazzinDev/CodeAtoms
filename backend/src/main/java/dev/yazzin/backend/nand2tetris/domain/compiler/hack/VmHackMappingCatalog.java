@@ -48,19 +48,25 @@ public final class VmHackMappingCatalog {
     public static boolean isComplete(List<VmHackMapping> vmHackMappings) {
         Set<String> submittedPatterns = new HashSet<>();
         for (VmHackMapping mapping : vmHackMappings) {
-            MappingTemplate mappingTemplate;
-            try {
-                mappingTemplate = new MappingTemplate(mapping);
-            } catch (IllegalArgumentException exception) {
-                throw new InvalidVmHackMappingException(
-                        "Invalid mapping '" + mapping.vm() + "': " + exception.getMessage(), exception);
-            }
-            String pattern = mappingTemplate.vmPatternKey();
-            if (!REQUIRED_PATTERNS.contains(pattern) || submittedPatterns.contains(pattern)) {
+            String patternKey = validatedPatternKey(mapping);
+            if (!REQUIRED_PATTERNS.contains(patternKey) || submittedPatterns.contains(patternKey)) {
                 throw new InvalidVmHackMappingException("Unknown or duplicate VM mapping: " + mapping.vm());
             }
-            submittedPatterns.add(pattern);
+            submittedPatterns.add(patternKey);
         }
-        return submittedPatterns.equals(REQUIRED_PATTERNS);
+        boolean complete = submittedPatterns.equals(REQUIRED_PATTERNS);
+        return complete;
+    }
+
+    /** Validates one template and identifies its VM variant independently of parameter names. */
+    public static String validatedPatternKey(VmHackMapping mapping) {
+        try {
+            MappingTemplate mappingTemplate = new MappingTemplate(mapping);
+            String patternKey = mappingTemplate.vmPatternKey();
+            return patternKey;
+        } catch (IllegalArgumentException exception) {
+            throw new InvalidVmHackMappingException(
+                    "Invalid mapping '" + mapping.vm() + "': " + exception.getMessage(), exception);
+        }
     }
 }

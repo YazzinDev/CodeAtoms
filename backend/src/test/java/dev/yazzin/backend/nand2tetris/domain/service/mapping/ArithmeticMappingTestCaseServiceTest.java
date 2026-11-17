@@ -17,7 +17,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Addition expectations follow signed 16-bit sums and preserve surrounding VM storage")
     void definesAdditionExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createAdditionCases();
@@ -38,7 +39,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Subtraction expectations follow left minus right with signed 16-bit overflow")
     void definesSubtractionExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createSubtractionCases();
@@ -59,7 +61,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("AND expectations keep only shared bits and consume one stack word")
     void definesBitwiseAndExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createBitwiseAndCases();
@@ -79,7 +82,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("OR expectations keep bits from either operand and consume one stack word")
     void definesBitwiseOrExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createBitwiseOrCases();
@@ -99,7 +103,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Negation expectations preserve stack depth and wrap the minimum signed word")
     void definesNegationExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createNegationCases();
@@ -118,7 +123,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("NOT expectations invert every bit while preserving stack depth")
     void definesBitwiseNotExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createBitwiseNotCases();
@@ -137,7 +143,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Equality checks every pair of negative, zero, positive and boundary values")
     void definesEqualityExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createEqualityCases();
@@ -159,7 +166,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Less-than expectations use signed ordering even when subtraction would overflow")
     void definesLessThanExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createLessThanCases();
@@ -181,7 +189,8 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Greater-than expectations use signed ordering even when subtraction would overflow")
     void definesGreaterThanExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service = new ArithmeticMappingTestCaseService();
+        ArithmeticMappingTestCaseService service =
+                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
 
         // Act
         List<MappingTestCase> cases = service.createGreaterThanCases();

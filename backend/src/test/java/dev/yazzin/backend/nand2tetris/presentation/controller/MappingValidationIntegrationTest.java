@@ -29,7 +29,35 @@ class MappingValidationIntegrationTest {
     private ObjectMapper objectMapper;
 
     @ParameterizedTest
-    @ValueSource(strings = {"add", "sub", "and", "or", "neg", "not", "eq", "lt", "gt"})
+    @ValueSource(
+            strings = {
+                "add",
+                "sub",
+                "and",
+                "or",
+                "neg",
+                "not",
+                "eq",
+                "lt",
+                "gt",
+                "push constant {value}",
+                "push local {index}",
+                "push argument {index}",
+                "push this {index}",
+                "push that {index}",
+                "push temp {index}",
+                "push pointer 0",
+                "push pointer 1",
+                "push static {index}",
+                "pop local {index}",
+                "pop argument {index}",
+                "pop this {index}",
+                "pop that {index}",
+                "pop temp {index}",
+                "pop pointer 0",
+                "pop pointer 1",
+                "pop static {index}"
+            })
     @DisplayName("Supported templates report unavailable tools instead of approval")
     void reportsMissingTools(String vmPattern) throws Exception {
         // Arrange
@@ -61,15 +89,28 @@ class MappingValidationIntegrationTest {
     @DisplayName("Mappings without a semantic case group are rejected")
     void rejectsUnsupportedVariant() throws Exception {
         // Arrange
-        VmHackMappingDto mapping = new VmHackMappingDto("push constant {value}", List.of("@0"));
+        VmHackMappingDto mapping = new VmHackMappingDto("goto {label}", List.of("@0"));
 
         // Act
         MockHttpServletResponse response = validate(mapping);
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(422);
-        assertThat(response.getContentAsString())
-                .contains("No semantic test cases are defined", "push constant {value}");
+        assertThat(response.getContentAsString()).contains("No test cases are defined", "goto {label}");
+    }
+
+    @Test
+    @DisplayName("A static variable cannot be replaced by a ROM label in the submitted template")
+    void rejectsStaticVariableDeclaredAsLabel() throws Exception {
+        // Arrange
+        VmHackMappingDto mapping = new VmHackMappingDto("push static {index}", List.of("(Main.{index})", "@0"));
+
+        // Act
+        MockHttpServletResponse response = validate(mapping);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(response.getContentAsString()).contains("Static test symbols must refer to RAM variables");
     }
 
     /** Exercises actual template compilation while the CPU installation is explicitly absent. */

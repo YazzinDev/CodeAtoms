@@ -7,10 +7,12 @@ import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.*;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.VmHackMappingValidationProgramService;
+import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
@@ -32,29 +34,45 @@ public final class VmHackMappingValidationService {
 
     /** Runs the submitted mapping's test suite and returns expected RAM values alongside actual CPU results. */
     public MappingValidationResult validate(VmHackMapping mapping) {
-        // Keep the instruction under test and its expected behavior together.
-        MappingTestSuite testSuite = vmHackMappingValidationProgramService.createTestSuite(mapping);
+        List<RenderedVmModule> testPrograms = vmHackMappingValidationProgramService.createTestPrograms(mapping);
+        List<CompiledMappingTestSuite> testSuites = new ArrayList<>();
+        for (RenderedVmModule testProgram : testPrograms) {
+            CompiledMappingTestSuite testSuite = compileTestSuite(testProgram, mapping);
+            testSuites.add(testSuite);
+        }
 
-        // Compile one program shared by the suite's RAM cases.
-        RenderedHackProgram mappingProgram = hackCompilerService.compileMapping(testSuite.vmModule(), mapping);
+        // All programs share one CPU process, with fresh RAM for every case.
+        List<CpuExecutionResult> executions = cpuEmulator.execute(testSuites);
+        String vmPattern = mapping.vm().strip();
+        MappingValidationResult validationResult =
+                vmHackMappingValidationProgramService.compareResults(vmPattern, testSuites, executions);
+        return validationResult;
+    }
+
+    /** Compiles a VM test program and creates its test suite. */
+    private CompiledMappingTestSuite compileTestSuite(RenderedVmModule testProgram, VmHackMapping mapping) {
+        // Compile the mapping to Hack instructions.
+        RenderedHackProgram mappingProgram = hackCompilerService.compileMapping(testProgram, mapping);
+
+        // Prepare and compile the executable program.
         RenderedHackProgram executableProgram =
-                vmHackMappingValidationProgramService.appendExecutionBoundary(mappingProgram);
+                vmHackMappingValidationProgramService.prepareExecutionProgram(testProgram, mappingProgram);
         RenderedBinaryProgram binaryProgram = compileBinaryProgram(executableProgram);
 
-        // Execute the mapping with prepared RAM, then compare the observed values with the expected values.
-        List<CpuExecutionResult> executions = cpuEmulator.execute(binaryProgram, testSuite.cases());
-        // The extra instruction after the mapping marks where the CPU must stop before executing it.
-        int expectedProgramCounter = binaryProgram.instructions().size() - 1;
-        return vmHackMappingValidationProgramService.compareResults(
-                mapping.vm().strip(), testSuite.cases(), executions, expectedProgramCounter);
+        // Create the test suite for the compiled program.
+        CompiledMappingTestSuite testSuite =
+                vmHackMappingValidationProgramService.createCompiledTestSuite(testProgram, binaryProgram);
+        return testSuite;
     }
 
     /** Assembles the Hack test program and rejects output that does not fit in ROM. */
     private RenderedBinaryProgram compileBinaryProgram(RenderedHackProgram program) {
-        return switch (binaryCompilerService.compile(program, CompilationObserver.NONE)) {
+        BinaryCompilationResult compilationResult = binaryCompilerService.compile(program, CompilationObserver.NONE);
+        RenderedBinaryProgram binaryProgram = switch (compilationResult) {
             case BinaryCompilationResult.Success success -> success.binaryProgram();
             case BinaryCompilationResult.RomLimitExceeded ignored ->
                 throw new InvalidVmHackMappingException("The mapping exceeds the Hack ROM capacity.");
         };
+        return binaryProgram;
     }
 }

@@ -58,6 +58,7 @@ import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -76,7 +77,7 @@ class CompilationServiceTest {
     private final HackCompilerService hack = mock(HackCompilerService.class);
     private final VmProgram program = new VmProgram(List.of(), List.of());
     private final BinaryCompilerService binary = mock(BinaryCompilerService.class);
-    private final RenderedBinaryProgram renderedBinaryProgram = new RenderedBinaryProgram(List.of(), "");
+    private final RenderedBinaryProgram renderedBinaryProgram = new RenderedBinaryProgram(List.of(), "", Map.of());
     private final CompilationService service = new CompilationService(
             compilerService,
             vmCompiler,
