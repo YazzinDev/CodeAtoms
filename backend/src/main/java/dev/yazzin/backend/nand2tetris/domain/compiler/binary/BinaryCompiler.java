@@ -7,6 +7,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /** Resolves labels before encoding A and C instructions in their original order. */
 public final class BinaryCompiler {
@@ -38,8 +39,10 @@ public final class BinaryCompiler {
             }
             labelsAwaitingInstruction.clear();
         }
+        Map<String, Integer> variableAddresses = hackAssemblySymbols.variableAddresses();
+        Map<String, Integer> labelAddresses = hackAssemblySymbols.labelAddresses();
         BinaryEncodingResult.Success encodingResult =
-                new BinaryEncodingResult.Success(words, hackAssemblySymbols.variableAddresses());
+                new BinaryEncodingResult.Success(words, variableAddresses, labelAddresses);
         return encodingResult;
     }
 

@@ -61,7 +61,7 @@ public final class BranchMappingTestCaseService {
 
         // Declare the jump target unless the tested command already declares that label.
         List<VmInstruction> instructions = new ArrayList<>();
-        instructions.add(testInstruction);
+        instructions.add(testInstruction); // Tested instruction is always added at first
         if (!(testInstruction instanceof VmInstruction.Label)) {
             VmInstruction targetDeclaration = new VmInstruction.Label(targetLabel);
             instructions.add(targetDeclaration);

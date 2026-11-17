@@ -129,7 +129,8 @@ class CompilationTraceAssemblyServiceTest {
                 renderedOptimizedJack,
                 new PreparedVmProgram(List.of(renderedVmModule), false),
                 Optional.of(new RenderedHackProgram(List.of(), "", false)),
-                Optional.of(new BinaryCompilationResult.Success(new RenderedBinaryProgram(List.of(), "", Map.of()))),
+                Optional.of(new BinaryCompilationResult.Success(
+                        new RenderedBinaryProgram(List.of(), "", Map.of(), Map.of()))),
                 observer.assembleCompilationObservations());
     }
 

@@ -84,19 +84,12 @@ public final class CpuEmulatorWorker {
         int entryPc = Integer.parseInt(caseInputs.getProperty(casePrefix + "entryPc"));
         int stopPc = Integer.parseInt(caseInputs.getProperty(casePrefix + "stopPc"));
         int cycleLimit = Integer.parseInt(caseInputs.getProperty("cycleLimit"));
-        int executedCycles = executeUntilExit(cpu, entryPc, stopPc, cycleLimit);
-        int actualPc = Integer.parseInt(cpu.getValue("PC"));
+        ExecutionOutcome executionOutcome = executeUntilExit(cpu, entryPc, stopPc, cycleLimit);
 
-        // Reaching stopPc means the mapping finished. Other stopping points must remain failed cases.
-        String stopReason = "INVALID_PC";
-        if (actualPc == stopPc) {
-            stopReason = "COMPLETED";
-        } else if (actualPc >= entryPc && actualPc < stopPc && executedCycles == cycleLimit) {
-            stopReason = "CYCLE_LIMIT_EXCEEDED";
-        }
-        caseResults.setProperty(casePrefix + "stopReason", stopReason);
-        caseResults.setProperty(casePrefix + "pc", Integer.toString(actualPc));
-        caseResults.setProperty(casePrefix + "cycles", Integer.toString(executedCycles));
+        // Program errors belong to this case. The next case receives a freshly reset machine.
+        caseResults.setProperty(casePrefix + "stopReason", executionOutcome.stopReason());
+        caseResults.setProperty(casePrefix + "pc", Integer.toString(executionOutcome.programCounter()));
+        caseResults.setProperty(casePrefix + "cycles", Integer.toString(executionOutcome.executedCycles()));
         readRamValues(cpu, caseInputs.getProperty(casePrefix + "addresses"), casePrefix, caseResults);
     }
 
@@ -127,19 +120,35 @@ public final class CpuEmulatorWorker {
     }
 
     /**
-     * Runs CPU cycles until PC reaches the stop address, leaves the program or exhausts the cycle limit.
+     * Runs CPU cycles until the program stops, exhausts its cycle limit or attempts an invalid operation.
      * The instruction at the stop address is not executed.
      */
-    private static int executeUntilExit(CPUEmulator cpu, int entryPc, int stopPc, int cycleLimit)
-            throws CommandException, ProgramException, VariableException {
+    private static ExecutionOutcome executeUntilExit(CPUEmulator cpu, int entryPc, int stopPc, int cycleLimit)
+            throws CommandException, VariableException {
         int executedCycles = 0;
         int programCounter = Integer.parseInt(cpu.getValue("PC"));
         while (programCounter >= entryPc && programCounter < stopPc && executedCycles < cycleLimit) {
-            cpu.doCommand(new String[] {"ticktock"});
+            try {
+                cpu.doCommand(new String[] {"ticktock"});
+            } catch (ProgramException exception) {
+                int failedProgramCounter = Integer.parseInt(cpu.getValue("PC"));
+                ExecutionOutcome failedExecution =
+                        new ExecutionOutcome("PROGRAM_ERROR", failedProgramCounter, executedCycles);
+                return failedExecution;
+            }
             executedCycles++;
             programCounter = Integer.parseInt(cpu.getValue("PC"));
         }
-        return executedCycles;
+
+        // Only the exact stopping address counts as successful completion.
+        String stopReason = "INVALID_PC";
+        if (programCounter == stopPc) {
+            stopReason = "COMPLETED";
+        } else if (programCounter >= entryPc && programCounter < stopPc && executedCycles == cycleLimit) {
+            stopReason = "CYCLE_LIMIT_EXCEEDED";
+        }
+        ExecutionOutcome executionOutcome = new ExecutionOutcome(stopReason, programCounter, executedCycles);
+        return executionOutcome;
     }
 
     /** Records observed RAM values by address so the backend can compare the correct cells. */
@@ -150,4 +159,7 @@ public final class CpuEmulatorWorker {
             caseResults.setProperty(casePrefix + "ram." + address, cpu.getValue("RAM[" + address + "]"));
         }
     }
+
+    /** Keeps one CPU run's stopping reason, observed position and completed cycle count together. */
+    private record ExecutionOutcome(String stopReason, int programCounter, int executedCycles) {}
 }

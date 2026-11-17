@@ -77,7 +77,8 @@ class CompilationServiceTest {
     private final HackCompilerService hack = mock(HackCompilerService.class);
     private final VmProgram program = new VmProgram(List.of(), List.of());
     private final BinaryCompilerService binary = mock(BinaryCompilerService.class);
-    private final RenderedBinaryProgram renderedBinaryProgram = new RenderedBinaryProgram(List.of(), "", Map.of());
+    private final RenderedBinaryProgram renderedBinaryProgram =
+            new RenderedBinaryProgram(List.of(), "", Map.of(), Map.of());
     private final CompilationService service = new CompilationService(
             compilerService,
             vmCompiler,

@@ -10,6 +10,7 @@ import java.util.Map;
 final class HackAssemblySymbols {
     private final Map<String, Integer> labelAndPredefinedAddresses = new HashMap<>();
     private final Map<String, Integer> variableAddresses = new HashMap<>();
+    private final Map<String, Integer> labelAddresses = new HashMap<>();
     private int nextVariableAddress = 16;
     private boolean romLimitExceeded;
 
@@ -43,6 +44,7 @@ final class HackAssemblySymbols {
             throw new HackAssemblyException("Duplicate or reserved Hack label '" + name + "'.");
         }
         labelAndPredefinedAddresses.put(name, romAddress);
+        labelAddresses.put(name, romAddress);
     }
 
     /** Reports whether instructions or labels exceed the Hack ROM address range. */
@@ -82,5 +84,11 @@ final class HackAssemblySymbols {
     Map<String, Integer> variableAddresses() {
         Map<String, Integer> variableAddressSnapshot = Map.copyOf(variableAddresses);
         return variableAddressSnapshot;
+    }
+
+    /** Supplies resolved ROM targets so mapping tests can prepare saved return addresses. */
+    Map<String, Integer> labelAddresses() {
+        Map<String, Integer> labelAddressSnapshot = Map.copyOf(labelAddresses);
+        return labelAddressSnapshot;
     }
 }

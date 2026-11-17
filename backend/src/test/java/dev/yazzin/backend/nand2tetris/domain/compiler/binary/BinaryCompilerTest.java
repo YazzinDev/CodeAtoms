@@ -129,6 +129,8 @@ class BinaryCompilerTest {
                 .extracting(BinaryInstruction::value)
                 .containsExactly(4, 0b1110101010000111, 16, 17, 16, 2, 4);
         assertThat(binary.variableAddresses()).containsExactlyInAnyOrderEntriesOf(Map.of("Main.0", 16, "Helper.0", 17));
+        assertThat(binary.labelAddresses())
+                .containsExactlyInAnyOrderEntriesOf(Map.of("START", 2, "END", 4, "ALIAS", 4));
     }
 
     @Test
@@ -153,6 +155,7 @@ class BinaryCompilerTest {
                 .extracting(BinaryInstruction::value)
                 .containsExactly(0, 1, 2, 3, 4, 16384, 24576, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16);
         assertThat(binary.variableAddresses()).containsExactlyInAnyOrderEntriesOf(Map.of("Main.0", 16));
+        assertThat(binary.labelAddresses()).isEmpty();
     }
 
     @Test

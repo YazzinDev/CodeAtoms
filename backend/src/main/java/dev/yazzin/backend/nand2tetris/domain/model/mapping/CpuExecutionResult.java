@@ -20,6 +20,7 @@ public record CpuExecutionResult(
     public enum StopReason {
         COMPLETED,
         CYCLE_LIMIT_EXCEEDED,
-        INVALID_PC
+        INVALID_PC,
+        PROGRAM_ERROR
     }
 }

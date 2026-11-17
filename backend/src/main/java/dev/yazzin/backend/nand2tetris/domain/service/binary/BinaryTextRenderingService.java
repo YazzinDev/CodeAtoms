@@ -6,6 +6,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.List;
+import java.util.Map;
 
 /** Writes one 16-bit word per line in the standard .hack format. */
 public final class BinaryTextRenderingService {
@@ -25,8 +26,11 @@ public final class BinaryTextRenderingService {
         if (!text.isEmpty()) {
             text.setLength(text.length() - 1);
         }
+        String binaryText = text.toString();
+        Map<String, Integer> variableAddresses = encoding.variableAddresses();
+        Map<String, Integer> labelAddresses = encoding.labelAddresses();
         RenderedBinaryProgram renderedBinaryProgram =
-                new RenderedBinaryProgram(instructions, text.toString(), encoding.variableAddresses());
+                new RenderedBinaryProgram(instructions, binaryText, variableAddresses, labelAddresses);
         observer.binaryProgramRendered(renderedBinaryProgram);
         return renderedBinaryProgram;
     }

@@ -8,11 +8,14 @@ import lombok.NonNull;
 public sealed interface BinaryEncodingResult {
     record Success(
             @NonNull List<BinaryInstruction> instructions,
-            @NonNull Map<String, Integer> variableAddresses) implements BinaryEncodingResult {
-        /** Keeps encoded instructions and allocated RAM addresses stable while the binary text is rendered. */
+            @NonNull Map<String, Integer> variableAddresses,
+            @NonNull Map<String, Integer> labelAddresses)
+            implements BinaryEncodingResult {
+        /** Keeps encoded instructions, RAM variables and ROM labels stable while the binary text is rendered. */
         public Success {
             instructions = List.copyOf(instructions);
             variableAddresses = Map.copyOf(variableAddresses);
+            labelAddresses = Map.copyOf(labelAddresses);
         }
     }
 

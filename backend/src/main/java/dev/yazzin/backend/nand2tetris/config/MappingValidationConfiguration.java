@@ -6,6 +6,8 @@ import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryCompilerServic
 import dev.yazzin.backend.nand2tetris.domain.service.hack.HackCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.ArithmeticMappingTestCaseService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.BranchMappingTestCaseService;
+import dev.yazzin.backend.nand2tetris.domain.service.mapping.FunctionMappingProgramService;
+import dev.yazzin.backend.nand2tetris.domain.service.mapping.FunctionMappingTestCaseService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingRamPreparationService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.MemoryMappingTestCaseService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.VmHackMappingValidationProgramService;
@@ -34,8 +36,15 @@ public class MappingValidationConfiguration {
                 new MemoryMappingTestCaseService(mappingRamPreparationService);
         BranchMappingTestCaseService branchMappingTestCaseService =
                 new BranchMappingTestCaseService(mappingRamPreparationService);
+        FunctionMappingTestCaseService functionMappingTestCaseService =
+                new FunctionMappingTestCaseService(mappingRamPreparationService);
+        FunctionMappingProgramService functionMappingProgramService = new FunctionMappingProgramService();
         VmHackMappingValidationProgramService validationProgramService = new VmHackMappingValidationProgramService(
-                arithmeticMappingTestCaseService, memoryMappingTestCaseService, branchMappingTestCaseService);
+                arithmeticMappingTestCaseService,
+                memoryMappingTestCaseService,
+                branchMappingTestCaseService,
+                functionMappingTestCaseService,
+                functionMappingProgramService);
         return validationProgramService;
     }
 

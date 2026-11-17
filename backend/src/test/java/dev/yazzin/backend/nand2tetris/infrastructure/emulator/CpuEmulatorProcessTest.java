@@ -25,7 +25,7 @@ class CpuEmulatorProcessTest {
         // Arrange
         CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(directory.toString());
         RenderedBinaryProgram binaryProgram =
-                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of());
+                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of(), Map.of());
         MappingTestCase testCase = new MappingTestCase("observation", Map.of(0, 258), Map.of(0, 258));
 
         // Act

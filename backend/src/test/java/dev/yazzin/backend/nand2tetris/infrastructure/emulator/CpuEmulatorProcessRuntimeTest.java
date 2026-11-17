@@ -31,6 +31,44 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @DisplayName("Packaged CPU worker execution")
 class CpuEmulatorProcessRuntimeTest {
     @Test
+    @DisplayName("An invalid memory access fails one case while the next case executes normally")
+    void continuesAfterProgramError() {
+        // Arrange
+        CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
+        HackInstruction pointerReference = new HackInstruction.Address("1");
+        HackInstruction loadAddress = new HackInstruction.Compute("A", "M", "");
+        HackInstruction readMemory = new HackInstruction.Compute("D", "M", "");
+        HackInstruction stoppingInstruction = new HackInstruction.Address("0");
+        List<HackInstruction> instructions = List.of(pointerReference, loadAddress, readMemory, stoppingInstruction);
+        HackTextRenderingService hackTextRenderingService = new HackTextRenderingService();
+        RenderedHackProgram hackProgram =
+                hackTextRenderingService.render(instructions, false, CompilationObserver.NONE);
+        BinaryCompiler binaryCompiler = new BinaryCompiler();
+        BinaryTextRenderingService binaryTextRenderingService = new BinaryTextRenderingService();
+        BinaryCompilerService binaryCompilerService =
+                new BinaryCompilerService(binaryCompiler, binaryTextRenderingService);
+        BinaryCompilationResult.Success compilationResult =
+                (BinaryCompilationResult.Success) binaryCompilerService.compile(hackProgram, CompilationObserver.NONE);
+        RenderedBinaryProgram binaryProgram = compilationResult.binaryProgram();
+        MappingTestCase invalidCase = new MappingTestCase("invalid-address", Map.of(1, -1), Map.of(1, -1));
+        MappingTestCase validCase = new MappingTestCase("valid-address", Map.of(1, 5, 5, 99), Map.of(1, 5, 5, 99));
+        List<MappingTestCase> testCases = List.of(invalidCase, validCase);
+        CompiledMappingTestSuite testSuite = new CompiledMappingTestSuite(binaryProgram, 0, testCases);
+        List<CompiledMappingTestSuite> testSuites = List.of(testSuite);
+
+        // Act
+        List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(testSuites);
+
+        // Assert
+        assertThat(executions).hasSize(2);
+        assertThat(executions.getFirst().stopReason()).isEqualTo(CpuExecutionResult.StopReason.PROGRAM_ERROR);
+        assertThat(executions.getFirst().executedCycles()).isEqualTo(2);
+        assertThat(executions.getLast().stopReason()).isEqualTo(CpuExecutionResult.StopReason.COMPLETED);
+        assertThat(executions.getLast().programCounter()).isEqualTo(3);
+        assertThat(executions.getLast().ramValues()).containsEntry(1, 5).containsEntry(5, 99);
+    }
+
+    @Test
     @DisplayName("Each case receives fresh RAM and its own initial values on the reused CPU")
     void resetsRamBetweenCases() {
         // Arrange
@@ -68,7 +106,7 @@ class CpuEmulatorProcessRuntimeTest {
         // Arrange
         CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
         RenderedBinaryProgram binaryProgram =
-                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of());
+                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of(), Map.of());
         MappingTestCase testCase = new MappingTestCase("observation", Map.of(0, 258), Map.of(0, 258));
 
         // Act

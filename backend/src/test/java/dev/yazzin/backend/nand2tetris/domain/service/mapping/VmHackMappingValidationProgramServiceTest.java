@@ -36,8 +36,15 @@ class VmHackMappingValidationProgramServiceTest {
             new MemoryMappingTestCaseService(mappingRamPreparationService);
     private final BranchMappingTestCaseService branchMappingTestCaseService =
             new BranchMappingTestCaseService(mappingRamPreparationService);
+    private final FunctionMappingTestCaseService functionMappingTestCaseService =
+            new FunctionMappingTestCaseService(mappingRamPreparationService);
+    private final FunctionMappingProgramService functionMappingProgramService = new FunctionMappingProgramService();
     private final VmHackMappingValidationProgramService service = new VmHackMappingValidationProgramService(
-            arithmeticMappingTestCaseService, memoryMappingTestCaseService, branchMappingTestCaseService);
+            arithmeticMappingTestCaseService,
+            memoryMappingTestCaseService,
+            branchMappingTestCaseService,
+            functionMappingTestCaseService,
+            functionMappingProgramService);
 
     @ParameterizedTest
     @CsvSource({
@@ -113,7 +120,7 @@ class VmHackMappingValidationProgramServiceTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"CYCLE_LIMIT_EXCEEDED, 0", "INVALID_PC, 10", "COMPLETED, 8"})
+    @CsvSource({"CYCLE_LIMIT_EXCEEDED, 0", "INVALID_PC, 10", "PROGRAM_ERROR, 3", "COMPLETED, 8"})
     @DisplayName("Matching RAM cannot pass without completion at the expected exit")
     void rejectsIncorrectExecutionEnd(CpuExecutionResult.StopReason stopReason, int actualProgramCounter) {
         // Arrange
@@ -153,16 +160,14 @@ class VmHackMappingValidationProgramServiceTest {
     }
 
     @Test
-    @DisplayName("Only a mapping with a defined case group can be validated")
-    void rejectsOtherVmCommands() {
+    @DisplayName("Unknown VM commands are rejected before creating test programs")
+    void rejectsUnknownVmCommands() {
         // Arrange
-        VmHackMapping mapping = new VmHackMapping("function {name} {locals}", List.of("@0"));
+        VmHackMapping mapping = new VmHackMapping("unknown", List.of("@0"));
 
         // Act
         // Assert
-        assertThatThrownBy(() -> service.createTestPrograms(mapping))
-                .isInstanceOf(InvalidVmHackMappingException.class)
-                .hasMessageContaining("No test cases are defined", "function {name} {locals}");
+        assertThatThrownBy(() -> service.createTestPrograms(mapping)).isInstanceOf(InvalidVmHackMappingException.class);
     }
 
     @Test
@@ -254,7 +259,7 @@ class VmHackMappingValidationProgramServiceTest {
     /** Supplies a program length for comparison tests without depending on any mapping solution. */
     private RenderedBinaryProgram binaryProgram(int instructionCount) {
         RenderedBinaryProgram binaryProgram = new RenderedBinaryProgram(
-                Collections.nCopies(instructionCount, new BinaryInstruction(0)), "", Map.of());
+                Collections.nCopies(instructionCount, new BinaryInstruction(0)), "", Map.of(), Map.of());
         return binaryProgram;
     }
 

@@ -30,6 +30,12 @@ public final class VmHackMappingValidationProgramService {
     @NonNull
     private final BranchMappingTestCaseService branchMappingTestCaseService;
 
+    @NonNull
+    private final FunctionMappingTestCaseService functionMappingTestCaseService;
+
+    @NonNull
+    private final FunctionMappingProgramService functionMappingProgramService;
+
     /** Validates the submitted template and selects concrete VM programs for its supported command variant. */
     public List<RenderedVmModule> createTestPrograms(VmHackMapping mapping) {
         // Limit how much user code a validation request compiles.
@@ -67,6 +73,10 @@ public final class VmHackMappingValidationProgramService {
             List<VmModule> testModules = arithmeticMappingTestCaseService.createTestModules(patternKey);
             return testModules;
         }
+        if (FunctionMappingTestCaseService.SUPPORTED_PATTERNS.contains(patternKey)) {
+            List<VmModule> testModules = functionMappingTestCaseService.createTestModules(patternKey);
+            return testModules;
+        }
         throw new InvalidVmHackMappingException("No test cases are defined for VM pattern: " + submittedPattern);
     }
 
@@ -81,7 +91,7 @@ public final class VmHackMappingValidationProgramService {
             instructions.add(allocationReference);
         }
 
-        // Branch programs record their executed path in addition to checking the mapping's RAM effect.
+        // Branch and function programs check execution paths alongside the mapping's RAM effect.
         VmInstruction testInstruction = testModule.instructions().getFirst();
         List<HackInstruction> mappingInstructions = mappingProgram.instructions();
         List<HackInstruction> testInstructions = switch (testInstruction) {
@@ -91,6 +101,12 @@ public final class VmHackMappingValidationProgramService {
                 branchMappingTestCaseService.createExecutionInstructions(testModule, mappingInstructions);
             case VmInstruction.IfGoto jump ->
                 branchMappingTestCaseService.createExecutionInstructions(testModule, mappingInstructions);
+            case VmInstruction.Function function ->
+                functionMappingProgramService.createExecutionInstructions(testModule, mappingInstructions);
+            case VmInstruction.Call call ->
+                functionMappingProgramService.createExecutionInstructions(testModule, mappingInstructions);
+            case VmInstruction.Return ignored ->
+                functionMappingProgramService.createExecutionInstructions(testModule, mappingInstructions);
             default -> mappingInstructions;
         };
         instructions.addAll(testInstructions);
@@ -110,12 +126,13 @@ public final class VmHackMappingValidationProgramService {
         VmModule testModule = vmModule.module();
         List<String> staticSymbols = memoryMappingTestCaseService.staticFixtureSymbols(testModule);
         Map<String, Integer> variableAddresses = binaryProgram.variableAddresses();
+        Map<String, Integer> labelAddresses = binaryProgram.labelAddresses();
         Set<String> allocatedVariableNames = variableAddresses.keySet();
         if (!allocatedVariableNames.containsAll(staticSymbols)) {
             throw new InvalidVmHackMappingException("Static test symbols must refer to RAM variables, not ROM labels.");
         }
 
-        // Create test cases for the VM instruction, using static addresses for memory cases.
+        // Use allocated RAM cells for static tests and resolved ROM labels for saved return addresses.
         VmInstruction testInstruction = testModule.instructions().getFirst();
         List<MappingTestCase> testCases = switch (testInstruction) {
             case VmInstruction.Arithmetic arithmetic -> createArithmeticCases(arithmetic.command());
@@ -124,11 +141,16 @@ public final class VmHackMappingValidationProgramService {
             case VmInstruction.Label label -> branchMappingTestCaseService.createTestCases(testModule);
             case VmInstruction.Goto jump -> branchMappingTestCaseService.createTestCases(testModule);
             case VmInstruction.IfGoto jump -> branchMappingTestCaseService.createTestCases(testModule);
-            default -> throw new IllegalArgumentException("No test cases are defined for this VM instruction");
+            case VmInstruction.Function function ->
+                functionMappingTestCaseService.createTestCases(testModule, labelAddresses);
+            case VmInstruction.Call call -> functionMappingTestCaseService.createTestCases(testModule, labelAddresses);
+            case VmInstruction.Return ignored ->
+                functionMappingTestCaseService.createTestCases(testModule, labelAddresses);
         };
         // Combine the compiled program, its entry address and the test cases.
         int entryProgramCounter = switch (testInstruction) {
             case VmInstruction.Label label -> branchMappingTestCaseService.entryProgramCounter(testModule);
+            case VmInstruction.Function function -> FunctionMappingProgramService.FUNCTION_ENTRY_PROGRAM_COUNTER;
             default -> staticSymbols.size();
         };
         CompiledMappingTestSuite testSuite =
