@@ -6,6 +6,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -15,14 +16,23 @@ import java.util.Map;
 /** Translates VM modules to Hack instructions using mappings and one shared label namespace. */
 public final class HackCompiler {
 
-    /** Translates a VM module with one submitted template, checking its syntax and symbol references. */
-    public List<HackInstruction> compileMapping(RenderedVmModule module, VmHackMapping mapping) {
+    /** Translates the first VM instruction with one template. The complete module supplies its symbol context. */
+    public List<HackInstruction> compileMapping(RenderedVmModule testProgram, VmHackMapping mapping) {
         try {
+            // Check the template and reserve the complete test program's symbols.
             MappingTemplate template = new MappingTemplate(mapping);
-            HackSymbols hackSymbols = new HackSymbols(List.of(module));
-            List<HackInstruction> instructions = new ArrayList<>();
-            translateVmModule(module, List.of(template), hackSymbols, instructions, CompilationObserver.NONE);
-            return List.copyOf(instructions);
+            List<RenderedVmModule> symbolContext = List.of(testProgram);
+            HackSymbols hackSymbols = new HackSymbols(symbolContext);
+
+            // Translate only the tested instruction. The caller supplies the surrounding test code.
+            VmModule testModule = testProgram.module();
+            VmInstruction testInstruction = testModule.instructions().getFirst();
+            String moduleName = testModule.moduleName();
+            List<MappingTemplate> templates = List.of(template);
+            List<HackInstruction> instructions =
+                    translateVmInstruction(testInstruction, moduleName, templates, hackSymbols);
+            List<HackInstruction> instructionSnapshot = List.copyOf(instructions);
+            return instructionSnapshot;
         } catch (IllegalArgumentException exception) {
             throw new InvalidVmHackMappingException(exception.getMessage(), exception);
         }

@@ -17,6 +17,25 @@ import lombok.RequiredArgsConstructor;
 /** Creates one-command push and pop programs and their initial and expected RAM for mapping validation. */
 @RequiredArgsConstructor
 public final class MemoryMappingTestCaseService {
+    public static final Set<String> SUPPORTED_PATTERNS = Set.of(
+            "push constant {}",
+            "push local {}",
+            "push argument {}",
+            "push this {}",
+            "push that {}",
+            "push temp {}",
+            "push pointer 0",
+            "push pointer 1",
+            "push static {}",
+            "pop local {}",
+            "pop argument {}",
+            "pop this {}",
+            "pop that {}",
+            "pop temp {}",
+            "pop pointer 0",
+            "pop pointer 1",
+            "pop static {}");
+
     private static final String PUSH_COMMAND = "push";
     private static final String POP_COMMAND = "pop";
     private static final String PRIMARY_MODULE_NAME = "Main";

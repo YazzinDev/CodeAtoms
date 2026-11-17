@@ -29,9 +29,15 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Isolated mapping programs and machine-state comparisons")
 class VmHackMappingValidationProgramServiceTest {
+    private final MappingRamPreparationService mappingRamPreparationService = new MappingRamPreparationService();
+    private final ArithmeticMappingTestCaseService arithmeticMappingTestCaseService =
+            new ArithmeticMappingTestCaseService(mappingRamPreparationService);
+    private final MemoryMappingTestCaseService memoryMappingTestCaseService =
+            new MemoryMappingTestCaseService(mappingRamPreparationService);
+    private final BranchMappingTestCaseService branchMappingTestCaseService =
+            new BranchMappingTestCaseService(mappingRamPreparationService);
     private final VmHackMappingValidationProgramService service = new VmHackMappingValidationProgramService(
-            new ArithmeticMappingTestCaseService(new MappingRamPreparationService()),
-            new MemoryMappingTestCaseService(new MappingRamPreparationService()));
+            arithmeticMappingTestCaseService, memoryMappingTestCaseService, branchMappingTestCaseService);
 
     @ParameterizedTest
     @CsvSource({
@@ -150,13 +156,13 @@ class VmHackMappingValidationProgramServiceTest {
     @DisplayName("Only a mapping with a defined case group can be validated")
     void rejectsOtherVmCommands() {
         // Arrange
-        VmHackMapping mapping = new VmHackMapping("goto {label}", List.of("@0"));
+        VmHackMapping mapping = new VmHackMapping("function {name} {locals}", List.of("@0"));
 
         // Act
         // Assert
         assertThatThrownBy(() -> service.createTestPrograms(mapping))
                 .isInstanceOf(InvalidVmHackMappingException.class)
-                .hasMessageContaining("No test cases are defined", "goto {label}");
+                .hasMessageContaining("No test cases are defined", "function {name} {locals}");
     }
 
     @Test

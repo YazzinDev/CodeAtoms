@@ -56,7 +56,10 @@ class MappingValidationIntegrationTest {
                 "pop temp {index}",
                 "pop pointer 0",
                 "pop pointer 1",
-                "pop static {index}"
+                "pop static {index}",
+                "label {label}",
+                "goto {label}",
+                "if-goto {label}"
             })
     @DisplayName("Supported templates report unavailable tools instead of approval")
     void reportsMissingTools(String vmPattern) throws Exception {
@@ -89,14 +92,14 @@ class MappingValidationIntegrationTest {
     @DisplayName("Mappings without a semantic case group are rejected")
     void rejectsUnsupportedVariant() throws Exception {
         // Arrange
-        VmHackMappingDto mapping = new VmHackMappingDto("goto {label}", List.of("@0"));
+        VmHackMappingDto mapping = new VmHackMappingDto("function {name} {locals}", List.of("@0"));
 
         // Act
         MockHttpServletResponse response = validate(mapping);
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(422);
-        assertThat(response.getContentAsString()).contains("No test cases are defined", "goto {label}");
+        assertThat(response.getContentAsString()).contains("No test cases are defined", "function {name} {locals}");
     }
 
     @Test

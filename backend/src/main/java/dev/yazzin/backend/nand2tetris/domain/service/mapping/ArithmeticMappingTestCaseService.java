@@ -4,16 +4,49 @@ import static dev.yazzin.backend.nand2tetris.domain.model.mapping.MemoryTestLayo
 
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MemoryTestLayout;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmArithmeticCommand;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-/** Defines RAM inputs and expected results for arithmetic, bitwise and comparison VM mappings. */
+/** Creates test programs and RAM expectations for arithmetic, bitwise and comparison VM mappings. */
 @RequiredArgsConstructor
 public final class ArithmeticMappingTestCaseService {
+    public static final Set<String> SUPPORTED_PATTERNS =
+            Set.of("add", "sub", "and", "or", "neg", "not", "eq", "lt", "gt");
+
+    private static final String MODULE_NAME = "MappingValidation";
+
     @NonNull
     private final MappingRamPreparationService mappingRamPreparationService;
+
+    /** Creates a one-command VM program for the validated arithmetic pattern. */
+    public List<VmModule> createTestModules(String patternKey) {
+        // Select the arithmetic command represented by the submitted pattern.
+        VmArithmeticCommand command = switch (patternKey) {
+            case "add" -> VmArithmeticCommand.ADD;
+            case "sub" -> VmArithmeticCommand.SUB;
+            case "and" -> VmArithmeticCommand.AND;
+            case "or" -> VmArithmeticCommand.OR;
+            case "neg" -> VmArithmeticCommand.NEG;
+            case "not" -> VmArithmeticCommand.NOT;
+            case "eq" -> VmArithmeticCommand.EQ;
+            case "lt" -> VmArithmeticCommand.LT;
+            case "gt" -> VmArithmeticCommand.GT;
+            default -> throw new IllegalArgumentException("Unsupported arithmetic pattern: " + patternKey);
+        };
+
+        // Keep the tested command in its own module for isolated mapping compilation.
+        VmInstruction testInstruction = new VmInstruction.Arithmetic(command);
+        List<VmInstruction> testInstructions = List.of(testInstruction);
+        VmModule testModule = new VmModule(MODULE_NAME, testInstructions);
+        List<VmModule> testModules = List.of(testModule);
+        return testModules;
+    }
 
     /** Covers signed addition and both overflow directions with independently specified results. */
     public List<MappingTestCase> createAdditionCases() {

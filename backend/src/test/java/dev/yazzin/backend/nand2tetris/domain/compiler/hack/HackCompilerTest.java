@@ -27,6 +27,37 @@ class HackCompilerTest {
     private List<VmHackMapping> vmHackMappings;
 
     @Test
+    @DisplayName("Isolated mapping compilation uses surrounding labels without translating them")
+    void compilesOnlyTestedInstructionWithLabelContext() {
+        // Arrange
+        VmInstruction jump = new VmInstruction.Goto("Main.target");
+        VmInstruction targetDeclaration = new VmInstruction.Label("Main.target");
+        RenderedVmModule testModule = VmModuleTestFactory.renderModule("Main", jump, targetDeclaration);
+        VmHackMapping inertMapping = new VmHackMapping("goto {label}", List.of("@0"));
+
+        // Act
+        RenderedHackProgram mappingProgram = compiler.compileMapping(testModule, inertMapping);
+
+        // Assert
+        assertThat(mappingProgram.text()).isEqualTo("@0");
+    }
+
+    @Test
+    @DisplayName("Isolated mapping compilation still rejects unresolved VM targets")
+    void rejectsMissingTargetInMappingContext() {
+        // Arrange
+        VmInstruction jump = new VmInstruction.Goto("Main.missing");
+        RenderedVmModule testModule = VmModuleTestFactory.renderModule("Main", jump);
+        VmHackMapping inertMapping = new VmHackMapping("goto {label}", List.of("@0"));
+
+        // Act
+        Throwable failure = catchThrowable(() -> compiler.compileMapping(testModule, inertMapping));
+
+        // Assert
+        assertThat(failure).isInstanceOf(VmLinkException.class).hasMessageContaining("Main.missing");
+    }
+
+    @Test
     @DisplayName("All local labels share a free suffix while VM labels remain unchanged")
     void suffixesWholeGroupsAcrossModules() {
         assumeLocalMappingsAvailable();

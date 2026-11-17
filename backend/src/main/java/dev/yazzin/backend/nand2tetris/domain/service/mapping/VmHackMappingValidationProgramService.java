@@ -21,15 +21,14 @@ import lombok.RequiredArgsConstructor;
 /** Builds isolated mapping programs and compares their CPU results with the supplied test cases. */
 @RequiredArgsConstructor
 public final class VmHackMappingValidationProgramService {
-    private static final String PUSH_PATTERN_PREFIX = "push ";
-    private static final String POP_PATTERN_PREFIX = "pop ";
-    private static final String ARITHMETIC_MODULE_NAME = "MappingValidation";
-
     @NonNull
     private final ArithmeticMappingTestCaseService arithmeticMappingTestCaseService;
 
     @NonNull
     private final MemoryMappingTestCaseService memoryMappingTestCaseService;
+
+    @NonNull
+    private final BranchMappingTestCaseService branchMappingTestCaseService;
 
     /** Validates the submitted template and selects concrete VM programs for its supported command variant. */
     public List<RenderedVmModule> createTestPrograms(VmHackMapping mapping) {
@@ -54,34 +53,24 @@ public final class VmHackMappingValidationProgramService {
         return renderedTestModules;
     }
 
-    /** Creates VM test modules for the validated mapping pattern. */
+    /** Delegates module creation to the test case service that supports the validated pattern. */
     private List<VmModule> createVmTestModulesForPattern(String patternKey, String submittedPattern) {
-        if (patternKey.startsWith(PUSH_PATTERN_PREFIX) || patternKey.startsWith(POP_PATTERN_PREFIX)) {
+        if (MemoryMappingTestCaseService.SUPPORTED_PATTERNS.contains(patternKey)) {
             List<VmModule> testModules = memoryMappingTestCaseService.createTestModules(patternKey);
             return testModules;
         }
-        VmArithmeticCommand command = switch (patternKey) {
-            case "add" -> VmArithmeticCommand.ADD;
-            case "sub" -> VmArithmeticCommand.SUB;
-            case "and" -> VmArithmeticCommand.AND;
-            case "or" -> VmArithmeticCommand.OR;
-            case "neg" -> VmArithmeticCommand.NEG;
-            case "not" -> VmArithmeticCommand.NOT;
-            case "eq" -> VmArithmeticCommand.EQ;
-            case "lt" -> VmArithmeticCommand.LT;
-            case "gt" -> VmArithmeticCommand.GT;
-            default ->
-                throw new InvalidVmHackMappingException(
-                        "No test cases are defined for VM pattern: " + submittedPattern);
-        };
-        VmInstruction testInstruction = new VmInstruction.Arithmetic(command);
-        List<VmInstruction> testInstructions = List.of(testInstruction);
-        VmModule testModule = new VmModule(ARITHMETIC_MODULE_NAME, testInstructions);
-        List<VmModule> testModules = List.of(testModule);
-        return testModules;
+        if (BranchMappingTestCaseService.SUPPORTED_PATTERNS.contains(patternKey)) {
+            List<VmModule> testModules = branchMappingTestCaseService.createTestModules(patternKey);
+            return testModules;
+        }
+        if (ArithmeticMappingTestCaseService.SUPPORTED_PATTERNS.contains(patternKey)) {
+            List<VmModule> testModules = arithmeticMappingTestCaseService.createTestModules(patternKey);
+            return testModules;
+        }
+        throw new InvalidVmHackMappingException("No test cases are defined for VM pattern: " + submittedPattern);
     }
 
-    /** Adds static allocation references before the entry and a stopping instruction after the mapping. */
+    /** Adds the command's test surroundings and a final instruction where CPU execution stops. */
     public RenderedHackProgram prepareExecutionProgram(RenderedVmModule vmModule, RenderedHackProgram mappingProgram) {
         // The CPU starts after these references. They only reserve distinct RAM cells during assembly.
         VmModule testModule = vmModule.module();
@@ -91,7 +80,20 @@ public final class VmHackMappingValidationProgramService {
             HackInstruction allocationReference = new HackInstruction.Address(staticSymbol);
             instructions.add(allocationReference);
         }
-        instructions.addAll(mappingProgram.instructions());
+
+        // Branch programs record their executed path in addition to checking the mapping's RAM effect.
+        VmInstruction testInstruction = testModule.instructions().getFirst();
+        List<HackInstruction> mappingInstructions = mappingProgram.instructions();
+        List<HackInstruction> testInstructions = switch (testInstruction) {
+            case VmInstruction.Label label ->
+                branchMappingTestCaseService.createExecutionInstructions(testModule, mappingInstructions);
+            case VmInstruction.Goto jump ->
+                branchMappingTestCaseService.createExecutionInstructions(testModule, mappingInstructions);
+            case VmInstruction.IfGoto jump ->
+                branchMappingTestCaseService.createExecutionInstructions(testModule, mappingInstructions);
+            default -> mappingInstructions;
+        };
+        instructions.addAll(testInstructions);
 
         // Even a template containing only labels needs a ROM word for the emulator to load.
         HackInstruction stoppingInstruction = new HackInstruction.Address("0");
@@ -119,10 +121,16 @@ public final class VmHackMappingValidationProgramService {
             case VmInstruction.Arithmetic arithmetic -> createArithmeticCases(arithmetic.command());
             case VmInstruction.Push push -> memoryMappingTestCaseService.createTestCases(testModule, variableAddresses);
             case VmInstruction.Pop pop -> memoryMappingTestCaseService.createTestCases(testModule, variableAddresses);
+            case VmInstruction.Label label -> branchMappingTestCaseService.createTestCases(testModule);
+            case VmInstruction.Goto jump -> branchMappingTestCaseService.createTestCases(testModule);
+            case VmInstruction.IfGoto jump -> branchMappingTestCaseService.createTestCases(testModule);
             default -> throw new IllegalArgumentException("No test cases are defined for this VM instruction");
         };
         // Combine the compiled program, its entry address and the test cases.
-        int entryProgramCounter = staticSymbols.size();
+        int entryProgramCounter = switch (testInstruction) {
+            case VmInstruction.Label label -> branchMappingTestCaseService.entryProgramCounter(testModule);
+            default -> staticSymbols.size();
+        };
         CompiledMappingTestSuite testSuite =
                 new CompiledMappingTestSuite(binaryProgram, entryProgramCounter, testCases);
         return testSuite;

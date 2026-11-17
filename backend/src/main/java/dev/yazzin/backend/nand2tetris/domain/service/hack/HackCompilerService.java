@@ -20,10 +20,12 @@ public final class HackCompilerService {
     @NonNull
     private final HackTextRenderingService hackTextRenderingService;
 
-    /** Renders one mapping's output without requiring mappings for unrelated VM commands. */
+    /** Renders the first instruction's mapping output while the complete module supplies its symbol context. */
     public RenderedHackProgram compileMapping(RenderedVmModule module, VmHackMapping mapping) {
         List<HackInstruction> instructions = hackCompiler.compileMapping(module, mapping);
-        return hackTextRenderingService.render(instructions, false, CompilationObserver.NONE);
+        RenderedHackProgram mappingProgram =
+                hackTextRenderingService.render(instructions, false, CompilationObserver.NONE);
+        return mappingProgram;
     }
 
     /** Checks whether valid mappings cover every VM command variant. */
