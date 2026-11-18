@@ -1,0 +1,25 @@
+.ram-value-comparison {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.ram-value-comparison th,
+.ram-value-comparison td {
+  padding: 8px 6px;
+  border: 1px solid var(--ui-border);
+}
+.ram-value-comparison th {
+  background: var(--ui-surface-subtle);
+  font: var(--ui-text-label);
+}
+.ram-value-comparison th:first-child {
+  width: 32%;
+  text-align: left;
+}
+.ram-value-comparison td:last-child {
+  color: var(--ui-danger-text);
+  background: var(--ui-danger-soft);
+  font-weight: 600;
+}

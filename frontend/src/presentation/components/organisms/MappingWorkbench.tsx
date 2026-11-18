@@ -164,21 +164,29 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
           />
           <section className="mapping-workbench__help" aria-label="How to use">
             <h3>How to use</h3>
-            <p>Select a VM command and enter its Hack instructions, one per line.</p>
-            <p>Use placeholders from the command for its operands.</p>
             <p>
-              For example, <code>push constant {"{value}"}</code> can refer to its operand as:
+              Select a VM command and enter its Hack instructions, one per line. Use placeholders
+              from the command for its operands.
             </p>
-            <pre>
-              <code>{"@{value}"}</code>
-            </pre>
-            <p>
-              For static variables, use <code>{"{class}"}</code> for the current class. For class{" "}
-              <code>Main</code> and index 0:
-            </p>
-            <pre>
-              <code>{"@{class}.{index}\n→ @Main.0"}</code>
-            </pre>
+            <div className="mapping-workbench__help-examples">
+              <div>
+                <p>
+                  For example, <code>push constant {"{value}"}</code> can refer to its operand as:
+                </p>
+                <pre>
+                  <code>{"@{value}"}</code>
+                </pre>
+              </div>
+              <div>
+                <p>
+                  For static variables, use <code>{"{class}"}</code> for the current class. For
+                  class <code>Main</code> and index 0:
+                </p>
+                <pre>
+                  <code>{"@{class}.{index} → @Main.0"}</code>
+                </pre>
+              </div>
+            </div>
           </section>
         </aside>
       </div>

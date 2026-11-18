@@ -1,0 +1,9 @@
+.mapping-workbench__validation {
+  display: flex;
+  flex-direction: column;
+}
+.mapping-workbench__validation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}

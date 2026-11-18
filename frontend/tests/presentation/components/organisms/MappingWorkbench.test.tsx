@@ -113,10 +113,30 @@ describe("Mapping editor", () => {
       }),
     );
     expect(view.getByRole("option", { name: `${VM_PATTERN} Approved` })).toBeDefined();
+    const approvedValidateButton = view.getByRole("button", {
+      name: "Validate mapping",
+    });
+    expect(approvedValidateButton.hasAttribute("disabled")).toBe(true);
+    fireEvent.click(approvedValidateButton);
+    expect(fetchValidation).toHaveBeenCalledTimes(1);
     view.unmount();
 
     const restored = render(<MappingWorkbenchHarness />);
     expect(restored.getByRole("option", { name: `${VM_PATTERN} Approved` })).toBeDefined();
+    const restoredValidateButton = restored.getByRole("button", {
+      name: "Validate mapping",
+    });
+    expect(restoredValidateButton.hasAttribute("disabled")).toBe(true);
+
+    const restoredEditor = restored.getByRole("textbox", {
+      name: `Hack template for ${VM_PATTERN}`,
+    });
+    const codeMirror = EditorView.findFromDOM(restoredEditor);
+    expect(codeMirror).not.toBeNull();
+    act(() => {
+      codeMirror!.dispatch({ changes: { from: 0, insert: "// edited\n" } });
+    });
+    expect(restoredValidateButton.hasAttribute("disabled")).toBe(false);
   });
 
   it("shows the first RAM mismatch and leaves the draft unapproved", async () => {
@@ -142,10 +162,48 @@ describe("Mapping editor", () => {
     fireEvent.click(within(validationPanel).getByRole("button", { name: "Validate mapping" }));
 
     const failureAlert = await within(validationPanel).findByRole("alert");
-    expect(failureAlert.textContent).toBe(
-      "Push 7 onto the stack. SP (RAM[0]) started at 256. Expected 257, got 256.",
-    );
+    expect(within(validationPanel).getByText("Testcase: Push 7 onto the stack")).toBeDefined();
+    const ramComparison = within(failureAlert).getByRole("table", {
+      name: "RAM values for SP (RAM[0])",
+    });
+    expect(
+      within(ramComparison)
+        .getAllByRole("columnheader")
+        .map((heading) => heading.textContent),
+    ).toEqual(["Address", "Initial", "Expected", "Actual"]);
+    expect(within(ramComparison).getAllByRole("row")).toHaveLength(2);
+    expect(within(ramComparison).getByRole("rowheader", { name: "SP (RAM[0])" })).toBeDefined();
+    expect(
+      within(ramComparison)
+        .getAllByRole("cell")
+        .map((cell) => cell.textContent),
+    ).toEqual(["256", "257", "256"]);
     expect(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` })).toBeDefined();
+  });
+
+  it("shows the program counter message when the CPU leaves the test path", async () => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT }));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json({
+          vmPattern: VM_PATTERN,
+          passed: false,
+          cases: [
+            { ...completedCase, passed: false, stopReason: "INVALID_PC", actualProgramCounter: 9 },
+          ],
+        }),
+      ),
+    );
+    const view = render(<MappingWorkbenchHarness />);
+
+    fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
+
+    const failureAlert = await view.findByRole("alert");
+    expect(failureAlert.textContent).toBe(
+      "Push 7 onto the stack. The CPU reached PC 9, outside the test path. Expected it to finish at PC 7.",
+    );
+    expect(within(failureAlert).queryByRole("table")).toBeNull();
   });
 
   it("discards a pending approval when the submitted draft is edited", async () => {
@@ -209,9 +267,14 @@ describe("Mapping editor", () => {
     expect(
       fetchValidation.mock.calls.map(([, request]) => JSON.parse(request.body).mapping.vm),
     ).toEqual([VM_PATTERN, "sub", "or"]);
-    expect(view.getByRole("alert").textContent).toBe(
-      `First failure for ${VM_PATTERN}. Invalid Hack instruction.`,
-    );
+    const failureAlert = view.getByRole("alert");
+    expect(
+      within(view.getByRole("region", { name: "Mapping validations" })).getByText(
+        `First failure for ${VM_PATTERN}.`,
+      ),
+    ).toBeDefined();
+    expect(within(failureAlert).getByText("Invalid Hack instruction.")).toBeDefined();
+    expect(within(failureAlert).queryByRole("table")).toBeNull();
     expect(view.getByRole("option", { name: "add Approved" })).toBeDefined();
     expect(view.getByRole("option", { name: "or Approved" })).toBeDefined();
     expect(view.getByRole("option", { name: "sub Unapproved" })).toBeDefined();
