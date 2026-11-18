@@ -43,20 +43,18 @@ class MappingValidationRuntimeTest {
 
     @ParameterizedTest
     @CsvSource({
-        "add, 5, 257, 3,",
-        "sub, 6, 257, 3,",
-        "and, 5, 257, 3,",
-        "or, 5, 257, 3,",
-        "neg, 4, 258, 7, -7",
-        "not, 4, 258, 0, -1",
-        "eq, 25, 257, -32768,",
-        "lt, 25, 257, -32768,",
-        "gt, 25, 257, -32768,"
+        "add, 0, 258, 257",
+        "sub, 0, 258, 257",
+        "and, 0, 258, 257",
+        "or, 0, 258, 257",
+        "neg, 257, 7, -7",
+        "not, 257, 0, -1",
+        "eq, 0, 258, 257",
+        "lt, 0, 258, 257",
+        "gt, 0, 258, 257"
     })
-    @DisplayName("An inert template reports unchanged RAM and fails each supported mapping")
-    void rejectsInertMapping(
-            String vmPattern, int caseCount, int expectedStackPointer, int initialTopValue, Integer expectedTopValue)
-            throws Exception {
+    @DisplayName("An inert template reports the first RAM mismatch for each supported mapping")
+    void rejectsInertMapping(String vmPattern, int address, int initialValue, int expectedValue) throws Exception {
         // Arrange
         VmHackMapping mapping = new VmHackMapping(vmPattern, List.of("@0"));
 
@@ -66,27 +64,22 @@ class MappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.vmPattern()).isEqualTo(vmPattern);
-        assertThat(response.cases()).hasSize(caseCount).allSatisfy(testCase -> {
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.passed()).isFalse();
             assertThat(testCase.stopReason()).isEqualTo("COMPLETED");
             assertThat(testCase.executedCycles()).isEqualTo(1);
-        });
-        assertThat(response.cases().getFirst().passed()).isFalse();
-        assertThat(response.cases().getFirst().ramChecks()).anySatisfy(check -> {
-            assertThat(check.address()).isEqualTo(0);
-            assertThat(check.expectedValue()).isEqualTo(expectedStackPointer);
-            assertThat(check.actualValue()).isEqualTo(258);
-        });
-        assertThat(response.cases().getFirst().ramChecks()).anySatisfy(check -> {
-            assertThat(check.address()).isEqualTo(257);
-            assertThat(check.initialValue()).isEqualTo(initialTopValue);
-            assertThat(check.actualValue()).isEqualTo(initialTopValue);
-            assertThat(check.expectedValue()).isEqualTo(expectedTopValue);
-            assertThat(check.passed()).isEqualTo(expectedTopValue == null ? null : expectedTopValue == initialTopValue);
+            assertThat(testCase.ramChecks()).singleElement().satisfies(check -> {
+                assertThat(check.address()).isEqualTo(address);
+                assertThat(check.initialValue()).isEqualTo(initialValue);
+                assertThat(check.expectedValue()).isEqualTo(expectedValue);
+                assertThat(check.actualValue()).isEqualTo(initialValue);
+                assertThat(check.passed()).isFalse();
+            });
         });
     }
 
     @Test
-    @DisplayName("An endless mapping returns a cycle limit result for every case")
+    @DisplayName("An endless mapping reports the cycle limit on its first case")
     void stopsLoopingMapping() throws Exception {
         // Arrange
         VmHackMapping mapping = new VmHackMapping("add", List.of("(LOOP)", "@LOOP", "0;JMP"));
@@ -96,9 +89,10 @@ class MappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).hasSize(5).allSatisfy(testCase -> {
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
             assertThat(testCase.stopReason()).isEqualTo("CYCLE_LIMIT_EXCEEDED");
             assertThat(testCase.executedCycles()).isEqualTo(10000);
+            assertThat(testCase.ramChecks()).isEmpty();
         });
     }
 
@@ -113,9 +107,10 @@ class MappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).allSatisfy(testCase -> {
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
             assertThat(testCase.stopReason()).isEqualTo("INVALID_PC");
             assertThat(testCase.actualProgramCounter()).isEqualTo(9999);
+            assertThat(testCase.ramChecks()).isEmpty();
         });
     }
 
@@ -175,10 +170,13 @@ class MappingValidationRuntimeTest {
         int changedAddress = symbol.equals("SP") ? 0 : 5;
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.ramChecks()).anySatisfy(check -> {
-                    assertThat(check.address()).isEqualTo(changedAddress);
-                    assertThat(check.passed()).isFalse();
-                }));
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.ramChecks())
+                        .singleElement()
+                        .satisfies(check -> {
+                            assertThat(check.address()).isEqualTo(changedAddress);
+                            assertThat(check.passed()).isFalse();
+                        }));
     }
 
     @ParameterizedTest
@@ -211,7 +209,8 @@ class MappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases().getFirst().ramChecks()).anySatisfy(check -> {
+        assertThat(response.cases()).hasSize(1);
+        assertThat(response.cases().getFirst().ramChecks()).singleElement().satisfies(check -> {
             assertThat(check.address()).isEqualTo(resultAddress);
             assertThat(check.expectedValue()).isEqualTo(expectedValue);
             assertThat(check.actualValue()).isEqualTo(actualValue);
@@ -240,14 +239,9 @@ class MappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).hasSize(25).allSatisfy(testCase -> {
-            int initialStackPointer = testCase.ramChecks().stream()
-                    .filter(check -> check.address() == 0)
-                    .findFirst()
-                    .orElseThrow()
-                    .initialValue();
-            assertThat(testCase.ramChecks()).anySatisfy(check -> {
-                assertThat(check.address()).isEqualTo(initialStackPointer - 2);
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.ramChecks()).singleElement().satisfies(check -> {
+                assertThat(check.address()).isEqualTo(256);
                 assertThat(check.expectedValue()).isIn(-1, 0);
                 assertThat(check.actualValue()).isEqualTo(1);
                 assertThat(check.passed()).isFalse();
@@ -276,14 +270,9 @@ class MappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).allSatisfy(testCase -> {
-            int initialStackPointer = testCase.ramChecks().stream()
-                    .filter(check -> check.address() == 0)
-                    .findFirst()
-                    .orElseThrow()
-                    .initialValue();
-            assertThat(testCase.ramChecks()).anySatisfy(check -> {
-                assertThat(check.address()).isEqualTo(initialStackPointer - 2);
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.ramChecks()).singleElement().satisfies(check -> {
+                assertThat(check.address()).isEqualTo(256);
                 assertThat(check.expectedValue()).isEqualTo(88);
                 assertThat(check.actualValue()).isEqualTo(89);
                 assertThat(check.passed()).isFalse();

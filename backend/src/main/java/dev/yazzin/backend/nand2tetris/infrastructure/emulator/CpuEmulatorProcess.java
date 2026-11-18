@@ -5,18 +5,16 @@ import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorUnavailab
 import dev.yazzin.backend.nand2tetris.application.port.CpuEmulator;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.CompiledMappingTestSuite;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.CpuExecutionResult;
-import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Properties;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -29,7 +27,6 @@ public final class CpuEmulatorProcess implements CpuEmulator {
             "dev.yazzin.backend.nand2tetris.infrastructure.emulator.worker.CpuEmulatorWorker";
     private static final List<String> LIBRARIES =
             List.of("Hack", "HackGUI", "Simulators", "SimulatorsGUI", "Compilers");
-    private static final int CYCLE_LIMIT = 10000;
     private final String toolsPath;
 
     /** Stores the tools directory path. Its libraries are checked when a validation request runs. */
@@ -79,21 +76,15 @@ public final class CpuEmulatorProcess implements CpuEmulator {
     private List<CpuExecutionResult> executeCases(
             Path toolsDirectory, Path executionDirectory, List<CompiledMappingTestSuite> testSuites)
             throws IOException, InterruptedException {
-        // Prepare the worker and its input and result files.
+        // Generate the test scripts and comparison files from the compiled cases.
+        List<Path> outputFiles = new CpuEmulatorTestFiles().writeTests(executionDirectory, testSuites);
         Path workerJar = copyWorkerJar(executionDirectory);
-        Path inputFile = executionDirectory.resolve("input.properties");
-        Path resultFile = executionDirectory.resolve("result.properties");
-        writeCaseInputs(inputFile, executionDirectory, testSuites);
+        Path stopReasons = executionDirectory.resolve("stops.txt");
 
-        // Run the worker and wait for the results.
-        Process workerProcess = startWorker(toolsDirectory, workerJar, inputFile, resultFile);
+        // Execute the scripts and read the results reported before the worker stopped.
+        Process workerProcess = startWorker(toolsDirectory, workerJar, executionDirectory, stopReasons);
         waitForWorker(workerProcess);
-
-        // Read results in test case order with their requested RAM cells.
-        List<MappingTestCase> testCases =
-                testSuites.stream().flatMap(suite -> suite.cases().stream()).toList();
-        List<CpuExecutionResult> executionResults = readCaseResults(resultFile, testCases);
-        return executionResults;
+        return readCaseResults(stopReasons, outputFiles);
     }
 
     /** Extracts the separately compiled worker into this request's temporary directory. */
@@ -105,8 +96,8 @@ public final class CpuEmulatorProcess implements CpuEmulator {
         return workerJar;
     }
 
-    /** Starts the worker JVM with the external emulator libraries and the request's input and output files. */
-    private Process startWorker(Path toolsDirectory, Path workerJar, Path inputFile, Path resultFile)
+    /** Starts the worker with the installed emulator libraries and the generated script directory. */
+    private Process startWorker(Path toolsDirectory, Path workerJar, Path executionDirectory, Path stopReasons)
             throws IOException {
         // Collect the emulator libraries for the worker's classpath.
         String libraryClasspath = LIBRARIES.stream()
@@ -122,86 +113,15 @@ public final class CpuEmulatorProcess implements CpuEmulator {
                 "-cp",
                 workerJar + File.pathSeparator + libraryClasspath,
                 WORKER_CLASS,
-                inputFile.toString(),
-                resultFile.toString());
+                executionDirectory.toString());
 
-        // Start the worker in the tools directory without console output.
+        // Capture stop reasons alongside the emulator output files.
         Process workerProcess = new ProcessBuilder(workerCommand)
                 .directory(toolsDirectory.toFile())
-                .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+                .redirectOutput(stopReasons.toFile())
                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                 .start();
         return workerProcess;
-    }
-
-    /** Writes binary files, execution bounds and initial RAM. Expected RAM values stay in the backend. */
-    private void writeCaseInputs(Path inputFile, Path executionDirectory, List<CompiledMappingTestSuite> testSuites)
-            throws IOException {
-        // Set the execution limit shared by all cases.
-        Properties workerInputs = new Properties();
-        workerInputs.setProperty("cycleLimit", Integer.toString(CYCLE_LIMIT));
-
-        // Cases share their suite's binary file and keep a continuous index across all suites.
-        int caseCount = 0;
-        for (int suiteIndex = 0; suiteIndex < testSuites.size(); suiteIndex++) {
-            CompiledMappingTestSuite testSuite = testSuites.get(suiteIndex);
-            Path programFile = writeBinaryProgram(executionDirectory, suiteIndex, testSuite);
-            addSuiteCaseInputs(workerInputs, programFile, testSuite, caseCount);
-            caseCount += testSuite.cases().size();
-        }
-
-        // Store the total case count and worker inputs.
-        workerInputs.setProperty("caseCount", Integer.toString(caseCount));
-        storeWorkerInputs(inputFile, workerInputs);
-    }
-
-    /** Writes one compiled program for all RAM cases belonging to its operand variant. */
-    private Path writeBinaryProgram(Path executionDirectory, int suiteIndex, CompiledMappingTestSuite testSuite)
-            throws IOException {
-        Path programFile = executionDirectory.resolve("program-" + suiteIndex + ".hack");
-        Path writtenProgramFile =
-                Files.writeString(programFile, testSuite.program().text());
-        return writtenProgramFile;
-    }
-
-    /** Adds each case's execution bounds and RAM setup under its request-wide index. */
-    private void addSuiteCaseInputs(
-            Properties workerInputs, Path programFile, CompiledMappingTestSuite testSuite, int firstCaseIndex) {
-        // Use the last instruction as the stop address for every case in the suite.
-        int stopProgramCounter = testSuite.program().instructions().size() - 1;
-        for (int caseIndex = 0; caseIndex < testSuite.cases().size(); caseIndex++) {
-            // Give each case a request-wide prefix, for example "case.3.".
-            String casePrefix = "case." + (firstCaseIndex + caseIndex) + ".";
-            MappingTestCase testCase = testSuite.cases().get(caseIndex);
-
-            // Write the program, execution addresses and RAM inputs for the case.
-            workerInputs.setProperty(casePrefix + "program", programFile.toString());
-            workerInputs.setProperty(casePrefix + "entryPc", Integer.toString(testSuite.entryProgramCounter()));
-            workerInputs.setProperty(casePrefix + "stopPc", Integer.toString(stopProgramCounter));
-            addRamInputs(workerInputs, casePrefix, testCase);
-        }
-    }
-
-    /** Saves the complete request in the properties format read by the worker. */
-    private void storeWorkerInputs(Path inputFile, Properties workerInputs) throws IOException {
-        try (OutputStream output = Files.newOutputStream(inputFile)) {
-            workerInputs.store(output, null);
-        }
-    }
-
-    /** Adds prepared values and observation addresses for one case without including expectations. */
-    private void addRamInputs(Properties workerInputs, String casePrefix, MappingTestCase testCase) {
-        // Write the initial value for each RAM address.
-        testCase.initialRamValues()
-                .forEach((address, value) ->
-                        workerInputs.setProperty(casePrefix + "initial." + address, value.toString()));
-
-        // List the addresses to read, for example "0,1,256".
-        String addressesToRead = testCase.initialRamValues().keySet().stream()
-                .sorted()
-                .map(String::valueOf)
-                .collect(Collectors.joining(","));
-        workerInputs.setProperty(casePrefix + "addresses", addressesToRead);
     }
 
     /** Waits for successful worker exit and terminates the process on timeout or interruption. */
@@ -221,61 +141,57 @@ public final class CpuEmulatorProcess implements CpuEmulator {
         }
     }
 
-    /** Reads one CPU result per case and rejects incomplete responses. */
-    private List<CpuExecutionResult> readCaseResults(Path resultFile, List<MappingTestCase> testCases)
-            throws IOException {
-        Properties workerResults = loadWorkerResults(resultFile);
-        if (Integer.parseInt(workerResults.getProperty("caseCount")) != testCases.size()) {
-            throw new IOException("CPU response has the wrong case count");
+    /** Pairs each reported stop reason with the corresponding script output. */
+    private List<CpuExecutionResult> readCaseResults(Path stopReasons, List<Path> outputFiles) throws IOException {
+        List<String> reasons = Files.readAllLines(stopReasons);
+        if (reasons.size() > outputFiles.size()) {
+            throw new IOException("CPU response contains too many case results");
         }
-
         List<CpuExecutionResult> executionResults = new ArrayList<>();
-        for (int caseIndex = 0; caseIndex < testCases.size(); caseIndex++) {
-            String casePrefix = "case." + caseIndex + ".";
-            CpuExecutionResult executionResult = readCaseResult(workerResults, casePrefix, testCases.get(caseIndex));
+        for (int caseIndex = 0; caseIndex < reasons.size(); caseIndex++) {
+            CpuExecutionResult executionResult = readCaseResult(outputFiles.get(caseIndex), reasons.get(caseIndex));
             executionResults.add(executionResult);
         }
-        List<CpuExecutionResult> executionResultSnapshot = List.copyOf(executionResults);
-        return executionResultSnapshot;
+        return List.copyOf(executionResults);
     }
 
-    /** Loads the worker's result properties after checking the response size limit. */
-    private Properties loadWorkerResults(Path resultFile) throws IOException {
-        if (Files.size(resultFile) > 131072) {
-            throw new IOException("CPU response exceeds its size limit");
+    /** Reads the CPU position and RAM groups the worker wrote before the first mismatch. */
+    private CpuExecutionResult readCaseResult(Path outputFile, String reason) throws IOException {
+        List<String> rows = Files.readAllLines(outputFile);
+        if (rows.size() < 2 || rows.size() % 2 != 0) {
+            throw new IOException("Incomplete CPU output");
         }
-        Properties workerResults = new Properties();
-        try (InputStream input = Files.newInputStream(resultFile)) {
-            workerResults.load(input);
-        }
-        return workerResults;
-    }
-
-    /** Reads one case's stopping position and observed RAM cells from the worker response. */
-    private CpuExecutionResult readCaseResult(Properties workerResults, String casePrefix, MappingTestCase testCase)
-            throws IOException {
-        Map<Integer, Integer> ramValues = readRamValues(workerResults, casePrefix, testCase);
-        CpuExecutionResult.StopReason stopReason =
-                CpuExecutionResult.StopReason.valueOf(workerResults.getProperty(casePrefix + "stopReason"));
-        int programCounter = Integer.parseInt(workerResults.getProperty(casePrefix + "pc"));
-        int executedCycles = Integer.parseInt(workerResults.getProperty(casePrefix + "cycles"));
-        CpuExecutionResult executionResult =
-                new CpuExecutionResult(stopReason, programCounter, executedCycles, ramValues);
-        return executionResult;
-    }
-
-    /** Reads the requested RAM cells as signed 16-bit values. */
-    private Map<Integer, Integer> readRamValues(Properties workerResults, String casePrefix, MappingTestCase testCase)
-            throws IOException {
+        List<String> executionValues = readColumns(rows.get(1));
+        int programCounter = Integer.parseInt(executionValues.get(0));
+        int executedCycles = Integer.parseInt(executionValues.get(1));
         Map<Integer, Integer> ramValues = new LinkedHashMap<>();
-        for (int address : testCase.initialRamValues().keySet()) {
-            int value = Integer.parseInt(workerResults.getProperty(casePrefix + "ram." + address));
-            if (value < Short.MIN_VALUE || value > Short.MAX_VALUE) {
-                throw new IOException("CPU response contains an invalid machine word");
-            }
-            ramValues.put(address, value);
+        for (int row = 2; row < rows.size(); row += 2) {
+            addRamRow(ramValues, rows.get(row), rows.get(row + 1));
         }
-        return ramValues;
+        return new CpuExecutionResult(
+                CpuExecutionResult.StopReason.valueOf(reason), programCounter, executedCycles, ramValues);
+    }
+
+    /** Matches RAM values to the addresses in the preceding output header. */
+    private void addRamRow(Map<Integer, Integer> ramValues, String header, String values) throws IOException {
+        List<String> columns = readColumns(header);
+        List<String> actualValues = readColumns(values);
+        if (columns.size() != actualValues.size()) {
+            throw new IOException("CPU output has the wrong number of RAM values");
+        }
+        for (int column = 0; column < columns.size(); column++) {
+            String ramAddress = columns.get(column);
+            int address = Integer.parseInt(ramAddress.substring(4, ramAddress.length() - 1));
+            int actualValue = Short.parseShort(actualValues.get(column));
+            ramValues.put(address, actualValue);
+        }
+    }
+
+    /** Reads an emulator output row without the fixed-width alignment. */
+    private List<String> readColumns(String row) {
+        return Arrays.stream(row.substring(1, row.length() - 1).split("\\|"))
+                .map(String::strip)
+                .toList();
     }
 
     /** Removes only the files in this execution's freshly created directory. */

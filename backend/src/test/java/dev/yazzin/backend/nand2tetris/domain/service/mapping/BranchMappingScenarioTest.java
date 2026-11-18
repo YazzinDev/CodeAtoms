@@ -3,9 +3,12 @@ package dev.yazzin.backend.nand2tetris.domain.service.mapping;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
+import dev.yazzin.backend.support.mapping.MappingScenarioFixtures;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -13,25 +16,24 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Branch mapping test operands and RAM expectations")
-class BranchMappingTestCaseServiceTest {
-    private final MappingRamPreparationService ramPreparationService = new MappingRamPreparationService();
-    private final BranchMappingTestCaseService service = new BranchMappingTestCaseService(ramPreparationService);
+class BranchMappingScenarioTest {
+    private final MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
     @ParameterizedTest
     @CsvSource({"label {}, 2", "goto {}, 2", "if-goto {}, 10"})
     @DisplayName("Each branch uses distinct target names and two stack positions")
     void createsDistinctTargetsAndLayouts(String pattern, int casesPerProgram) {
         // Arrange
-        List<VmModule> testModules = service.createTestModules(pattern);
+        List<MappingScenario> testScenarios = service.selectScenarios(pattern);
 
         // Act
-        List<MappingTestCase> forwardCases = service.createTestCases(testModules.getFirst());
-        List<MappingTestCase> backwardCases = service.createTestCases(testModules.getLast());
+        List<MappingTestCase> forwardCases = service.resolveRamCases(testScenarios.getFirst(), Map.of(), Map.of());
+        List<MappingTestCase> backwardCases = service.resolveRamCases(testScenarios.getLast(), Map.of(), Map.of());
 
         // Assert
-        assertThat(testModules).hasSize(2);
-        assertThat(testModules.getFirst().instructions().getFirst())
-                .isNotEqualTo(testModules.getLast().instructions().getFirst());
+        assertThat(testScenarios).hasSize(2);
+        assertThat(testScenarios.getFirst().module().instructions().getFirst())
+                .isNotEqualTo(testScenarios.getLast().module().instructions().getFirst());
         assertThat(forwardCases).hasSize(casesPerProgram);
         assertThat(backwardCases).hasSize(casesPerProgram);
         assertThat(forwardCases)
@@ -46,11 +48,10 @@ class BranchMappingTestCaseServiceTest {
     @DisplayName("If-goto consumes exactly one value and jumps for every nonzero condition")
     void expectsConditionalPathAndConsumedOperand(int conditionValue, int expectedPath) {
         // Arrange
-        List<VmModule> testModules = service.createTestModules("if-goto {}");
-        VmModule testModule = testModules.getFirst();
+        MappingScenario testScenario = service.selectScenarios("if-goto {}").getFirst();
 
         // Act
-        List<MappingTestCase> testCases = service.createTestCases(testModule);
+        List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(testCases)
@@ -76,11 +77,10 @@ class BranchMappingTestCaseServiceTest {
     @DisplayName("Label and goto preserve stack contents, segment pointers and temporary registers")
     void preservesVmMemory(String pattern) {
         // Arrange
-        List<VmModule> testModules = service.createTestModules(pattern);
-        VmModule testModule = testModules.getFirst();
+        MappingScenario testScenario = service.selectScenarios(pattern).getFirst();
 
         // Act
-        List<MappingTestCase> testCases = service.createTestCases(testModule);
+        List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(testCases).allSatisfy(testCase -> {
@@ -103,10 +103,10 @@ class BranchMappingTestCaseServiceTest {
     @DisplayName("Jump modules declare their target without requiring a label mapping")
     void suppliesTargetDeclarationForLinking() {
         // Arrange
-        List<VmModule> testModules = service.createTestModules("goto {}");
+        MappingScenario testScenario = service.selectScenarios("goto {}").getFirst();
 
         // Act
-        VmModule testModule = testModules.getFirst();
+        VmModule testModule = testScenario.module();
         VmInstruction.Goto jump = (VmInstruction.Goto) testModule.instructions().getFirst();
         VmInstruction.Label targetDeclaration = new VmInstruction.Label(jump.label());
 

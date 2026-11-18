@@ -77,7 +77,8 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -97,10 +98,13 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.ramChecks()).anySatisfy(check -> {
-                    assertThat(check.address()).isZero();
-                    assertThat(check.passed()).isFalse();
-                }));
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.ramChecks())
+                        .singleElement()
+                        .satisfies(check -> {
+                            assertThat(check.address()).isZero();
+                            assertThat(check.passed()).isFalse();
+                        }));
     }
 
     @ParameterizedTest
@@ -124,7 +128,8 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .anySatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -178,7 +183,8 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -208,7 +214,8 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .anySatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -220,7 +227,7 @@ class MemoryMappingValidationRuntimeTest {
         // Arrange
         VmHackMapping localMapping = localMapping(pattern);
         List<String> instructions = localMapping.hack().stream()
-                .flatMap(line -> line.equals("@{class}.{index}") ? Stream.of(line, "A=A-1") : Stream.of(line))
+                .flatMap(line -> line.equals("@{class}.{index}") ? Stream.of(line, "A=A+1") : Stream.of(line))
                 .toList();
         assertThat(instructions).isNotEqualTo(localMapping.hack());
         VmHackMapping mapping = new VmHackMapping(pattern, instructions);
@@ -230,11 +237,10 @@ class MemoryMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases())
-                .filteredOn(testCase ->
-                        testCase.name().startsWith("Main-") && testCase.name().contains("-static-3-"))
-                .isNotEmpty()
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.name()).contains("static Main.0 ");
+            assertThat(testCase.passed()).isFalse();
+        });
     }
 
     @Test
@@ -277,7 +283,8 @@ class MemoryMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     /** Lists every allowed memory pattern without storing mapping solutions. */

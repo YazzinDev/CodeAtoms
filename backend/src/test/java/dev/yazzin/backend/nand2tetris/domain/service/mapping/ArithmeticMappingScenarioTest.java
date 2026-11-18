@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
+import dev.yazzin.backend.support.mapping.MappingScenarioFixtures;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -12,16 +14,16 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 @DisplayName("Arithmetic, bitwise and comparison RAM cases")
-class ArithmeticMappingTestCaseServiceTest {
+class ArithmeticMappingScenarioTest {
     @Test
     @DisplayName("Addition expectations follow signed 16-bit sums and preserve surrounding VM storage")
     void definesAdditionExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createAdditionCases();
+        MappingScenario testScenario = service.selectScenarios("add").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -39,11 +41,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Subtraction expectations follow left minus right with signed 16-bit overflow")
     void definesSubtractionExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createSubtractionCases();
+        MappingScenario testScenario = service.selectScenarios("sub").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -61,11 +63,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("AND expectations keep only shared bits and consume one stack word")
     void definesBitwiseAndExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createBitwiseAndCases();
+        MappingScenario testScenario = service.selectScenarios("and").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -82,11 +84,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("OR expectations keep bits from either operand and consume one stack word")
     void definesBitwiseOrExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createBitwiseOrCases();
+        MappingScenario testScenario = service.selectScenarios("or").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -103,11 +105,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Negation expectations preserve stack depth and wrap the minimum signed word")
     void definesNegationExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createNegationCases();
+        MappingScenario testScenario = service.selectScenarios("neg").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -123,11 +125,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("NOT expectations invert every bit while preserving stack depth")
     void definesBitwiseNotExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createBitwiseNotCases();
+        MappingScenario testScenario = service.selectScenarios("not").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(cases).allSatisfy(testCase -> {
@@ -143,11 +145,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Equality checks every pair of negative, zero, positive and boundary values")
     void definesEqualityExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createEqualityCases();
+        MappingScenario testScenario = service.selectScenarios("eq").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertComparisonOperandCoverage(cases);
@@ -166,11 +168,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Less-than expectations use signed ordering even when subtraction would overflow")
     void definesLessThanExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createLessThanCases();
+        MappingScenario testScenario = service.selectScenarios("lt").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertComparisonOperandCoverage(cases);
@@ -189,11 +191,11 @@ class ArithmeticMappingTestCaseServiceTest {
     @DisplayName("Greater-than expectations use signed ordering even when subtraction would overflow")
     void definesGreaterThanExpectations() {
         // Arrange
-        ArithmeticMappingTestCaseService service =
-                new ArithmeticMappingTestCaseService(new MappingRamPreparationService());
+        MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
         // Act
-        List<MappingTestCase> cases = service.createGreaterThanCases();
+        MappingScenario testScenario = service.selectScenarios("gt").getFirst();
+        List<MappingTestCase> cases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertComparisonOperandCoverage(cases);

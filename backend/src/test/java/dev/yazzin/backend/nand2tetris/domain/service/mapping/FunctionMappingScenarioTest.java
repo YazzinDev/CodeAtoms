@@ -3,8 +3,10 @@ package dev.yazzin.backend.nand2tetris.domain.service.mapping;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
+import dev.yazzin.backend.support.mapping.MappingScenarioFixtures;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -14,10 +16,8 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Function mapping programs and saved frame expectations")
-class FunctionMappingTestCaseServiceTest {
-    private final MappingRamPreparationService mappingRamPreparationService = new MappingRamPreparationService();
-    private final FunctionMappingTestCaseService service =
-            new FunctionMappingTestCaseService(mappingRamPreparationService);
+class FunctionMappingScenarioTest {
+    private final MappingScenarioService service = MappingScenarioFixtures.createScenarioService();
 
     @ParameterizedTest
     @CsvSource({"function {} {}, 6, 2", "call {} {}, 6, 2", "return, 1, 80"})
@@ -27,11 +27,11 @@ class FunctionMappingTestCaseServiceTest {
         Map<String, Integer> labelAddresses = Map.of("MappingReturn.first", 43, "MappingReturn.second", 49);
 
         // Act
-        List<VmModule> testModules = service.createTestModules(pattern);
+        List<MappingScenario> testScenarios = service.selectScenarios(pattern);
 
         // Assert
-        assertThat(testModules).hasSize(programCount).allSatisfy(testModule -> {
-            List<MappingTestCase> testCases = service.createTestCases(testModule, labelAddresses);
+        assertThat(testScenarios).hasSize(programCount).allSatisfy(testScenario -> {
+            List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), labelAddresses);
             assertThat(testCases).hasSize(casesPerProgram);
             assertThat(testCases).extracting(MappingTestCase::name).doesNotHaveDuplicates();
         });
@@ -43,10 +43,10 @@ class FunctionMappingTestCaseServiceTest {
     void definesFunctionInitialization(int localCount) {
         // Arrange
         VmInstruction function = new VmInstruction.Function("Main.compute", localCount);
-        VmModule testModule = new VmModule("Main", List.of(function));
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario("MappingFunction", function);
 
         // Act
-        List<MappingTestCase> testCases = service.createTestCases(testModule, Map.of());
+        List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
         assertThat(testCases).hasSize(2).allSatisfy(testCase -> {
@@ -71,10 +71,10 @@ class FunctionMappingTestCaseServiceTest {
     void definesCallFrame(int argumentCount) {
         // Arrange
         VmInstruction call = new VmInstruction.Call("Helper.run", argumentCount);
-        VmModule testModule = new VmModule("Main", List.of(call));
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario("MappingFunction", call);
 
         // Act
-        List<MappingTestCase> testCases = service.createTestCases(testModule, Map.of());
+        List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), Map.of());
         MappingTestCase testCase = testCases.getFirst();
 
         // Assert
@@ -104,12 +104,11 @@ class FunctionMappingTestCaseServiceTest {
     @DisplayName("Return restores saved pointers and releases the callee frame while keeping its result")
     void definesReturnFrame(int argumentCount, int returnDestination) {
         // Arrange
-        List<VmModule> testModules = service.createTestModules("return");
-        VmModule testModule = testModules.getFirst();
+        MappingScenario testScenario = service.selectScenarios("return").getFirst();
         Map<String, Integer> labelAddresses = Map.of("MappingReturn.first", 43, "MappingReturn.second", 49);
 
         // Act
-        List<MappingTestCase> testCases = service.createTestCases(testModule, labelAddresses);
+        List<MappingTestCase> testCases = service.resolveRamCases(testScenario, Map.of(), labelAddresses);
 
         // Assert
         assertThat(testCases)
@@ -145,7 +144,9 @@ class FunctionMappingTestCaseServiceTest {
     @DisplayName("Each call module declares the requested function for the compiler's link checks")
     void declaresCallTargets() {
         // Arrange
-        List<VmModule> testModules = service.createTestModules("call {} {}");
+        List<VmModule> testModules = service.selectScenarios("call {} {}").stream()
+                .map(MappingScenario::module)
+                .toList();
 
         // Act
         List<VmInstruction> firstInstructions = testModules.stream()

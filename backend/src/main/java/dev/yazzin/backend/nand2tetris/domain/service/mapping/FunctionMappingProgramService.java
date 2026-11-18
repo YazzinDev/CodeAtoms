@@ -16,7 +16,6 @@ public final class FunctionMappingProgramService {
     static final int FRAME_SIZE = 5;
     static final int PATH_RESULT_ADDRESS = 16;
     static final int CALL_CONTINUATION_ADDRESS = 17;
-    static final int FUNCTION_ENTRY_PROGRAM_COUNTER = 17;
     static final int FIRST_RETURN_RESULT = 1;
     static final int SECOND_RETURN_RESULT = 2;
 
@@ -37,16 +36,8 @@ public final class FunctionMappingProgramService {
     /** Enters through the submitted function label so local initialization must follow that label. */
     private List<HackInstruction> createFunctionInstructions(
             String functionName, List<HackInstruction> mappingInstructions) {
-        // An undefined function becomes RAM variable 16, below the CPU's entry at ROM address 17.
-        List<HackInstruction> instructions = new ArrayList<>();
-        HackInstruction functionReference = new HackInstruction.Address(functionName);
-        instructions.add(functionReference);
-        for (int address = 1; address < FUNCTION_ENTRY_PROGRAM_COUNTER; address++) {
-            HackInstruction paddingInstruction = new HackInstruction.Address("0");
-            instructions.add(paddingInstruction);
-        }
-
         // Jump into the submitted function and let its initialization reach the stopping instruction.
+        List<HackInstruction> instructions = new ArrayList<>();
         appendJump(instructions, functionName);
         instructions.addAll(mappingInstructions);
         return instructions;

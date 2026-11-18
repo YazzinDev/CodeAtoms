@@ -3,7 +3,9 @@ package dev.yazzin.backend.nand2tetris.domain.service.mapping;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.MappingTestCase;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
+import dev.yazzin.backend.support.mapping.MappingScenarioFixtures;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -13,12 +15,10 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Push and pop RAM cases")
-class MemoryMappingTestCaseServiceTest {
+class MemoryMappingScenarioTest {
     private static final String PRIMARY_MODULE_NAME = "Main";
     private static final String SECONDARY_MODULE_NAME = "Helper";
-    private final MappingRamPreparationService mappingRamPreparationService = new MappingRamPreparationService();
-    private final MemoryMappingTestCaseService memoryMappingTestCaseService =
-            new MemoryMappingTestCaseService(mappingRamPreparationService);
+    private final MappingScenarioService mappingScenarioService = MappingScenarioFixtures.createScenarioService();
     private final Map<String, Integer> staticVariableAddresses = Map.of(
             "Validation.padding",
             51,
@@ -41,15 +41,15 @@ class MemoryMappingTestCaseServiceTest {
         // Arrange
         VmInstruction mainPush = new VmInstruction.Push(VmSegment.STATIC, 0);
         VmInstruction mainPop = new VmInstruction.Pop(VmSegment.STATIC, 3);
-        VmInstruction helperPush = new VmInstruction.Push(VmSegment.STATIC, 3);
-        VmModule mainPushModule = new VmModule(PRIMARY_MODULE_NAME, List.of(mainPush));
-        VmModule mainPopModule = new VmModule(PRIMARY_MODULE_NAME, List.of(mainPop));
-        VmModule helperPushModule = new VmModule(SECONDARY_MODULE_NAME, List.of(helperPush));
+        VmInstruction helperPush = new VmInstruction.Push(VmSegment.STATIC, 0);
+        MappingScenario mainPushScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, mainPush);
+        MappingScenario mainPopScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, mainPop);
+        MappingScenario helperPushScenario = MappingScenarioFixtures.testScenario(SECONDARY_MODULE_NAME, helperPush);
 
         // Act
-        List<String> mainPushSymbols = memoryMappingTestCaseService.staticFixtureSymbols(mainPushModule);
-        List<String> mainPopSymbols = memoryMappingTestCaseService.staticFixtureSymbols(mainPopModule);
-        List<String> helperPushSymbols = memoryMappingTestCaseService.staticFixtureSymbols(helperPushModule);
+        List<String> mainPushSymbols = mainPushScenario.staticSymbols();
+        List<String> mainPopSymbols = mainPopScenario.staticSymbols();
+        List<String> helperPushSymbols = helperPushScenario.staticSymbols();
 
         // Assert
         assertThat(mainPushSymbols)
@@ -63,15 +63,12 @@ class MemoryMappingTestCaseServiceTest {
     @DisplayName("Non-static commands need no static allocation references")
     void omitsStaticSymbolsForOtherCommands() {
         // Arrange
-        List<VmInstruction> testInstructions = List.of(
-                new VmInstruction.Push(VmSegment.LOCAL, 0),
-                new VmInstruction.Pop(VmSegment.LOCAL, 0),
-                new VmInstruction.Arithmetic(VmArithmeticCommand.ADD));
+        List<String> patterns = List.of("push local {}", "pop local {}", "add");
 
         // Act
-        List<List<String>> staticSymbolLists = testInstructions.stream()
-                .map(instruction -> new VmModule(PRIMARY_MODULE_NAME, List.of(instruction)))
-                .map(memoryMappingTestCaseService::staticFixtureSymbols)
+        List<List<String>> staticSymbolLists = patterns.stream()
+                .flatMap(pattern -> mappingScenarioService.selectScenarios(pattern).stream())
+                .map(MappingScenario::staticSymbols)
                 .toList();
 
         // Assert
@@ -90,16 +87,18 @@ class MemoryMappingTestCaseServiceTest {
     @DisplayName("Every memory variant has independent named cases for both stack positions")
     void definesMemoryPrograms(String vmPattern, int programCount, int casesPerProgram) {
         // Arrange
-        List<VmModule> testModules = memoryMappingTestCaseService.createTestModules(vmPattern);
+        List<MappingScenario> testScenarios = mappingScenarioService.selectScenarios(vmPattern);
 
         // Act
-        List<MappingTestCase> testCases = testModules.stream()
-                .flatMap(module ->
-                        memoryMappingTestCaseService.createTestCases(module, staticVariableAddresses).stream())
+        List<MappingTestCase> testCases = testScenarios.stream()
+                .flatMap(testScenario ->
+                        mappingScenarioService
+                                .resolveRamCases(testScenario, staticVariableAddresses, Map.of())
+                                .stream())
                 .toList();
 
         // Assert
-        assertThat(testModules).hasSize(programCount);
+        assertThat(testScenarios).hasSize(programCount);
         assertThat(testCases).hasSize(programCount * casesPerProgram);
         assertThat(testCases).extracting(MappingTestCase::name).doesNotHaveDuplicates();
         assertThat(testCases)
@@ -121,11 +120,11 @@ class MemoryMappingTestCaseServiceTest {
     void preparesPushRam(VmSegment memorySegment, int segmentIndex, int sourceAddress, int operandValue) {
         // Arrange
         VmInstruction pushInstruction = new VmInstruction.Push(memorySegment, segmentIndex);
-        VmModule testModule = new VmModule(PRIMARY_MODULE_NAME, List.of(pushInstruction));
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, pushInstruction);
 
         // Act
         List<MappingTestCase> testCases =
-                memoryMappingTestCaseService.createTestCases(testModule, staticVariableAddresses);
+                mappingScenarioService.resolveRamCases(testScenario, staticVariableAddresses, Map.of());
         MappingTestCase testCase = testCases.getFirst();
 
         // Assert
@@ -142,10 +141,10 @@ class MemoryMappingTestCaseServiceTest {
     void preparesConstantPushRam() {
         // Arrange
         VmInstruction pushInstruction = new VmInstruction.Push(VmSegment.CONSTANT, 7);
-        VmModule testModule = new VmModule(PRIMARY_MODULE_NAME, List.of(pushInstruction));
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, pushInstruction);
 
         // Act
-        List<MappingTestCase> testCases = memoryMappingTestCaseService.createTestCases(testModule, Map.of());
+        List<MappingTestCase> testCases = mappingScenarioService.resolveRamCases(testScenario, Map.of(), Map.of());
         MappingTestCase testCase = testCases.getFirst();
 
         // Assert
@@ -163,11 +162,11 @@ class MemoryMappingTestCaseServiceTest {
     void preparesPopRam(VmSegment memorySegment, int segmentIndex, int destinationAddress, int operandValue) {
         // Arrange
         VmInstruction popInstruction = new VmInstruction.Pop(memorySegment, segmentIndex);
-        VmModule testModule = new VmModule(PRIMARY_MODULE_NAME, List.of(popInstruction));
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, popInstruction);
 
         // Act
         List<MappingTestCase> testCases =
-                memoryMappingTestCaseService.createTestCases(testModule, staticVariableAddresses);
+                mappingScenarioService.resolveRamCases(testScenario, staticVariableAddresses, Map.of());
         MappingTestCase testCase = testCases.getFirst();
 
         // Assert
@@ -185,15 +184,17 @@ class MemoryMappingTestCaseServiceTest {
     @DisplayName("Every signed operand uses both layouts of each indirect segment")
     void variesSegmentBases(String segmentName, int pointerAddress, int lowerBaseAddress, int higherBaseAddress) {
         // Arrange
-        List<VmModule> testModules = memoryMappingTestCaseService.createTestModules("push " + segmentName + " {}");
+        List<MappingScenario> testScenarios = mappingScenarioService.selectScenarios("push " + segmentName + " {}");
 
         // Act
-        List<MappingTestCase> testCases = testModules.stream()
-                .flatMap(module -> memoryMappingTestCaseService.createTestCases(module, Map.of()).stream())
+        List<MappingTestCase> testCases = testScenarios.stream()
+                .flatMap(testScenario ->
+                        mappingScenarioService.resolveRamCases(testScenario, Map.of(), Map.of()).stream())
                 .toList();
 
         // Assert
-        assertThat(testModules)
+        assertThat(testScenarios)
+                .extracting(MappingScenario::module)
                 .extracting(
                         module -> ((VmInstruction.Push) module.instructions().getFirst()).index())
                 .containsExactly(0, 2, 7);
@@ -212,17 +213,17 @@ class MemoryMappingTestCaseServiceTest {
     }
 
     @Test
-    @DisplayName("Indirect segment cases prepare cells around indices above seven")
-    void preparesCellsAroundLargerSegmentIndex() {
+    @DisplayName("Indirect segment scenarios preserve cells around their highest tested index")
+    void preparesCellsAroundHighestScenarioIndex() {
         // Arrange
-        VmInstruction pushInstruction = new VmInstruction.Push(VmSegment.LOCAL, 10);
-        VmModule testModule = new VmModule(PRIMARY_MODULE_NAME, List.of(pushInstruction));
+        VmInstruction pushInstruction = new VmInstruction.Push(VmSegment.LOCAL, 7);
+        MappingScenario testScenario = MappingScenarioFixtures.testScenario(PRIMARY_MODULE_NAME, pushInstruction);
 
         // Act
-        List<MappingTestCase> testCases = memoryMappingTestCaseService.createTestCases(testModule, Map.of());
+        List<MappingTestCase> testCases = mappingScenarioService.resolveRamCases(testScenario, Map.of(), Map.of());
 
         // Assert
-        assertThat(testCases.getFirst().initialRamValues()).containsKeys(1009, 1010, 1011);
+        assertThat(testCases.getFirst().initialRamValues()).containsKeys(1006, 1007, 1008);
     }
 
     @ParameterizedTest
@@ -233,10 +234,11 @@ class MemoryMappingTestCaseServiceTest {
         boolean isPush = vmPattern.startsWith("push");
 
         // Act
-        List<VmModule> testModules = memoryMappingTestCaseService.createTestModules(vmPattern);
+        List<MappingScenario> testScenarios = mappingScenarioService.selectScenarios(vmPattern);
 
         // Assert
-        assertThat(testModules)
+        assertThat(testScenarios)
+                .extracting(MappingScenario::module)
                 .extracting(module -> isPush
                         ? ((VmInstruction.Push) module.instructions().getFirst()).index()
                         : ((VmInstruction.Pop) module.instructions().getFirst()).index())

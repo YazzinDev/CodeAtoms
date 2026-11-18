@@ -19,6 +19,7 @@ import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryTextRenderingS
 import dev.yazzin.backend.nand2tetris.domain.service.hack.HackTextRenderingService;
 import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
@@ -31,8 +32,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 @DisplayName("Packaged CPU worker execution")
 class CpuEmulatorProcessRuntimeTest {
     @Test
-    @DisplayName("An invalid memory access fails one case while the next case executes normally")
-    void continuesAfterProgramError() {
+    @DisplayName("An invalid memory access stops execution before the next case")
+    void stopsAfterProgramError() {
         // Arrange
         CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
         HackInstruction pointerReference = new HackInstruction.Address("1");
@@ -60,12 +61,37 @@ class CpuEmulatorProcessRuntimeTest {
         List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(testSuites);
 
         // Assert
+        assertThat(executions).singleElement().satisfies(execution -> {
+            assertThat(execution.stopReason()).isEqualTo(CpuExecutionResult.StopReason.PROGRAM_ERROR);
+            assertThat(execution.executedCycles()).isEqualTo(2);
+            assertThat(execution.ramValues()).isEmpty();
+        });
+    }
+
+    @Test
+    @DisplayName("A mismatch in a later output group stops the remaining groups and cases")
+    void stopsAtTheFirstRamMismatch() {
+        // Arrange
+        CpuEmulatorProcess cpuEmulatorProcess = new CpuEmulatorProcess(System.getenv("NAND2TETRIS_TOOLS"));
+        RenderedBinaryProgram binaryProgram =
+                new RenderedBinaryProgram(List.of(new BinaryInstruction(0)), "0000000000000000", Map.of(), Map.of());
+        Map<Integer, Integer> initialRam = new LinkedHashMap<>();
+        for (int address = 0; address < 41; address++) {
+            initialRam.put(address, 0);
+        }
+        Map<Integer, Integer> incorrectExpectedRam = Map.of(20, 1, 40, 1);
+        MappingTestCase passingCase = new MappingTestCase("passing", initialRam, initialRam);
+        MappingTestCase failedCase = new MappingTestCase("failed", initialRam, incorrectExpectedRam);
+        CompiledMappingTestSuite testSuite =
+                new CompiledMappingTestSuite(binaryProgram, 0, List.of(passingCase, failedCase, passingCase));
+
+        // Act
+        List<CpuExecutionResult> executions = cpuEmulatorProcess.execute(List.of(testSuite));
+
+        // Assert
         assertThat(executions).hasSize(2);
-        assertThat(executions.getFirst().stopReason()).isEqualTo(CpuExecutionResult.StopReason.PROGRAM_ERROR);
-        assertThat(executions.getFirst().executedCycles()).isEqualTo(2);
-        assertThat(executions.getLast().stopReason()).isEqualTo(CpuExecutionResult.StopReason.COMPLETED);
-        assertThat(executions.getLast().programCounter()).isEqualTo(3);
-        assertThat(executions.getLast().ramValues()).containsEntry(1, 5).containsEntry(5, 99);
+        assertThat(executions.getFirst().ramValues()).hasSize(41);
+        assertThat(executions.getLast().ramValues()).containsEntry(20, 0).doesNotContainKey(40);
     }
 
     @Test

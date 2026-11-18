@@ -12,11 +12,11 @@ public record MappingCaseResult(
         int actualProgramCounter,
         int executedCycles,
         @NonNull List<RamValueCheck> ramChecks) {
-    /** Copies the RAM comparisons and requires at least one cell with an expected value. */
+    /** Keeps the RAM comparisons stable and requires a successful run to have checked RAM. */
     public MappingCaseResult {
         ramChecks = List.copyOf(ramChecks);
-        if (ramChecks.stream().noneMatch(check -> check.expectedValue() != null)) {
-            throw new IllegalArgumentException("A mapping case needs RAM checks");
+        if (passed && ramChecks.stream().noneMatch(check -> check.expectedValue() != null)) {
+            throw new IllegalArgumentException("A passing mapping case needs RAM checks");
         }
     }
 }

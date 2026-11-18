@@ -1,0 +1,87 @@
+{
+  "vmPatternKey": "not",
+  "testPrograms": [
+    {
+      "moduleName": "MappingValidation",
+      "vmInstructions": ["not"],
+      "testCases": [
+        {
+          "name": "Invert all 16 bits of 0 to produce -1",
+          "ramCells": [
+            { "address": 0, "initialValue": 258, "expectedValue": 258 },
+            { "address": 1, "initialValue": 1000, "expectedValue": 1000 },
+            { "address": 2, "initialValue": 1200, "expectedValue": 1200 },
+            { "address": 3, "initialValue": 3000, "expectedValue": 3000 },
+            { "address": 4, "initialValue": 4000, "expectedValue": 4000 },
+            { "address": 5, "initialValue": 105, "expectedValue": 105 },
+            { "address": 8, "initialValue": 108, "expectedValue": 108 },
+            { "address": 12, "initialValue": 112, "expectedValue": 112 },
+            { "address": 254, "initialValue": 77, "expectedValue": 77 },
+            { "address": 255, "initialValue": 99, "expectedValue": 99 },
+            { "address": 256, "initialValue": 88, "expectedValue": 88 },
+            { "address": 257, "initialValue": 0, "expectedValue": -1 },
+            { "address": 258, "initialValue": 55, "expectedValue": 55 },
+            { "address": 259, "initialValue": 44, "expectedValue": 44 }
+          ]
+        },
+        {
+          "name": "Invert all 16 bits of -1 to produce 0",
+          "ramCells": [
+            { "address": 0, "initialValue": 402, "expectedValue": 402 },
+            { "address": 1, "initialValue": 1000, "expectedValue": 1000 },
+            { "address": 2, "initialValue": 1200, "expectedValue": 1200 },
+            { "address": 3, "initialValue": 3000, "expectedValue": 3000 },
+            { "address": 4, "initialValue": 4000, "expectedValue": 4000 },
+            { "address": 5, "initialValue": 105, "expectedValue": 105 },
+            { "address": 8, "initialValue": 108, "expectedValue": 108 },
+            { "address": 12, "initialValue": 112, "expectedValue": 112 },
+            { "address": 398, "initialValue": 77, "expectedValue": 77 },
+            { "address": 399, "initialValue": 99, "expectedValue": 99 },
+            { "address": 400, "initialValue": 88, "expectedValue": 88 },
+            { "address": 401, "initialValue": -1, "expectedValue": 0 },
+            { "address": 402, "initialValue": 55, "expectedValue": 55 },
+            { "address": 403, "initialValue": 44, "expectedValue": 44 }
+          ]
+        },
+        {
+          "name": "Invert all 16 bits of 7 to produce -8",
+          "ramCells": [
+            { "address": 0, "initialValue": 258, "expectedValue": 258 },
+            { "address": 1, "initialValue": 1000, "expectedValue": 1000 },
+            { "address": 2, "initialValue": 1200, "expectedValue": 1200 },
+            { "address": 3, "initialValue": 3000, "expectedValue": 3000 },
+            { "address": 4, "initialValue": 4000, "expectedValue": 4000 },
+            { "address": 5, "initialValue": 105, "expectedValue": 105 },
+            { "address": 8, "initialValue": 108, "expectedValue": 108 },
+            { "address": 12, "initialValue": 112, "expectedValue": 112 },
+            { "address": 254, "initialValue": 77, "expectedValue": 77 },
+            { "address": 255, "initialValue": 99, "expectedValue": 99 },
+            { "address": 256, "initialValue": 88, "expectedValue": 88 },
+            { "address": 257, "initialValue": 7, "expectedValue": -8 },
+            { "address": 258, "initialValue": 55, "expectedValue": 55 },
+            { "address": 259, "initialValue": 44, "expectedValue": 44 }
+          ]
+        },
+        {
+          "name": "Invert all 16 bits of -32768 to produce 32767",
+          "ramCells": [
+            { "address": 0, "initialValue": 402, "expectedValue": 402 },
+            { "address": 1, "initialValue": 1000, "expectedValue": 1000 },
+            { "address": 2, "initialValue": 1200, "expectedValue": 1200 },
+            { "address": 3, "initialValue": 3000, "expectedValue": 3000 },
+            { "address": 4, "initialValue": 4000, "expectedValue": 4000 },
+            { "address": 5, "initialValue": 105, "expectedValue": 105 },
+            { "address": 8, "initialValue": 108, "expectedValue": 108 },
+            { "address": 12, "initialValue": 112, "expectedValue": 112 },
+            { "address": 398, "initialValue": 77, "expectedValue": 77 },
+            { "address": 399, "initialValue": 99, "expectedValue": 99 },
+            { "address": 400, "initialValue": 88, "expectedValue": 88 },
+            { "address": 401, "initialValue": -32768, "expectedValue": 32767 },
+            { "address": 402, "initialValue": 55, "expectedValue": 55 },
+            { "address": 403, "initialValue": 44, "expectedValue": 44 }
+          ]
+        }
+      ]
+    }
+  ]
+}

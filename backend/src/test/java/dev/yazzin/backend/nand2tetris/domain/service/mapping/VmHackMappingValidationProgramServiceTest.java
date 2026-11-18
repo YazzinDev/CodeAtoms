@@ -12,12 +12,13 @@ import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.*;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmArithmeticCommand;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryTextRenderingService;
+import dev.yazzin.backend.support.mapping.MappingScenarioFixtures;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -29,22 +30,11 @@ import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Isolated mapping programs and machine-state comparisons")
 class VmHackMappingValidationProgramServiceTest {
-    private final MappingRamPreparationService mappingRamPreparationService = new MappingRamPreparationService();
-    private final ArithmeticMappingTestCaseService arithmeticMappingTestCaseService =
-            new ArithmeticMappingTestCaseService(mappingRamPreparationService);
-    private final MemoryMappingTestCaseService memoryMappingTestCaseService =
-            new MemoryMappingTestCaseService(mappingRamPreparationService);
-    private final BranchMappingTestCaseService branchMappingTestCaseService =
-            new BranchMappingTestCaseService(mappingRamPreparationService);
-    private final FunctionMappingTestCaseService functionMappingTestCaseService =
-            new FunctionMappingTestCaseService(mappingRamPreparationService);
+    private final MappingScenarioService mappingScenarioService = MappingScenarioFixtures.createScenarioService();
+    private final BranchMappingProgramService branchMappingProgramService = new BranchMappingProgramService();
     private final FunctionMappingProgramService functionMappingProgramService = new FunctionMappingProgramService();
     private final VmHackMappingValidationProgramService service = new VmHackMappingValidationProgramService(
-            arithmeticMappingTestCaseService,
-            memoryMappingTestCaseService,
-            branchMappingTestCaseService,
-            functionMappingTestCaseService,
-            functionMappingProgramService);
+            mappingScenarioService, branchMappingProgramService, functionMappingProgramService);
 
     @ParameterizedTest
     @CsvSource({
@@ -64,22 +54,22 @@ class VmHackMappingValidationProgramServiceTest {
         VmHackMapping mapping = new VmHackMapping(" " + vmPattern + " ", List.of("@0"));
 
         // Act
-        RenderedVmModule testProgram = service.createTestPrograms(mapping).getFirst();
-        CompiledMappingTestSuite testSuite = service.createCompiledTestSuite(testProgram, binaryProgram(2));
+        MappingScenario testScenario = service.selectScenarios(mapping).getFirst();
+        CompiledMappingTestSuite testSuite = service.createCompiledTestSuite(testScenario, binaryProgram(2), 0);
 
         // Assert
-        assertThat(testProgram.module().instructions()).containsExactly(new VmInstruction.Arithmetic(command));
+        assertThat(testScenario.module().instructions()).containsExactly(new VmInstruction.Arithmetic(command));
         assertThat(testSuite.cases()).hasSize(caseCount);
         assertThat(testSuite.cases()).extracting(MappingTestCase::name).doesNotHaveDuplicates();
     }
 
     @Test
-    @DisplayName("Returns expected and actual values when the stack pointer is wrong")
+    @DisplayName("Returns only the first mismatched RAM cell")
     void reportsFailedRamCheck() {
         // Arrange
         MappingTestCase testCase = new MappingTestCase("addition", Map.of(0, 258, 256, 7), Map.of(0, 257, 256, 10));
         CpuExecutionResult execution =
-                new CpuExecutionResult(CpuExecutionResult.StopReason.COMPLETED, 9, 9, Map.of(0, 258, 256, 10));
+                new CpuExecutionResult(CpuExecutionResult.StopReason.COMPLETED, 9, 9, Map.of(0, 258, 256, 7));
 
         // Act
         MappingValidationResult result =
@@ -88,8 +78,7 @@ class VmHackMappingValidationProgramServiceTest {
         // Assert
         assertThat(result.passed()).isFalse();
         assertThat(result.cases().getFirst().passed()).isFalse();
-        assertThat(result.cases().getFirst().ramChecks())
-                .containsExactly(new RamValueCheck(0, 258, 257, 258, false), new RamValueCheck(256, 7, 10, 10, true));
+        assertThat(result.cases().getFirst().ramChecks()).containsExactly(new RamValueCheck(0, 258, 257, 258, false));
     }
 
     @Test
@@ -133,12 +122,12 @@ class VmHackMappingValidationProgramServiceTest {
 
         // Assert
         assertThat(result.passed()).isFalse();
-        assertThat(result.cases().getFirst().ramChecks()).allMatch(RamValueCheck::passed);
+        assertThat(result.cases().getFirst().ramChecks()).isEmpty();
         assertThat(result.cases().getFirst().passed()).isFalse();
     }
 
     @Test
-    @DisplayName("One failed case makes the complete mapping fail even when another case passes")
+    @DisplayName("Only the first failed case is returned after earlier cases pass")
     void rejectsPartiallyPassingMapping() {
         // Arrange
         MappingTestCase firstCase = new MappingTestCase("first", Map.of(0, 258), Map.of(0, 257));
@@ -151,12 +140,15 @@ class VmHackMappingValidationProgramServiceTest {
         // Act
         MappingValidationResult result = service.compareResults(
                 "add",
-                List.of(compiledSuite(List.of(firstCase, secondCase), 10)),
+                List.of(compiledSuite(List.of(firstCase, secondCase, firstCase), 10)),
                 List.of(firstExecution, secondExecution));
 
         // Assert
         assertThat(result.passed()).isFalse();
-        assertThat(result.cases()).extracting(MappingCaseResult::passed).containsExactly(true, false);
+        assertThat(result.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.name()).isEqualTo("second");
+            assertThat(testCase.passed()).isFalse();
+        });
     }
 
     @Test
@@ -167,7 +159,7 @@ class VmHackMappingValidationProgramServiceTest {
 
         // Act
         // Assert
-        assertThatThrownBy(() -> service.createTestPrograms(mapping)).isInstanceOf(InvalidVmHackMappingException.class);
+        assertThatThrownBy(() -> service.selectScenarios(mapping)).isInstanceOf(InvalidVmHackMappingException.class);
     }
 
     @Test
@@ -201,10 +193,10 @@ class VmHackMappingValidationProgramServiceTest {
         VmHackMapping mapping = new VmHackMapping(pattern, List.of("@0"));
 
         // Act
-        List<RenderedVmModule> programs = service.createTestPrograms(mapping);
+        List<MappingScenario> testScenarios = service.selectScenarios(mapping);
 
         // Assert
-        assertThat(programs).hasSize(expectedPrograms);
+        assertThat(testScenarios).hasSize(expectedPrograms);
     }
 
     @Test
@@ -218,16 +210,18 @@ class VmHackMappingValidationProgramServiceTest {
         BinaryTextRenderingService binaryTextRenderingService = new BinaryTextRenderingService();
         BinaryCompilerService binaryCompilerService =
                 new BinaryCompilerService(binaryCompiler, binaryTextRenderingService);
-        List<RenderedVmModule> testPrograms = service.createTestPrograms(mapping);
+        List<MappingScenario> testScenarios = service.selectScenarios(mapping);
 
         // Act
         List<CompiledMappingTestSuite> testSuites = new ArrayList<>();
-        for (RenderedVmModule testProgram : testPrograms) {
-            RenderedHackProgram executionProgram = service.prepareExecutionProgram(testProgram, mappingProgram);
+        for (MappingScenario testScenario : testScenarios) {
+            PreparedMappingTestProgram preparedTestProgram =
+                    service.prepareExecutionProgram(testScenario, mappingProgram);
             BinaryCompilationResult.Success compilationResult = (BinaryCompilationResult.Success)
-                    binaryCompilerService.compile(executionProgram, CompilationObserver.NONE);
+                    binaryCompilerService.compile(preparedTestProgram.program(), CompilationObserver.NONE);
             RenderedBinaryProgram binaryProgram = compilationResult.binaryProgram();
-            CompiledMappingTestSuite testSuite = service.createCompiledTestSuite(testProgram, binaryProgram);
+            CompiledMappingTestSuite testSuite = service.createCompiledTestSuite(
+                    testScenario, binaryProgram, preparedTestProgram.entryProgramCounter());
             testSuites.add(testSuite);
         }
 
@@ -244,6 +238,29 @@ class VmHackMappingValidationProgramServiceTest {
         assertThat(testSuites.get(2).cases().getFirst().initialRamValues()).containsEntry(20, 123);
     }
 
+    @Test
+    @DisplayName("Every bundled program skips only the allocation prefix when execution starts")
+    void derivesBundledEntryProgramCounters() {
+        // Arrange
+        HackInstruction inertInstruction = new HackInstruction.Address("0");
+        RenderedHackProgram mappingProgram = new RenderedHackProgram(List.of(inertInstruction), "@0", false);
+
+        // Act
+        // Assert
+        assertThat(MappingScenarioFixtures.scenarios()).allSatisfy(testScenario -> {
+            PreparedMappingTestProgram preparedTestProgram =
+                    service.prepareExecutionProgram(testScenario, mappingProgram);
+            int expectedEntry = switch (testScenario.module().instructions().getFirst()) {
+                case VmInstruction.Label label -> 17;
+                case VmInstruction.Function function -> 17;
+                default -> testScenario.staticSymbols().isEmpty() ? 0 : 7;
+            };
+            assertThat(preparedTestProgram.entryProgramCounter())
+                    .as("CPU entry for %s", testScenario.module())
+                    .isEqualTo(expectedEntry);
+        });
+    }
+
     @ParameterizedTest
     @CsvSource({"pop constant {value}", "push pointer 2", "push local 3"})
     @DisplayName("Invalid memory patterns fail before test programs are selected")
@@ -253,7 +270,7 @@ class VmHackMappingValidationProgramServiceTest {
 
         // Act
         // Assert
-        assertThatThrownBy(() -> service.createTestPrograms(mapping)).isInstanceOf(InvalidVmHackMappingException.class);
+        assertThatThrownBy(() -> service.selectScenarios(mapping)).isInstanceOf(InvalidVmHackMappingException.class);
     }
 
     /** Supplies a program length for comparison tests without depending on any mapping solution. */

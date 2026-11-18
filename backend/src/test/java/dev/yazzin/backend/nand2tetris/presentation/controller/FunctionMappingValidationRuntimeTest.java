@@ -80,7 +80,8 @@ class FunctionMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -130,11 +131,12 @@ class FunctionMappingValidationRuntimeTest {
 
     @ParameterizedTest
     @CsvSource({
-        "function {functionName} {localCount}, {localCount}",
-        "call {functionName} {argumentCount}, {argumentCount}"
+        "function {functionName} {localCount}, {localCount}, 0, 257",
+        "call {functionName} {argumentCount}, {argumentCount}, 2, 255"
     })
     @DisplayName("Ignoring the declared local or argument count fails nonzero operand cases")
-    void rejectsIgnoredCount(String pattern, String countParameter) throws Exception {
+    void rejectsIgnoredCount(String pattern, String countParameter, int failedAddress, int expectedValue)
+            throws Exception {
         assumeLocalMappingsAvailable();
 
         // Arrange
@@ -149,8 +151,13 @@ class FunctionMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases())
-                .anySatisfy(testCase -> assertThat(testCase.passed()).isTrue());
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.passed()).isFalse();
+            assertThat(testCase.ramChecks()).singleElement().satisfies(check -> {
+                assertThat(check.address()).isEqualTo(failedAddress);
+                assertThat(check.expectedValue()).isEqualTo(expectedValue);
+            });
+        });
     }
 
     @Test
@@ -211,8 +218,8 @@ class FunctionMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).allSatisfy(testCase -> {
-            assertThat(testCase.ramChecks()).anySatisfy(check -> {
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.ramChecks()).singleElement().satisfies(check -> {
                 assertThat(check.address()).isEqualTo(16);
                 assertThat(check.actualValue()).isZero();
                 assertThat(check.passed()).isFalse();
@@ -321,14 +328,10 @@ class FunctionMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases())
-                .filteredOn(testCase -> testCase.name().contains("locals=0"))
-                .hasSize(40)
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
-        assertThat(response.cases())
-                .filteredOn(testCase -> testCase.name().contains("locals=2"))
-                .hasSize(40)
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isTrue());
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.name()).contains("no local variables");
+            assertThat(testCase.passed()).isFalse();
+        });
     }
 
     @Test
@@ -355,14 +358,10 @@ class FunctionMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases())
-                .filteredOn(testCase -> testCase.name().contains("arguments=0"))
-                .hasSize(40)
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
-        assertThat(response.cases())
-                .filteredOn(testCase -> testCase.name().contains("arguments=3"))
-                .hasSize(40)
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isTrue());
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
+            assertThat(testCase.name()).contains("no arguments");
+            assertThat(testCase.passed()).isFalse();
+        });
     }
 
     @Test
@@ -406,7 +405,8 @@ class FunctionMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     /** Reads a developer-provided mapping after the local fixture availability check. */

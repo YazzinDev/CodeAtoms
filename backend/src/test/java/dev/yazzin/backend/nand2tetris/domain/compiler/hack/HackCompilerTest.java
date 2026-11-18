@@ -32,7 +32,7 @@ class HackCompilerTest {
         // Arrange
         VmInstruction jump = new VmInstruction.Goto("Main.target");
         VmInstruction targetDeclaration = new VmInstruction.Label("Main.target");
-        RenderedVmModule testModule = VmModuleTestFactory.renderModule("Main", jump, targetDeclaration);
+        VmModule testModule = new VmModule("Main", List.of(jump, targetDeclaration));
         VmHackMapping inertMapping = new VmHackMapping("goto {label}", List.of("@0"));
 
         // Act
@@ -47,7 +47,7 @@ class HackCompilerTest {
     void rejectsMissingTargetInMappingContext() {
         // Arrange
         VmInstruction jump = new VmInstruction.Goto("Main.missing");
-        RenderedVmModule testModule = VmModuleTestFactory.renderModule("Main", jump);
+        VmModule testModule = new VmModule("Main", List.of(jump));
         VmHackMapping inertMapping = new VmHackMapping("goto {label}", List.of("@0"));
 
         // Act

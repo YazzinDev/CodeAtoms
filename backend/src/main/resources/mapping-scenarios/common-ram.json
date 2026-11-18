@@ -1,0 +1,10 @@
+[
+  { "address": 6, "initialValue": 106, "expectedValue": 106 },
+  { "address": 7, "initialValue": 107, "expectedValue": 107 },
+  { "address": 9, "initialValue": 109, "expectedValue": 109 },
+  { "address": 10, "initialValue": 110, "expectedValue": 110 },
+  { "address": 11, "initialValue": 111, "expectedValue": 111 },
+  { "address": 13, "initialValue": 113, "expectedValue": null },
+  { "address": 14, "initialValue": 114, "expectedValue": null },
+  { "address": 15, "initialValue": 115, "expectedValue": null }
+]

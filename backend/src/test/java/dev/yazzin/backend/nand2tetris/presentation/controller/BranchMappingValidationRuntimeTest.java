@@ -101,7 +101,8 @@ class BranchMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -117,7 +118,7 @@ class BranchMappingValidationRuntimeTest {
 
         // Assert
         assertThat(response.passed()).isFalse();
-        assertThat(response.cases()).allSatisfy(testCase -> {
+        assertThat(response.cases()).singleElement().satisfies(testCase -> {
             assertThat(testCase.passed()).isFalse();
             assertThat(testCase.stopReason()).isEqualTo("INVALID_PC");
             assertThat(testCase.actualProgramCounter()).isEqualTo(16);
@@ -164,7 +165,8 @@ class BranchMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .anySatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -185,7 +187,8 @@ class BranchMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @ParameterizedTest
@@ -206,7 +209,8 @@ class BranchMappingValidationRuntimeTest {
         // Assert
         assertThat(response.passed()).isFalse();
         assertThat(response.cases())
-                .allSatisfy(testCase -> assertThat(testCase.passed()).isFalse());
+                .singleElement()
+                .satisfies(testCase -> assertThat(testCase.passed()).isFalse());
     }
 
     @Test

@@ -17,15 +17,13 @@ import java.util.Map;
 public final class HackCompiler {
 
     /** Translates the first VM instruction with one template. The complete module supplies its symbol context. */
-    public List<HackInstruction> compileMapping(RenderedVmModule testProgram, VmHackMapping mapping) {
+    public List<HackInstruction> compileMapping(VmModule testModule, VmHackMapping mapping) {
         try {
             // Check the template and reserve the complete test program's symbols.
             MappingTemplate template = new MappingTemplate(mapping);
-            List<RenderedVmModule> symbolContext = List.of(testProgram);
-            HackSymbols hackSymbols = new HackSymbols(symbolContext);
+            HackSymbols hackSymbols = new HackSymbols(List.of(testModule));
 
             // Translate only the tested instruction. The caller supplies the surrounding test code.
-            VmModule testModule = testProgram.module();
             VmInstruction testInstruction = testModule.instructions().getFirst();
             String moduleName = testModule.moduleName();
             List<MappingTemplate> templates = List.of(template);
@@ -45,7 +43,9 @@ public final class HackCompiler {
             List<VmHackMapping> vmHackMappings,
             CompilationObserver observer) {
         List<MappingTemplate> mappingTemplates = createMappingTemplates(vmHackMappings);
-        HackSymbols hackSymbols = new HackSymbols(modules);
+        List<VmModule> vmModules =
+                modules.stream().map(RenderedVmModule::module).toList();
+        HackSymbols hackSymbols = new HackSymbols(vmModules);
         List<HackInstruction> instructions = new ArrayList<>();
         if (initializeStack) {
             List<HackInstruction> stackInitialization = initializeStack();

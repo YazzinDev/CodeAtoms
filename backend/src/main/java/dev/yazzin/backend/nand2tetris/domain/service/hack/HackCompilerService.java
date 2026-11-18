@@ -6,6 +6,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import lombok.NonNull;
@@ -21,7 +22,7 @@ public final class HackCompilerService {
     private final HackTextRenderingService hackTextRenderingService;
 
     /** Renders the first instruction's mapping output while the complete module supplies its symbol context. */
-    public RenderedHackProgram compileMapping(RenderedVmModule module, VmHackMapping mapping) {
+    public RenderedHackProgram compileMapping(VmModule module, VmHackMapping mapping) {
         List<HackInstruction> instructions = hackCompiler.compileMapping(module, mapping);
         RenderedHackProgram mappingProgram =
                 hackTextRenderingService.render(instructions, false, CompilationObserver.NONE);

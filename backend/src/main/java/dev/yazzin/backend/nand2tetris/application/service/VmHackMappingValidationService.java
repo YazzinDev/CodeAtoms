@@ -7,7 +7,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.binary.RenderedBinaryProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.RenderedHackProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.*;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
+import dev.yazzin.backend.nand2tetris.domain.model.mapping.scenario.MappingScenario;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.domain.service.binary.BinaryCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.hack.HackCompilerService;
@@ -34,10 +34,10 @@ public final class VmHackMappingValidationService {
 
     /** Runs the submitted mapping's test suite and returns expected RAM values alongside actual CPU results. */
     public MappingValidationResult validate(VmHackMapping mapping) {
-        List<RenderedVmModule> testPrograms = vmHackMappingValidationProgramService.createTestPrograms(mapping);
+        List<MappingScenario> scenarios = vmHackMappingValidationProgramService.selectScenarios(mapping);
         List<CompiledMappingTestSuite> testSuites = new ArrayList<>();
-        for (RenderedVmModule testProgram : testPrograms) {
-            CompiledMappingTestSuite testSuite = compileTestSuite(testProgram, mapping);
+        for (MappingScenario scenario : scenarios) {
+            CompiledMappingTestSuite testSuite = compileTestSuite(scenario, mapping);
             testSuites.add(testSuite);
         }
 
@@ -50,18 +50,18 @@ public final class VmHackMappingValidationService {
     }
 
     /** Compiles a VM test program and creates its test suite. */
-    private CompiledMappingTestSuite compileTestSuite(RenderedVmModule testProgram, VmHackMapping mapping) {
+    private CompiledMappingTestSuite compileTestSuite(MappingScenario scenario, VmHackMapping mapping) {
         // Compile the mapping to Hack instructions.
-        RenderedHackProgram mappingProgram = hackCompilerService.compileMapping(testProgram, mapping);
+        RenderedHackProgram mappingProgram = hackCompilerService.compileMapping(scenario.module(), mapping);
 
         // Prepare and compile the executable program.
-        RenderedHackProgram executableProgram =
-                vmHackMappingValidationProgramService.prepareExecutionProgram(testProgram, mappingProgram);
-        RenderedBinaryProgram binaryProgram = compileBinaryProgram(executableProgram);
+        PreparedMappingTestProgram preparedTestProgram =
+                vmHackMappingValidationProgramService.prepareExecutionProgram(scenario, mappingProgram);
+        RenderedBinaryProgram binaryProgram = compileBinaryProgram(preparedTestProgram.program());
 
         // Create the test suite for the compiled program.
-        CompiledMappingTestSuite testSuite =
-                vmHackMappingValidationProgramService.createCompiledTestSuite(testProgram, binaryProgram);
+        CompiledMappingTestSuite testSuite = vmHackMappingValidationProgramService.createCompiledTestSuite(
+                scenario, binaryProgram, preparedTestProgram.entryProgramCounter());
         return testSuite;
     }
 

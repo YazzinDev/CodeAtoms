@@ -1,8 +1,8 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.hack;
 
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
+import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmSegment;
 import java.util.Collections;
 import java.util.HashMap;
@@ -21,11 +21,11 @@ final class HackSymbols {
     private int nextSuffix;
 
     /** Checks every function target, including calls from the prepared bootstrap. */
-    HackSymbols(List<RenderedVmModule> modules) {
-        for (RenderedVmModule module : modules) {
+    HackSymbols(List<VmModule> modules) {
+        for (VmModule module : modules) {
             reserveVmModuleSymbols(module);
         }
-        for (RenderedVmModule module : modules) {
+        for (VmModule module : modules) {
             validateVmModuleReferences(module);
         }
     }
@@ -42,9 +42,9 @@ final class HackSymbols {
     /**
      * Retains the defining function so a jump cannot accidentally target another function's label.
      */
-    private void reserveVmModuleSymbols(RenderedVmModule module) {
-        String owner = module.module().moduleName();
-        for (VmInstruction instruction : module.module().instructions()) {
+    private void reserveVmModuleSymbols(VmModule module) {
+        String owner = module.moduleName();
+        for (VmInstruction instruction : module.instructions()) {
             switch (instruction) {
                 case VmInstruction.Function function -> {
                     declareCodeSymbol(function.functionName());
@@ -61,9 +61,9 @@ final class HackSymbols {
     }
 
     /** Checks function targets and keeps RAM variables separate from code labels. */
-    private void validateVmModuleReferences(RenderedVmModule module) {
-        String owner = module.module().moduleName();
-        for (VmInstruction instruction : module.module().instructions()) {
+    private void validateVmModuleReferences(VmModule module) {
+        String owner = module.moduleName();
+        for (VmInstruction instruction : module.instructions()) {
             switch (instruction) {
                 case VmInstruction.Function function -> owner = function.functionName();
                 case VmInstruction.Label ignored -> {}
@@ -71,9 +71,8 @@ final class HackSymbols {
                 case VmInstruction.IfGoto jump -> validateJumpTarget(jump.label(), owner);
                 case VmInstruction.Call call -> validateFunctionTarget(call.functionName());
                 case VmInstruction.Push push ->
-                    reserveStaticVariable(module.module().moduleName(), push.segment(), push.index());
-                case VmInstruction.Pop pop ->
-                    reserveStaticVariable(module.module().moduleName(), pop.segment(), pop.index());
+                    reserveStaticVariable(module.moduleName(), push.segment(), push.index());
+                case VmInstruction.Pop pop -> reserveStaticVariable(module.moduleName(), pop.segment(), pop.index());
                 default -> {}
             }
         }
