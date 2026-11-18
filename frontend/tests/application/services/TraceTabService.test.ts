@@ -64,8 +64,8 @@ describe("Machine fragment tab ownership", () => {
   });
 
   it.each([
-    { fragmentId: "H_1797", expectedTabKey: "source:Math (OS)" },
-    { fragmentId: "B_4450", expectedTabKey: "source:Math (OS)" },
+    { fragmentId: "H_915", expectedTabKey: "source:Math (OS)" },
+    { fragmentId: "B_3061", expectedTabKey: "source:Math (OS)" },
     { fragmentId: "H_78", expectedTabKey: "source:Helper.jack" },
     { fragmentId: "B_1798", expectedTabKey: "source:Helper.jack" },
   ])("resolves $fragmentId to $expectedTabKey", ({ fragmentId, expectedTabKey }) => {

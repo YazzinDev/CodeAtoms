@@ -39,7 +39,7 @@ class Math {
         let i = 0;
         // All 16 bits are needed, including the sign bit of -32768.
         while (i < n) {
-            if (Math.bit(y, i)) {
+            if (~((y & powersOfTwo[i]) = 0)) {
                 let sum = sum + shiftedX;
             }
             let shiftedX = shiftedX + shiftedX;
@@ -138,10 +138,5 @@ class Math {
         } else {
             return -x;
         }
-    }
-
-    /** Tests one bit directly, including the sign bit. */
-    function boolean bit(int number, int bitIndex) {
-        return ~((number & powersOfTwo[bitIndex]) = 0);
     }
 }

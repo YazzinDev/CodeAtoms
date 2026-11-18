@@ -68,7 +68,14 @@ goto OS.Math.WHILE_END_8
 label OS.Math.WHILE_BODY_8
 push argument 1
 push local 2
-call Math.bit 2
+push static 1
+add
+pop pointer 1
+push that 0
+and
+push constant 0
+eq
+not
 if-goto OS.Math.IF_TRUE_9
 goto OS.Math.IF_FALSE_9
 label OS.Math.IF_TRUE_9
@@ -312,15 +319,3 @@ push argument 0
 neg
 return
 label OS.Math.IF_END_22
-function Math.bit 0
-push argument 0
-push static 1
-push argument 1
-add
-pop pointer 1
-push that 0
-and
-push constant 0
-eq
-not
-return

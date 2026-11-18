@@ -128,7 +128,6 @@ class VmLibrarySelectionServiceTest {
                         "Math.init",
                         "Math.multiply",
                         "Math.divide",
-                        "Math.bit",
                         "Memory.init",
                         "Memory.peek",
                         "Memory.poke",
