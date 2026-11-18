@@ -52,35 +52,67 @@ export function useVmHackMappings() {
     useState<StoredMappingDrafts>(readStoredMappingDrafts);
   const mappingDraftsRef = useRef(storedMappingDrafts);
   const [storageError, setStorageError] = useState(false);
-  const setMappingDraft = useCallback((vmPattern: string, hackText: string): void => {
-    // Changing the Hack text removes its previous approval.
-    const existingDraft = mappingDraftsRef.current[vmPattern];
-    const approvedHackText =
-      existingDraft?.hackText === hackText ? existingDraft.approvedHackText : null;
-    const updatedDrafts = {
-      ...mappingDraftsRef.current,
-      [vmPattern]: { hackText, approvedHackText },
-    };
-    mappingDraftsRef.current = updatedDrafts;
-    setStoredMappingDrafts(updatedDrafts);
+  const saveMappingDrafts = useCallback((mappingDraftsToSave: StoredMappingDrafts): void => {
+    mappingDraftsRef.current = mappingDraftsToSave;
+    setStoredMappingDrafts(mappingDraftsToSave);
 
-    // Keep the edited text in the editor if saving to the browser fails.
+    // Keep edits and validation results usable in this session if browser storage fails.
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updatedDrafts));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(mappingDraftsToSave));
       setStorageError(false);
     } catch {
       setStorageError(true);
     }
   }, []);
+  const setMappingDraft = useCallback(
+    (vmPattern: string, hackText: string): void => {
+      // Changing the Hack text removes its previous approval.
+      const existingDraft = mappingDraftsRef.current[vmPattern];
+      const approvedHackText =
+        existingDraft?.hackText === hackText ? existingDraft.approvedHackText : null;
+      saveMappingDrafts({
+        ...mappingDraftsRef.current,
+        [vmPattern]: { hackText, approvedHackText },
+      });
+    },
+    [saveMappingDrafts],
+  );
+  const recordMappingValidation = useCallback(
+    (vmPattern: string, testedHackText: string, passed: boolean): void => {
+      const savedDraft = mappingDraftsRef.current[vmPattern];
+      const approvedHackText = passed ? testedHackText : null;
+      // A validation response applies only to the exact draft submitted for testing.
+      if (
+        savedDraft?.hackText !== testedHackText ||
+        savedDraft.approvedHackText === approvedHackText
+      ) {
+        return;
+      }
+      saveMappingDrafts({
+        ...mappingDraftsRef.current,
+        [vmPattern]: { hackText: testedHackText, approvedHackText },
+      });
+    },
+    [saveMappingDrafts],
+  );
   const importMappingDrafts = useCallback((importedDrafts: MappingDrafts): boolean => {
-    // Imported text must be checked before it can be approved.
-    const importedStoredDrafts = Object.fromEntries(
-      Object.entries(importedDrafts).map(([vmPattern, hackText]) => [
-        vmPattern,
-        { hackText, approvedHackText: null },
-      ]),
+    // Approval belongs to the exact Hack text. Keep saved drafts when that text matches.
+    const changedDrafts = Object.entries(importedDrafts).filter(
+      ([vmPattern, hackText]) => mappingDraftsRef.current[vmPattern]?.hackText !== hackText,
     );
-    const mergedDrafts = { ...mappingDraftsRef.current, ...importedStoredDrafts };
+    // A matching import has nothing to save.
+    if (changedDrafts.length === 0) {
+      return true;
+    }
+    const mergedDrafts = {
+      ...mappingDraftsRef.current,
+      ...Object.fromEntries(
+        changedDrafts.map(([vmPattern, hackText]) => [
+          vmPattern,
+          { hackText, approvedHackText: null },
+        ]),
+      ),
+    };
 
     // Save the merged drafts before showing the imported changes.
     try {
@@ -136,6 +168,7 @@ export function useVmHackMappings() {
     mappingDrafts,
     approvedVmPatterns,
     setMappingDraft,
+    recordMappingValidation,
     importMappingDrafts,
     clearMappingDrafts,
     vmHackMappings,

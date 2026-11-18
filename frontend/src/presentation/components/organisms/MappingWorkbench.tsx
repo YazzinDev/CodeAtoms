@@ -5,6 +5,7 @@ import { Button } from "../atoms/Button";
 import { MappingEditor } from "../atoms/MappingEditor";
 import { SvgIcon } from "../atoms/SvgIcon";
 import { FilePickerButton } from "../molecules/FilePickerButton";
+import { MappingValidationPanel } from "../molecules/MappingValidationPanel";
 import {
   parseMappingDrafts,
   type MappingDrafts,
@@ -21,6 +22,7 @@ interface MappingWorkbenchProps {
   readonly mappingDrafts: Readonly<Record<string, string>>;
   readonly approvedVmPatterns: ReadonlySet<string>;
   readonly onEditMapping: (vmPattern: string, hackText: string) => void;
+  readonly onMappingValidated: (vmPattern: string, hackText: string, passed: boolean) => void;
   readonly onImportMappings: (importedDrafts: MappingDrafts) => boolean;
   readonly onRequestDeleteMappings: () => void;
   readonly onExportMappings: () => void;
@@ -38,6 +40,7 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
     mappingDraftsRef.current = props.mappingDrafts;
   }, [props.mappingDrafts]);
   const selectedPatternIndex = VM_HACK_PATTERNS.indexOf(selectedVmPattern);
+  const selectedHackText = props.mappingDrafts[selectedVmPattern] ?? "";
   const listboxId = useId();
   const hintId = useId();
   const { listboxRef, selectWithPointer, handleListboxKeyDown } = useListboxNavigation(
@@ -114,7 +117,7 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
                 ? "Empty"
                 : props.approvedVmPatterns.has(vmPattern)
                   ? "Approved"
-                  : "Untested";
+                  : "Unapproved";
               return (
                 <div
                   key={vmPattern}
@@ -148,16 +151,17 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
           <MappingEditor
             key={selectedVmPattern}
             vmPattern={selectedVmPattern}
-            hackText={props.mappingDrafts[selectedVmPattern] ?? ""}
+            hackText={selectedHackText}
             onEditHackText={(hackText) => props.onEditMapping(selectedVmPattern, hackText)}
           />
         </div>
         <aside className="mapping-workbench__sidebar">
-          <section className="mapping-workbench__validation" aria-label="Mapping validations">
-            <h3>Mapping Validations</h3>
-            <Button disabled>Validate mapping</Button>
-            <p>Validation will be available when the CPU tests are connected.</p>
-          </section>
+          <MappingValidationPanel
+            selectedVmPattern={selectedVmPattern}
+            mappingDrafts={props.mappingDrafts}
+            approvedVmPatterns={props.approvedVmPatterns}
+            onMappingValidated={props.onMappingValidated}
+          />
           <section className="mapping-workbench__help" aria-label="How to use">
             <h3>How to use</h3>
             <p>Select a VM command and enter its Hack instructions, one per line.</p>

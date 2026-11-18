@@ -43,6 +43,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
               mappingDrafts={mappingSettings.mappingDrafts}
               approvedVmPatterns={mappingSettings.approvedVmPatterns}
               onEditMapping={mappingSettings.setMappingDraft}
+              onMappingValidated={mappingSettings.recordMappingValidation}
               onImportMappings={mappingSettings.importMappingDrafts}
               onRequestDeleteMappings={() => setShowDeleteDialog(true)}
               onExportMappings={exportMappings}

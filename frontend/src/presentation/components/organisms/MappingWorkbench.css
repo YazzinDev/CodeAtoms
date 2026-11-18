@@ -62,7 +62,7 @@
 .optimization-comparison__step .mapping-workbench__status[data-status="empty"] {
   color: var(--ui-danger-text);
 }
-.optimization-comparison__step .mapping-workbench__status[data-status="untested"] {
+.optimization-comparison__step .mapping-workbench__status[data-status="unapproved"] {
   color: #805500;
 }
 .optimization-comparison__step .mapping-workbench__status[data-status="approved"] {
@@ -110,6 +110,11 @@
 }
 .mapping-workbench__help {
   border-top: 1px solid var(--ui-border);
+}
+.mapping-workbench__validation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 .mapping-workbench__help code {
   font-family: var(--code-font-family);

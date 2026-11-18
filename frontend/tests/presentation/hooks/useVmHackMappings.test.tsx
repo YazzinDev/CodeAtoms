@@ -26,28 +26,38 @@ describe("VM mapping drafts", () => {
     expect(restored.result.current.vmHackMappings).toEqual([]);
   });
 
-  it("marks imported mappings untested and keeps unrelated approvals", () => {
+  it("keeps matching and unrelated approvals when importing new and changed drafts", () => {
     // Arrange
     localStorage.setItem(
       STORAGE_KEY,
       JSON.stringify({
         add: { hackText: "D=M", approvedHackText: "D=M" },
         sub: { hackText: "D=A", approvedHackText: "D=A" },
+        or: { hackText: "D=D|M", approvedHackText: "D=D|M" },
       }),
     );
     const hook = renderHook(() => useVmHackMappings());
 
     // Act
     act(() => {
-      expect(hook.result.current.importMappingDrafts({ add: "D=M" })).toBe(true);
+      expect(
+        hook.result.current.importMappingDrafts({ add: "D=M", sub: "D=D-M", neg: "M=-M" }),
+      ).toBe(true);
     });
 
     // Assert
-    expect(hook.result.current.approvedVmPatterns.has("add")).toBe(false);
-    expect(hook.result.current.vmHackMappings).toEqual([{ vm: "sub", hack: ["D=A"] }]);
+    expect(hook.result.current.vmHackMappings).toEqual([
+      { vm: "add", hack: ["D=M"] },
+      { vm: "or", hack: ["D=D|M"] },
+    ]);
     hook.unmount();
     const restored = renderHook(() => useVmHackMappings());
-    expect(restored.result.current.approvedVmPatterns.has("add")).toBe(false);
-    expect(restored.result.current.approvedVmPatterns.has("sub")).toBe(true);
+    expect(restored.result.current.mappingDrafts).toEqual({
+      add: "D=M",
+      sub: "D=D-M",
+      or: "D=D|M",
+      neg: "M=-M",
+    });
+    expect(restored.result.current.approvedVmPatterns).toEqual(new Set(["add", "or"]));
   });
 });

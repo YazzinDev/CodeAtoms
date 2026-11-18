@@ -183,8 +183,8 @@ describe("Compiler selection", () => {
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     expect(view.getByRole("option", { name: "push constant {value} Approved" })).toBeDefined();
-    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
-    expect(view.getByRole("option", { name: "sub Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
+    expect(view.getByRole("option", { name: "sub Unapproved" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
     const sourceFile = new File(["class Main {}"], "Main.jack");
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
@@ -202,11 +202,11 @@ describe("Compiler selection", () => {
     fireEvent.change(view.getByLabelText("Hack template editor"), {
       target: { value: "@{value}\nD=M" },
     });
-    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
     fireEvent.change(view.getByLabelText("Hack template editor"), {
       target: { value: "@{value}\nD=A" },
     });
-    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
     await compileSource();
     expect(JSON.parse(fetchRequest.mock.calls[1][1].body).mappings).toEqual([]);
@@ -215,7 +215,7 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
-    expect(view.getByRole("option", { name: "push constant {value} Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
   });
 
   it("imports drafts and exports or deletes them only after confirmation", async () => {
@@ -268,7 +268,7 @@ describe("Compiler selection", () => {
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
       "@{value}",
     );
-    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
     const invalidFile = new File([], "invalid.json");
     Object.defineProperty(invalidFile, "text", { value: async () => "not json" });
     await act(async () => {
@@ -277,13 +277,13 @@ describe("Compiler selection", () => {
       });
     });
     expect(view.getByRole("alert").textContent).toContain("valid JSON");
-    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
     const dialog = view.getByRole("dialog", { name: "Delete mappings?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Export mappings" }));
     expect(download).toHaveBeenCalledOnce();
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    expect(view.getByRole("option", { name: "add Untested" })).toBeDefined();
+    expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
     fireEvent.click(
       within(view.getByRole("dialog")).getByRole("button", { name: "Confirm delete" }),
