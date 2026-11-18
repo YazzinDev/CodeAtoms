@@ -379,11 +379,19 @@ public final class CompilationTraceObserver implements CompilationObserver {
         vmIds.put(instruction, fragment.id());
     }
 
-    /** Connects the VM instruction to one Hack block containing all Hack instructions generated for it. */
+    /** Links the VM instruction to the Hack code its mapping emits. */
     @Override
     public void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {
-        Fragment blockFragment = collectHackBlock(instructions);
-        relate(RelationType.MAPS_TO, vmIds.get(cause), blockFragment.id());
+        // An empty mapping output has no Hack range to select.
+        if (instructions.isEmpty()) {
+            return;
+        }
+
+        // A single instruction already provides the complete output range.
+        Fragment hackOutputFragment = instructions.size() == 1
+                ? collectHackInstruction(instructions.getFirst())
+                : collectHackBlock(instructions);
+        relate(RelationType.MAPS_TO, vmIds.get(cause), hackOutputFragment.id());
     }
 
     /** Collects the Hack code that sets the initial stack pointer and connects it to the bootstrap VM block. */
@@ -396,18 +404,24 @@ public final class CompilationTraceObserver implements CompilationObserver {
 
     /** Creates a Hack block and its instruction fragments, then connects the block to its instructions with CONTAINS. */
     private Fragment collectHackBlock(List<HackInstruction> instructions) {
-        Fragment parent = fragment("H_", HackFragmentType.HACK_INSTRUCTION_BLOCK);
-        HackBlockFragment observedBlock = new HackBlockFragment(parent, instructions);
+        Fragment blockFragment = fragment("H_", HackFragmentType.HACK_INSTRUCTION_BLOCK);
+        HackBlockFragment observedBlock = new HackBlockFragment(blockFragment, instructions);
         hackBlocks.add(observedBlock);
         for (HackInstruction instruction : instructions) {
-            Fragment child = fragment("H_", hackType(instruction));
-            PendingHackInstruction pending = new PendingHackInstruction(child, instruction);
-            hackInstructions.add(pending);
-            hackIds.put(instruction, child.id());
-            relate(RelationType.CONTAINS, parent.id(), child.id());
-            collectHackFields(instruction, child.id());
+            Fragment instructionFragment = collectHackInstruction(instruction);
+            relate(RelationType.CONTAINS, blockFragment.id(), instructionFragment.id());
         }
-        return parent;
+        return blockFragment;
+    }
+
+    /** Registers one Hack instruction and its fields for rendering and binary provenance. */
+    private Fragment collectHackInstruction(HackInstruction instruction) {
+        Fragment instructionFragment = fragment("H_", hackType(instruction));
+        PendingHackInstruction pendingInstruction = new PendingHackInstruction(instructionFragment, instruction);
+        hackInstructions.add(pendingInstruction);
+        hackIds.put(instruction, instructionFragment.id());
+        collectHackFields(instruction, instructionFragment.id());
+        return instructionFragment;
     }
 
     /** Records only fields present in the rendered assembly instruction. */

@@ -521,7 +521,7 @@ class CompilationTraceProjectionTest {
     }
 
     @Test
-    @DisplayName("Bootstrap block contains its VM instructions and maps to stack initialization")
+    @DisplayName("Bootstrap and library code map to Hack with a direct link for the startup label")
     void projectsBootstrapAndLibraryOrigins() {
         assumeLocalMappingsAvailable();
 
@@ -575,8 +575,16 @@ class CompilationTraceProjectionTest {
                 continue;
             }
             assertContains(trace, bootstrapBlock, instruction.id());
-            assertThat(mappedTarget(trace, instruction.id(), hack, HackFragmentType.HACK_INSTRUCTION_BLOCK))
-                    .isNotEqualTo(bootstrap);
+            if (selectedText(startupVm, instruction.id()).equals("label BOOTSTRAP_END_0")) {
+                FragmentId hackLabel = mappedTarget(trace, instruction.id(), hack, HackFragmentType.LABEL);
+                assertThat(selectedText(hack, hackLabel)).isEqualTo("(BOOTSTRAP_END_0)");
+                assertThat(trace.relations())
+                        .noneMatch(relation -> relation.type() == RelationType.CONTAINS
+                                && relation.targets().contains(hackLabel));
+            } else {
+                assertThat(mappedTarget(trace, instruction.id(), hack, HackFragmentType.HACK_INSTRUCTION_BLOCK))
+                        .isNotEqualTo(bootstrap);
+            }
         }
         List<Representation> libraries = trace.representations().stream()
                 .filter(rep -> rep.id().value().startsWith("VM_OS_"))
@@ -586,8 +594,15 @@ class CompilationTraceProjectionTest {
             for (Fragment instruction : library.fragments()) {
                 assertThat(trace.relations())
                         .noneMatch(relation -> relation.targets().contains(instruction.id()));
-                assertThat(mappedTarget(trace, instruction.id(), hack, HackFragmentType.HACK_INSTRUCTION_BLOCK))
-                        .isNotNull();
+                assertThat(trace.relations())
+                        .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
+                                && relation.sources().contains(instruction.id()))
+                        .singleElement()
+                        .satisfies(relation -> {
+                            assertThat(relation.targets()).hasSize(1);
+                            assertThat(hack.fragments())
+                                    .anyMatch(fragment -> relation.targets().contains(fragment.id()));
+                        });
             }
         }
     }
