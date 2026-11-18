@@ -41,7 +41,8 @@ class OptimizationSelectionVmRuntimeTest {
                 "CONSTANT_FOLDING",
                 "CONSTANT_PROPAGATION",
                 "UNREACHABLE_CODE_ELIMINATION",
-                "DEAD_ASSIGNMENT_ELIMINATION"
+                "DEAD_ASSIGNMENT_ELIMINATION",
+                "UNUSED_VARIABLE_ELIMINATION"
             })
     @DisplayName("No rules, all rules and each individual rule preserve the program result and call effects")
     void executesSelectedOptimizations(String selection) throws Exception {
@@ -51,7 +52,7 @@ class OptimizationSelectionVmRuntimeTest {
                     static int calls;
                     function int effect() { let calls = calls + 1; return 9; }
                     function int compute() {
-                        var int x, unused;
+                        var int unreferenced, x, unused;
                         let calls = 0;
                         let x = 2 + 3;
                         let unused = Main.effect();

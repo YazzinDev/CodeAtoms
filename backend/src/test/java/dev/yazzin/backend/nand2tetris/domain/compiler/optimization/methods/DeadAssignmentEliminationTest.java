@@ -132,7 +132,10 @@ class DeadAssignmentEliminationTest {
 
         // Act
         AstOptimizationResult result = new AstOptimizationService()
-                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
+                .optimize(
+                        List.of(checkedClass),
+                        EnumSet.of(OptimizationRule.CONSTANT_FOLDING, OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION),
+                        CompilationObserver.NONE);
 
         String optimizedText = render(result.finalClassNodes().getFirst());
 
@@ -168,7 +171,10 @@ class DeadAssignmentEliminationTest {
 
         // Act
         AstOptimizationResult result = new AstOptimizationService()
-                .optimize(List.of(checkedClass), EnumSet.allOf(OptimizationRule.class), CompilationObserver.NONE);
+                .optimize(
+                        List.of(checkedClass),
+                        EnumSet.of(OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION),
+                        CompilationObserver.NONE);
 
         String optimizedText = render(result.finalClassNodes().getFirst());
 

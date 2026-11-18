@@ -37,7 +37,7 @@ class DeadAssignmentTraceTest {
         CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
                 .compile(
                         List.of(source),
-                        EnumSet.allOf(OptimizationRule.class),
+                        EnumSet.of(OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION),
                         new ClasspathVmHackMappingSource().loadMappings());
         CompilationTrace trace = outcome.trace();
         Representation originalAst = trace.representations().stream()

@@ -22,7 +22,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Eliminating unreachable JACK control flow")
-class DeadCodeEliminationTest {
+class UnreachableCodeEliminationTest {
     @ParameterizedTest
     @CsvSource({
         "'if (true) { let x = 1; let x = 2; } else { let x = 3; }', 'let x = 1;', 'let x = 2;'",
@@ -42,7 +42,7 @@ class DeadCodeEliminationTest {
 
         // Act
         AstOptimizationStep step =
-                new DeadCodeElimination().eliminateFirst(checkedClass).orElseThrow();
+                new UnreachableCodeElimination().eliminateFirst(checkedClass).orElseThrow();
         String rendered =
                 new JackTextRenderingService().render(step.optimizedClassNode()).text();
 
@@ -60,7 +60,7 @@ class DeadCodeEliminationTest {
                 + "if (Example.condition()) { let x = 2; } while (true) { let x = 3; }");
 
         // Act
-        Optional<AstOptimizationStep> step = new DeadCodeElimination().eliminateFirst(checkedClass);
+        Optional<AstOptimizationStep> step = new UnreachableCodeElimination().eliminateFirst(checkedClass);
 
         // Assert
         assertThat(step).isEmpty();

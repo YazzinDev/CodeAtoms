@@ -178,7 +178,7 @@ describe("Optimization comparison view", () => {
     expect(stepList.getAllByRole("option")).toHaveLength(4);
     expect(
       stepList
-        .getByRole("option", { name: /^1\. Dead Code Elimination/ })
+        .getByRole("option", { name: /^1\. Unreachable Code Elimination/ })
         .getAttribute("aria-selected"),
     ).toBe("true");
   });
@@ -195,7 +195,7 @@ describe("Optimization comparison view", () => {
     expect(stepButton.getAttribute("aria-selected")).toBe("true");
     expect(
       view
-        .getByRole("option", { name: /^1\. Dead Code Elimination/ })
+        .getByRole("option", { name: /^1\. Unreachable Code Elimination/ })
         .getAttribute("aria-selected"),
     ).toBe("false");
     const [beforeJack, afterJack] = [...view.container.querySelectorAll("pre")].map(

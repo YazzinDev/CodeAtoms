@@ -44,16 +44,22 @@ class OptimizationHistoryTraceTest {
         // Assert
         assertThat(steps)
                 .extracting(OptimizationStep::rule)
-                .containsExactly("CONSTANT_PROPAGATION", "DEAD_ASSIGNMENT_ELIMINATION", "CONSTANT_FOLDING");
+                .containsExactly(
+                        "CONSTANT_PROPAGATION",
+                        "DEAD_ASSIGNMENT_ELIMINATION",
+                        "UNUSED_VARIABLE_ELIMINATION",
+                        "CONSTANT_FOLDING");
         assertThat(steps)
                 .extracting(OptimizationStep::sourceFile)
-                .containsExactly("Submitted.jack", "Submitted.jack", "Second.jack");
+                .containsExactly("Submitted.jack", "Submitted.jack", "Submitted.jack", "Second.jack");
         OptimizationStep firstStep = steps.get(0);
         OptimizationStep removal = steps.get(1);
-        OptimizationStep secondModule = steps.get(2);
+        OptimizationStep declarationRemoval = steps.get(2);
+        OptimizationStep secondModule = steps.getLast();
         assertThat(firstStep.beforeRepresentationIds())
                 .containsExactly(new RepresentationId("JACK_0"), new RepresentationId("AST_0"));
         assertThat(firstStep.afterRepresentationIds()).isEqualTo(removal.beforeRepresentationIds());
+        assertThat(removal.afterRepresentationIds()).isEqualTo(declarationRemoval.beforeRepresentationIds());
         assertThat(secondModule.beforeRepresentationIds())
                 .containsExactly(new RepresentationId("JACK_1"), new RepresentationId("AST_1"));
         assertThat(steps).allSatisfy(step -> assertThat(step.explanation()).isNotBlank());

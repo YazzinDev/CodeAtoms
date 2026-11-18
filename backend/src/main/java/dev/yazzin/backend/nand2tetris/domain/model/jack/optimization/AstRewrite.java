@@ -3,15 +3,17 @@ package dev.yazzin.backend.nand2tetris.domain.model.jack.optimization;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.AstNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ExpressionNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.StatementNode;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.VariableDeclarationNode;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableKind;
 import java.util.List;
 import lombok.NonNull;
 
-/** Identifies one expression or statement occurrence and its replacement roots within a class AST. */
+/** Identifies a changed AST node and its replacement roots within a class. */
 public sealed interface AstRewrite {
-    /** Identifies the exact occurrence by object identity so equal expressions remain independent. */
+    /** Identifies the exact occurrence by object identity so equal nodes remain independent. */
     AstNode originalNode();
 
-    /** Lists the new roots in execution order. An empty list means the selected statement is removed. */
+    /** Lists the replacement roots in order. An empty list marks a removal. */
     List<? extends AstNode> replacementNodes();
 
     /** Replaces an expression while retaining its enclosing statement and declarations. */
@@ -30,6 +32,22 @@ public sealed interface AstRewrite {
         /** Freezes statement order so later caller changes cannot alter the recorded transformation. */
         public StatementReplacement {
             replacementNodes = List.copyOf(replacementNodes);
+        }
+    }
+
+    /** Removes one local declaration while preserving the subroutine signature. */
+    record LocalDeclarationRemoval(@NonNull VariableDeclarationNode originalNode) implements AstRewrite {
+        /** Limits this rewrite to declarations that belong to the local segment. */
+        public LocalDeclarationRemoval {
+            if (originalNode.variableSymbol().kind() != VariableKind.LOCAL) {
+                throw new IllegalArgumentException("only local declarations can be removed");
+            }
+        }
+
+        /** Records the declaration as removed without a replacement. */
+        @Override
+        public List<VariableDeclarationNode> replacementNodes() {
+            return List.of();
         }
     }
 }

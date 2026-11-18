@@ -87,7 +87,7 @@ class OptimizationSelectionTest {
         SourceDocument source = new SourceDocument("Example.jack", """
                 class Example {
                     function int value() {
-                        var int x, unused;
+                        var int x, unused, unreferenced;
                         let x = 2 + 3;
                         let unused = 4;
                         if (false) { let unused = 7; }

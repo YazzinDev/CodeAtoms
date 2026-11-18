@@ -1,0 +1,85 @@
+package dev.yazzin.backend.nand2tetris.application.service;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.shared.application.model.CompilationOutcome;
+import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.shared.domain.model.trace.OptimizationStep;
+import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
+import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
+import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Set;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+
+@DisplayName("Tracing unused variable elimination")
+class UnusedVariableTraceTest {
+    @Test
+    @DisplayName("Constant propagation and dead assignment elimination leave the demo local removable")
+    void removesDemoDeclaration() {
+        // Arrange
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("unused-variable", "OptimizationDemo.jack");
+
+        // Act
+        CompilationTrace trace = compileTrace(source, EnumSet.allOf(OptimizationRule.class));
+
+        // Assert
+        assertThat(trace.optimizationSteps().getLast().rule()).isEqualTo("UNUSED_VARIABLE_ELIMINATION");
+        assertThat(textOf(trace, "Optimized Jack")).contains("return 15;").doesNotContain("var int result;");
+        assertThat(textOf(trace, "VM")).contains("function OptimizationDemo.value 0\npush constant 15\nreturn");
+    }
+
+    @Test
+    @DisplayName("The rule alone keeps referenced declarations and compacts the remaining VM slots")
+    void removesOnlyUnreferencedDeclarations() {
+        // Arrange
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("unused-variable", "LocalSlots.jack");
+        Set<OptimizationRule> selectedRules = Set.of(OptimizationRule.UNUSED_VARIABLE_ELIMINATION);
+
+        // Act
+        CompilationTrace trace = compileTrace(source, selectedRules);
+
+        // Assert
+        assertThat(trace.optimizationSteps()).hasSize(1);
+        OptimizationStep removal = trace.optimizationSteps().getFirst();
+        assertThat(removal.rule()).isEqualTo("UNUSED_VARIABLE_ELIMINATION");
+        assertThat(textOf(trace, "Optimized Jack"))
+                .contains("if (false)", "var int result;", "var int writeOnly;")
+                .doesNotContain("var int unused;");
+        assertThat(textOf(trace, "VM"))
+                .contains(
+                        "function LocalSlots.value 2",
+                        "push constant 15\npop local 0",
+                        "call LocalSlots.effect 0\npop local 1",
+                        "push local 0\nreturn");
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.id().equals(removal.relationId()))
+                .singleElement()
+                .satisfies(relation -> {
+                    assertThat(relation.type()).isEqualTo(RelationType.OPTIMIZED_TO);
+                    assertThat(relation.sources()).hasSize(1);
+                    assertThat(relation.targets()).isEmpty();
+                });
+    }
+
+    /** Compiles a scenario through the project VM stage with the supplied rules. */
+    private CompilationTrace compileTrace(SourceDocument source, Set<OptimizationRule> optimizationRules) {
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                TraceProjectionTestFactory.service().compile(List.of(source), optimizationRules, List.of());
+        return outcome.trace();
+    }
+
+    /** Returns the latest rendered text for a representation that can appear in several steps. */
+    private String textOf(CompilationTrace trace, String displayName) {
+        return trace.representations().stream()
+                .filter(representation -> representation.displayName().equals(displayName))
+                .map(representation -> ((TextContent) representation.content()).text())
+                .toList()
+                .getLast();
+    }
+}

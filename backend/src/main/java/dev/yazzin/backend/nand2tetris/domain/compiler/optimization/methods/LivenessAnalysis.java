@@ -102,7 +102,7 @@ final class LivenessAnalysis {
     }
 
     /** A direct local assignment defines the variable, but an array write does not. */
-    private Set<VariableSymbol> findDef(ControlFlowPoint point) {
+    static Set<VariableSymbol> findDef(ControlFlowPoint point) {
         if (!(point.statement().orElse(null) instanceof LetStatementNode assignment)) {
             return Set.of();
         }
@@ -117,7 +117,7 @@ final class LivenessAnalysis {
     }
 
     /** Conditions read only their expressions, not nested branch or loop statements. */
-    private Set<VariableSymbol> findUse(ControlFlowPoint point) {
+    static Set<VariableSymbol> findUse(ControlFlowPoint point) {
         StatementNode statement = point.statement().orElse(null);
         if (statement == null) {
             return Set.of();
@@ -134,7 +134,7 @@ final class LivenessAnalysis {
     }
 
     /** Includes array bases, which are symbols rather than AST children. */
-    private Set<VariableSymbol> findLocalUses(AstNode node) {
+    private static Set<VariableSymbol> findLocalUses(AstNode node) {
         Set<VariableSymbol> use = new HashSet<>();
 
         // Array bases are stored as symbols rather than child nodes.

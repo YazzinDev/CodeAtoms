@@ -268,7 +268,7 @@ class BackendApplicationTests {
 
     @Test
     @DisplayName(
-            "POST /api/compilations/jack links constant propagation and assignment removal to consecutive AST and JACK states")
+            "POST /api/compilations/jack links constant propagation and removals to consecutive AST and JACK states")
     void returnsOptimizationHistory() throws Exception {
         assumeLocalMappingsAvailable();
 
@@ -290,10 +290,9 @@ class BackendApplicationTests {
 
         // Assert
         assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(steps).hasSize(2);
         assertThat(steps)
                 .extracting(step -> step.path("rule").asString())
-                .containsExactly("CONSTANT_PROPAGATION", "DEAD_ASSIGNMENT_ELIMINATION");
+                .containsExactly("CONSTANT_PROPAGATION", "DEAD_ASSIGNMENT_ELIMINATION", "UNUSED_VARIABLE_ELIMINATION");
         assertThat(steps)
                 .allSatisfy(
                         step -> assertThat(step.path("sourceFile").asString()).isEqualTo("First.jack"));
@@ -301,9 +300,11 @@ class BackendApplicationTests {
                 .isEqualTo("AST_0");
         assertThat(steps.getFirst().path("beforeRepresentationIds").get(0).asString())
                 .isEqualTo("JACK_0");
-        assertThat(steps.getLast().path("beforeRepresentationIds").get(1).asString())
-                .isEqualTo(
-                        steps.getFirst().path("afterRepresentationIds").get(1).asString());
+        JsonNode assignmentRemovalStep = steps.get(1);
+        assertThat(assignmentRemovalStep.path("beforeRepresentationIds"))
+                .isEqualTo(steps.getFirst().path("afterRepresentationIds"));
+        assertThat(steps.getLast().path("beforeRepresentationIds"))
+                .isEqualTo(assignmentRemovalStep.path("afterRepresentationIds"));
         assertThat(trace.path("relations").valueStream().toList()).anySatisfy(relation -> {
             assertThat(relation.path("id").asString())
                     .isEqualTo(steps.getLast().path("relationId").asString());

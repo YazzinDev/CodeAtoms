@@ -1,0 +1,18 @@
+class LocalSlots {
+    static int calls;
+
+    function int effect() {
+        let calls = calls + 1;
+        return 9;
+    }
+
+    function int value() {
+        var int unused, result, writeOnly;
+        if (false) {
+            let result = 99;
+        }
+        let result = 15;
+        let writeOnly = LocalSlots.effect();
+        return result;
+    }
+}

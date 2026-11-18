@@ -138,7 +138,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         astFragmentIdsForGeneratedCode = finalIds;
     }
 
-    /** Records every replacement root together, including an empty target set for removed statements. */
+    /** Records every replacement root together, including an empty target set for removed nodes. */
     private RelationId relateOptimization(
             AstRewrite rewrite,
             Map<AstNode, FragmentId> previousAstFragmentIds,

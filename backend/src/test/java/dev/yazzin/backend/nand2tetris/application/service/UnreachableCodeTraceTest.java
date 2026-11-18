@@ -54,9 +54,9 @@ class UnreachableCodeTraceTest {
                 .toList();
 
         // Assert
-        assertThat(optimizations).hasSize(9);
-        assertThat(astStates).hasSize(10);
-        assertThat(jackStates).hasSize(9);
+        assertThat(optimizations).hasSize(10);
+        assertThat(astStates).hasSize(11);
+        assertThat(jackStates).hasSize(10);
         assertThat(((TextContent) jackStates.get(1).content()).text()).contains("if (true)");
         assertThat(((TextContent) jackStates.get(2).content()).text())
                 .contains("let x = 7;", "let x = (x + 1);", "while (false)")

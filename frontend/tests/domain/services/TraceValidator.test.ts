@@ -39,7 +39,7 @@ describe("Trace validation", () => {
   it.each([
     { scenario: "assignment demo", trace: demoTrace },
     { scenario: "optimization demo", trace: demoTraceFull },
-    { scenario: "dead code elimination", trace: GraphTestData.createEliminationTrace() },
+    { scenario: "unreachable code elimination", trace: GraphTestData.createEliminationTrace() },
   ])("accepts the $scenario", ({ trace }) => {
     // Arrange
     const candidateTrace = structuredClone(trace);

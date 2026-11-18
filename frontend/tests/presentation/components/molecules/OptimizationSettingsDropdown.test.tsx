@@ -107,8 +107,9 @@ describe("Optimization settings and explicit project compilation", () => {
     const expectedLabels = [
       "Constant Folding",
       "Constant Propagation",
-      "Dead Code Elimination",
+      "Unreachable Code Elimination",
       "Dead Assignment Elimination",
+      "Unused Variable Elimination",
     ];
 
     // Act
@@ -144,7 +145,7 @@ describe("Optimization settings and explicit project compilation", () => {
     await act(async () =>
       view.project.compileFiles([sourceFile("Main.jack"), sourceFile("Helper.jack")]),
     );
-    fireEvent.click(view.getByRole("checkbox", { name: "Constant Folding" }));
+    fireEvent.click(view.getByRole("checkbox", { name: "Unreachable Code Elimination" }));
     view.fetchRequest.mockClear();
 
     // Act
@@ -157,9 +158,10 @@ describe("Optimization settings and explicit project compilation", () => {
       submittedBody.sources.map((source: { sourceFileName: string }) => source.sourceFileName),
     ).toEqual(["Main.jack", "Helper.jack"]);
     expect([...submittedBody.enabledOptimizationRules].sort()).toEqual([
+      "CONSTANT_FOLDING",
       "CONSTANT_PROPAGATION",
       "DEAD_ASSIGNMENT_ELIMINATION",
-      "UNREACHABLE_CODE_ELIMINATION",
+      "UNUSED_VARIABLE_ELIMINATION",
     ]);
     expect(view.project.selectedOptimizationRules).toEqual(submittedBody.enabledOptimizationRules);
     expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
@@ -257,6 +259,7 @@ describe("Optimization settings and explicit project compilation", () => {
       "CONSTANT_PROPAGATION",
       "DEAD_ASSIGNMENT_ELIMINATION",
       "UNREACHABLE_CODE_ELIMINATION",
+      "UNUSED_VARIABLE_ELIMINATION",
     ]);
   });
 

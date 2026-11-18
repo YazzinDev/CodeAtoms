@@ -22,12 +22,7 @@ final class AstParentRebuilder {
                                 childToRemove,
                                 childrenToInsert));
             case SubroutineNode originalSubroutine ->
-                new SubroutineNode(
-                        originalSubroutine.subroutineSymbol(),
-                        originalSubroutine.parameters(),
-                        originalSubroutine.localDeclarations(),
-                        rebuildChild(
-                                originalSubroutine.body(), StatementBlockNode.class, childToRemove, childrenToInsert));
+                rebuildSubroutine(originalSubroutine, childToRemove, childrenToInsert);
             case StatementBlockNode originalBlock ->
                 new StatementBlockNode(rebuildChildList(
                         originalBlock.statements(), StatementNode.class, childToRemove, childrenToInsert));
@@ -119,6 +114,27 @@ final class AstParentRebuilder {
         };
     }
 
+    /** Rebuilds a subroutine around its edited body or local declarations while keeping its signature. */
+    private static SubroutineNode rebuildSubroutine(
+            SubroutineNode originalSubroutine, AstNode childToRemove, List<? extends AstNode> childrenToInsert) {
+        if (childToRemove instanceof VariableDeclarationNode) {
+            return new SubroutineNode(
+                    originalSubroutine.subroutineSymbol(),
+                    originalSubroutine.parameters(),
+                    rebuildChildList(
+                            originalSubroutine.localDeclarations(),
+                            VariableDeclarationNode.class,
+                            childToRemove,
+                            childrenToInsert),
+                    originalSubroutine.body());
+        }
+        return new SubroutineNode(
+                originalSubroutine.subroutineSymbol(),
+                originalSubroutine.parameters(),
+                originalSubroutine.localDeclarations(),
+                rebuildChild(originalSubroutine.body(), StatementBlockNode.class, childToRemove, childrenToInsert));
+    }
+
     /** Returns the existing child unless it is selected for replacement. Checks the replacement type for the new parent. */
     private static <T extends AstNode> T rebuildChild(
             T existingChild, Class<T> childType, AstNode childToRemove, List<? extends AstNode> childrenToInsert) {
@@ -128,7 +144,7 @@ final class AstParentRebuilder {
         return castReplacement(childrenToInsert.getFirst(), childType);
     }
 
-    /** Splices replacement statements in place and preserves the order of surrounding siblings. */
+    /** Splices replacement nodes in place and preserves the order of surrounding siblings. */
     private static <T extends AstNode> List<T> rebuildChildList(
             List<T> existingChildren,
             Class<T> childType,
@@ -152,7 +168,7 @@ final class AstParentRebuilder {
         return childType.cast(replacementNode);
     }
 
-    /** Leaf nodes cannot occur on the ancestor path of a selected expression or statement. */
+    /** AST leaves cannot act as parents during a rewrite. */
     private static IllegalArgumentException leafReplacement() {
         return new IllegalArgumentException("an AST leaf has no child to replace");
     }

@@ -1,0 +1,15 @@
+class OptimizationDemo {
+    function int value() {
+        var int result;
+        let result = (1 + 2) + (3 + 4);
+        if (true) {
+            let result = result + 5;
+        } else {
+            let result = 0;
+        }
+        while (false) {
+            let result = 99;
+        }
+        return result;
+    }
+}

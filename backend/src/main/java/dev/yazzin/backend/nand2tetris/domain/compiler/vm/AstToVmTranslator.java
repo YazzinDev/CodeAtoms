@@ -10,7 +10,9 @@ import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmSegment;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 
@@ -21,6 +23,7 @@ final class AstToVmTranslator {
     private final LabelCounter labelCounter;
     private final CompilationObserver observer;
     private final List<VmInstruction> instructions = new ArrayList<>();
+    private final Map<VariableSymbol, Integer> localVmIndexes = new IdentityHashMap<>();
 
     /** Translates the class subroutines into one VM module named after the class. */
     VmModule translate() {
@@ -36,8 +39,8 @@ final class AstToVmTranslator {
     private void emitSubroutine(SubroutineNode subroutine) {
         // Declare the function and its local variable count.
         String functionName = subroutine.subroutineSymbol().qualifiedName();
-        int localCount = subroutine.localDeclarations().size();
-        Function functionDeclaration = new Function(functionName, localCount);
+        assignLocalVmIndexes(subroutine.localDeclarations());
+        Function functionDeclaration = new Function(functionName, localVmIndexes.size());
         emit(functionDeclaration, subroutine);
 
         // Set up the object pointer for constructors and methods.
@@ -55,6 +58,14 @@ final class AstToVmTranslator {
         // Translate the body and report the completed subroutine.
         emitStatements(subroutine.body());
         observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), subroutine);
+    }
+
+    /** Assigns consecutive VM slots to the current subroutine's remaining locals. */
+    private void assignLocalVmIndexes(List<VariableDeclarationNode> localDeclarations) {
+        localVmIndexes.clear();
+        for (VariableDeclarationNode localDeclaration : localDeclarations) {
+            localVmIndexes.put(localDeclaration.variableSymbol(), localVmIndexes.size());
+        }
     }
 
     /**
@@ -129,7 +140,7 @@ final class AstToVmTranslator {
         emitExpression(assignment.assignedExpression());
         VariableSymbol variable = target.variableSymbol();
         VmSegment segment = segmentFor(variable);
-        Pop writeVariable = new Pop(segment, variable.index());
+        Pop writeVariable = new Pop(segment, variableVmIndex(variable));
         emit(writeVariable, target);
         observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), target);
     }
@@ -258,11 +269,18 @@ final class AstToVmTranslator {
         emit(addOffset, cause);
     }
 
-    /** Emits a push from the VM segment and index stored in the variable's symbol. */
+    /** Emits a push from the variable's VM slot, including reads of array base addresses. */
     private void emitVariableRead(VariableSymbol variable, AstNode cause) {
         VmSegment segment = segmentFor(variable);
-        Push readVariable = new Push(segment, variable.index());
+        Push readVariable = new Push(segment, variableVmIndex(variable));
         emit(readVariable, cause);
+    }
+
+    /** Uses compact slots for locals and the declared indices for other storage kinds. */
+    private int variableVmIndex(VariableSymbol variableSymbol) {
+        return variableSymbol.kind() == VariableKind.LOCAL
+                ? localVmIndexes.get(variableSymbol)
+                : variableSymbol.index();
     }
 
     /** Pushes the receiver and arguments, then writes the call instruction. */

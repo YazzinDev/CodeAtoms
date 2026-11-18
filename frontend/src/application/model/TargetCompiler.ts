@@ -25,6 +25,7 @@ export const TARGET_COMPILERS: Readonly<Record<TargetCompiler, TargetCompilerDef
       OptimizationRule.CONSTANT_PROPAGATION,
       OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
       OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION,
+      OptimizationRule.UNUSED_VARIABLE_ELIMINATION,
     ],
     showJackMappings: true,
   },

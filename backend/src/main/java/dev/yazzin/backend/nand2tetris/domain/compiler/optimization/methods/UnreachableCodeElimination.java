@@ -12,7 +12,7 @@ import java.util.Optional;
 import java.util.OptionalInt;
 
 /** Removes unreachable conditional branches and loops from checked class ASTs. */
-public final class DeadCodeElimination {
+public final class UnreachableCodeElimination {
     private final AstRewriter astRewriter = new AstRewriter();
 
     /** Finds one unreachable statement so every change receives its own history step. */

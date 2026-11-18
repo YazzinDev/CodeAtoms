@@ -3,7 +3,8 @@ package dev.yazzin.backend.nand2tetris.domain.service.optimization;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.ConstantFolding;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.ConstantPropagation;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.DeadAssignmentElimination;
-import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.DeadCodeElimination;
+import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.UnreachableCodeElimination;
+import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods.UnusedVariableElimination;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationStep;
@@ -23,11 +24,16 @@ public final class AstOptimizationService {
     private static final List<Map.Entry<OptimizationRule, Function<ClassNode, Optional<AstOptimizationStep>>>>
             ORDERED_RULES = List.of(
                     Map.entry(OptimizationRule.CONSTANT_FOLDING, new ConstantFolding()::foldFirst),
-                    Map.entry(OptimizationRule.UNREACHABLE_CODE_ELIMINATION, new DeadCodeElimination()::eliminateFirst),
+                    Map.entry(
+                            OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
+                            new UnreachableCodeElimination()::eliminateFirst),
                     Map.entry(OptimizationRule.CONSTANT_PROPAGATION, new ConstantPropagation()::propagateFirst),
                     Map.entry(
                             OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION,
-                            new DeadAssignmentElimination()::eliminateFirst));
+                            new DeadAssignmentElimination()::eliminateFirst),
+                    Map.entry(
+                            OptimizationRule.UNUSED_VARIABLE_ELIMINATION,
+                            new UnusedVariableElimination()::eliminateFirst));
 
     /** Optimizes checked class ASTs with the selected rules and records each transformation for tracing. */
     public AstOptimizationResult optimize(

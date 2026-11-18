@@ -12,7 +12,8 @@ public record OptimizationStepDto(
                     "CONSTANT_FOLDING",
                     "UNREACHABLE_CODE_ELIMINATION",
                     "CONSTANT_PROPAGATION",
-                    "DEAD_ASSIGNMENT_ELIMINATION"
+                    "DEAD_ASSIGNMENT_ELIMINATION",
+                    "UNUSED_VARIABLE_ELIMINATION"
                 })
         @NotBlank
         String rule,

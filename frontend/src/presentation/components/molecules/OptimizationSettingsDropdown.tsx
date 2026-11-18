@@ -1,15 +1,9 @@
-import { OptimizationRule } from "../../../domain/model/compilation/OptimizationStep";
+import type { OptimizationRule } from "../../../domain/model/compilation/OptimizationStep";
+import { OPTIMIZATION_RULE_LABELS } from "../../model/optimizationRuleLabels";
 import { Button } from "../atoms/Button";
 import { Dropdown } from "./dropdown/Dropdown";
 import { DropdownRow } from "./dropdown/DropdownRow";
 import "./OptimizationSettingsDropdown.css";
-
-const OPTIMIZATION_LABELS: Record<OptimizationRule, string> = {
-  [OptimizationRule.CONSTANT_FOLDING]: "Constant Folding",
-  [OptimizationRule.CONSTANT_PROPAGATION]: "Constant Propagation",
-  [OptimizationRule.UNREACHABLE_CODE_ELIMINATION]: "Dead Code Elimination",
-  [OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION]: "Dead Assignment Elimination",
-};
 
 interface OptimizationSettingsDropdownProps {
   readonly supportedOptimizations: readonly OptimizationRule[];
@@ -32,7 +26,7 @@ export function OptimizationSettingsDropdown(props: OptimizationSettingsDropdown
             {props.supportedOptimizations.map((optimizationRule) => (
               <DropdownRow
                 key={optimizationRule}
-                label={OPTIMIZATION_LABELS[optimizationRule]}
+                label={OPTIMIZATION_RULE_LABELS[optimizationRule]}
                 checked={props.selectedOptimizationRules.includes(optimizationRule)}
                 onCheckedChange={(isRuleSelected) => {
                   const selectedRules: readonly OptimizationRule[] = isRuleSelected
