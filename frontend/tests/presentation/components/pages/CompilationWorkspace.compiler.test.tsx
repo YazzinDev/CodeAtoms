@@ -218,7 +218,7 @@ describe("Compiler selection", () => {
     expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
   });
 
-  it("imports drafts and exports or deletes them only after confirmation", async () => {
+  it("offers a backup before replacing or deleting mapping drafts", async () => {
     const repository: WorkspaceRepository = {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
@@ -236,7 +236,10 @@ describe("Compiler selection", () => {
     });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
     const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    const confirmImport = vi.spyOn(window, "confirm").mockReturnValue(false);
+    localStorage.setItem(
+      "compiler-explorer.vm-hack-mappings",
+      JSON.stringify({ sub: { hackText: "D=D-M", approvedHackText: "D=D-M" } }),
+    );
     let view!: ReturnType<typeof render>;
     await act(async () => {
       view = render(<CompilationWorkspace repository={repository} />);
@@ -250,6 +253,7 @@ describe("Compiler selection", () => {
           mappings: [
             { vm: "push constant {number}", hack: ["@{number}"] },
             { vm: "add", hack: ["D=M"] },
+            { vm: "sub", hack: ["D=D-M"] },
           ],
         }),
     });
@@ -260,15 +264,33 @@ describe("Compiler selection", () => {
         });
       });
     await chooseMappingFile();
-    expect(confirmImport).toHaveBeenCalled();
+    const replaceDialog = view.getByRole("dialog", { name: "Replace mappings?" });
+    fireEvent.click(within(replaceDialog).getByRole("button", { name: "Export mappings" }));
+    expect(download).toHaveBeenCalledOnce();
+    download.mockClear();
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe("@7");
     expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
-    confirmImport.mockReturnValue(true);
+    fireEvent.click(within(replaceDialog).getByRole("button", { name: "Cancel" }));
+    expect(view.queryByRole("dialog", { name: "Replace mappings?" })).toBeNull();
+    expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe("@7");
+    expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
+
     await chooseMappingFile();
+    const confirmReplaceButton = within(
+      view.getByRole("dialog", { name: "Replace mappings?" }),
+    ).getByRole("button", { name: "Yes, replace" });
+    expect(confirmReplaceButton.classList.contains("ui-button--danger")).toBe(true);
+    fireEvent.click(confirmReplaceButton);
+    expect(view.queryByRole("dialog", { name: "Replace mappings?" })).toBeNull();
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
       "@{value}",
     );
     expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
+    await chooseMappingFile();
+    const identicalImportDialog = view.getByRole("dialog", { name: "Replace mappings?" });
+    fireEvent.click(within(identicalImportDialog).getByRole("button", { name: "Yes, replace" }));
+    expect(view.queryByRole("dialog", { name: "Replace mappings?" })).toBeNull();
+    expect(view.getByRole("option", { name: "sub Approved" })).toBeDefined();
     const invalidFile = new File([], "invalid.json");
     Object.defineProperty(invalidFile, "text", { value: async () => "not json" });
     await act(async () => {
@@ -290,7 +312,6 @@ describe("Compiler selection", () => {
     );
     expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
     expect(localStorage.getItem("compiler-explorer.vm-hack-mappings")).toBeNull();
-    confirmImport.mockRestore();
     download.mockRestore();
     Reflect.deleteProperty(URL, "createObjectURL");
     Reflect.deleteProperty(URL, "revokeObjectURL");

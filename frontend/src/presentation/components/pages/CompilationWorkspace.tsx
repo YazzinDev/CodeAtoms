@@ -1,10 +1,7 @@
-import { Button } from "../atoms/Button";
-import { SvgIcon } from "../atoms/SvgIcon";
-import { DialogTemplate } from "../templates/DialogTemplate";
 import { downloadMappingDrafts } from "../../../infrastructure/serialization/downloadMappingDrafts";
-import exportIconUrl from "../../assets/icons/controls/export.svg";
 import { useState } from "react";
 import { useVmHackMappings } from "../../hooks/useVmHackMappings";
+import { MappingConfirmationDialog } from "../organisms/MappingConfirmationDialog";
 import { MappingWorkbench } from "../organisms/MappingWorkbench";
 import { useCompilationProject } from "../../hooks/useCompilationProject";
 import { CompilationControls } from "../organisms/CompilationControls";
@@ -86,31 +83,13 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
         }
       />
       {showDeleteDialog && (
-        <DialogTemplate
-          title="Delete mappings?"
+        <MappingConfirmationDialog
+          operation="delete"
+          storageError={mappingSettings.storageError}
+          onExportMappings={exportMappings}
+          onConfirm={confirmDeleteMappings}
           onClose={() => setShowDeleteDialog(false)}
-          secondaryActions={
-            <Button onClick={exportMappings}>
-              <SvgIcon iconUrl={exportIconUrl} size={14} /> Export mappings
-            </Button>
-          }
-          actions={
-            <>
-              <Button onClick={() => setShowDeleteDialog(false)}>Cancel</Button>
-              <Button appearance="danger" onClick={confirmDeleteMappings}>
-                Confirm delete
-              </Button>
-            </>
-          }
-        >
-          <p>
-            All saved mapping drafts will be removed from this browser. Export them first if you
-            want to keep a copy.
-          </p>
-          {mappingSettings.storageError && (
-            <p role="alert">Mappings could not be deleted from this browser.</p>
-          )}
-        </DialogTemplate>
+        />
       )}
     </>
   );

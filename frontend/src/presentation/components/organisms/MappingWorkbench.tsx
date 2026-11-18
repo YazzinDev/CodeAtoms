@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from "react";
+import { useId, useState } from "react";
 import { VM_HACK_PATTERNS } from "../../../application/model/VmHackMapping";
 import { useListboxNavigation } from "../../hooks/useListboxNavigation";
 import { Button } from "../atoms/Button";
@@ -14,6 +14,7 @@ import arrowLeftIconUrl from "../../assets/icons/navigation/arrow-left.svg";
 import exportIconUrl from "../../assets/icons/controls/export.svg";
 import importFileIconUrl from "../../assets/icons/controls/import-file.svg";
 import trashIconUrl from "../../assets/icons/controls/trash.svg";
+import { MappingConfirmationDialog } from "./MappingConfirmationDialog";
 import "./OptimizationStepList.css";
 import "../molecules/OptimizationStepOption.css";
 import "./MappingWorkbench.css";
@@ -34,11 +35,7 @@ interface MappingWorkbenchProps {
 export function MappingWorkbench(props: MappingWorkbenchProps) {
   const [selectedVmPattern, setSelectedVmPattern] = useState(VM_HACK_PATTERNS[0]);
   const [importError, setImportError] = useState<string | null>(null);
-  const mappingDraftsRef = useRef(props.mappingDrafts);
-  // A draft can change while the file is being read. Check against the latest text.
-  useLayoutEffect(() => {
-    mappingDraftsRef.current = props.mappingDrafts;
-  }, [props.mappingDrafts]);
+  const [pendingImportedDrafts, setPendingImportedDrafts] = useState<MappingDrafts | null>(null);
   const selectedPatternIndex = VM_HACK_PATTERNS.indexOf(selectedVmPattern);
   const selectedHackText = props.mappingDrafts[selectedVmPattern] ?? "";
   const listboxId = useId();
@@ -52,20 +49,18 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
   async function importMappingFile(mappingFile: File): Promise<void> {
     setImportError(null);
     try {
-      // Check the file and all its entries before changing the saved drafts.
+      // Confirm every valid import so the file selection receives visible feedback.
       const importedDrafts = parseMappingDrafts(await mappingFile.text());
-      const hasConflicts = Object.entries(importedDrafts).some(
-        ([vmPattern, hackText]) =>
-          Boolean(mappingDraftsRef.current[vmPattern]) &&
-          mappingDraftsRef.current[vmPattern] !== hackText,
-      );
-      // Imported entries can overwrite existing drafts only with the user's consent.
-      if (hasConflicts && !window.confirm("Replace existing drafts for the imported mappings?")) {
-        return;
-      }
-      props.onImportMappings(importedDrafts);
+      setPendingImportedDrafts(importedDrafts);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read the mapping file.");
+    }
+  }
+
+  function confirmMappingImport(): void {
+    // Keep the pending import available when browser storage cannot be updated.
+    if (pendingImportedDrafts !== null && props.onImportMappings(pendingImportedDrafts)) {
+      setPendingImportedDrafts(null);
     }
   }
 
@@ -190,6 +185,15 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
           </section>
         </aside>
       </div>
+      {pendingImportedDrafts !== null && (
+        <MappingConfirmationDialog
+          operation="replace"
+          storageError={props.storageError}
+          onExportMappings={props.onExportMappings}
+          onConfirm={confirmMappingImport}
+          onClose={() => setPendingImportedDrafts(null)}
+        />
+      )}
     </section>
   );
 }
