@@ -62,11 +62,13 @@
   border-radius: 3px;
 }
 
-/* Hovering directly over a text fragment underlines its text and displays a pointer hand. */
 .representation-editor .cm-fragment-hovered-link {
+  cursor: pointer;
+}
+
+.representation-editor .cm-fragment-hover-underline {
   text-decoration: underline;
   text-underline-offset: 3px;
-  cursor: pointer;
 }
 
 /* Contextual text fragments use a dashed outline without a background. */

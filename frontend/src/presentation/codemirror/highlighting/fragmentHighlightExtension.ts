@@ -49,6 +49,7 @@ interface FragmentHighlightMappings {
 // --- Configuration ---
 
 const hoverLinkMark = Decoration.mark({ class: "cm-fragment-hovered-link" });
+const hoverUnderlineMark = Decoration.mark({ class: "cm-fragment-hover-underline" });
 
 type LayerRangeKey = keyof Omit<HighlightState, "hoverLinkDecorations" | "lineNumberHighlights">;
 
@@ -118,7 +119,6 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
           createHighlightLayer(highlightState, rangeKey, className),
         ),
 
-        // Underlines hovered text fragments.
         EditorView.decorations.from(
           highlightState,
           (state: HighlightState): DecorationSet => state.hoverLinkDecorations,
@@ -177,17 +177,6 @@ function buildHighlightState(
     ? (rangesByFragmentId.get(highlights.hoveredFragmentId) ?? [])
     : [];
 
-  // Apply the link underline decoration only to the representation containing the hovered fragment.
-  const linkUnderlineDecorations: DecorationSet =
-    hoveredCharacterRanges.length > 0
-      ? Decoration.set(
-          hoveredCharacterRanges.map((characterRange: SelectionRange) =>
-            hoverLinkMark.range(characterRange.from, characterRange.to),
-          ),
-          true,
-        )
-      : Decoration.none;
-
   return {
     selectedDirectRanges: collectFragmentHighlightRanges(
       rangesByFragmentId,
@@ -205,13 +194,36 @@ function buildHighlightState(
       collectFragmentHighlightRanges(rangesByFragmentId, highlights.previewContextualFragmentIds),
       text,
     ),
-    hoverLinkDecorations: linkUnderlineDecorations,
+    hoverLinkDecorations: buildHoverLinkDecorations(hoveredCharacterRanges, text),
     lineNumberHighlights: buildLineNumberHighlights(
       fragmentLineNumberMapping,
       highlights,
       documentText,
     ),
   };
+}
+
+/** Keeps the pointer over the whole hovered fragment and trims whitespace at each underline's edges. */
+function buildHoverLinkDecorations(
+  hoveredCharacterRanges: readonly SelectionRange[],
+  documentText: string,
+): DecorationSet {
+  const hoverLinkDecorations: Range<Decoration>[] = [];
+
+  for (const characterRange of hoveredCharacterRanges) {
+    hoverLinkDecorations.push(hoverLinkMark.range(characterRange.from, characterRange.to));
+
+    const fragmentText = documentText.slice(characterRange.from, characterRange.to);
+    // Each match spans the first through the last non-whitespace character on one line.
+    for (const lineTextMatch of fragmentText.matchAll(/\S(?:[^\n]*\S)?/g)) {
+      // Match offsets are relative to the fragment slice.
+      const underlineStart = characterRange.from + lineTextMatch.index;
+      const underlineEnd = underlineStart + lineTextMatch[0].length;
+      hoverLinkDecorations.push(hoverUnderlineMark.range(underlineStart, underlineEnd));
+    }
+  }
+
+  return Decoration.set(hoverLinkDecorations, true);
 }
 
 /** Resolves selected and previewed fragments to line number highlights. */

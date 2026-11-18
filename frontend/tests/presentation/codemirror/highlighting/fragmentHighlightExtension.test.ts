@@ -487,19 +487,30 @@ describe("fragmentHighlightExtension", () => {
     },
   );
 
-  it("underlines the hovered fragment's inclusive text range", () => {
+  it("trims whitespace from each line's underline and keeps the pointer over the whole fragment", () => {
     // Arrange
-    const editor = createHighlightEditor();
+    const text = "xx\n\t  push\tconstant 5 \n\n\tpop local 0  \nxx";
+    const editor = createHighlightEditor({
+      text,
+      lineNumberMappings: [],
+      fragmentTextMappings: [
+        { fragmentId: "instruction-block", ranges: [{ startOffset: 3, endOffset: 37 }] },
+      ],
+    });
 
     // Act
-    editor.apply({ hoveredFragmentId: "child" });
+    editor.apply({ hoveredFragmentId: "instruction-block" });
     const decorations = editor.state.field(editor.field).hoverLinkDecorations;
-    const underlines: { from: number; to: number; className?: string }[] = [];
-    decorations.between(0, content.text.length, (from, to, decoration) => {
-      underlines.push({ from, to, className: decoration.spec.class });
+    const hoverLinkDecorations: { from: number; to: number; className?: string }[] = [];
+    decorations.between(0, text.length, (from, to, decoration) => {
+      hoverLinkDecorations.push({ from, to, className: decoration.spec.class });
     });
 
     // Assert
-    expect(underlines).toEqual([{ from: 3, to: 6, className: "cm-fragment-hovered-link" }]);
+    expect(hoverLinkDecorations).toEqual([
+      { from: 3, to: 38, className: "cm-fragment-hovered-link" },
+      { from: 6, to: 21, className: "cm-fragment-hover-underline" },
+      { from: 25, to: 36, className: "cm-fragment-hover-underline" },
+    ]);
   });
 });
