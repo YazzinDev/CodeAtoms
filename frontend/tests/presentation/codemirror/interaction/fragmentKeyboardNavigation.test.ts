@@ -8,6 +8,7 @@ import {
   setKeyboardFragmentRelations,
 } from "../../../../src/presentation/codemirror/interaction/fragmentKeyboardNavigation";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
+import type { GraphIndices } from "../../../../src/domain/services/GraphIndices";
 
 const text = "a bc\n\n x   y\n  z";
 const content = {
@@ -37,9 +38,12 @@ afterEach(() => {
   Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
 });
 
-function createEditor(editorContent: TextContent = content) {
+function createEditor(
+  editorContent: TextContent = content,
+  childrenByFragmentId: GraphIndices["childrenByFragmentId"] = new Map(),
+) {
   const onFragmentClick = vi.fn();
-  const onFragmentHover = vi.fn();
+  const onFragmentKeyboardPreview = vi.fn();
   editorView = new EditorView({
     state: EditorState.create({
       doc: editorContent.text,
@@ -47,7 +51,13 @@ function createEditor(editorContent: TextContent = content) {
         EditorView.decorations.of(
           Decoration.set([Decoration.mark({ class: "syntax" }).range(2, 3)]),
         ),
-        fragmentKeyboardNavigation(editorContent, onFragmentClick, "JACK", onFragmentHover),
+        fragmentKeyboardNavigation(
+          editorContent,
+          onFragmentClick,
+          editorContent.syntax ?? "JACK",
+          onFragmentKeyboardPreview,
+          childrenByFragmentId,
+        ),
       ],
     }),
     parent: document.body,
@@ -57,7 +67,7 @@ function createEditor(editorContent: TextContent = content) {
       new KeyboardEvent("keydown", { key, altKey, bubbles: true, cancelable: true }),
     );
   };
-  return { onFragmentClick, onFragmentHover, sendKey };
+  return { onFragmentClick, onFragmentKeyboardPreview, sendKey };
 }
 
 function stubTextGeometry() {
@@ -68,24 +78,131 @@ function stubTextGeometry() {
   });
 }
 
+function markFragments(directFragmentIds: string[], contextualFragmentIds: string[]) {
+  editorView!.dispatch({
+    effects: setKeyboardFragmentRelations.of({
+      selectedDirectFragmentIds: new Set(directFragmentIds),
+      selectedContextualFragmentIds: new Set(contextualFragmentIds),
+      previewDirectFragmentIds: new Set(),
+      previewContextualFragmentIds: new Set(),
+    }),
+  });
+}
+
 describe("fragment keyboard navigation", () => {
+  it("enters a marked Hack block at its first label and previews that label", () => {
+    const { sendKey, onFragmentClick, onFragmentKeyboardPreview } = createEditor(
+      {
+        syntax: "hack",
+        text: "0;JMP\n(Ball.new)\n@0\nD=A",
+        lineNumberMappings: [],
+        fragmentTextMappings: [
+          { fragmentId: "jump", ranges: [{ startOffset: 0, endOffset: 4 }] },
+          { fragmentId: "function-block", ranges: [{ startOffset: 6, endOffset: 22 }] },
+          { fragmentId: "label", ranges: [{ startOffset: 6, endOffset: 15 }] },
+          { fragmentId: "address", ranges: [{ startOffset: 17, endOffset: 18 }] },
+        ],
+      },
+      new Map([["function-block", ["address", "label"]]]),
+    );
+    markFragments([], ["function-block"]);
+
+    editorView!.focus();
+    expect(onFragmentKeyboardPreview).toHaveBeenCalledExactlyOnceWith("label");
+    expect(onFragmentClick).not.toHaveBeenCalled();
+    expect(editorView!.dom.querySelector(".fragment-navigation-announcement")?.textContent).toBe(
+      "hack, line 2, column 1: (Ball.new)",
+    );
+    sendKey(" ");
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("label");
+    sendKey("ArrowDown");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("address");
+  });
+
+  it("previews the first child in text order even when its operand starts at the same offset", () => {
+    const { onFragmentKeyboardPreview } = createEditor(
+      {
+        syntax: "ir",
+        text: "X=Y\nRET",
+        lineNumberMappings: [],
+        fragmentTextMappings: [
+          { fragmentId: "destination", ranges: [{ startOffset: 0, endOffset: 0 }] },
+          { fragmentId: "block", ranges: [{ startOffset: 0, endOffset: 6 }] },
+          { fragmentId: "compute", ranges: [{ startOffset: 0, endOffset: 2 }] },
+          { fragmentId: "source", ranges: [{ startOffset: 2, endOffset: 2 }] },
+          { fragmentId: "return", ranges: [{ startOffset: 4, endOffset: 6 }] },
+        ],
+      },
+      new Map([
+        ["block", ["return", "compute"]],
+        ["compute", ["destination", "source"]],
+      ]),
+    );
+    markFragments(["block"], []);
+
+    editorView!.focus();
+    expect(onFragmentKeyboardPreview).toHaveBeenCalledExactlyOnceWith("compute");
+
+    editorView!.contentDOM.blur();
+    markFragments(["destination"], ["block"]);
+    editorView!.focus();
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("destination");
+  });
+
+  it("focuses and previews the marked range sharing a start with a smaller fragment", () => {
+    const { sendKey, onFragmentKeyboardPreview, onFragmentClick } = createEditor();
+    markFragments(["x", "outer"], ["a"]);
+
+    editorView!.focus();
+
+    const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
+    expect(announcement.textContent).toContain("column 1: a bc. Direct transformation");
+    expect(onFragmentClick).not.toHaveBeenCalled();
+    expect(onFragmentKeyboardPreview).toHaveBeenCalledExactlyOnceWith("outer");
+    sendKey(" ");
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("outer");
+    sendKey("ArrowRight");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("bc");
+  });
+
+  it("retains the focused occurrence and follows a changed selection on re-entry", () => {
+    const { sendKey, onFragmentClick } = createEditor();
+    markFragments(["other-view"], ["y"]);
+    editorView!.focus();
+    const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
+    expect(announcement.textContent).toContain("line 3, column 6: y. Contextual relation");
+
+    sendKey("ArrowRight");
+    editorView!.contentDOM.blur();
+    markFragments(["a", "bc"], ["y"]);
+    editorView!.focus();
+    expect(announcement.textContent).toContain("line 4, column 3: z. Direct transformation");
+
+    editorView!.contentDOM.blur();
+    markFragments(["x"], ["a"]);
+    editorView!.focus();
+    expect(announcement.textContent).toContain("line 3, column 2: x. Direct transformation");
+    expect(onFragmentClick).not.toHaveBeenCalled();
+  });
+
   it("previews and selects a fragment mapped only to a line number", () => {
     const lineContent: TextContent = {
       text: "first\nsecond",
       fragmentTextMappings: [],
       lineNumberMappings: [{ fragmentId: "line-target", lineNumber: 2 }],
     };
-    const { sendKey, onFragmentHover, onFragmentClick } = createEditor(lineContent);
+    const { sendKey, onFragmentKeyboardPreview, onFragmentClick } = createEditor(lineContent);
 
     sendKey("ArrowRight");
     sendKey(" ");
 
-    expect(onFragmentHover).toHaveBeenLastCalledWith("line-target");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("line-target");
     expect(onFragmentClick).toHaveBeenLastCalledWith("line-target");
   });
 
   it("announces the full fragment and its confirmed and preview relationship", () => {
     const { sendKey } = createEditor();
+    editorView!.focus();
     const direct = new Set(["bc"]);
     const contextual = new Set<string>();
     editorView!.dispatch({
@@ -118,7 +235,7 @@ describe("fragment keyboard navigation", () => {
         new RectangleMarker("fragment-navigation-target", 30, 20, 50, 20),
         new RectangleMarker("fragment-navigation-target", 10, 40, 80, 20),
       ]);
-    const { onFragmentHover, sendKey } = createEditor();
+    const { onFragmentKeyboardPreview, sendKey } = createEditor();
     sendKey("ArrowRight");
     sendKey("ArrowRight");
     await waitFor(() => {
@@ -138,7 +255,7 @@ describe("fragment keyboard navigation", () => {
     await waitFor(() =>
       expect(editorView!.dom.querySelector(".fragment-navigation-target")).toBeNull(),
     );
-    expect(onFragmentHover).toHaveBeenLastCalledWith(null);
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith(null);
   });
 
   it("measures multiline fragments by their text, without extending lines to the viewport edge", async () => {
@@ -166,18 +283,18 @@ describe("fragment keyboard navigation", () => {
   });
 
   it("previews the same fragment that Space selects and clears preview on blur", () => {
-    const { onFragmentClick, onFragmentHover, sendKey } = createEditor();
+    const { onFragmentClick, onFragmentKeyboardPreview, sendKey } = createEditor();
     editorView!.focus();
     sendKey("ArrowRight");
-    expect(onFragmentHover).toHaveBeenLastCalledWith("a");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("a");
     sendKey("ArrowRight");
-    expect(onFragmentHover).toHaveBeenLastCalledWith("bc");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("bc");
     sendKey(" ");
     expect(onFragmentClick).toHaveBeenLastCalledWith("bc");
     editorView!.contentDOM.blur();
-    expect(onFragmentHover).toHaveBeenLastCalledWith(null);
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith(null);
     editorView!.focus();
-    expect(onFragmentHover).toHaveBeenLastCalledWith("bc");
+    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("bc");
   });
   it("clears the keyboard target after switching to the pointer", () => {
     const { onFragmentClick, sendKey } = createEditor();

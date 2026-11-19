@@ -9,6 +9,7 @@ import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import { EditorView } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { GraphIndices } from "../../../domain/services/GraphIndices";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { fragmentInteractionExtension } from "../../codemirror/interaction/fragmentInteractionExtension";
 import {
@@ -36,6 +37,7 @@ const editorBasicSetup = {
 
 interface TextRepresentationViewerProps {
   readonly title: string;
+  readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
@@ -107,6 +109,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
         onFragmentClick,
         representationLabel,
         onFragmentKeyboardPreview,
+        props.childrenByFragmentId,
         props.fragmentDepths,
       ),
     ],
@@ -117,6 +120,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       representationLabel,
       keyboardHintId,
       relationSummaryId,
+      props.childrenByFragmentId,
       props.fragmentDepths,
     ],
   );

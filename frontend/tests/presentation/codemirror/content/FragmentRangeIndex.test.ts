@@ -3,6 +3,38 @@ import type { TextContent } from "../../../../src/domain/model/representation/co
 import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 
 describe("FragmentRangeIndex", () => {
+  it("only enters mapped children inside the marked occurrence of a block", () => {
+    const rangeIndex = new FragmentRangeIndex({
+      text: "A B\nC D",
+      fragmentTextMappings: [
+        {
+          fragmentId: "block",
+          ranges: [
+            { startOffset: 0, endOffset: 2 },
+            { startOffset: 4, endOffset: 6 },
+          ],
+        },
+        { fragmentId: "overlapping", ranges: [{ startOffset: 0, endOffset: 2 }] },
+      ],
+      lineNumberMappings: [{ fragmentId: "second-line", lineNumber: 2 }],
+    });
+    const firstOccurrence = { fragmentId: "block", startOffset: 0, endOffset: 2 };
+    const secondOccurrence = { fragmentId: "block", startOffset: 4, endOffset: 6 };
+    const childFragmentIds = ["unmapped-child", "second-line"];
+
+    expect(rangeIndex.resolveBlockFocusRange(firstOccurrence, childFragmentIds)).toEqual(
+      firstOccurrence,
+    );
+    expect(rangeIndex.resolveBlockFocusRange(secondOccurrence, childFragmentIds)).toEqual({
+      fragmentId: "second-line",
+      startOffset: 4,
+      endOffset: 6,
+    });
+    expect(rangeIndex.resolveBlockFocusRange(secondOccurrence, ["second-line"])).toEqual(
+      secondOccurrence,
+    );
+  });
+
   it("resolves a line-number-only fragment at the text on that line", () => {
     const index = new FragmentRangeIndex({
       text: "first\nsecond",

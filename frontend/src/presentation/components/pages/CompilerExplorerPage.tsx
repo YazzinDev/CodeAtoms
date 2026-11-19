@@ -314,6 +314,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                         key={representation.id}
                         representation={representation}
                         fragmentById={graphIndices.fragmentById}
+                        childrenByFragmentId={graphIndices.childrenByFragmentId}
                         fragmentDepths={fragmentDepths}
                         sourceFileFragments={
                           representation.sources.length > 1 ? focusedTabFragments : undefined

@@ -13,7 +13,7 @@ class FragmentRangeValue extends RangeValue {
   }
 }
 
-interface MatchedFragmentRange {
+export interface MatchedFragmentRange {
   readonly fragmentId: FragmentId;
   readonly startOffset: number;
   readonly endOffset: number;
@@ -44,6 +44,53 @@ export class FragmentRangeIndex {
     }
 
     this.ranges = RangeSet.of(fragmentRanges, true);
+  }
+
+  /** Provides navigable occurrences in text order, including fragments with the same start. */
+  rangesInDocumentOrder(): MatchedFragmentRange[] {
+    const fragmentRanges: MatchedFragmentRange[] = [];
+    for (
+      const indexedRange = this.ranges.iter();
+      indexedRange.value !== null;
+      indexedRange.next()
+    ) {
+      fragmentRanges.push({
+        fragmentId: indexedRange.value.fragmentId,
+        startOffset: indexedRange.from,
+        endOffset: indexedRange.to - 1,
+      });
+    }
+    return fragmentRanges;
+  }
+
+  /** Enters a block with multiple children at its first mapped child in this occurrence. */
+  resolveBlockFocusRange(
+    markedRange: MatchedFragmentRange,
+    childFragmentIds: readonly FragmentId[],
+  ): MatchedFragmentRange {
+    const directChildIds = new Set(childFragmentIds);
+    // A single child does not make the marked fragment a group.
+    if (directChildIds.size < 2) {
+      return markedRange;
+    }
+
+    const indexedRange = this.ranges.iter(markedRange.startOffset);
+    while (indexedRange.value !== null && indexedRange.from <= markedRange.endOffset) {
+      // Other occurrences and overlapping fragments can share these positions.
+      if (
+        indexedRange.from >= markedRange.startOffset &&
+        indexedRange.to - 1 <= markedRange.endOffset &&
+        directChildIds.has(indexedRange.value.fragmentId)
+      ) {
+        return {
+          fragmentId: indexedRange.value.fragmentId,
+          startOffset: indexedRange.from,
+          endOffset: indexedRange.to - 1,
+        };
+      }
+      indexedRange.next();
+    }
+    return markedRange;
   }
 
   /**

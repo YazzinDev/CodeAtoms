@@ -1,6 +1,7 @@
 import { useCallback, useMemo, type CSSProperties } from "react";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
+import type { GraphIndices } from "../../../../domain/services/GraphIndices";
 import type { Representation } from "../../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
@@ -16,6 +17,7 @@ interface RepresentationPanelProps {
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly representation: Representation;
   readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
+  readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -77,6 +79,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             key={content.text}
             title={displayName}
             content={content}
+            childrenByFragmentId={props.childrenByFragmentId}
             fragmentDepths={props.fragmentDepths}
             sourceFileFragments={props.sourceFileFragments}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
@@ -103,6 +106,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             isSelectionOrigin={isSelectionOrigin}
             onFragmentClick={handleFragmentClick}
             onFragmentHover={props.onFragmentHover}
+            onFragmentKeyboardPreview={props.onFragmentKeyboardPreview}
           />
         )}
       </div>

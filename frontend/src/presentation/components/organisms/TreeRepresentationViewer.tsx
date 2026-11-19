@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties, FocusEvent, KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../domain/model/fragment/Fragment";
@@ -15,6 +15,7 @@ import { indexTreeSubtreeRowRanges } from "../../model/TreeHighlightRowRanges";
 import { describeFragmentRelations } from "../../model/fragmentRelationDescription";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
+import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import "./TreeRepresentationViewer.css";
 import {
   calculateTreeScrollTarget,
@@ -33,6 +34,7 @@ interface TreeRepresentationViewerProps {
   readonly isSelectionOrigin?: boolean;
   readonly onFragmentClick?: (targetFragmentId: FragmentId) => void;
   readonly onFragmentHover?: (targetFragmentId: FragmentId | null) => void;
+  readonly onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void;
 }
 
 /**
@@ -121,6 +123,39 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     props.isSelectionOrigin,
   ]);
 
+  const focusTreeRow = (targetRowIndex: number): void => {
+    const targetFragmentId = projectedTreeRows[targetRowIndex].node.fragmentId;
+    setFocusedFragmentId(targetFragmentId);
+    props.onFragmentKeyboardPreview(targetFragmentId);
+    rowVirtualizer.scrollToIndex(targetRowIndex, { align: "auto" });
+    // Offscreen rows receive their label after the virtualizer renders them.
+    revealFocusedRow.current = !revealTreeLabel(
+      scrollContainerRef.current,
+      `${treeId}-row-${targetRowIndex}`,
+    );
+  };
+
+  const handleTreeFocus = (event: FocusEvent<HTMLDivElement>): void => {
+    // Pointer clicks set the row from the clicked label.
+    if (!event.currentTarget.matches(":focus-visible") || projectedTreeRows.length === 0) {
+      return;
+    }
+    const markedRow = findMarkedFocusTarget(
+      projectedTreeRows,
+      projectedTreeRows[focusedRowIndex],
+      props,
+      (treeRow) => treeRow.node.fragmentId,
+    );
+    // Without a marked row, resume at the last node or the tree root.
+    if (markedRow === undefined) {
+      focusTreeRow(Math.max(focusedRowIndex, 0));
+      return;
+    }
+    const markedRowIndex = projectedTreeRows.indexOf(markedRow);
+    // In depth-first order, the first child is the row immediately after its parent.
+    focusTreeRow(markedRow.node.children.length > 1 ? markedRowIndex + 1 : markedRowIndex);
+  };
+
   const handleTreeKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
@@ -128,32 +163,20 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     handleTreeKeyboardNavigation(
       event,
       projectedTreeRows,
-      focusedFragmentId,
-      setFocusedFragmentId,
-      (targetIndex: number) => {
-        revealFocusedRow.current = true;
-        rowVirtualizer.scrollToIndex(targetIndex, { align: "auto" });
-      },
+      focusedRowIndex,
+      focusTreeRow,
       props.onFragmentClick,
     );
   };
 
   const virtualTreeRows = rowVirtualizer.getVirtualItems();
   useLayoutEffect(() => {
-    const scrollContainer = scrollContainerRef.current;
-    const targetRow = document.getElementById(`${treeId}-row-${focusedRowIndex}`);
-    const targetLabel = targetRow?.querySelector<HTMLElement>(".representation-tree__label");
-    if (!revealFocusedRow.current || scrollContainer === null || !targetLabel) {
-      return;
+    if (revealFocusedRow.current) {
+      revealFocusedRow.current = !revealTreeLabel(
+        scrollContainerRef.current,
+        `${treeId}-row-${focusedRowIndex}`,
+      );
     }
-    const viewportBounds = scrollContainer.getBoundingClientRect();
-    const labelBounds = targetLabel.getBoundingClientRect();
-    if (labelBounds.left < viewportBounds.left) {
-      scrollContainer.scrollLeft -= viewportBounds.left - labelBounds.left;
-    } else if (labelBounds.right > viewportBounds.right) {
-      scrollContainer.scrollLeft += labelBounds.right - viewportBounds.right;
-    }
-    revealFocusedRow.current = false;
   }, [focusedRowIndex, treeId, virtualTreeRows]);
   const renderedTreeRowRange = {
     startRowIndex: virtualTreeRows.at(0)?.index ?? 0,
@@ -176,11 +199,8 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
             ? `${treeId}-row-${focusedRowIndex}`
             : undefined
         }
-        onFocus={() => {
-          if (focusedFragmentId === null && projectedTreeRows.length > 0) {
-            setFocusedFragmentId(projectedTreeRows[0].node.fragmentId);
-          }
-        }}
+        onFocus={handleTreeFocus}
+        onBlur={() => props.onFragmentKeyboardPreview(null)}
         onKeyDown={handleTreeKeyDown}
       >
         <div
@@ -262,15 +282,33 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   );
 }
 
+/** Scrolls a rendered label into horizontal view and reports whether the row is ready. */
+function revealTreeLabel(scrollContainer: HTMLDivElement | null, treeRowId: string): boolean {
+  const targetLabel = document
+    .getElementById(treeRowId)
+    ?.querySelector<HTMLElement>(".representation-tree__label");
+  if (scrollContainer === null || !targetLabel) {
+    return false;
+  }
+  const viewportBounds = scrollContainer.getBoundingClientRect();
+  const labelBounds = targetLabel.getBoundingClientRect();
+  // Scroll just far enough to reveal the label at the edge it crosses.
+  if (labelBounds.left < viewportBounds.left) {
+    scrollContainer.scrollLeft -= viewportBounds.left - labelBounds.left;
+  } else if (labelBounds.right > viewportBounds.right) {
+    scrollContainer.scrollLeft += labelBounds.right - viewportBounds.right;
+  }
+  return true;
+}
+
 /**
  * Moves through tree nodes without changing the confirmed selection.
  */
 function handleTreeKeyboardNavigation(
   event: KeyboardEvent<HTMLDivElement>,
   projectedTreeRows: readonly ProjectedTreeNode[],
-  focusedFragmentId: FragmentId | null,
-  setFocusedFragmentId: (targetFragmentId: FragmentId) => void,
-  scrollToIndex: (targetIndex: number) => void,
+  focusedRowIndex: number,
+  focusTreeRow: (targetRowIndex: number) => void,
   onFragmentClick?: (targetFragmentId: FragmentId) => void,
 ): void {
   // Space selects a row and must not scroll, even when the tree has no rows.
@@ -281,25 +319,20 @@ function handleTreeKeyboardNavigation(
     return;
   }
 
-  const currentFocusIndex: number = projectedTreeRows.findIndex(
-    (candidateRow) => candidateRow.node.fragmentId === focusedFragmentId,
-  );
-  const activeRowIndex: number = currentFocusIndex >= 0 ? currentFocusIndex : 0;
+  const activeRowIndex: number = Math.max(focusedRowIndex, 0);
   const activeRow: ProjectedTreeNode = projectedTreeRows[activeRowIndex];
 
   switch (event.key) {
     case "ArrowDown": {
       event.preventDefault();
       const nextIndex = Math.min(activeRowIndex + 1, projectedTreeRows.length - 1);
-      setFocusedFragmentId(projectedTreeRows[nextIndex].node.fragmentId);
-      scrollToIndex(nextIndex);
+      focusTreeRow(nextIndex);
       break;
     }
     case "ArrowUp": {
       event.preventDefault();
       const previousIndex = Math.max(activeRowIndex - 1, 0);
-      setFocusedFragmentId(projectedTreeRows[previousIndex].node.fragmentId);
-      scrollToIndex(previousIndex);
+      focusTreeRow(previousIndex);
       break;
     }
     case "Enter":

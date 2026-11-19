@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement, type ComponentProps } from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
@@ -27,6 +27,7 @@ function treeProps(overrides: Partial<TreeProps> = {}): TreeProps {
     selectedContextualFragmentIds: new Set(),
     previewDirectFragmentIds: new Set(),
     previewContextualFragmentIds: new Set(),
+    onFragmentKeyboardPreview: vi.fn(),
     ...overrides,
   };
 }
@@ -274,6 +275,44 @@ describe("Tree representation", () => {
 
     // Assert
     expect(onFragmentHover.mock.calls).toEqual([["child"], [null]]);
+  });
+
+  it("enters at marked rows and keeps the last row among equally marked matches", () => {
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
+    const onFragmentClick = vi.fn();
+    const props = treeProps({
+      selectedDirectFragmentIds: new Set(["sibling", "child"]),
+      selectedContextualFragmentIds: new Set(["parent"]),
+      onFragmentClick,
+    });
+    const view = render(createElement(TreeRepresentationViewer, props));
+    const tree = view.getByRole("listbox");
+    const enterTreeByTab = (shiftKey = false) => {
+      fireEvent.keyDown(document.body, { key: "Tab", shiftKey });
+      act(() => tree.focus());
+      fireEvent.keyUp(tree, { key: "Tab", shiftKey });
+      return tree.getAttribute("aria-activedescendant");
+    };
+    expect(enterTreeByTab()).toBe(view.getByRole("option", { name: "Child, depth 2" }).id);
+    expect(props.onFragmentKeyboardPreview).toHaveBeenLastCalledWith("child");
+
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
+    expect(props.onFragmentKeyboardPreview).toHaveBeenLastCalledWith("sibling");
+    act(() => tree.blur());
+    expect(props.onFragmentKeyboardPreview).toHaveBeenLastCalledWith(null);
+    expect(enterTreeByTab(true)).toBe(view.getByRole("option", { name: "Sibling, depth 2" }).id);
+    expect(props.onFragmentKeyboardPreview).toHaveBeenLastCalledWith("sibling");
+
+    act(() => tree.blur());
+    view.rerender(
+      createElement(TreeRepresentationViewer, {
+        ...props,
+        selectedDirectFragmentIds: new Set(["other-view"]),
+      }),
+    );
+    expect(enterTreeByTab(true)).toBe(view.getByRole("option", { name: "Child, depth 2" }).id);
+    expect(props.onFragmentKeyboardPreview).toHaveBeenLastCalledWith("child");
+    expect(onFragmentClick).not.toHaveBeenCalled();
   });
 
   it("moves focus vertically and selects only on Space", () => {
