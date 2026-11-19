@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
-import type { ComponentProps } from "react";
+import { memo, type ComponentProps } from "react";
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import * as traceFocusService from "../../../../src/application/services/TraceFocusService";
+import * as sourceFocus from "../../../../src/presentation/codemirror/highlighting/sourceFileFocusExtension";
 import type { RepresentationPanel } from "../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
 import {
   optimizationStatesTrace,
@@ -14,10 +15,11 @@ import { stubResizeObserver } from "../../support/resizeObserver";
 vi.mock(
   import("../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel"),
   () => ({
-    RepresentationPanel: (props: ComponentProps<typeof RepresentationPanel>) => (
+    RepresentationPanel: memo((props: ComponentProps<typeof RepresentationPanel>) => (
       <section
+        hidden={props.hidden}
         aria-label={props.representation.displayName}
-        data-source-focus={props.sourceFileFragments !== undefined}
+        data-source-focus={props.sourceFileDecorations !== undefined}
       >
         {props.representation.fragments
           .filter((fragment) => ["H_78", "B_1798"].includes(fragment.id))
@@ -33,7 +35,7 @@ vi.mock(
             />
           ))}
       </section>
-    ),
+    )),
   }),
 );
 
@@ -48,7 +50,7 @@ afterEach(() => {
 });
 
 describe("Source focus", () => {
-  it("skips focus calculation when the active tab has no shared representation", () => {
+  it("prepares source focus only for tabs that contain shared output", () => {
     const trace = osModuleTrace();
     const traceWithUnsharedSourceTab = {
       ...trace,
@@ -62,16 +64,22 @@ describe("Source focus", () => {
 
     render(<CompilerExplorerPage trace={traceWithUnsharedSourceTab} />);
 
-    expect(focusCalculation).not.toHaveBeenCalled();
+    expect(focusCalculation).toHaveBeenCalledTimes(2);
+    expect(
+      focusCalculation.mock.calls.flatMap(([representations]) =>
+        representations.flatMap((representation) => representation.sources),
+      ),
+    ).not.toContain("Helper.jack");
   });
 
-  it("calculates focus when the active tab has a shared representation", () => {
-    const focusCalculation = vi.spyOn(traceFocusService, "resolveRepresentationFragments");
-
+  it("prepares both shared text outputs for both files before switching tabs", () => {
+    const prepareDecorations = vi.spyOn(sourceFocus, "buildSourceFileDecorations");
     const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
-
-    expect(focusCalculation).toHaveBeenCalled();
     expect(view.getByLabelText("Hack").getAttribute("data-source-focus")).toBe("true");
+    expect(prepareDecorations).toHaveBeenCalledTimes(4);
+    fireEvent.click(view.getByRole("tab", { name: "Math (OS)" }));
+    fireEvent.click(view.getByRole("tab", { name: "Helper.jack" }));
+    expect(prepareDecorations).toHaveBeenCalledTimes(4);
   });
 
   it("focuses a representation with multiple sources with a producer-defined name", () => {

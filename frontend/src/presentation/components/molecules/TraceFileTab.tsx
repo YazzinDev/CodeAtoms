@@ -39,7 +39,11 @@ export function TraceFileTab({
         id={tabId}
         aria-controls={panelId}
         aria-selected={selected}
-        onClick={onSelectTraceTab}
+        onClick={(clickEvent) => {
+          // Changing files keeps the selected fragment available in shared output.
+          clickEvent.stopPropagation();
+          onSelectTraceTab();
+        }}
         onKeyDown={onKeyDown}
       >
         {label}

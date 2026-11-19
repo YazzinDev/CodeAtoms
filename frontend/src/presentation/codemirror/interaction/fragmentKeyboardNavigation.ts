@@ -9,8 +9,7 @@ import { EditorView, layer, RectangleMarker, ViewPlugin, type ViewUpdate } from 
 import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
-import type { TextContent } from "../../../domain/model/representation/content/TextContent";
-import { FragmentRangeIndex, type MatchedFragmentRange } from "../content/FragmentRangeIndex";
+import type { FragmentRangeIndex, MatchedFragmentRange } from "../content/FragmentRangeIndex";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
 import {
@@ -106,14 +105,12 @@ const navigationOutlineLayer = layer({
 
 /** Adds keyboard navigation using the same fragment lookup as pointer selection. */
 export function fragmentKeyboardNavigation(
-  content: TextContent,
+  rangeIndex: FragmentRangeIndex,
   onFragmentClick: (targetFragmentId: FragmentId) => void,
   representationLabel: string,
   onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void,
   childrenByFragmentId: GraphIndices["childrenByFragmentId"],
-  fragmentDepths?: ReadonlyMap<FragmentId, number>,
 ): Extension {
-  const rangeIndex = new FragmentRangeIndex(content, fragmentDepths);
   const fragmentRanges = rangeIndex.rangesInDocumentOrder();
   const startOffsets = [
     ...new Set(fragmentRanges.map((fragmentRange) => fragmentRange.startOffset)),
@@ -163,8 +160,8 @@ export function fragmentKeyboardNavigation(
             includePreview: boolean,
           ): void => {
             const targetLine = view.state.doc.lineAt(offset);
-            const fragmentText = content.text
-              .slice(targetFragment.startOffset, targetFragment.endOffset + 1)
+            const fragmentText = view.state
+              .sliceDoc(targetFragment.startOffset, targetFragment.endOffset + 1)
               .replace(/\s+/g, " ")
               .trim();
             const shortFragmentText =

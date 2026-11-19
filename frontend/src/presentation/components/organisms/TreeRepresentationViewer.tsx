@@ -23,6 +23,7 @@ import {
 } from "../../../application/services/RepresentationScrollService";
 
 interface TreeRepresentationViewerProps {
+  readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly title?: string;
   readonly content: TreeContent;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -254,6 +255,10 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
             return (
               <TreeRowItem
                 key={projectedTreeRow.node.fragmentId}
+                isOtherSourceFile={
+                  props.sourceFileFragments !== undefined &&
+                  !props.sourceFileFragments.has(projectedTreeRow.node.fragmentId)
+                }
                 projectedTreeRow={projectedTreeRow}
                 rowId={`${treeId}-row-${virtualTreeRow.index}`}
                 isFocused={projectedTreeRow.node.fragmentId === focusedFragmentId}

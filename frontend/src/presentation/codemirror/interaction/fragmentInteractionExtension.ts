@@ -2,21 +2,17 @@ import { ViewPlugin } from "@codemirror/view";
 import type { EditorView } from "@codemirror/view";
 import type { Extension } from "@uiw/react-codemirror";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { TextContent } from "../../../domain/model/representation/content/TextContent";
-import { FragmentRangeIndex } from "../content/FragmentRangeIndex";
+import type { FragmentRangeIndex } from "../content/FragmentRangeIndex";
 
 /**
  * Handles character-accurate pointer interactions (hover and click) in CodeMirror,
  * delegating visual presentation and highlighting entirely to the highlight extension.
  */
 export function fragmentInteractionExtension(
-  content: TextContent,
+  rangeIndex: FragmentRangeIndex,
   onFragmentClick: (targetFragmentId: FragmentId) => void,
   onFragmentHover: (targetFragmentId: FragmentId | null) => void,
-  fragmentDepths?: ReadonlyMap<FragmentId, number>,
 ): Extension {
-  const rangeIndex: FragmentRangeIndex = new FragmentRangeIndex(content, fragmentDepths);
-
   // Each editor gets its own plugin instance. destroy() cleans up pending hover work.
   return ViewPlugin.define(
     (view) => {

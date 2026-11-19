@@ -22,7 +22,10 @@ export interface FragmentSelection {
  * Derives the next click target (previewFragmentId) from the previewed fragment
  * and the current selection. Also manages selection, expansion and deselection.
  */
-export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelection {
+export function useFragmentSelection(
+  graphIndices: GraphIndices,
+  isViewVisible = true,
+): FragmentSelection {
   const [selectedFragmentId, setSelectedFragmentId] = useState<FragmentId | null>(null);
   const [originRepresentationId, setOriginRepresentationId] = useState<RepresentationId | null>(
     null,
@@ -124,12 +127,17 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
       setKeyboardPreviewFragmentId(null);
     };
 
+    // Hidden comparisons start with a fresh selection when they are shown again.
+    if (!isViewVisible) {
+      clearFragmentSelectionOnDocumentClick();
+      return;
+    }
     document.addEventListener("click", clearFragmentSelectionOnDocumentClick);
 
     return () => {
       document.removeEventListener("click", clearFragmentSelectionOnDocumentClick);
     };
-  }, []);
+  }, [isViewVisible]);
 
   return {
     selectedFragmentId,

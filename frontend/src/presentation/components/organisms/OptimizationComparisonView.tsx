@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo, useState } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
 import { OptimizationStepList } from "./OptimizationStepList";
@@ -9,18 +9,17 @@ interface OptimizationComparisonViewProps {
   readonly trace: CompilationTrace;
   readonly sourceFile: string;
   readonly graphIndices: GraphIndices;
-  readonly selectedRelationId?: string;
-  readonly onSelectOptimizationStep: (relationId: string) => void;
+  readonly hidden?: boolean;
 }
 
 /** Displays one source file's steps and the selected before/after comparison. */
-export function OptimizationComparisonView({
+export const OptimizationComparisonView = memo(function OptimizationComparisonView({
   trace,
   sourceFile,
   graphIndices,
-  selectedRelationId,
-  onSelectOptimizationStep,
+  hidden = false,
 }: OptimizationComparisonViewProps) {
+  const [selectedRelationId, selectOptimizationStep] = useState<string>();
   // Show only this file's steps and reuse them until the trace or file changes.
   const optimizationSteps = useMemo(
     () =>
@@ -42,19 +41,25 @@ export function OptimizationComparisonView({
   }
 
   return (
-    <div className="optimization-comparison" aria-label={`Optimizations for ${sourceFile}`}>
+    <div
+      className="optimization-comparison"
+      aria-label={`Optimizations for ${sourceFile}`}
+      hidden={hidden}
+    >
       <OptimizationStepList
         optimizationSteps={optimizationSteps}
         selectedRelationId={selectedStep.relationId}
-        onSelectOptimizationStep={onSelectOptimizationStep}
+        onSelectOptimizationStep={selectOptimizationStep}
       />
-      {/* A new step resets the fragment selection in the comparison panels. */}
-      <OptimizationComparisonPanels
-        key={selectedStep.relationId}
-        trace={trace}
-        optimizationStep={selectedStep}
-        graphIndices={graphIndices}
-      />
+      {optimizationSteps.map((optimizationStep) => (
+        <OptimizationComparisonPanels
+          key={optimizationStep.relationId}
+          trace={trace}
+          optimizationStep={optimizationStep}
+          graphIndices={graphIndices}
+          hidden={hidden || optimizationStep !== selectedStep}
+        />
+      ))}
     </div>
   );
-}
+});

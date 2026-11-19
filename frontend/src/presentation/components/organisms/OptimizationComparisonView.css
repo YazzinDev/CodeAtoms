@@ -8,6 +8,11 @@
   overflow: hidden;
 }
 
+.optimization-comparison[hidden],
+.optimization-comparison__panels[hidden] {
+  display: none;
+}
+
 @container workbench (width < 648px) {
   .optimization-comparison {
     flex-direction: column;

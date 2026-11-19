@@ -7,6 +7,7 @@ import { TreeIndentation } from "../atoms/TreeIndentation";
 import "./TreeRowItem.css";
 
 interface TreeRowItemProps {
+  readonly isOtherSourceFile?: boolean;
   readonly projectedTreeRow: ProjectedTreeNode;
   readonly fragmentType?: FragmentType;
   readonly onFragmentClick?: (targetFragmentId: FragmentId) => void;
@@ -45,6 +46,7 @@ export function TreeRowItem(props: TreeRowItemProps) {
     <div
       id={props.rowId}
       className={`representation-tree__row${props.isFocused ? " representation-tree__row--focused" : ""}`}
+      data-other-source-file={props.isOtherSourceFile || undefined}
       role="option"
       aria-label={`${projectedTreeRow.node.label}, depth ${projectedTreeRow.depth + 1}`}
       aria-selected={props.isSelected}

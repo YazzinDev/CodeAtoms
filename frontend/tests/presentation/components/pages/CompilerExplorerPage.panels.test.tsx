@@ -25,6 +25,42 @@ afterEach(() => {
 });
 
 describe("Representation restoration", () => {
+  it("prepares every source panel and shares one viewer across files until the trace changes", () => {
+    const trace = osModuleTrace();
+    const sources = new Map([
+      ["Helper.jack", "First.unit"],
+      ["Math (OS)", "Second.unit"],
+    ]);
+    const projectTrace = {
+      ...trace,
+      representations: trace.representations.map((representation) => ({
+        ...representation,
+        id: `stage-${representation.id}`,
+        displayName: representation.id,
+        sources: representation.sources.map((source) => sources.get(source)!),
+      })),
+    };
+    const view = render(<CompilerExplorerPage trace={projectTrace} />);
+    const secondFileEditor = view.container.querySelector("section[hidden] pre");
+    const sharedEditor = view.getByRole("region", { name: "HACK" }).querySelector("pre");
+    const firstFileTree = view.getByRole("listbox", { name: "AST_0" });
+    expect(secondFileEditor).not.toBeNull();
+    expect(sharedEditor).not.toBeNull();
+
+    fireEvent.click(view.getByRole("tab", { name: "Second.unit" }));
+    expect(view.getByRole("region", { name: "VM_OS_Math" }).querySelector("pre")).toBe(
+      secondFileEditor,
+    );
+    expect(view.getByRole("region", { name: "HACK" }).querySelector("pre")).toBe(sharedEditor);
+    expect(view.queryByRole("listbox", { name: "AST_0" })).toBeNull();
+    fireEvent.click(view.getByRole("tab", { name: "First.unit" }));
+    expect(view.getByRole("listbox", { name: "AST_0" })).toBe(firstFileTree);
+
+    view.rerender(<CompilerExplorerPage trace={{ ...projectTrace }} />);
+    expect(sharedEditor?.isConnected).toBe(false);
+    expect(view.getByRole("region", { name: "HACK" }).querySelector("pre")).not.toBeNull();
+  });
+
   it("shows all representations for a source with unfamiliar stages", () => {
     const trace = {
       ...demoTrace,

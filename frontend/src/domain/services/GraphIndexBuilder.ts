@@ -11,7 +11,9 @@ import { RelationType } from "../model/relation/RelationType.ts";
  * Builds fragment and relation indices for a validated trace without modifying it.
  * API, file and database readers validate traces before passing them to the workbench.
  */
-export function buildGraphIndices(trace: CompilationTrace): GraphIndices {
+export function buildGraphIndices(
+  trace: Pick<CompilationTrace, "representations" | "relations">,
+): GraphIndices {
   // Fragment Indices
   const fragmentById = new Map<FragmentId, Fragment>();
   const representationByFragmentId = new Map<FragmentId, Representation>();

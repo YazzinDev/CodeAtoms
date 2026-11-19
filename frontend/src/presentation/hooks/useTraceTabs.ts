@@ -45,6 +45,10 @@ export function useTraceTabs(trace: CompilationTrace) {
   /** Opens and selects a tab without clearing the selected fragment. */
   const reopenTraceTab = useCallback((tabKey: string): void => {
     setClosedTabKeys((previousClosedKeys) => {
+      // Shared output can point to a tab that is already open.
+      if (!previousClosedKeys.has(tabKey)) {
+        return previousClosedKeys;
+      }
       const remainingClosedKeys = new Set(previousClosedKeys);
       remainingClosedKeys.delete(tabKey);
       return remainingClosedKeys;

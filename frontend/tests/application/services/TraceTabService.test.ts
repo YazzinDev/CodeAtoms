@@ -24,9 +24,9 @@ describe("Representation order", () => {
     };
     const tab = buildTraceTabs(trace).find((traceTab) => traceTab.label === "Helper.jack")!;
 
-    const representationIds = selectMainViewRepresentations(trace, tab).map(
-      (representation) => representation.id,
-    );
+    const representationIds = selectMainViewRepresentations(trace)
+      .filter((representation) => belongsToTraceTab(representation, tab))
+      .map((representation) => representation.id);
 
     expect(representationIds).toEqual(["BINARY", "HACK", "VM_0", "AST_0", "JACK_0"]);
   });
@@ -204,9 +204,9 @@ describe("Main view optimization states", () => {
     };
     const mainTab = buildTraceTabs(customTrace).find((traceTab) => traceTab.label === "Main.jack")!;
 
-    const visibleIds = selectMainViewRepresentations(customTrace, mainTab).map(
-      (representation) => representation.id,
-    );
+    const visibleIds = selectMainViewRepresentations(customTrace)
+      .filter((representation) => belongsToTraceTab(representation, mainTab))
+      .map((representation) => representation.id);
 
     expect(visibleIds).toEqual([
       "JACK_0",
@@ -230,9 +230,9 @@ describe("Main view optimization states", () => {
       (traceTab) => traceTab.label === "Main.jack",
     )!;
 
-    const visibleIds = selectMainViewRepresentations(traceWithoutHistory, mainTab).map(
-      (representation) => representation.id,
-    );
+    const visibleIds = selectMainViewRepresentations(traceWithoutHistory)
+      .filter((representation) => belongsToTraceTab(representation, mainTab))
+      .map((representation) => representation.id);
 
     expect(visibleIds).toContain("OPTIMIZED_AST_0");
   });
@@ -257,7 +257,9 @@ describe("Main view optimization states", () => {
     const tab = buildTraceTabs(trace).find((traceTab) => traceTab.label === label)!;
 
     // Act
-    const mainViewRepresentations = selectMainViewRepresentations(trace, tab);
+    const mainViewRepresentations = selectMainViewRepresentations(trace).filter((representation) =>
+      belongsToTraceTab(representation, tab),
+    );
 
     // Assert
     expect(mainViewRepresentations.map((representation) => representation.id)).toEqual(expectedIds);

@@ -1,13 +1,16 @@
 import "./TextRepresentationViewer.css";
 import { representationSyntaxExtension } from "../../codemirror/syntax/representationSyntaxExtension";
 import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
-import { resolveFragmentNavigationMappings } from "../../codemirror/content/resolveFragmentNavigationMappings";
-import { sourceFileFocusExtension } from "../../codemirror/highlighting/sourceFileFocusExtension";
+import { FragmentRangeIndex } from "../../codemirror/content/FragmentRangeIndex";
+import {
+  setSourceFileDecorations,
+  sourceFileFocusExtension,
+} from "../../codemirror/highlighting/sourceFileFocusExtension";
 import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
-import { useEffect, useId, useMemo, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
-import { EditorView } from "@codemirror/view";
+import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
@@ -39,7 +42,7 @@ interface TextRepresentationViewerProps {
   readonly title: string;
   readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
-  readonly sourceFileFragments?: ReadonlySet<FragmentId>;
+  readonly sourceFileDecorations?: DecorationSet;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly content: TextContent;
   readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
@@ -74,7 +77,11 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   const keyboardHintId = useId();
   const relationSummaryId = useId();
   const representationLabel = props.title;
-  const navigationMappings = useMemo(() => resolveFragmentNavigationMappings(content), [content]);
+  const rangeIndex = useMemo(
+    () => new FragmentRangeIndex(content, props.fragmentDepths),
+    [content, props.fragmentDepths],
+  );
+  const navigationMappings = rangeIndex.navigationMappings;
   const mappedFragments = useMemo(
     () => new Set(navigationMappings.map((mapping) => mapping.fragmentId)),
     [navigationMappings],
@@ -105,34 +112,30 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
         "aria-describedby": `${keyboardHintId} ${relationSummaryId}`,
       }),
       fragmentKeyboardNavigation(
-        content,
+        rangeIndex,
         onFragmentClick,
         representationLabel,
         onFragmentKeyboardPreview,
         props.childrenByFragmentId,
-        props.fragmentDepths,
       ),
     ],
     [
-      content,
+      rangeIndex,
       onFragmentClick,
       onFragmentKeyboardPreview,
       representationLabel,
       keyboardHintId,
       relationSummaryId,
       props.childrenByFragmentId,
-      props.fragmentDepths,
     ],
   );
 
   /**
-   * Caches the click and hover interaction extension and its fragment range index.
-   * It is recreated only when the content or interaction callbacks change.
+   * Keeps pointer interaction stable across highlight changes.
    */
   const interactionExtension: Extension = useMemo(
-    () =>
-      fragmentInteractionExtension(content, onFragmentClick, onFragmentHover, props.fragmentDepths),
-    [content, onFragmentClick, onFragmentHover, props.fragmentDepths],
+    () => fragmentInteractionExtension(rangeIndex, onFragmentClick, onFragmentHover),
+    [rangeIndex, onFragmentClick, onFragmentHover],
   );
 
   const highlightExtension = useMemo(() => fragmentHighlightExtension(content), [content]);
@@ -209,13 +212,13 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     isSelectionOrigin,
   ]);
 
-  const sourceFocusExtension: Extension = useMemo(
-    () =>
-      props.sourceFileFragments === undefined
-        ? []
-        : sourceFileFocusExtension(content, props.sourceFileFragments),
-    [content, props.sourceFileFragments],
-  );
+  useLayoutEffect(() => {
+    const decorations = props.sourceFileDecorations ?? Decoration.none;
+    // The first frame of a source tab should already show its part of the shared document.
+    if (editorView && editorView.state.field(sourceFileFocusExtension) !== decorations) {
+      editorView.dispatch({ effects: setSourceFileDecorations.of(decorations) });
+    }
+  }, [editorView, props.sourceFileDecorations]);
 
   // Optimization changes stay fixed for this step while selection and hover update separately.
   const optimizationChangeExtension: Extension = useMemo(
@@ -239,7 +242,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       interactionExtension,
       keyboardExtension,
       highlightExtension,
-      sourceFocusExtension,
+      sourceFileFocusExtension,
       optimizationChangeExtension,
       preventTextSelectionExtension,
     ],
@@ -248,7 +251,6 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       interactionExtension,
       keyboardExtension,
       highlightExtension,
-      sourceFocusExtension,
       optimizationChangeExtension,
     ],
   );

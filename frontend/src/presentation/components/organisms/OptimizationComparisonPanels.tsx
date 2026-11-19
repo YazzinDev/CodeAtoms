@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { memo, useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
@@ -16,14 +16,16 @@ import "./OptimizationComparisonPanels.css";
 import "./representation-panel/representationPanels.css";
 
 /** Keeps fragment selection inside the selected step's views. */
-export function OptimizationComparisonPanels({
+export const OptimizationComparisonPanels = memo(function OptimizationComparisonPanels({
   trace,
   optimizationStep,
   graphIndices,
+  hidden,
 }: {
   readonly trace: CompilationTrace;
   readonly optimizationStep: OptimizationStep;
   readonly graphIndices: GraphIndices;
+  readonly hidden: boolean;
 }) {
   // Resolve the states and changed fragments recorded for this step.
   const optimizationComparison = useMemo(
@@ -40,7 +42,7 @@ export function OptimizationComparisonPanels({
     () => resolveFragmentDepths(scopedComparisonGraphIndices),
     [scopedComparisonGraphIndices],
   );
-  const comparisonSelection = useFragmentSelection(scopedComparisonGraphIndices);
+  const comparisonSelection = useFragmentSelection(scopedComparisonGraphIndices, !hidden);
   const scopedComparisonRelatedFragments = useRelatedFragments(
     scopedComparisonGraphIndices,
     comparisonSelection.selectedFragmentId,
@@ -73,7 +75,7 @@ export function OptimizationComparisonPanels({
     [optimizationComparison],
   );
   return (
-    <div className="optimization-comparison__panels">
+    <div className="optimization-comparison__panels" hidden={hidden}>
       <FragmentSelectionStatus
         selectedFragmentId={comparisonSelection.selectedFragmentId}
         relatedFragments={scopedComparisonRelatedFragments}
@@ -104,4 +106,4 @@ export function OptimizationComparisonPanels({
       </RepresentationPanels>
     </div>
   );
-}
+});

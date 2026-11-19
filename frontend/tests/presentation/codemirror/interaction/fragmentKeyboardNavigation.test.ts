@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 import { EditorState } from "@codemirror/state";
 import { Decoration, EditorView, RectangleMarker } from "@codemirror/view";
 import { waitFor } from "@testing-library/react";
@@ -52,7 +53,7 @@ function createEditor(
           Decoration.set([Decoration.mark({ class: "syntax" }).range(2, 3)]),
         ),
         fragmentKeyboardNavigation(
-          editorContent,
+          new FragmentRangeIndex(editorContent),
           onFragmentClick,
           editorContent.syntax ?? "JACK",
           onFragmentKeyboardPreview,

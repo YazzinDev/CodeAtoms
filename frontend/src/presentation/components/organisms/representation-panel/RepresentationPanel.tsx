@@ -1,4 +1,5 @@
-import { useCallback, useMemo, type CSSProperties } from "react";
+import { memo, useCallback, useMemo, type CSSProperties } from "react";
+import type { DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
 import type { GraphIndices } from "../../../../domain/services/GraphIndices";
@@ -14,6 +15,8 @@ import { representationContentWidth } from "./representationContentWidth";
 interface RepresentationPanelProps {
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
+  readonly sourceFileDecorations?: DecorationSet;
+  readonly hidden?: boolean;
   readonly representation: Representation;
   readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
   readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
@@ -38,7 +41,9 @@ interface RepresentationPanelProps {
  * Displays one text or tree representation with its content sizing and fragment highlights.
  * Routes fragment clicks with the representation identity to coordinate selection across panels.
  */
-export function RepresentationPanel(props: RepresentationPanelProps) {
+export const RepresentationPanel = memo(function RepresentationPanel(
+  props: RepresentationPanelProps,
+) {
   const representation: Representation = props.representation;
   const content: RepresentationContent = representation.content;
   const displayName = props.title ?? representation.displayName;
@@ -65,8 +70,9 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
   return (
     <section
       className="representation-panel"
+      hidden={props.hidden}
       style={panelWidthStyle}
-      aria-labelledby={props.headingId}
+      aria-labelledby={props.hidden ? undefined : props.headingId}
     >
       {/* Text viewers use source offsets, while tree viewers use node IDs for fragment highlights. */}
       <div className="representation-panel__content">
@@ -78,7 +84,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
             content={content}
             childrenByFragmentId={props.childrenByFragmentId}
             fragmentDepths={props.fragmentDepths}
-            sourceFileFragments={props.sourceFileFragments}
+            sourceFileDecorations={props.sourceFileDecorations}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
             selectedContextualFragmentIds={props.selectedContextualFragmentIds}
@@ -93,6 +99,7 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
         ) : (
           <TreeRepresentationViewer
             title={displayName}
+            sourceFileFragments={props.sourceFileFragments}
             content={content}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
             selectedDirectFragmentIds={props.selectedDirectFragmentIds}
@@ -109,4 +116,4 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
       </div>
     </section>
   );
-}
+});

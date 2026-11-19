@@ -22,6 +22,10 @@
   color: var(--ui-text);
 }
 
+.representation-tree__row[data-other-source-file] .representation-tree__label {
+  color: var(--code-muted);
+}
+
 .representation-tree-viewport:focus-visible
   .representation-tree__row--focused
   .representation-tree__label {

@@ -1,3 +1,4 @@
+import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { EditorView } from "@codemirror/view";
 import { fragmentInteractionExtension } from "../../../../src/presentation/codemirror/interaction/fragmentInteractionExtension";
@@ -73,7 +74,7 @@ function createInteraction() {
     })),
   };
   const definition = fragmentInteractionExtension(
-    content,
+    new FragmentRangeIndex(content),
     onClick,
     onHover,
   ) as unknown as PluginDefinition;

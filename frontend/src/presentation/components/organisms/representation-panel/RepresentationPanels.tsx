@@ -20,14 +20,16 @@ import "./representationPanels.css";
 interface RepresentationPanelsProps<PanelChoice extends SelectChoice<string>> {
   readonly label: string;
   readonly choices: readonly PanelChoice[];
+  readonly preparedChoices?: readonly PanelChoice[];
   readonly onHideRepresentation?: (representationId: string) => void;
-  readonly children: (panelChoice: PanelChoice, headingId: string) => ReactNode;
+  readonly children: (panelChoice: PanelChoice, headingId: string, hidden: boolean) => ReactNode;
 }
 
 /** Keeps panels readable and provides direct access to views outside the visible row. */
 export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
   label,
   choices,
+  preparedChoices = choices,
   children: renderViewer,
   onHideRepresentation,
 }: RepresentationPanelsProps<PanelChoice>) {
@@ -41,8 +43,8 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
     choices.findIndex((choice) => choice.value === selectedPanelId),
   );
 
-  function panelHeadingId(panelIndex: number): string {
-    return `${selectionId}-heading-${panelIndex}`;
+  function panelHeadingId(panelChoice: PanelChoice): string {
+    return `${selectionId}-heading-${encodeURIComponent(panelChoice.value)}`;
   }
 
   useLayoutEffect(() => {
@@ -51,7 +53,7 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
     if (panels === null) {
       return;
     }
-    const panelElements = panels.querySelectorAll<HTMLElement>(":scope > section");
+    const panelElements = panels.querySelectorAll<HTMLElement>(":scope > section:not([hidden])");
 
     /** Shows navigation when the panels extend beyond the visible row. */
     const measureOverflow = (): void => {
@@ -114,7 +116,9 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
   const showPanel = useCallback(
     (panelIndex: number): void => {
       const panels = panelsRef.current;
-      const targetPanel = panels?.querySelectorAll<HTMLElement>(":scope > section")[panelIndex];
+      const targetPanel = panels?.querySelectorAll<HTMLElement>(":scope > section:not([hidden])")[
+        panelIndex
+      ];
       // Only mounted panels can be selected and scrolled into view.
       if (panels === null || targetPanel === undefined) {
         return;
@@ -142,6 +146,7 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
       const panels = panelsRef.current;
       if (
         panels === null ||
+        panels.closest("[hidden]") !== null ||
         !hasOverflow ||
         !event.altKey ||
         event.ctrlKey ||
@@ -173,7 +178,9 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
   /** Keeps focus on a visible view or the file navigation when its close button disappears. */
   function hideRepresentation(clickEvent: MouseEvent<HTMLButtonElement>, panelIndex: number): void {
     clickEvent.stopPropagation();
-    const panelElements = panelsRef.current?.querySelectorAll<HTMLElement>(":scope > section");
+    const panelElements = panelsRef.current?.querySelectorAll<HTMLElement>(
+      ":scope > section:not([hidden])",
+    );
     const adjacentPanel = panelElements?.[panelIndex + 1] ?? panelElements?.[panelIndex - 1];
     const adjacentViewer = adjacentPanel?.querySelector<HTMLElement>(
       '[role="listbox"], .cm-content[tabindex]',
@@ -228,13 +235,13 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
         ref={panelsRef}
         style={{ "--panel-count": choices.length || 1 } as CSSProperties}
       >
-        {choices.map((panelChoice, panelIndex) =>
-          renderViewer(panelChoice, panelHeadingId(panelIndex)),
+        {preparedChoices.map((panelChoice) =>
+          renderViewer(panelChoice, panelHeadingId(panelChoice), !choices.includes(panelChoice)),
         )}
         {choices.map((panelChoice, panelIndex) => (
           <RepresentationPanelHeader
             key={panelChoice.value}
-            headingId={panelHeadingId(panelIndex)}
+            headingId={panelHeadingId(panelChoice)}
             displayName={panelChoice.label}
             onHideRepresentation={
               onHideRepresentation && ((clickEvent) => hideRepresentation(clickEvent, panelIndex))

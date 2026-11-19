@@ -1,6 +1,8 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
+import type { Relation } from "../../domain/model/relation/Relation";
+import { buildGraphIndices } from "../../domain/services/GraphIndexBuilder";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
@@ -102,60 +104,17 @@ export function scopeOptimizationGraph(
       representation.fragments.map((fragment) => fragment.id),
     ),
   );
-  const fragmentById = new Map(
-    [...graphIndices.fragmentById].filter(([fragmentId]) =>
-      comparisonRepresentationFragmentIds.has(fragmentId),
-    ),
-  );
-  const representationByFragmentId = new Map(
-    [...graphIndices.representationByFragmentId].filter(([fragmentId]) =>
-      comparisonRepresentationFragmentIds.has(fragmentId),
-    ),
-  );
-  const containsOnlyVisibleFragments = (relation: {
-    sources: ReadonlySet<FragmentId>;
-    targets: ReadonlySet<FragmentId>;
-  }): boolean =>
+  // Follow only the fragments in this step when preparing all comparisons for a large program.
+  const outgoingRelations = new Set<Relation>();
+  for (const fragmentId of comparisonRepresentationFragmentIds) {
+    for (const relation of graphIndices.outgoingRelations.get(fragmentId) ?? []) {
+      outgoingRelations.add(relation);
+    }
+  }
+  const relations = [...outgoingRelations].filter((relation) =>
     [...relation.sources, ...relation.targets].every((fragmentId) =>
       comparisonRepresentationFragmentIds.has(fragmentId),
-    );
-  const incomingRelations = new Map(
-    [...graphIndices.incomingRelations]
-      .filter(([fragmentId]) => comparisonRepresentationFragmentIds.has(fragmentId))
-      .map(([fragmentId, relations]) => [
-        fragmentId,
-        relations.filter(containsOnlyVisibleFragments),
-      ]),
-  );
-  const outgoingRelations = new Map(
-    [...graphIndices.outgoingRelations]
-      .filter(([fragmentId]) => comparisonRepresentationFragmentIds.has(fragmentId))
-      .map(([fragmentId, relations]) => [
-        fragmentId,
-        relations.filter(containsOnlyVisibleFragments),
-      ]),
-  );
-  const parentByFragmentId = new Map(
-    [...graphIndices.parentByFragmentId].filter(
-      ([child, parent]) =>
-        comparisonRepresentationFragmentIds.has(child) &&
-        comparisonRepresentationFragmentIds.has(parent),
     ),
   );
-  const childrenByFragmentId = new Map(
-    [...graphIndices.childrenByFragmentId]
-      .filter(([fragmentId]) => comparisonRepresentationFragmentIds.has(fragmentId))
-      .map(([fragmentId, children]) => [
-        fragmentId,
-        children.filter((child) => comparisonRepresentationFragmentIds.has(child)),
-      ]),
-  );
-  return {
-    fragmentById,
-    representationByFragmentId,
-    incomingRelations,
-    outgoingRelations,
-    parentByFragmentId,
-    childrenByFragmentId,
-  };
+  return buildGraphIndices({ representations, relations });
 }

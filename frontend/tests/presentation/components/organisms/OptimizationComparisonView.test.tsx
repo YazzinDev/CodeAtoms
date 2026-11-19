@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement, forwardRef, useState } from "react";
+import { createElement, forwardRef } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { renderStatic } from "../../support/renderStatic";
@@ -20,13 +20,10 @@ vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
 }));
 
 function ComparisonHarness({ trace }: { readonly trace: CompilationTrace }) {
-  const [selectedRelationId, setSelectedRelationId] = useState<string | undefined>();
   return createElement(OptimizationComparisonView, {
     trace,
     sourceFile: "Main.jack",
     graphIndices: buildGraphIndices(trace),
-    selectedRelationId,
-    onSelectOptimizationStep: setSelectedRelationId,
   });
 }
 
@@ -139,11 +136,17 @@ describe("Optimization comparison view", () => {
     expect(document.activeElement).toBe(stepList);
     expect(steps[1].getAttribute("aria-selected")).toBe("true");
     expect(stepList.getAttribute("aria-activedescendant")).toBe(steps[1].id);
-    expect([...view.container.querySelectorAll("pre")][0].textContent).toContain("let x = 1;");
+    expect(
+      [...view.container.querySelectorAll(".optimization-comparison__panels:not([hidden]) pre")][0]
+        .textContent,
+    ).toContain("let x = 1;");
 
     fireEvent.keyDown(stepList, { key: "ArrowRight" });
     expect(steps[2].getAttribute("aria-selected")).toBe("true");
-    expect([...view.container.querySelectorAll("pre")][1].textContent).not.toContain("let x = 1;");
+    expect(
+      [...view.container.querySelectorAll(".optimization-comparison__panels:not([hidden]) pre")][1]
+        .textContent,
+    ).not.toContain("let x = 1;");
     fireEvent.keyDown(stepList, { key: "ArrowLeft" });
     expect(steps[1].getAttribute("aria-selected")).toBe("true");
     fireEvent.keyDown(stepList, { key: "ArrowUp" });
@@ -198,9 +201,9 @@ describe("Optimization comparison view", () => {
         .getByRole("option", { name: /^1\. Unreachable Code Elimination/ })
         .getAttribute("aria-selected"),
     ).toBe("false");
-    const [beforeJack, afterJack] = [...view.container.querySelectorAll("pre")].map(
-      (codeView) => codeView.textContent,
-    );
+    const [beforeJack, afterJack] = [
+      ...view.container.querySelectorAll(".optimization-comparison__panels:not([hidden]) pre"),
+    ].map((codeView) => codeView.textContent);
     expect(beforeJack).toContain("let x = 1;");
     expect(afterJack).not.toContain("let x = 1;");
   });
@@ -248,6 +251,10 @@ describe("Optimization comparison view", () => {
   it("reuses the class tab and restores its selected step after switching views", () => {
     // Arrange
     const view = render(<CompilerExplorerPage trace={controlFlowTrace()} />);
+    const preparedComparisons = view.container.querySelectorAll(".optimization-comparison__panels");
+    const thirdStepEditor = preparedComparisons[2].querySelector("pre");
+    expect(preparedComparisons).toHaveLength(4);
+    expect(thirdStepEditor).not.toBeNull();
     fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
     fireEvent.click(view.getByRole("option", { name: /^3\. Dead Assignment Elimination/ }));
     fireEvent.click(view.getByRole("tab", { name: "Main.jack" }));
@@ -257,6 +264,9 @@ describe("Optimization comparison view", () => {
 
     // Assert
     expect(view.getAllByRole("tab")).toHaveLength(2);
+    expect(view.container.querySelector(".optimization-comparison__panels:not([hidden]) pre")).toBe(
+      thirdStepEditor,
+    );
     expect(
       view
         .getByRole("option", { name: /^3\. Dead Assignment Elimination/ })

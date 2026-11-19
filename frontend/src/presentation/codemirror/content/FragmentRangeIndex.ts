@@ -1,6 +1,7 @@
 import type { Range } from "@uiw/react-codemirror";
 import { RangeSet, RangeValue } from "@uiw/react-codemirror";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import { resolveFragmentNavigationMappings } from "./resolveFragmentNavigationMappings";
 
@@ -23,6 +24,7 @@ export interface MatchedFragmentRange {
  * Indexes text ranges for efficient fragment lookup by document offset.
  */
 export class FragmentRangeIndex {
+  readonly navigationMappings: readonly FragmentTextMapping[];
   private readonly ranges: RangeSet<FragmentRangeValue>;
 
   constructor(
@@ -31,7 +33,8 @@ export class FragmentRangeIndex {
   ) {
     const fragmentRanges: Range<FragmentRangeValue>[] = [];
 
-    for (const mapping of resolveFragmentNavigationMappings(content)) {
+    this.navigationMappings = resolveFragmentNavigationMappings(content);
+    for (const mapping of this.navigationMappings) {
       for (const range of mapping.ranges) {
         // An empty final line has a scroll position but no character to select.
         if (range.endOffset >= content.text.length) {

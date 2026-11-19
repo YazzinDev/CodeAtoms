@@ -134,10 +134,7 @@ export function belongsToTraceTab(representation: Representation, traceTab: Trac
 }
 
 /** Keeps intermediate states in the trace while showing the final results in the main view. */
-export function selectMainViewRepresentations(
-  trace: CompilationTrace,
-  traceTab?: TraceTab,
-): readonly Representation[] {
+export function selectMainViewRepresentations(trace: CompilationTrace): readonly Representation[] {
   const optimizationResultIds = new Set<RepresentationId>();
   const initialRepresentationIds = new Set<RepresentationId>();
   const finalOptimizationBySource = new Map<string, OptimizationStep>();
@@ -159,10 +156,6 @@ export function selectMainViewRepresentations(
     ),
   );
   return trace.representations.filter((representation) => {
-    // A selected tab only shows its assigned representations.
-    if (traceTab && !belongsToTraceTab(representation, traceTab)) {
-      return false;
-    }
     return (
       initialRepresentationIds.has(representation.id) ||
       !optimizationResultIds.has(representation.id) ||

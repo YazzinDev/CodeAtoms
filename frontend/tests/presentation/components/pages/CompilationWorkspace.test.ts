@@ -100,9 +100,16 @@ it.each(["saved", "empty", "failure"] as const)(
 
 beforeEach(() => {
   stubResizeObserver();
+  Object.defineProperty(Range.prototype, "getClientRects", { configurable: true, value: () => [] });
+  Object.defineProperty(Range.prototype, "getBoundingClientRect", {
+    configurable: true,
+    value: () => new DOMRect(),
+  });
 });
 afterEach(() => {
   cleanup();
+  Reflect.deleteProperty(Range.prototype, "getClientRects");
+  Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
   vi.unstubAllGlobals();
 });
 
