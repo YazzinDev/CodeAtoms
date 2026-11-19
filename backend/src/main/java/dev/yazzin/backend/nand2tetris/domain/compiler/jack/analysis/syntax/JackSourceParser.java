@@ -24,13 +24,14 @@ public final class JackSourceParser {
 
     /** Collects recognizer errors so ANTLR recovery cannot make an invalid source look successful. */
     public ParsedJackSource parse(@NonNull SourceDocument source) {
-        SourceOffsetIndex offsets = new SourceOffsetIndex(source.sourceCode());
+        SourceOffsetIndex sourceOffsets = new SourceOffsetIndex(source.sourceCode());
         List<JackCompilationDiagnostic> diagnostics = new ArrayList<>();
 
-        JackSyntaxErrorListener listener = new JackSyntaxErrorListener(source.sourceFileName(), offsets, diagnostics);
+        JackSyntaxErrorListener listener =
+                new JackSyntaxErrorListener(source.sourceFileName(), sourceOffsets, diagnostics);
         CommonTokenStream tokens = createTokenStream(source, listener);
         JackParser.CompilationUnitContext tree = parseCompilationUnit(tokens, listener);
-        return new ParsedJackSource(source, tree, diagnostics);
+        return new ParsedJackSource(source, sourceOffsets, tree, diagnostics);
     }
 
     /** Lets the parser request tokens as needed while preserving lexer errors in the same result. */

@@ -3,6 +3,7 @@ package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.ast.visitor
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.symbols.JackClassScope;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.symbols.JackProgramSymbolTable;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.symbols.JackSubroutineScope;
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated.JackParser;
 import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated.JackParserBaseVisitor;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.JackFragmentType;
@@ -11,7 +12,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.types.*;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.SubroutineSymbol;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableSymbol;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
-import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -31,9 +31,9 @@ public final class JackAstBuilderVisitor extends JackParserBaseVisitor<AstNode> 
 
     /** Sets up the symbol lookup and source observation for one document. */
     public JackAstBuilderVisitor(
-            JackProgramSymbolTable symbolTable, SourceDocument document, CompilationObserver observer) {
+            JackProgramSymbolTable symbolTable, ParsedJackSource parsedSource, CompilationObserver observer) {
         this.symbolTable = symbolTable;
-        this.observation = new JackSourceObservation(document, observer);
+        this.observation = new JackSourceObservation(parsedSource, observer);
     }
 
     /** Builds the class node with its variables and subroutines. */

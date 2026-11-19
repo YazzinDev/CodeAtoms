@@ -10,14 +10,14 @@ import java.util.List;
 
 /** Builds class ASTs with a fresh visitor for each source document. */
 public final class JackAstBuilder {
-    /** Passes the original document and observer to each AST visitor. */
+    /** Builds one class AST per checked document in source order. */
     public List<ClassNode> build(
-            List<ParsedJackSource> sources, JackProgramSymbolTable symbolTable, CompilationObserver observer) {
-        return sources.stream()
-                .map(source -> {
-                    JackAstBuilderVisitor visitor = new JackAstBuilderVisitor(symbolTable, source.source(), observer);
+            List<ParsedJackSource> parsedSources, JackProgramSymbolTable symbolTable, CompilationObserver observer) {
+        return parsedSources.stream()
+                .map(parsedSource -> {
+                    JackAstBuilderVisitor visitor = new JackAstBuilderVisitor(symbolTable, parsedSource, observer);
                     JackParser.ClassDeclarationContext classDeclarationContext =
-                            source.tree().classDeclaration();
+                            parsedSource.tree().classDeclaration();
                     return visitor.visitClassDeclaration(classDeclarationContext);
                 })
                 .toList();

@@ -30,7 +30,7 @@ public final class JackSemanticAnalyzer {
     private List<SemanticAnalysisContext> createSemanticAnalysisContexts(List<ParsedJackSource> parsedSources) {
         return parsedSources.stream()
                 .map(parsedSource -> {
-                    JackSemanticDiagnostics diagnostics = new JackSemanticDiagnostics(parsedSource.source());
+                    JackSemanticDiagnostics diagnostics = new JackSemanticDiagnostics(parsedSource);
                     return new SemanticAnalysisContext(parsedSource, diagnostics);
                 })
                 .toList();

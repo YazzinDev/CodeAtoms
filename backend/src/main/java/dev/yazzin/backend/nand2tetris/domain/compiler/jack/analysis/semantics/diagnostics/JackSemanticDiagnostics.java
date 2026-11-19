@@ -1,9 +1,9 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.semantics.diagnostics;
 
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.DiagnosticCode;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.JackCompilationDiagnostic;
 import dev.yazzin.backend.nand2tetris.domain.model.diagnostic.SourceDiagnosticContext;
-import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import java.util.ArrayList;
 import java.util.List;
 import org.antlr.v4.runtime.ParserRuleContext;
@@ -15,8 +15,8 @@ public final class JackSemanticDiagnostics {
     private final List<JackCompilationDiagnostic> diagnostics = new ArrayList<>();
 
     /** Reuses one position index for every diagnostic in this document. */
-    public JackSemanticDiagnostics(SourceDocument document) {
-        source = new SourceDiagnosticContext(document);
+    public JackSemanticDiagnostics(ParsedJackSource parsedSource) {
+        source = new SourceDiagnosticContext(parsedSource.source(), parsedSource.sourceOffsets());
     }
 
     /** Selects the complete construct when the error concerns its form or value. */

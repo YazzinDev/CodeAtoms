@@ -1,31 +1,24 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.ast.visitors;
 
+import dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.ParsedJackSource;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.JackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.AstNode;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.SourceOccurrence;
-import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
-import dev.yazzin.backend.shared.domain.model.source.SourceOffsetIndex;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.Optional;
+import lombok.RequiredArgsConstructor;
 import org.antlr.v4.runtime.ParserRuleContext;
 import org.antlr.v4.runtime.Token;
 
 /** Reports JACK source constructs and tracks their parents while the visitor builds the AST. */
+@RequiredArgsConstructor
 final class JackSourceObservation {
-    private final SourceDocument document;
+    private final ParsedJackSource parsedSource;
     private final CompilationObserver observer;
-    private final SourceOffsetIndex sourceOffsets;
     private final Deque<SourceOccurrence> ancestors = new ArrayDeque<>();
-
-    /** Reuses one source index for all observed constructs in the document. */
-    JackSourceObservation(SourceDocument document, CompilationObserver observer) {
-        this.document = document;
-        this.observer = observer;
-        this.sourceOffsets = new SourceOffsetIndex(document.sourceCode());
-    }
 
     /**
      * Reads the JACK source range of a complete parser rule and reports it with the supplied type.
@@ -36,10 +29,11 @@ final class JackSourceObservation {
 
     /** Reports a JACK source construct so the trace observer can create its JACK fragment. */
     void enterJackObservation(JackFragmentType type, Token start, Token end) {
-        SourceSpan span = sourceOffsets
+        SourceSpan span = parsedSource
+                .sourceOffsets()
                 .spanFromCodePoints(start.getStartIndex(), end.getStopIndex() + 1)
                 .orElseThrow();
-        SourceOccurrence occurrence = new SourceOccurrence(document, type, span);
+        SourceOccurrence occurrence = new SourceOccurrence(parsedSource.source(), type, span);
         // peek() returns the current parent, or null when the stack is empty.
         Optional<SourceOccurrence> parent = Optional.ofNullable(ancestors.peek());
         // The trace observer adds parent CONTAINS child when this parent is present.

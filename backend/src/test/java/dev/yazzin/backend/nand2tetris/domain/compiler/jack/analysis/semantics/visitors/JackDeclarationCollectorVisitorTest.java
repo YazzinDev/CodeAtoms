@@ -25,7 +25,7 @@ class JackDeclarationCollectorVisitorTest {
         SourceDocument source = declarationsWithInvalidBody();
         ParsedJackSource parsedSource = new JackSourceParser().parse(source);
         JackProgramSymbolTable symbolTable = new JackProgramSymbolTable();
-        JackSemanticDiagnostics diagnostics = new JackSemanticDiagnostics(source);
+        JackSemanticDiagnostics diagnostics = new JackSemanticDiagnostics(parsedSource);
         JackDeclarationCollectorVisitor visitor = new JackDeclarationCollectorVisitor(symbolTable, diagnostics);
 
         // Act

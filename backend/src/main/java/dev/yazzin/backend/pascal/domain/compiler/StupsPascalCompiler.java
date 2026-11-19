@@ -29,7 +29,7 @@ public final class StupsPascalCompiler {
             return new PascalCompilationResult.Failure(pascalDiagnostics.diagnostics());
         }
 
-        compilationObserver.pascalParseTreeObserved(sourceDocument, parseTree);
+        compilationObserver.pascalParseTreeObserved(sourceOffsets, parseTree);
         return generateJasmin(parseTree, typeChecker, compilationObserver);
     }
 

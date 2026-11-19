@@ -6,26 +6,26 @@ import dev.yazzin.backend.shared.domain.model.source.SourcePosition;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.Optional;
 import lombok.NonNull;
+import lombok.RequiredArgsConstructor;
 
 /** Binds semantic error locations to one unchanged document and its cached line index. */
+@RequiredArgsConstructor
 public final class SourceDiagnosticContext {
+    @NonNull
     private final SourceDocument source;
-    private final SourceOffsetIndex offsets;
 
-    /** Indexes the document once so multiple errors do not repeatedly scan its text. */
-    public SourceDiagnosticContext(@NonNull SourceDocument source) {
-        this.source = source;
-        this.offsets = new SourceOffsetIndex(source.sourceCode());
-    }
+    @NonNull
+    private final SourceOffsetIndex sourceOffsets;
 
     /**
      * Produces document-local inclusive ranges and one-based coordinates from the same occurrence.
      */
     public JackCompilationDiagnostic errorFromCodePoints(
             DiagnosticCode code, String message, int startOffset, int endOffsetExclusive) {
-        SourceSpan span =
-                offsets.spanFromCodePoints(startOffset, endOffsetExclusive).orElseThrow();
-        SourcePosition position = offsets.position(span.startOffset());
+        SourceSpan span = sourceOffsets
+                .spanFromCodePoints(startOffset, endOffsetExclusive)
+                .orElseThrow();
+        SourcePosition position = sourceOffsets.position(span.startOffset());
         return new JackCompilationDiagnostic(
                 code,
                 CompilationPhase.SEMANTIC_ANALYSIS,

@@ -6,7 +6,6 @@ import dev.yazzin.backend.pascal.domain.model.PascalRenderedFragment;
 import dev.yazzin.backend.pascal.domain.model.fragment.JasminFragmentType;
 import dev.yazzin.backend.pascal.domain.model.fragment.PascalFragmentType;
 import dev.yazzin.backend.pascal.domain.observation.compiler.PascalCompilationObserver;
-import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourceOffsetIndex;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.domain.model.trace.fragment.Fragment;
@@ -37,8 +36,7 @@ public final class PascalCompilationTraceObserver implements PascalCompilationOb
 
     /** Collects source and parse-tree fragments from the checked tree of one submitted document. */
     @Override
-    public void pascalParseTreeObserved(SourceDocument sourceDocument, ParseTree parseTree) {
-        SourceOffsetIndex sourceOffsets = new SourceOffsetIndex(sourceDocument.sourceCode());
+    public void pascalParseTreeObserved(SourceOffsetIndex sourceOffsets, ParseTree parseTree) {
         collectParseTree(parseTree, null, null, sourceOffsets, null);
     }
 
