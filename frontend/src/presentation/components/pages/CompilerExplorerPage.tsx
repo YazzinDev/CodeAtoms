@@ -234,6 +234,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       visibleRepresentations.map((representation) => ({
         value: representation.id,
         label: representation.displayName,
+        representation,
       })),
     [visibleRepresentations],
   );
@@ -308,10 +309,12 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                     key={activeTraceTab?.key}
                     label="Compiler Pipeline Workbench"
                     choices={representationChoices}
+                    onHideRepresentation={handleToggleRepresentationVisibility}
                   >
-                    {visibleRepresentations.map((representation) => (
+                    {({ representation }, headingId) => (
                       <RepresentationPanel
                         key={representation.id}
+                        headingId={headingId}
                         representation={representation}
                         fragmentById={graphIndices.fragmentById}
                         childrenByFragmentId={graphIndices.childrenByFragmentId}
@@ -325,14 +328,11 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                         previewContextualFragmentIds={previewRelatedFragments.contextualFragmentIds}
                         hoveredFragmentId={fragmentSelection.hoveredFragmentId}
                         originRepresentationId={fragmentSelection.originRepresentationId}
-                        onHideRepresentation={() =>
-                          handleToggleRepresentationVisibility(representation.id)
-                        }
                         onFragmentClick={handleFragmentClick}
                         onFragmentHover={fragmentSelection.onFragmentHover}
                         onFragmentKeyboardPreview={fragmentSelection.onFragmentKeyboardPreview}
                       />
-                    ))}
+                    )}
                   </RepresentationPanels>
                 </div>
               )}

@@ -1,23 +1,22 @@
 .representation-panel__header {
+  grid-row: 1;
+  /* Focusing the close button scrolls to the same column as focusing its viewer. */
+  scroll-snap-align: start;
+  min-width: 0;
+  contain: inline-size;
   font: var(--ui-text-heading);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  border-bottom: 1px solid var(--ui-border-subtle);
+  border: 1px solid var(--ui-border);
+  border-bottom-color: var(--ui-border-subtle);
+  border-radius: 4px 4px 0 0;
   background-color: var(--ui-surface-subtle);
-  flex-shrink: 0;
 }
 
-.representation-panel__header-info {
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.representation-panel__header-info h2 {
+.representation-panel__header h2 {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

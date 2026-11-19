@@ -11,16 +11,18 @@
   font-size: var(--code-font-size);
   display: flex;
   flex-direction: column;
-  /* The starting width fits code without comments or AST labels, including their spacing.
-     Flex shares surplus space equally and removes missing space in proportion to starting widths.
-     Panels stop shrinking at their minimum, leaving the others to absorb the remaining shortage. */
-  flex: 1 1 var(--panel-content-width);
+  grid-row: 2;
+  /* Grid uses the full code or tree width even when the viewer only renders visible lines.
+     The column includes both one-pixel borders around this content box. */
+  contain: inline-size;
+  contain-intrinsic-inline-size: max(0px, var(--panel-content-width) - 2px);
   /* Short content can use less room. Longer content keeps at least 320px for reading. */
-  min-width: min(100%, var(--panel-content-width), max(320px, var(--panel-equal-share)));
+  min-width: min(100cqw, var(--panel-content-width), max(320px, var(--panel-equal-share)));
   scroll-snap-align: start;
   min-height: 0;
   border: 1px solid var(--ui-border);
-  border-radius: 4px;
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
   background: var(--ui-surface);
   overflow: hidden;
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);

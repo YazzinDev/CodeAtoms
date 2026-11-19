@@ -22,12 +22,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-function renderPanels() {
+function renderPanels(onHideRepresentation?: (representationId: string) => void) {
   const view = render(
-    <RepresentationPanels label="Workbench" choices={choices}>
-      {choices.map((choice) => (
-        <section key={choice.value}>{choice.label}</section>
-      ))}
+    <RepresentationPanels
+      label="Workbench"
+      choices={choices}
+      onHideRepresentation={onHideRepresentation}
+    >
+      {(choice, headingId) => (
+        <section key={choice.value} aria-labelledby={headingId}>
+          <div role="listbox" aria-label={choice.label} tabIndex={0} />
+        </section>
+      )}
     </RepresentationPanels>,
   );
   const panels = view.container.querySelector<HTMLDivElement>(".representation-panels")!;
@@ -35,9 +41,11 @@ function renderPanels() {
     clientWidth: { configurable: true, value: 300 },
     scrollWidth: { configurable: true, value: 916 },
   });
-  Array.from(panels.children).forEach((panel, panelIndex) =>
-    Object.defineProperty(panel, "offsetLeft", { value: panelIndex * 308 }),
-  );
+  panels
+    .querySelectorAll(":scope > section")
+    .forEach((panel, panelIndex) =>
+      Object.defineProperty(panel, "offsetLeft", { value: panelIndex * 308 }),
+    );
   const scrollTo = vi.fn((options: ScrollToOptions) => {
     panels.scrollLeft = Math.min(options.left ?? 0, panels.scrollWidth - panels.clientWidth);
     fireEvent.scroll(panels);
@@ -48,6 +56,55 @@ function renderPanels() {
 }
 
 describe("Representation panel navigation", () => {
+  it("places each viewer and then each close button in the native tab order", () => {
+    const view = renderPanels(vi.fn());
+    const tabStops = Array.from(view.panels.querySelectorAll<HTMLElement>("[tabindex], button"));
+
+    expect(tabStops.map((control) => control.getAttribute("aria-label"))).toEqual([
+      "JACK",
+      "AST",
+      "VM",
+      "Hide JACK panel",
+      "Hide AST panel",
+      "Hide VM panel",
+    ]);
+    expect(tabStops.every((control) => control.tabIndex === 0)).toBe(true);
+  });
+
+  it("offers close buttons only when representations can be hidden", () => {
+    const view = renderPanels();
+    expect(view.queryByRole("button", { name: /^Hide .* panel$/ })).toBeNull();
+    expect(view.getAllByRole("heading", { level: 2 })).toHaveLength(choices.length);
+  });
+
+  it("labels each viewer with the heading beside its close button", () => {
+    const view = renderPanels(vi.fn());
+    for (const choice of choices) {
+      const viewer = view.getByRole("region", { name: choice.label });
+      const heading = view.getByRole("heading", { name: choice.label, level: 2 });
+      const closeButton = view.getByRole("button", { name: `Hide ${choice.label} panel` });
+      expect(viewer.getAttribute("aria-labelledby")).toBe(heading.id);
+      expect(heading.closest("header")?.contains(closeButton)).toBe(true);
+    }
+  });
+
+  it("focuses an adjacent viewer and preserves fragment selection when hiding a panel", () => {
+    const onHideRepresentation = vi.fn();
+    const clearFragmentSelection = vi.fn();
+    const view = renderPanels(onHideRepresentation);
+    document.addEventListener("click", clearFragmentSelection);
+    try {
+      fireEvent.click(view.getByRole("button", { name: "Hide AST panel" }));
+      expect(document.activeElement).toBe(view.getByRole("listbox", { name: "VM" }));
+      fireEvent.click(view.getByRole("button", { name: "Hide VM panel" }));
+      expect(document.activeElement).toBe(view.getByRole("listbox", { name: "AST" }));
+      expect(onHideRepresentation.mock.calls).toEqual([["ast"], ["vm"]]);
+      expect(clearFragmentSelection).not.toHaveBeenCalled();
+    } finally {
+      document.removeEventListener("click", clearFragmentSelection);
+    }
+  });
+
   it("switches to adjacent representations with Alt and page keys", () => {
     const view = renderPanels();
     const selection = view.getByRole("button", { name: "Show representation" });

@@ -5,8 +5,10 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type MouseEvent,
   type ReactNode,
 } from "react";
+import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHeader";
 import { IconButton } from "../../atoms/IconButton";
 import { SvgIcon } from "../../atoms/SvgIcon";
 import chevronLeftIconUrl from "../../../assets/icons/navigation/chevron-left.svg";
@@ -15,14 +17,20 @@ import { SelectionDropdown } from "../../molecules/dropdown/SelectionDropdown";
 import type { SelectChoice } from "../../molecules/dropdown/SelectionDropdown";
 import "./representationPanels.css";
 
-interface RepresentationPanelsProps {
+interface RepresentationPanelsProps<PanelChoice extends SelectChoice<string>> {
   readonly label: string;
-  readonly choices: readonly SelectChoice<string>[];
-  readonly children: ReactNode;
+  readonly choices: readonly PanelChoice[];
+  readonly onHideRepresentation?: (representationId: string) => void;
+  readonly children: (panelChoice: PanelChoice, headingId: string) => ReactNode;
 }
 
 /** Keeps panels readable and provides direct access to views outside the visible row. */
-export function RepresentationPanels({ label, choices, children }: RepresentationPanelsProps) {
+export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
+  label,
+  choices,
+  children: renderViewer,
+  onHideRepresentation,
+}: RepresentationPanelsProps<PanelChoice>) {
   const panelsRef = useRef<HTMLDivElement>(null);
   const requestedScrollLeftRef = useRef<number | null>(null);
   const selectionId = useId();
@@ -33,12 +41,17 @@ export function RepresentationPanels({ label, choices, children }: Representatio
     choices.findIndex((choice) => choice.value === selectedPanelId),
   );
 
+  function panelHeadingId(panelIndex: number): string {
+    return `${selectionId}-heading-${panelIndex}`;
+  }
+
   useLayoutEffect(() => {
     const panels = panelsRef.current;
     // The row must be mounted before its visible panels can be measured.
     if (panels === null) {
       return;
     }
+    const panelElements = panels.querySelectorAll<HTMLElement>(":scope > section");
 
     /** Shows navigation when the panels extend beyond the visible row. */
     const measureOverflow = (): void => {
@@ -53,7 +66,6 @@ export function RepresentationPanels({ label, choices, children }: Representatio
       if (requestedScrollLeftRef.current !== null) {
         return;
       }
-      const panelElements = Array.from(panels.children) as HTMLElement[];
       let panelIndex = 0;
       let nearestDistance = Number.POSITIVE_INFINITY;
       for (const [candidateIndex, panel] of panelElements.entries()) {
@@ -86,7 +98,7 @@ export function RepresentationPanels({ label, choices, children }: Representatio
     panels.addEventListener("keydown", clearRequestedScroll);
     const resizeObserver = new ResizeObserver(measureOverflow);
     resizeObserver.observe(panels);
-    Array.from(panels.children).forEach((panel) => resizeObserver.observe(panel));
+    panelElements.forEach((panel) => resizeObserver.observe(panel));
     return () => {
       panels.removeEventListener("scroll", selectVisiblePanel);
       panels.removeEventListener("scrollend", clearRequestedScroll);
@@ -102,7 +114,7 @@ export function RepresentationPanels({ label, choices, children }: Representatio
   const showPanel = useCallback(
     (panelIndex: number): void => {
       const panels = panelsRef.current;
-      const targetPanel = panels?.children[panelIndex] as HTMLElement | undefined;
+      const targetPanel = panels?.querySelectorAll<HTMLElement>(":scope > section")[panelIndex];
       // Only mounted panels can be selected and scrolled into view.
       if (panels === null || targetPanel === undefined) {
         return;
@@ -158,6 +170,25 @@ export function RepresentationPanels({ label, choices, children }: Representatio
     return () => window.removeEventListener("keydown", handlePanelShortcut, true);
   }, [hasOverflow, selectedPanelIndex, showPanel]);
 
+  /** Keeps focus on a visible view or the file navigation when its close button disappears. */
+  function hideRepresentation(clickEvent: MouseEvent<HTMLButtonElement>, panelIndex: number): void {
+    clickEvent.stopPropagation();
+    const panelElements = panelsRef.current?.querySelectorAll<HTMLElement>(":scope > section");
+    const adjacentPanel = panelElements?.[panelIndex + 1] ?? panelElements?.[panelIndex - 1];
+    const adjacentViewer = adjacentPanel?.querySelector<HTMLElement>(
+      '[role="listbox"], .cm-content[tabindex]',
+    );
+    const explorer = clickEvent.currentTarget.closest("main");
+    const activeFileTab = explorer?.querySelector<HTMLElement>(
+      '[role="tab"][aria-selected="true"]',
+    );
+    const headerButton = explorer?.querySelector<HTMLElement>(
+      ".compiler-explorer__header button:not(:disabled)",
+    );
+    (adjacentViewer ?? activeFileTab ?? headerButton)?.focus();
+    onHideRepresentation?.(choices[panelIndex].value);
+  }
+
   return (
     <div className="representation-panel-strip" role="region" aria-label={label}>
       {hasOverflow && choices.length > 1 && (
@@ -197,7 +228,19 @@ export function RepresentationPanels({ label, choices, children }: Representatio
         ref={panelsRef}
         style={{ "--panel-count": choices.length || 1 } as CSSProperties}
       >
-        {children}
+        {choices.map((panelChoice, panelIndex) =>
+          renderViewer(panelChoice, panelHeadingId(panelIndex)),
+        )}
+        {choices.map((panelChoice, panelIndex) => (
+          <RepresentationPanelHeader
+            key={panelChoice.value}
+            headingId={panelHeadingId(panelIndex)}
+            displayName={panelChoice.label}
+            onHideRepresentation={
+              onHideRepresentation && ((clickEvent) => hideRepresentation(clickEvent, panelIndex))
+            }
+          />
+        ))}
       </div>
     </div>
   );

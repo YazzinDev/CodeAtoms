@@ -20,25 +20,29 @@
   --panel-gap: 0.5rem;
   /* Wider rows share spare room. Each panel also keeps a readable minimum. */
   --panel-equal-share: calc(
-    (100% - (var(--panel-count) - 1) * var(--panel-gap)) / var(--panel-count)
+    (100cqw - (var(--panel-count) - 1) * var(--panel-gap)) / var(--panel-count)
   );
 
-  display: flex;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: var(--panel-gap);
   position: relative;
   flex: 1;
   min-width: 0;
   min-height: 0;
-  gap: var(--panel-gap);
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
-  align-items: stretch;
+}
+
+/* A neighboring column can otherwise snap a focused close button out of view. */
+.representation-panels:has(> .representation-panel__header :focus-visible) > :not(:focus-within) {
+  scroll-snap-align: none;
 }
 
 /* Two 320px panels and their gap need 648px to remain side by side. */
 @container representations (width < 648px) {
-  .representation-panels > .representation-panel {
-    flex: 0 0 100%;
-    min-width: 100%;
+  .representation-panels {
+    grid-auto-columns: 100%;
   }
 }

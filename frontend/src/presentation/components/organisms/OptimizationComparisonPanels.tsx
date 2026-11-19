@@ -53,8 +53,8 @@ export function OptimizationComparisonPanels({
     () => [
       ...optimizationComparison.beforeRepresentations.map((representation) => ({
         representation,
-        side: "before",
-        title: `${representation.displayName} before`,
+        value: `before:${representation.id}`,
+        label: `${representation.displayName} before`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.beforeFragments,
           className: "optimization-change--before",
@@ -62,8 +62,8 @@ export function OptimizationComparisonPanels({
       })),
       ...optimizationComparison.afterRepresentations.map((representation) => ({
         representation,
-        side: "after",
-        title: `${representation.displayName} after`,
+        value: `after:${representation.id}`,
+        label: `${representation.displayName} after`,
         optimizationChangeHighlight: {
           changedFragmentIds: optimizationComparison.afterFragments,
           className: "optimization-change--after",
@@ -72,14 +72,6 @@ export function OptimizationComparisonPanels({
     ],
     [optimizationComparison],
   );
-  const comparisonChoices = useMemo(
-    () =>
-      comparisonPanels.map((comparisonPanel) => ({
-        value: `${comparisonPanel.side}:${comparisonPanel.representation.id}`,
-        label: comparisonPanel.title,
-      })),
-    [comparisonPanels],
-  );
   return (
     <div className="optimization-comparison__panels">
       <FragmentSelectionStatus
@@ -87,14 +79,15 @@ export function OptimizationComparisonPanels({
         relatedFragments={scopedComparisonRelatedFragments}
         graphIndices={scopedComparisonGraphIndices}
       />
-      <RepresentationPanels label="Before and after comparison" choices={comparisonChoices}>
-        {comparisonPanels.map((comparisonPanel) => (
+      <RepresentationPanels label="Before and after comparison" choices={comparisonPanels}>
+        {(comparisonPanel, headingId) => (
           <RepresentationPanel
-            key={`${comparisonPanel.side}:${comparisonPanel.representation.id}`}
+            key={comparisonPanel.value}
+            headingId={headingId}
             representation={comparisonPanel.representation}
             fragmentById={scopedComparisonGraphIndices.fragmentById}
             childrenByFragmentId={scopedComparisonGraphIndices.childrenByFragmentId}
-            title={comparisonPanel.title}
+            title={comparisonPanel.label}
             optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
             fragmentDepths={fragmentDepths}
             selectedDirectFragmentIds={scopedComparisonRelatedFragments.directFragmentIds}
@@ -107,7 +100,7 @@ export function OptimizationComparisonPanels({
             onFragmentHover={comparisonSelection.onFragmentHover}
             onFragmentKeyboardPreview={comparisonSelection.onFragmentKeyboardPreview}
           />
-        ))}
+        )}
       </RepresentationPanels>
     </div>
   );

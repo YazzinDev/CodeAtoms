@@ -8,7 +8,6 @@ import type { RepresentationContent } from "../../../../domain/model/representat
 import type { OptimizationChangeHighlight } from "../../../model/OptimizationChangeHighlight";
 import { TextRepresentationViewer } from "../TextRepresentationViewer";
 import { TreeRepresentationViewer } from "../TreeRepresentationViewer";
-import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHeader";
 import "./RepresentationPanel.css";
 import { representationContentWidth } from "./representationContentWidth";
 
@@ -24,7 +23,7 @@ interface RepresentationPanelProps {
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly hoveredFragmentId?: FragmentId | null;
   readonly originRepresentationId?: RepresentationId | null;
-  readonly onHideRepresentation?: () => void;
+  readonly headingId: string;
   readonly title?: string;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly onFragmentClick: (
@@ -36,7 +35,7 @@ interface RepresentationPanelProps {
 }
 
 /**
- * Displays one representation with its header, content sizing and fragment highlights.
+ * Displays one text or tree representation with its content sizing and fragment highlights.
  * Routes fragment clicks with the representation identity to coordinate selection across panels.
  */
 export function RepresentationPanel(props: RepresentationPanelProps) {
@@ -64,13 +63,11 @@ export function RepresentationPanel(props: RepresentationPanelProps) {
   );
 
   return (
-    <section className="representation-panel" style={panelWidthStyle}>
-      <RepresentationPanelHeader
-        displayName={displayName}
-        onHideRepresentation={props.onHideRepresentation}
-        title={props.title}
-      />
-
+    <section
+      className="representation-panel"
+      style={panelWidthStyle}
+      aria-labelledby={props.headingId}
+    >
       {/* Text viewers use source offsets, while tree viewers use node IDs for fragment highlights. */}
       <div className="representation-panel__content">
         {"text" in content ? (

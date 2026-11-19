@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { createElement, type ComponentProps } from "react";
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { JackFragmentType } from "../../../../../src/domain/model/fragment/JackFragmentType";
 import { AstFragmentType } from "../../../../../src/domain/model/fragment/AstFragmentType";
@@ -40,6 +40,7 @@ function panelProps(
 ): ComponentProps<typeof RepresentationPanel> {
   return {
     representation,
+    headingId: "panel-heading",
     fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
     childrenByFragmentId: new Map(),
     selectedDirectFragmentIds: new Set(),
@@ -76,75 +77,11 @@ describe("Representation panel", () => {
     expect(syntaxSelection).toHaveBeenCalledWith("jack", "let x = 5;");
   });
 
-  it("names the representation in a heading", () => {
-    // Arrange
-    const props = panelProps();
-
-    // Act
-    const panel = renderStatic(createElement(RepresentationPanel, props));
-
-    // Assert
-    expect(panel.getByRole("heading", { name: "Jack", level: 2 })).toBeDefined();
-  });
-
   it("renders an unfamiliar representation name using its identifier", () => {
     const representation = { ...treeRepresentation(), displayName: "PASCAL_PARSE_TREE" };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
 
-    expect(panel.getByRole("heading", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
     expect(panel.getByRole("listbox", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
-  });
-
-  it("requests hiding without clearing the selected fragment", () => {
-    // Arrange
-    const onHideRepresentation = vi.fn();
-    const clearFragmentSelection = vi.fn();
-    const panel = render(
-      createElement(RepresentationPanel, {
-        ...panelProps(treeRepresentation()),
-        onHideRepresentation,
-      }),
-    );
-
-    // Act
-    document.addEventListener("click", clearFragmentSelection);
-    fireEvent.click(panel.getByRole("button", { name: "Hide AST panel" }));
-    document.removeEventListener("click", clearFragmentSelection);
-
-    // Assert
-    expect(onHideRepresentation).toHaveBeenCalledOnce();
-    expect(clearFragmentSelection).not.toHaveBeenCalled();
-  });
-
-  it("moves focus to the adjacent representation when hiding a panel", () => {
-    const ast = treeRepresentation();
-    const optimizedAst = { ...treeRepresentation(), displayName: "Optimized AST" };
-    const view = render(
-      createElement(
-        "div",
-        null,
-        createElement(RepresentationPanel, { ...panelProps(ast), onHideRepresentation: vi.fn() }),
-        createElement(RepresentationPanel, {
-          ...panelProps(optimizedAst),
-          onHideRepresentation: vi.fn(),
-        }),
-      ),
-    );
-    fireEvent.click(view.getByRole("button", { name: "Hide AST panel" }));
-    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "Optimized AST" }));
-    fireEvent.click(view.getByRole("button", { name: "Hide Optimized AST panel" }));
-    expect(document.activeElement).toBe(view.getByRole("listbox", { name: "AST" }));
-  });
-
-  it("offers no hide control when hiding is unavailable", () => {
-    // Arrange
-    const props = panelProps();
-
-    // Act
-    const panel = renderStatic(createElement(RepresentationPanel, props));
-
-    // Assert
-    expect(panel.queryByRole("button", { name: "Hide Jack panel" })).toBeNull();
   });
 
   it("renders hierarchical content as a tree with its class label", () => {
