@@ -23,10 +23,11 @@ final class AstToVmTranslator {
     private final LabelCounter labelCounter;
     private final CompilationObserver observer;
     private final List<VmInstruction> instructions = new ArrayList<>();
-    private final Map<VariableSymbol, Integer> localVmIndexes = new IdentityHashMap<>();
+    private final Map<VariableSymbol, Integer> vmIndexesBySymbol = new IdentityHashMap<>();
 
     /** Translates the class subroutines into one VM module named after the class. */
     VmModule translate() {
+        assignVmIndexes(classNodeToTranslate.classDeclarations(), VariableKind.STATIC);
         classNodeToTranslate.subroutines().forEach(this::emitSubroutine);
         observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), classNodeToTranslate);
         return new VmModule(classNodeToTranslate.name(), instructions);
@@ -39,8 +40,9 @@ final class AstToVmTranslator {
     private void emitSubroutine(SubroutineNode subroutine) {
         // Declare the function and its local variable count.
         String functionName = subroutine.subroutineSymbol().qualifiedName();
-        assignLocalVmIndexes(subroutine.localDeclarations());
-        Function functionDeclaration = new Function(functionName, localVmIndexes.size());
+        assignVmIndexes(subroutine.localDeclarations(), VariableKind.LOCAL);
+        Function functionDeclaration =
+                new Function(functionName, subroutine.localDeclarations().size());
         emit(functionDeclaration, subroutine);
 
         // Set up the object pointer for constructors and methods.
@@ -60,11 +62,14 @@ final class AstToVmTranslator {
         observer.vmNodeTranslationCompleted(classNodeToTranslate.name(), subroutine);
     }
 
-    /** Assigns consecutive VM slots to the current subroutine's remaining locals. */
-    private void assignLocalVmIndexes(List<VariableDeclarationNode> localDeclarations) {
-        localVmIndexes.clear();
-        for (VariableDeclarationNode localDeclaration : localDeclarations) {
-            localVmIndexes.put(localDeclaration.variableSymbol(), localVmIndexes.size());
+    /** Numbers one class's statics or one subroutine's locals in declaration order. */
+    private void assignVmIndexes(List<VariableDeclarationNode> declarations, VariableKind kind) {
+        int nextIndex = 0;
+        for (VariableDeclarationNode declaration : declarations) {
+            VariableSymbol variable = declaration.variableSymbol();
+            if (variable.kind() == kind) {
+                vmIndexesBySymbol.put(variable, nextIndex++);
+            }
         }
     }
 
@@ -276,11 +281,12 @@ final class AstToVmTranslator {
         emit(readVariable, cause);
     }
 
-    /** Uses compact slots for locals and the declared indices for other storage kinds. */
+    /** Uses compact slots for locals and statics while preserving field and argument positions. */
     private int variableVmIndex(VariableSymbol variableSymbol) {
-        return variableSymbol.kind() == VariableKind.LOCAL
-                ? localVmIndexes.get(variableSymbol)
-                : variableSymbol.index();
+        return switch (variableSymbol.kind()) {
+            case LOCAL, STATIC -> vmIndexesBySymbol.get(variableSymbol);
+            case FIELD, ARGUMENT -> variableSymbol.index();
+        };
     }
 
     /** Pushes the receiver and arguments, then writes the call instruction. */

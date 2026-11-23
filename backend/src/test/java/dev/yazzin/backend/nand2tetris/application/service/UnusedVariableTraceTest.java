@@ -67,6 +67,30 @@ class UnusedVariableTraceTest {
                 });
     }
 
+    @Test
+    @DisplayName("An unused static is removed and all subroutines share the compact static slots")
+    void removesUnusedStaticAndPreservesFieldLayout() {
+        // Arrange
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("unused-variable", "StaticSlots.jack");
+
+        // Act
+        CompilationTrace trace = compileTrace(source, Set.of(OptimizationRule.UNUSED_VARIABLE_ELIMINATION));
+
+        // Assert
+        assertThat(trace.optimizationSteps())
+                .singleElement()
+                .satisfies(step -> assertThat(step.rule()).isEqualTo("UNUSED_VARIABLE_ELIMINATION"));
+        assertThat(textOf(trace, "Optimized Jack"))
+                .doesNotContain("static int unused")
+                .contains("static int count;", "field int reserved;", "field int value;", "static int writeOnly;");
+        assertThat(textOf(trace, "VM"))
+                .contains(
+                        "push argument 0\npop static 0",
+                        "push constant 1\npop static 2",
+                        "push static 1\npush static 0\nadd",
+                        "push this 1");
+    }
+
     /** Compiles a scenario through the project VM stage with the supplied rules. */
     private CompilationTrace compileTrace(SourceDocument source, Set<OptimizationRule> optimizationRules) {
         CompilationOutcome.Success outcome = (CompilationOutcome.Success)

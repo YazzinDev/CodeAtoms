@@ -1,0 +1,16 @@
+class StaticSlots {
+    static int unused, count;
+    field int reserved, value;
+    static Array values;
+    static int writeOnly;
+
+    function void store(int newCount) {
+        let count = newCount;
+        let writeOnly = 1;
+        return;
+    }
+
+    method int read() {
+        return values[count] + value;
+    }
+}

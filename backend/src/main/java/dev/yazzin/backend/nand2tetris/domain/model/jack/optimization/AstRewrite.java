@@ -35,12 +35,13 @@ public sealed interface AstRewrite {
         }
     }
 
-    /** Removes one local declaration while preserving the subroutine signature. */
-    record LocalDeclarationRemoval(@NonNull VariableDeclarationNode originalNode) implements AstRewrite {
-        /** Limits this rewrite to declarations that belong to the local segment. */
-        public LocalDeclarationRemoval {
-            if (originalNode.variableSymbol().kind() != VariableKind.LOCAL) {
-                throw new IllegalArgumentException("only local declarations can be removed");
+    /** Removes one local or static declaration from its scope. */
+    record VariableDeclarationRemoval(@NonNull VariableDeclarationNode originalNode) implements AstRewrite {
+        /** Preserves object layouts and subroutine signatures. */
+        public VariableDeclarationRemoval {
+            VariableKind kind = originalNode.variableSymbol().kind();
+            if (kind != VariableKind.LOCAL && kind != VariableKind.STATIC) {
+                throw new IllegalArgumentException("only local and static declarations can be removed");
             }
         }
 

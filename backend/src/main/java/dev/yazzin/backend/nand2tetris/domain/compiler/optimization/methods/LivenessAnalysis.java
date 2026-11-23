@@ -2,7 +2,6 @@ package dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods;
 
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.cfg.ControlFlowGraph;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.cfg.ControlFlowPoint;
-import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.*;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableKind;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableSymbol;
 import java.util.ArrayDeque;
@@ -79,8 +78,10 @@ final class LivenessAnalysis {
 
         // IN contains USE and values in OUT that DEF does not overwrite.
         Set<VariableSymbol> in = new HashSet<>(out);
-        in.removeAll(findDef(point));
-        in.addAll(findUse(point));
+        point.assignedVariable().ifPresent(in::remove);
+        point.readVariables().stream()
+                .filter(variable -> variable.kind() == VariableKind.LOCAL)
+                .forEach(in::add);
         Set<VariableSymbol> previousIn = inByPoint.put(point, Set.copyOf(in));
 
         // A changed IN can affect the OUT sets of reached predecessors.
@@ -99,62 +100,5 @@ final class LivenessAnalysis {
             out.addAll(inByPoint.getOrDefault(successor, Set.of()));
         }
         return Set.copyOf(out);
-    }
-
-    /** A direct local assignment defines the variable, but an array write does not. */
-    static Set<VariableSymbol> findDef(ControlFlowPoint point) {
-        if (!(point.statement().orElse(null) instanceof LetStatementNode assignment)) {
-            return Set.of();
-        }
-        VariableSymbol target = assignment.target().variableSymbol();
-
-        // An array write changes an element, not the base variable.
-        if (target.kind() != VariableKind.LOCAL
-                || assignment.target().arrayIndex().isPresent()) {
-            return Set.of();
-        }
-        return Set.of(target);
-    }
-
-    /** Conditions read only their expressions, not nested branch or loop statements. */
-    static Set<VariableSymbol> findUse(ControlFlowPoint point) {
-        StatementNode statement = point.statement().orElse(null);
-        if (statement == null) {
-            return Set.of();
-        }
-
-        // Branch and loop bodies have their own CFG points and USE sets.
-        AstNode nodeToInspect = statement;
-        if (statement instanceof IfStatementNode conditional) {
-            nodeToInspect = conditional.condition();
-        } else if (statement instanceof WhileStatementNode loop) {
-            nodeToInspect = loop.condition();
-        }
-        return findLocalUses(nodeToInspect);
-    }
-
-    /** Includes array bases, which are symbols rather than AST children. */
-    private static Set<VariableSymbol> findLocalUses(AstNode node) {
-        Set<VariableSymbol> use = new HashSet<>();
-
-        // Array bases are stored as symbols rather than child nodes.
-        VariableSymbol referencedSymbol = null;
-        if (node instanceof VariableReferenceNode reference) {
-            referencedSymbol = reference.variableSymbol();
-        } else if (node instanceof ArrayAccessNode array) {
-            referencedSymbol = array.variableSymbol();
-        } else if (node instanceof AssignmentTargetNode target
-                && target.arrayIndex().isPresent()) {
-            referencedSymbol = target.variableSymbol();
-        }
-        if (referencedSymbol != null && referencedSymbol.kind() == VariableKind.LOCAL) {
-            use.add(referencedSymbol);
-        }
-
-        // Visit expressions, including call receivers, arguments and array indexes.
-        for (AstNode child : node.children()) {
-            use.addAll(findLocalUses(child));
-        }
-        return Set.copyOf(use);
     }
 }

@@ -1,15 +1,16 @@
 package dev.yazzin.backend.nand2tetris.domain.compiler.optimization.methods;
 
-import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.cfg.ControlFlowGraph;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.cfg.ControlFlowGraphBuilder;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.cfg.ControlFlowPoint;
 import dev.yazzin.backend.nand2tetris.domain.compiler.optimization.helper.AstRewriter;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.AstNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.SubroutineNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.VariableDeclarationNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationStep;
-import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstRewrite.LocalDeclarationRemoval;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstRewrite.VariableDeclarationRemoval;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableKind;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.VariableSymbol;
 import java.util.Collections;
 import java.util.IdentityHashMap;
@@ -17,50 +18,62 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
-/** Removes local declarations without references from checked class ASTs. */
+/** Removes local and static declarations that no remaining statement in the class reads or writes. */
 public final class UnusedVariableElimination {
     private final AstRewriter astRewriter = new AstRewriter();
 
-    /** Removes the first unused local declaration so each removal has its own history step. */
+    /** Removes one unused declaration so each removal has its own history step. */
     public Optional<AstOptimizationStep> eliminateFirst(ClassNode classNodeToOptimize) {
+        List<VariableDeclarationNode> staticDeclarations = classNodeToOptimize.classDeclarations().stream()
+                .filter(declaration -> declaration.variableSymbol().kind() == VariableKind.STATIC)
+                .toList();
+        Set<VariableSymbol> referencedVariables = Collections.newSetFromMap(new IdentityHashMap<>());
+
+        // A local can only be referenced in its own subroutine.
         for (SubroutineNode subroutine : classNodeToOptimize.subroutines()) {
-            Optional<VariableDeclarationNode> unusedDeclaration = findUnusedDeclaration(subroutine);
-            if (unusedDeclaration.isPresent()) {
-                VariableDeclarationNode declaration = unusedDeclaration.orElseThrow();
-                return astRewriter.rewrite(
-                        List.of(classNodeToOptimize, subroutine, declaration),
-                        OptimizationRule.UNUSED_VARIABLE_ELIMINATION,
-                        "Remove the local variable '%s' because no remaining statement reads or writes it."
-                                .formatted(declaration.variableSymbol().variableName()),
-                        new LocalDeclarationRemoval(declaration));
+            if (staticDeclarations.isEmpty() && subroutine.localDeclarations().isEmpty()) {
+                continue;
+            }
+            collectReferencedVariables(subroutine, referencedVariables);
+            Optional<VariableDeclarationNode> unusedLocal =
+                    firstUnusedDeclaration(subroutine.localDeclarations(), referencedVariables);
+            if (unusedLocal.isPresent()) {
+                VariableDeclarationNode declaration = unusedLocal.orElseThrow();
+                return removeDeclaration(declaration, List.of(classNodeToOptimize, subroutine, declaration));
             }
         }
-        return Optional.empty();
+
+        // A static can be referenced in any subroutine of the class.
+        return firstUnusedDeclaration(staticDeclarations, referencedVariables)
+                .flatMap(declaration -> removeDeclaration(declaration, List.of(classNodeToOptimize, declaration)));
     }
 
-    /** Selects the first declared local whose symbol has no reference in the body. */
-    private Optional<VariableDeclarationNode> findUnusedDeclaration(SubroutineNode subroutine) {
-        if (subroutine.localDeclarations().isEmpty()) {
-            return Optional.empty();
+    /** Counts references in all remaining statements, including unreachable ones. */
+    private void collectReferencedVariables(SubroutineNode subroutine, Set<VariableSymbol> referencedVariables) {
+        for (ControlFlowPoint point : ControlFlowGraphBuilder.build(subroutine).points()) {
+            referencedVariables.addAll(point.readVariables());
+            point.assignedVariable().ifPresent(referencedVariables::add);
         }
+    }
 
-        Set<VariableSymbol> referencedLocals = collectReferencedLocals(ControlFlowGraphBuilder.build(subroutine));
-        // Return the first fully unreferenced local declaration in source order, or an empty Optional.
-        return subroutine.localDeclarations().stream()
-                .filter(declaration -> !referencedLocals.contains(declaration.variableSymbol()))
+    /** Selects the first declaration in source order whose symbol has no reads or writes. */
+    private Optional<VariableDeclarationNode> firstUnusedDeclaration(
+            List<VariableDeclarationNode> declarations, Set<VariableSymbol> referencedVariables) {
+        return declarations.stream()
+                .filter(declaration -> !referencedVariables.contains(declaration.variableSymbol()))
                 .findFirst();
     }
 
-    /** Includes all remaining statements because even unreachable statements still refer to declarations. */
-    private Set<VariableSymbol> collectReferencedLocals(ControlFlowGraph controlFlowGraph) {
-        Set<VariableSymbol> referencedLocals = Collections.newSetFromMap(new IdentityHashMap<>());
-        for (ControlFlowPoint controlFlowPoint : controlFlowGraph.points()) {
-            referencedLocals.addAll(LivenessAnalysis.findUse(controlFlowPoint));
-
-            // A remaining assignment still needs its declaration.
-            // The declaration itself has no CFG point, thus there is no additional def from the declaration itself.
-            referencedLocals.addAll(LivenessAnalysis.findDef(controlFlowPoint));
-        }
-        return referencedLocals;
+    /** Records the removed declaration at its original location in the class. */
+    private Optional<AstOptimizationStep> removeDeclaration(
+            VariableDeclarationNode declaration, List<AstNode> nodePath) {
+        VariableSymbol variable = declaration.variableSymbol();
+        String storageKind = variable.kind() == VariableKind.STATIC ? "static" : "local";
+        return astRewriter.rewrite(
+                nodePath,
+                OptimizationRule.UNUSED_VARIABLE_ELIMINATION,
+                "Remove the %s variable '%s' because no remaining statement reads or writes it."
+                        .formatted(storageKind, variable.variableName()),
+                new VariableDeclarationRemoval(declaration));
     }
 }

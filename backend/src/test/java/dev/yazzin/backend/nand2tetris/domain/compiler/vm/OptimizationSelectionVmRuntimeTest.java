@@ -49,7 +49,7 @@ class OptimizationSelectionVmRuntimeTest {
         // Arrange
         SourceDocument source = new SourceDocument("Main.jack", """
                 class Main {
-                    static int calls;
+                    static int unusedStatic, calls;
                     function int effect() { let calls = calls + 1; return 9; }
                     function int compute() {
                         var int unreferenced, x, unused;

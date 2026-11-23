@@ -15,7 +15,11 @@ final class AstParentRebuilder {
             case ClassNode originalClassNode ->
                 new ClassNode(
                         originalClassNode.name(),
-                        originalClassNode.classDeclarations(),
+                        rebuildChildList(
+                                originalClassNode.classDeclarations(),
+                                VariableDeclarationNode.class,
+                                childToRemove,
+                                childrenToInsert),
                         rebuildChildList(
                                 originalClassNode.subroutines(),
                                 SubroutineNode.class,
