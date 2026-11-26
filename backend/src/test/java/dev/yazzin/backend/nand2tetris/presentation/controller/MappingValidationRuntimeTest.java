@@ -9,13 +9,11 @@ import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMapp
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.request.VmHackMappingValidationRequest;
 import dev.yazzin.backend.nand2tetris.presentation.response.MappingValidationResponse;
-import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,8 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Tag("hack-runtime")
-@ExtendWith(EmulatorAvailability.class)
-@DisplayName("Mapping validation API using the packaged official CPU worker")
+@DisplayName("Mapping validation API using the bundled Nand2Tetris CPU")
 class MappingValidationRuntimeTest {
     @Autowired
     private MockMvc mockMvc;
@@ -280,7 +277,7 @@ class MappingValidationRuntimeTest {
         });
     }
 
-    /** Sends one mapping through the API, compiler and real CPU worker and reads the returned test results. */
+    /** Sends one mapping through the API, compiler and real CPU emulator and reads the returned test results. */
     private MappingValidationResponse validate(VmHackMapping mapping) throws Exception {
         VmHackMappingValidationRequest request =
                 new VmHackMappingValidationRequest(new VmHackMappingDto(mapping.vm(), mapping.hack()));

@@ -2,6 +2,7 @@ plugins {
 	id 'java'
 	id 'antlr'
 	id 'idea'
+	id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
 	id 'org.springframework.boot' version '4.1.1'
 	id 'io.spring.dependency-management' version '1.1.7'
 	id 'com.diffplug.spotless' version '8.10.4'
@@ -61,7 +62,7 @@ dependencies {
 apply from: 'gradle/grammars.gradle'
 apply from: 'gradle/emulators.gradle'
 
-// The standard Gradle check and build lifecycle runs this suite without external emulators.
+// The standard Gradle check and build lifecycle runs the unit and integration tests.
 tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
@@ -69,7 +70,6 @@ tasks.named('test') {
 	}
 }
 
-// External emulator libraries stay outside the application distribution.
 tasks.register('stageRuntimeDistribution', Sync) {
 	group = 'distribution'
 	description = 'Stages the backend JAR with project license notices.'
@@ -78,6 +78,9 @@ tasks.register('stageRuntimeDistribution', Sync) {
 	from(tasks.named('bootJar'))
 	from('../LICENSE')
 	from('../THIRD_PARTY_NOTICES.md')
+	from(tasks.named('processResources').map { it.destinationDir.toPath().resolve('static/api/licenses').toFile() }) {
+		into 'licenses'
+	}
 }
 
 tasks.register('exportTraceContractFixture', JavaExec) {

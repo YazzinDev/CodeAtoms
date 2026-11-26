@@ -1,49 +1,46 @@
 # Licenses and third-party notices
 
-The root [MIT License](LICENSE) applies to original Compiler Explorer project
-code and documentation unless a file or subtree has its own license or is
-identified below as third-party material. A repository-level MIT license does
-not relicense third-party files included in this repository.
+## Project licensing
 
-## Nand2Tetris desktop tools
+The original project code and documentation are licensed under the [MIT License](LICENSE), unless otherwise stated.
 
-- Installation: external tools directory selected by `NAND2TETRIS_TOOLS`
-- Use: optional VM and CPU execution tests through `make backend-test`
-- Authors: Noam Nisan and Shimon Schocken
-- Source: [Nand2Tetris software package](https://www.nand2tetris.org/software)
-- License: [CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/), as stated on the [official license page](https://www.nand2tetris.org/license)
-- The tools are supplied separately by Nand2Tetris. This repository and its application distribution do not include them.
-- The root MIT license does not apply to the external tools. Their use remains subject to their own license.
+The combined backend distribution is licensed as a whole under [GPL-3.0-only](backend/licenses/GPL-3.0.txt). The original project code remains available under MIT.
 
-## Official Nand2Tetris Project 11 test programs
+Third-party materials retain their respective licenses and copyright notices. License identifiers used in this document follow the [SPDX License List](https://spdx.org/licenses/).
 
-- Location: `backend/src/test/resources/nand2tetris-project11/`
-- Copyright and license: MIT, with attribution in that directory's `LICENSE` file. The root license does not apply to these fixtures.
+## Third-party components
 
-## Official Nand2Tetris Project 12 test programs
+| Component | Source | SPDX license identifier | License and notices |
+|---|---|---|---|
+| Nand2Tetris CPU and VM emulators | [Simulator, revision 327b7e4](https://github.com/nand2tetris/nand2tetris_simulator/tree/327b7e4337b31efb815e1c1e3913c0efd299bcf2) | `GPL-2.0-or-later` | [License](backend/src/main/emulator/nand2tetris/LICENSE.txt) and original source notices |
+| Nand2Tetris Project 11 test programs | Nand2Tetris | `MIT` | [License and attribution](backend/src/test/resources/nand2tetris-project11/LICENSE) |
+| Nand2Tetris Project 12 test programs | [Nand2Tetris software package 2.7](https://www.nand2tetris.org/software) | `CC-BY-NC-SA-3.0` | [License](https://creativecommons.org/licenses/by-nc-sa/3.0/) and [upstream notices](https://www.nand2tetris.org/license) |
+| Nand2Tetris OS templates | Nand2Tetris | `MIT` | [License and attribution](backend/src/main/resources/os/TEMPLATE-LICENSE) |
+| Spring | [spring.io](https://spring.io/) | `Apache-2.0` | [License](backend/licenses/Apache-2.0.txt) and bundled notices |
+| Jackson | [FasterXML/jackson](https://github.com/FasterXML/jackson) | `Apache-2.0` | [License](backend/licenses/Apache-2.0.txt) and bundled notices |
+| JetBrains Mono | [JetBrains](https://www.jetbrains.com/lp/mono/) | `OFL-1.1` | Included in frontend dependency notices |
 
-- Location: `backend/src/test/resources/nand2tetris-project12/`
-- Authors: Noam Nisan and Shimon Schocken
-- Source: [Nand2Tetris desktop software package](https://www.nand2tetris.org/software), version 2.7
-- License: [CC BY-NC-SA 3.0 Unported](https://creativecommons.org/licenses/by-nc-sa/3.0/), as stated on the [official license page](https://www.nand2tetris.org/license)
-- The Jack programs, test scripts and comparison files are supplied by Project 12. Each `Main.vm` is compiled from its adjacent `Main.jack` with the supplied Jack compiler.
-- The root MIT license does not apply to these fixtures.
+The Nand2Tetris materials originate from the software accompanying *The Elements of Computing Systems* by Noam Nisan and Shimon Schocken. The Project 12 `Main.vm` files were generated from the supplied Jack programs using the accompanying Jack compiler and are distributed under the same license.
 
-## OS template license
+Original OS implementations are licensed under MIT, subject to applicable third-party license terms.
 
-- Location: `backend/src/main/resources/os/TEMPLATE-LICENSE`
-- This file contains the MIT license and upstream attribution for the Project 12 templates. Project-authored OS implementation files are covered by the root MIT license unless an individual file states otherwise.
+## Dependency notices
 
-## Frontend dependencies
+Frontend dependency names, versions, license identifiers and available license texts are included in the generated [dependency notices](/licenses/dependencies.md).
 
-- The Vite build collects bundled package names, versions, license identifiers and available license texts in `dist/licenses/dependencies.md`.
-- The file is served at `/licenses/dependencies.md` with the built application.
-- `@uiw/react-codemirror` and `@uiw/codemirror-extensions-basic-setup` 4.25.12 omit the license text from their npm packages. Their shared MIT license is stored in `frontend/licenses/uiw-react-codemirror.txt`. The build inserts this text into their entries in `/licenses/dependencies.md`.
-- Source for the supplementary license: https://github.com/uiwjs/react-codemirror/blob/v4.25.12/LICENSE
+Supplementary license texts for `@uiw/react-codemirror` and `@uiw/codemirror-extensions-basic-setup`, version 4.25.12, are provided in [`frontend/licenses/uiw-react-codemirror.txt`](frontend/licenses/uiw-react-codemirror.txt), obtained from the [upstream repository](https://github.com/uiwjs/react-codemirror/blob/v4.25.12/LICENSE).
 
-## JetBrains Mono
+Backend dependencies retain their respective copyright, license and applicable notice files.
 
-- Package: `@fontsource/jetbrains-mono`
-- Use: locally bundled code-viewer fonts
-- License: SIL Open Font License 1.1. Vite includes the full text from the installed font package in `/licenses/dependencies.md` during the build.
+## License texts and corresponding source
 
+The backend distribution includes the following materials in `licenses/nand2tetris/`:
+
+- [GPL-3.0](/api/licenses/nand2tetris/GPL-3.0.txt)
+- [GPL-2.0](/api/licenses/nand2tetris/LICENSE.txt)
+- [Apache-2.0](/api/licenses/nand2tetris/Apache-2.0.txt)
+- [MIT](/api/licenses/nand2tetris/PROJECT-LICENSE.txt)
+- [Third-party notices](/api/licenses/nand2tetris/NOTICE.txt)
+- [Corresponding source code and build scripts](/api/licenses/nand2tetris/sources.zip)
+
+The corresponding source code is provided without additional charge under the applicable license terms.

@@ -12,12 +12,10 @@ import java.util.Map;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
-@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Official emulator processes return observed RAM values")
 class EmulatorProcessTest {
     private static final int PROGRAM_WRITE_ADDRESS = 8000;

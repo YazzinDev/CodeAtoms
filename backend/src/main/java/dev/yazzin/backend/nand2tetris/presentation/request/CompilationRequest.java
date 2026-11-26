@@ -28,7 +28,8 @@ public record CompilationRequest(
         List<@NotNull OptimizationRuleDto> enabledOptimizationRules,
 
         @Schema(description = "VM-to-Hack mappings. An incomplete set produces a trace through VM with a warning.")
-        @Valid List<@NotNull VmHackMappingDto> mappings) {
+        @Valid
+        List<@NotNull VmHackMappingDto> mappings) {
     /** Copies submitted lists and applies defaults for omitted optimization rules and mappings. */
     public CompilationRequest {
         enabledOptimizationRules = enabledOptimizationRules == null

@@ -1,4 +1,5 @@
 /gradlew text eol=lf
 *.bat text eol=crlf
 *.jar binary
+/src/main/emulator/nand2tetris/**/*.java -text
 /src/test/resources/jack-programs/rendering-roundtrip/Simple.jack text eol=lf

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
-import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.EmulatorProcess;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -15,13 +14,11 @@ import java.util.Map;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("vm-runtime")
-@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Official Project 12 programs with the bundled OS")
 class OfficialOsRuntimeTest {
     @TempDir

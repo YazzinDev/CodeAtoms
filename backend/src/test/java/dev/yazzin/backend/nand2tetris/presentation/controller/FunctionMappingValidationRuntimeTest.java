@@ -9,14 +9,12 @@ import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMapp
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.request.VmHackMappingValidationRequest;
 import dev.yazzin.backend.nand2tetris.presentation.response.MappingValidationResponse;
-import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -32,8 +30,7 @@ import tools.jackson.databind.ObjectMapper;
 @SpringBootTest
 @AutoConfigureMockMvc(print = MockMvcPrint.NONE)
 @Tag("hack-runtime")
-@ExtendWith(EmulatorAvailability.class)
-@DisplayName("Function command validation with the official CPU worker")
+@DisplayName("Function command validation with the official CPU emulator")
 class FunctionMappingValidationRuntimeTest {
     private static final String FUNCTION_PATTERN = "function {functionName} {localCount}";
     private static final String CALL_PATTERN = "call {functionName} {argumentCount}";

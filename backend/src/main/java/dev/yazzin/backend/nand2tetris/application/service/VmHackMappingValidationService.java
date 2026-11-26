@@ -41,7 +41,6 @@ public final class VmHackMappingValidationService {
             testSuites.add(testSuite);
         }
 
-        // All programs share one CPU process, with fresh RAM for every case.
         List<CpuExecutionResult> executions = cpuEmulator.execute(testSuites);
         String vmPattern = mapping.vm().strip();
         MappingValidationResult validationResult =

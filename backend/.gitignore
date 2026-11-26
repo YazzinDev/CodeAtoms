@@ -4,6 +4,9 @@ build/
 # IDE-generated ANTLR sources
 /src/main/gen/
 
+# Keep the vendored emulator source free of compiler output.
+/src/main/emulator/nand2tetris/**/*.class
+
 ### STS ###
 .apt_generated
 .classpath

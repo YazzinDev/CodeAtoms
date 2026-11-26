@@ -182,7 +182,7 @@ def start_services() -> None:
             )
 
     if not (COMPILER_DIRECTORY / "frontend" / "node_modules").is_dir():
-        raise RuntimeError("Frontend dependencies are missing. Run npm install in frontend first.")
+        subprocess.run([NPM_COMMAND, "ci"], cwd=COMPILER_DIRECTORY / "frontend", check=True)
 
     RUNTIME_DIRECTORY.mkdir(parents=True, exist_ok=True)
     started_services: list[dict[str, object]] = []
@@ -209,7 +209,8 @@ def start_services() -> None:
             )
             save_started_services(started_services)
 
-        startup_deadline = time.monotonic() + 90
+        # A fresh checkout downloads Gradle and Maven dependencies before Spring starts.
+        startup_deadline = time.monotonic() + 600
         pending_services = list(SERVICES)
         while pending_services:
             exited_services = [

@@ -10,7 +10,6 @@ import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;
-import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.HackProgramTestRunner;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
@@ -23,11 +22,9 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 
 @Tag("hack-runtime")
-@ExtendWith(EmulatorAvailability.class)
 @DisplayName("CompilationService output executed by the official CPU emulator")
 class CompilationRuntimeTest {
     private static final List<Integer> OBSERVED_RAM_ADDRESSES = List.of(8000, 8001, 8002);

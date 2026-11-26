@@ -4,13 +4,13 @@ import static dev.yazzin.backend.support.runtime.EmulatorProcessProtocol.MAIN_CL
 import static dev.yazzin.backend.support.runtime.EmulatorProcessProtocol.OBSERVED_RAM_VALUES_PREFIX;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import Hack.CPUEmulator.CPUEmulator;
 import java.io.File;
 import java.io.IOException;
 import java.net.URISyntaxException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -57,7 +57,7 @@ public final class EmulatorProcess {
                 programFile.getParent().resolve("cpu.log"));
     }
 
-    /** Keeps tool resources in the child working directory and carries RAM values through stdout. */
+    /** Collects RAM values from the child process and keeps emulator diagnostics in the test log. */
     private static List<Integer> runProgram(
             String emulatorKind,
             Path programPath,
@@ -66,12 +66,9 @@ public final class EmulatorProcess {
             int instructionCount,
             Path processLogFile)
             throws IOException, InterruptedException {
-        Path toolsDirectory =
-                Path.of(EmulatorTools.configuredToolsPath()).toAbsolutePath().normalize();
-        List<String> command = createCommand(
-                toolsDirectory, emulatorKind, programPath, initialRamValues, observedRamAddresses, instructionCount);
+        List<String> command =
+                createCommand(emulatorKind, programPath, initialRamValues, observedRamAddresses, instructionCount);
         Process process = new ProcessBuilder(command)
-                .directory(toolsDirectory.toFile())
                 .redirectError(processLogFile.toFile())
                 .start();
         String ramValueResponse = readCompletedProcessOutput(process, processLogFile);
@@ -80,7 +77,6 @@ public final class EmulatorProcess {
 
     /** Passes program inputs as separate arguments without a shell or emulator test script. */
     private static List<String> createCommand(
-            Path toolsDirectory,
             String emulatorKind,
             Path programPath,
             Map<Integer, Integer> initialRamValues,
@@ -96,7 +92,7 @@ public final class EmulatorProcess {
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Djava.awt.headless=true",
                 "-cp",
-                emulatorClasspath(toolsDirectory),
+                emulatorClasspath(),
                 MAIN_CLASS_NAME,
                 emulatorKind,
                 programPath.toAbsolutePath().toString(),
@@ -105,23 +101,23 @@ public final class EmulatorProcess {
                 observedRamAddressList);
     }
 
-    /** Combines the test entry point with the configured official tool libraries in the child process only. */
-    private static String emulatorClasspath(Path toolsDirectory) throws IOException {
-        Path testClassesDirectory;
+    /** Supplies the test entry point and the bundled simulator to the isolated JVM. */
+    private static String emulatorClasspath() throws IOException {
         try {
-            testClassesDirectory = Path.of(EmulatorProcess.class
+            Path testClasses = Path.of(EmulatorProcess.class
                     .getProtectionDomain()
                     .getCodeSource()
                     .getLocation()
                     .toURI());
+            Path emulatorClasses = Path.of(CPUEmulator.class
+                    .getProtectionDomain()
+                    .getCodeSource()
+                    .getLocation()
+                    .toURI());
+            return testClasses + File.pathSeparator + emulatorClasses;
         } catch (URISyntaxException exception) {
-            throw new IOException("Cannot locate the compiled test classes", exception);
+            throw new IOException("Cannot locate the emulator test classpath", exception);
         }
-        List<Path> classpathEntries = new ArrayList<>(List.of(testClassesDirectory));
-        for (String libraryFile : EmulatorTools.LIBRARY_FILES) {
-            classpathEntries.add(toolsDirectory.resolve(libraryFile));
-        }
-        return classpathEntries.stream().map(Path::toString).collect(Collectors.joining(File.pathSeparator));
     }
 
     /** Drains stdout while waiting, checks process success and stops the emulator on timeout or interruption. */

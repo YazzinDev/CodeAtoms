@@ -1,8 +1,8 @@
 package dev.yazzin.backend.nand2tetris.infrastructure.mapping;
 
-import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.RESOURCE_PATH;
 import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.HashSet;

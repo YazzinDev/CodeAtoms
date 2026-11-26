@@ -1,8 +1,6 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
 
-export NAND2TETRIS_TOOLS
-
 ifeq ($(OS),Windows_NT)
 PYTHON ?= python
 GRADLE_WRAPPER := $(PYTHON) -c "import subprocess, sys; sys.exit(subprocess.call(['gradlew.bat', *sys.argv[1:]]))"

@@ -4,7 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
-import dev.yazzin.backend.nand2tetris.application.exception.*;
+import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorExecutionException;
 import dev.yazzin.backend.nand2tetris.application.service.VmHackMappingValidationService;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
@@ -153,23 +153,7 @@ class VmHackMappingValidationControllerTest {
     }
 
     @Test
-    @DisplayName("Missing CPU tools cannot produce an approval")
-    void reportsUnavailableCpu() throws Exception {
-        // Arrange
-        when(service.validate(any())).thenThrow(new CpuEmulatorUnavailableException("CPU tools are unavailable."));
-
-        // Act
-        MockHttpServletResponse response = submit(VALID_REQUEST);
-
-        // Assert
-        assertThat(response.getStatus()).isEqualTo(503);
-        assertThat(response.getContentAsString())
-                .contains("CPU_VALIDATION_UNAVAILABLE")
-                .doesNotContain("\"passed\"");
-    }
-
-    @Test
-    @DisplayName("Worker errors do not expose process details or report a failed mapping")
+    @DisplayName("Emulator errors do not expose internal details or report a failed mapping")
     void reportsExecutionError() throws Exception {
         // Arrange
         when(service.validate(any())).thenThrow(new CpuEmulatorExecutionException("private path", new Exception()));

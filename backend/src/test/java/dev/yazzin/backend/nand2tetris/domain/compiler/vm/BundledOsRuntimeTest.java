@@ -11,7 +11,6 @@ import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
-import dev.yazzin.backend.support.runtime.EmulatorAvailability;
 import dev.yazzin.backend.support.runtime.EmulatorProcess;
 import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
@@ -24,13 +23,11 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 @Tag("vm-runtime")
-@ExtendWith(EmulatorAvailability.class)
 @DisplayName("Bundled semester OS execution with its real Sys.init")
 class BundledOsRuntimeTest {
     @TempDir

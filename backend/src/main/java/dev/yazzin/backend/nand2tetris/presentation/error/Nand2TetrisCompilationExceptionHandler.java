@@ -1,7 +1,6 @@
 package dev.yazzin.backend.nand2tetris.presentation.error;
 
 import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorExecutionException;
-import dev.yazzin.backend.nand2tetris.application.exception.CpuEmulatorUnavailableException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
@@ -22,13 +21,6 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = {CompilationController.class, VmHackMappingValidationController.class})
 public class Nand2TetrisCompilationExceptionHandler {
-    /** Returns HTTP 503 when the CPU tools or worker JAR are unavailable. */
-    @ExceptionHandler(CpuEmulatorUnavailableException.class)
-    ResponseEntity<@NonNull CompilationErrorResponse> handleCpuUnavailable(CpuEmulatorUnavailableException exception) {
-        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
-                .body(errorResponse("CPU_VALIDATION_UNAVAILABLE", exception.getMessage()));
-    }
-
     /** Returns HTTP 500 for a failed CPU execution without exposing internal error details. */
     @ExceptionHandler(CpuEmulatorExecutionException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleCpuExecution(CpuEmulatorExecutionException exception) {

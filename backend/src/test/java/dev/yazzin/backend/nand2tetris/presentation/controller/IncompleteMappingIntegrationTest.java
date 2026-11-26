@@ -126,8 +126,7 @@ class IncompleteMappingIntegrationTest {
         // Assert
         JsonNode body = objectMapper.readTree(response.getContentAsString());
         assertThat(response.getStatus()).isEqualTo(422);
-        assertThat(body.path("diagnostics").get(0).path("code").asString())
-                .isEqualTo("INVALID_VM_HACK_MAPPING");
+        assertThat(body.path("diagnostics").get(0).path("code").asString()).isEqualTo("INVALID_VM_HACK_MAPPING");
         assertThat(body.path("diagnostics").get(0).path("message").asString()).contains("D=Q");
     }
 

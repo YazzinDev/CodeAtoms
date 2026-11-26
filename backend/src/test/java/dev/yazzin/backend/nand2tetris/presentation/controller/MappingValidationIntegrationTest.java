@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.request.VmHackMappingValidationRequest;
+import dev.yazzin.backend.nand2tetris.presentation.response.MappingValidationResponse;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -18,9 +19,9 @@ import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.ObjectMapper;
 
-@SpringBootTest(properties = "NAND2TETRIS_TOOLS=")
+@SpringBootTest
 @AutoConfigureMockMvc
-@DisplayName("Configured mapping validation without external CPU tools")
+@DisplayName("Mapping validation with the bundled CPU emulator")
 class MappingValidationIntegrationTest {
     @Autowired
     private MockMvc mockMvc;
@@ -64,8 +65,8 @@ class MappingValidationIntegrationTest {
                 "call {name} {arguments}",
                 "return"
             })
-    @DisplayName("Supported templates report unavailable tools instead of approval")
-    void reportsMissingTools(String vmPattern) throws Exception {
+    @DisplayName("Each supported VM pattern runs its CPU scenarios")
+    void runsSupportedMappingScenarios(String vmPattern) throws Exception {
         // Arrange
         VmHackMappingDto mapping = new VmHackMappingDto(vmPattern, List.of("@0"));
 
@@ -73,8 +74,26 @@ class MappingValidationIntegrationTest {
         MockHttpServletResponse response = validate(mapping);
 
         // Assert
-        assertThat(response.getStatus()).isEqualTo(503);
-        assertThat(response.getContentAsString()).contains("CPU_VALIDATION_UNAVAILABLE");
+        assertThat(response.getStatus()).isEqualTo(200);
+        MappingValidationResponse validation =
+                objectMapper.readValue(response.getContentAsString(), MappingValidationResponse.class);
+        assertThat(validation.cases()).isNotEmpty();
+    }
+
+    @Test
+    @DisplayName("The bundled CPU validates negation against the RAM scenarios")
+    void validatesNegation() throws Exception {
+        // Arrange
+        VmHackMappingDto mapping = new VmHackMappingDto("neg", List.of("@SP", "A=M-1", "M=-M"));
+
+        // Act
+        MockHttpServletResponse response = validate(mapping);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(200);
+        MappingValidationResponse validation =
+                objectMapper.readValue(response.getContentAsString(), MappingValidationResponse.class);
+        assertThat(validation.passed()).isTrue();
     }
 
     @Test
@@ -119,7 +138,7 @@ class MappingValidationIntegrationTest {
         assertThat(response.getContentAsString()).contains("Static test symbols must refer to RAM variables");
     }
 
-    /** Exercises actual template compilation while the CPU installation is explicitly absent. */
+    /** Submits a mapping to the validation endpoint. */
     private MockHttpServletResponse validate(VmHackMappingDto mapping) throws Exception {
         return mockMvc.perform(post("/api/mappings/vm-hack/validate")
                         .contentType(MediaType.APPLICATION_JSON)

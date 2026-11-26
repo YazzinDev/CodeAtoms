@@ -9,21 +9,19 @@ import dev.yazzin.backend.nand2tetris.domain.service.mapping.BranchMappingProgra
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.FunctionMappingProgramService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingScenarioService;
 import dev.yazzin.backend.nand2tetris.domain.service.mapping.VmHackMappingValidationProgramService;
-import dev.yazzin.backend.nand2tetris.infrastructure.emulator.CpuEmulatorProcess;
+import dev.yazzin.backend.nand2tetris.infrastructure.emulator.Nand2TetrisCpuEmulator;
 import dev.yazzin.backend.nand2tetris.infrastructure.mapping.MappingScenarioLoader;
 import java.util.List;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-/** Connects mapping validation to the external CPU without requiring it for ordinary compilation. */
+/** Connects mapping validation to the bundled CPU emulator without requiring it for ordinary compilation. */
 @Configuration(proxyBeanMethods = false)
 public class MappingValidationConfiguration {
-    /** Configures the CPU process with the server's NAND2TETRIS_TOOLS directory. */
+    /** Runs validation cases on the bundled Nand2Tetris CPU. */
     @Bean
-    CpuEmulator cpuEmulator(@Value("${NAND2TETRIS_TOOLS:}") String toolsPath) {
-        CpuEmulator cpuEmulator = new CpuEmulatorProcess(toolsPath);
-        return cpuEmulator;
+    CpuEmulator cpuEmulator() {
+        return new Nand2TetrisCpuEmulator();
     }
 
     /** Creates the service that prepares isolated mapping programs and compares CPU results. */
