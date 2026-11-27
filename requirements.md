@@ -30,3 +30,16 @@ frontend dependencies.
 `make start-browser` prints <http://127.0.0.1:5174>. Open that URL in a browser to run the compiler
 with CheerpJ. The browser downloads the Java runtime from the CheerpJ CDN.
 The matching stop commands are `make stop-rest` and `make stop-browser`.
+
+## GitHub Pages
+
+Install the frontend dependencies with `npm ci` in `frontend/`, then run
+`make dist-browser` from the repository root. The target regenerates `docs/`
+with the browser build, compiler JAR, worker, license files, and `.nojekyll`.
+The directory is reserved for the generated site.
+
+To preview `docs/` locally, use a static HTTP server that supports byte-range
+requests. CheerpJ uses these requests to read the compiler JAR.
+
+Commit the generated `docs/` directory. In the repository's GitHub Pages
+settings, use **Deploy from a branch** and select `main` and `/docs`.

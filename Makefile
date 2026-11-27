@@ -1,6 +1,7 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
 .PHONY: start-rest stop-rest start-browser stop-browser
+.PHONY: dist-browser
 
 ifeq ($(OS),Windows_NT)
 PYTHON ?= python
@@ -21,6 +22,9 @@ start-rest: start
 
 start-browser:
 	$(PYTHON) scripts/dev.py start-browser
+
+dist-browser:
+	cd backend && $(GRADLE_WRAPPER) --no-daemon distBrowser --console=plain
 
 stop:
 	$(PYTHON) scripts/dev.py stop

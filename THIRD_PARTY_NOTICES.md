@@ -36,8 +36,9 @@ The browser compiler uses the CheerpJ runtime. Its licensing terms are available
 
 ## License texts and corresponding source
 
-The REST distribution includes the following files in `licenses/nand2tetris/`.
-The running service also serves each file under `/api/licenses/nand2tetris/`.
+The REST and GitHub Pages distributions include the following files in
+`licenses/nand2tetris/`. The REST service also serves each file under
+`/api/licenses/nand2tetris/`.
 
 | File | Contents |
 |---|---|

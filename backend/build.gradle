@@ -290,6 +290,10 @@ tasks.named('assemble') {
 }
 
 // Distribution staging and browser tests
+def backendLicenseFiles = tasks.named('processResources').map {
+	it.destinationDir.toPath().resolve('static/api/licenses').toFile()
+}
+
 tasks.register('stageRuntimeDistribution', Sync) {
 	group = 'distribution'
 	description = 'Stages the REST JAR with project license notices.'
@@ -297,7 +301,7 @@ tasks.register('stageRuntimeDistribution', Sync) {
 	from restJar
 	from '../LICENSE'
 	from '../THIRD_PARTY_NOTICES.md'
-	from(tasks.named('processResources').map { it.destinationDir.toPath().resolve('static/api/licenses').toFile() }) {
+	from(backendLicenseFiles) {
 		into 'licenses'
 	}
 }
@@ -319,6 +323,18 @@ def buildBrowser = tasks.register('buildBrowser', Exec) {
 	dependsOn stageBrowserBackend
 	workingDir frontendDirectory
 	commandLine npmCommand + ['run', 'build', '--', '--mode', 'browser']
+}
+
+tasks.register('distBrowser', Sync) {
+	group = 'distribution'
+	description = 'Stages the static browser site and backend license files in docs for GitHub Pages.'
+	dependsOn buildBrowser
+	into layout.projectDirectory.dir('../docs')
+	from frontendDirectory.dir('dist-browser')
+	from frontendDirectory.file('.nojekyll')
+	from(backendLicenseFiles) {
+		into 'licenses'
+	}
 }
 
 tasks.register('testBrowser', Exec) {

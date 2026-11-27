@@ -1,0 +1,19 @@
+Nand2Tetris simulator software suite
+Source: https://github.com/nand2tetris/nand2tetris_simulator
+Revision: 327b7e4337b31efb815e1c1e3913c0efd299bcf2
+
+The nand2tetris directory contains the original Java sources for the Hack
+simulators, their supporting libraries and the built-in VM functions.
+They accompany The Elements of Computing Systems by Noam Nisan and
+Shimon Schocken (MIT Press, 2005). The license is the GNU General Public
+License, version 2 or later. The full GPL version 2 text is in LICENSE.txt
+in the distribution and in nand2tetris/LICENSE.txt in the source tree.
+
+The backend uses the simulator classes to validate VM mappings. The combined
+backend and simulator are distributed under GNU GPL version 3 (GPL-3.0.txt).
+Original Compiler Explorer code is also available under the project's MIT
+license (PROJECT-LICENSE.txt). Spring and Jackson retain their Apache License
+2.0 (Apache-2.0.txt) and their notices in the individual library JARs.
+
+The REST service serves the license files and sources.zip under
+/api/licenses/nand2tetris/. The archive includes build instructions in requirements.md.
