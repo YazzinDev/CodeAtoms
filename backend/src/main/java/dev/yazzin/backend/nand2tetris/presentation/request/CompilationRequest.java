@@ -21,8 +21,7 @@ public record CompilationRequest(
         @JsonProperty("sources")
         @Schema(description = "Jack source documents compiled together. Document names must be unique.")
         @NotEmpty(message = "sources must contain at least one source")
-        @Valid
-        List<@NotNull(message = "sources must not contain null entries") CompilationSourceDto> sources,
+        List<@NotNull(message = "sources must not contain null entries") @Valid CompilationSourceDto> sources,
 
         @JsonProperty("enabledOptimizationRules")
         @Schema(
@@ -32,8 +31,7 @@ public record CompilationRequest(
 
         @JsonProperty("mappings")
         @Schema(description = "VM-to-Hack mappings. An incomplete set produces a trace through VM with a warning.")
-        @Valid
-        List<@NotNull VmHackMappingDto> mappings) {
+        List<@NotNull @Valid VmHackMappingDto> mappings) {
     /** Copies submitted lists and applies defaults for omitted optimization rules and mappings. */
     public CompilationRequest {
         enabledOptimizationRules = enabledOptimizationRules == null
