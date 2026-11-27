@@ -7,8 +7,8 @@ import {
 import type { CompilationTrace } from "../../../../src/domain/model/compilation/CompilationTrace";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
-import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/api/dto/CompilationTraceApiDto";
-import { CompilationTraceApiMapper } from "../../../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
+import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/contract/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../../../../src/infrastructure/contract/mapper/CompilationTraceApiMapper";
 import {
   deserializeCompilationTrace,
   serializeCompilationTrace,

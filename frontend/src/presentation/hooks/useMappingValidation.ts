@@ -3,7 +3,7 @@ import { VM_HACK_PATTERNS } from "../../application/model/VmHackMapping";
 import {
   validateVmHackMapping,
   type MappingValidationResponse,
-} from "../../infrastructure/api/VmHackMappingValidationClient";
+} from "../../infrastructure/VmHackMappingValidationClient";
 
 export interface MappingValidationInputs {
   readonly selectedVmPattern: string;

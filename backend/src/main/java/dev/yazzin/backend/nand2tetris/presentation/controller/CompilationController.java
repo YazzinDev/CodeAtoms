@@ -6,6 +6,7 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.Optimizatio
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.presentation.browser.BrowserCompilerOperation;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationOutcomeResponseMapper;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
 import dev.yazzin.backend.shared.presentation.response.CompilationTraceResponse;
@@ -19,6 +20,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -85,5 +87,11 @@ public class CompilationController {
                 .toList();
         CompilationOutcome outcome = compilationService.compile(sources, enabledOptimizationRules, mappings);
         return compilationOutcomeResponseMapper.toApiResponse(outcome);
+    }
+
+    /** Registers Jack compilation for the browser worker. */
+    @Bean
+    BrowserCompilerOperation<?> jackCompilationOperation() {
+        return new BrowserCompilerOperation<>("compileJack", CompilationRequest.class, this::compile);
     }
 }

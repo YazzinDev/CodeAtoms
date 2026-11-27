@@ -1,3 +1,18 @@
+import com.github.jengelman.gradle.plugins.shadow.tasks.ShadowJar
+import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer
+import com.github.jengelman.gradle.plugins.shadow.transformers.PropertiesFileTransformer.MergeStrategy
+import org.gradle.api.plugins.antlr.AntlrTask
+
+// Build plugins
+buildscript {
+	repositories {
+		gradlePluginPortal()
+	}
+	dependencies {
+		classpath 'com.gradleup.shadow:shadow-gradle-plugin:9.6.1'
+	}
+}
+
 plugins {
 	id 'java'
 	id 'antlr'
@@ -8,6 +23,7 @@ plugins {
 	id 'com.diffplug.spotless' version '8.10.4'
 }
 
+// Project settings
 group = 'dev.yazzin'
 version = '0.0.1-SNAPSHOT'
 
@@ -35,6 +51,7 @@ spotless {
 	}
 }
 
+// Backend dependencies
 dependencies {
 	antlr 'org.antlr:antlr4:4.13.2'
 	implementation 'org.antlr:antlr4-runtime:4.13.2'
@@ -59,27 +76,123 @@ dependencies {
 	testAnnotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
 }
 
-apply from: 'gradle/grammars.gradle'
-apply from: 'gradle/emulators.gradle'
+// ANTLR parser generation
+def generatedJackSources = layout.buildDirectory.dir('generated/antlr/jack')
+def generatedPascalSources = layout.buildDirectory.dir('generated/antlr/pascal')
+
+// Jack analysis uses visitors and shared lexer tokens from one generated package.
+tasks.register('generateJackGrammarSource', AntlrTask) {
+	source = fileTree('src/main/antlr/dev/yazzin/backend/jack') { include '*.g4' }
+	def generatedPackageDirectory = generatedJackSources.get()
+		.dir('dev/yazzin/backend/nand2tetris/domain/compiler/jack/analysis/syntax/generated').asFile
+	outputDirectory = generatedJackSources.get().asFile
+	packageName.set('dev.yazzin.backend.nand2tetris.domain.compiler.jack.analysis.syntax.generated')
+	arguments += [
+		'-visitor',
+		'-no-listener',
+		'-long-messages',
+		'-Xexact-output-dir',
+		'-lib', generatedPackageDirectory.absolutePath
+	]
+	doFirst {
+		// ANTLR checks the token-vocabulary directory before writing lexer output.
+		generatedPackageDirectory.mkdirs()
+	}
+}
+
+// Pascal has its own parser package so its generated types stay separate from JACK.
+tasks.register('generatePascalGrammarSource', AntlrTask) {
+	source = fileTree('src/main/antlr/dev/yazzin/backend/pascal') { include '*.g4' }
+	def generatedPackageDirectory = generatedPascalSources.get()
+		.dir('dev/yazzin/backend/pascal/domain/compiler/stups/generated').asFile
+	outputDirectory = generatedPascalSources.get().asFile
+	packageName.set('dev.yazzin.backend.pascal.domain.compiler.stups.generated')
+	arguments += ['-visitor', '-no-listener', '-Xexact-output-dir', '-lib', generatedPackageDirectory.absolutePath]
+	doFirst {
+		generatedPackageDirectory.mkdirs()
+	}
+}
+
+// The standard ANTLR task generates both compiler grammars through their own tasks.
+tasks.named('generateGrammarSource', AntlrTask) {
+	source = files()
+	dependsOn tasks.named('generateJackGrammarSource')
+	dependsOn tasks.named('generatePascalGrammarSource')
+}
+
+sourceSets.main.java.srcDirs(generatedJackSources, generatedPascalSources)
+
+tasks.named('compileJava') {
+	// Both parser packages must exist before backend compilation starts.
+	dependsOn tasks.named('generateGrammarSource')
+}
+
+idea {
+	module {
+		// IntelliJ distinguishes generated recognizers from handwritten source files.
+		generatedSourceDirs += generatedJackSources.get().asFile
+		generatedSourceDirs += generatedPascalSources.get().asFile
+	}
+}
+
+// Bundled Nand2Tetris simulator
+def simulatorDir = 'src/main/emulator/nand2tetris'
+['CompilersPackageSource', 'HackPackageSource', 'HackGUIPackageSource',
+ 'SimulatorsPackageSource', 'SimulatorsGUIPackageSource', 'BuiltInVMCodeSource'].each { directory ->
+	sourceSets.main.java.srcDir "${simulatorDir}/${directory}"
+}
+
+// Upstream stores the built-in VM classes directly inside their source root.
+idea.module.settings.packagePrefix["${simulatorDir}/BuiltInVMCodeSource"] = 'builtInVMCode'
+
+tasks.named('compileJava') {
+	options.encoding = 'UTF-8'
+}
+
+// Backend sources and license resources
+def backendSources = tasks.register('backendSources', Zip) {
+	archiveFileName = 'sources.zip'
+	destinationDirectory = layout.buildDirectory.dir('emulator-sources')
+	from('../LICENSE', '../THIRD_PARTY_NOTICES.md', '../requirements.md')
+	into('backend') {
+		from(projectDir) {
+			include 'build.gradle', 'settings.gradle', 'licenses/**', 'gradlew', 'gradlew.bat', 'gradle/**', 'src/main/**'
+		}
+	}
+}
+
+tasks.named('processResources') {
+	into('static/api/licenses/nand2tetris') {
+		from(backendSources)
+		from('licenses')
+		from('../LICENSE') { rename { 'PROJECT-LICENSE.txt' } }
+		from('src/main/emulator/nand2tetris/LICENSE.txt', 'src/main/emulator/NOTICE.txt')
+	}
+}
+
+// Backend tests and contract fixtures
+tasks.register('vmRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated VM code with the bundled Nand2Tetris simulator.'
+	useJUnitPlatform { includeTags 'vm-runtime' }
+}
+
+tasks.register('hackRuntimeTest', Test) {
+	group = 'verification'
+	description = 'Runs generated Hack code with the bundled Nand2Tetris simulator.'
+	useJUnitPlatform { includeTags 'hack-runtime' }
+}
+
+tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest'] }.configureEach {
+	testClassesDirs = sourceSets.test.output.classesDirs
+	classpath = sourceSets.test.runtimeClasspath
+}
 
 // The standard Gradle check and build lifecycle runs the unit and integration tests.
 tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
 		excludeTags 'vm-runtime', 'hack-runtime'
-	}
-}
-
-tasks.register('stageRuntimeDistribution', Sync) {
-	group = 'distribution'
-	description = 'Stages the backend JAR with project license notices.'
-	dependsOn tasks.named('bootJar')
-	into layout.buildDirectory.dir('runtime-distribution')
-	from(tasks.named('bootJar'))
-	from('../LICENSE')
-	from('../THIRD_PARTY_NOTICES.md')
-	from(tasks.named('processResources').map { it.destinationDir.toPath().resolve('static/api/licenses').toFile() }) {
-		into 'licenses'
 	}
 }
 
@@ -92,3 +205,126 @@ tasks.register('exportTraceContractFixture', JavaExec) {
 	args layout.projectDirectory.dir('src/test/resources/trace-contract').asFile.absolutePath
 }
 
+// REST and browser JARs
+configurations {
+	browserRuntimeClasspath {
+		canBeConsumed = false
+		shouldResolveConsistentlyWith(configurations.runtimeClasspath)
+	}
+}
+
+// Resolve the compiler libraries and their dependencies at the same versions as the REST backend.
+dependencies {
+	browserRuntimeClasspath 'org.antlr:antlr4-runtime'
+	browserRuntimeClasspath 'org.antlr:ST4'
+	browserRuntimeClasspath 'org.springframework.boot:spring-boot-autoconfigure'
+	browserRuntimeClasspath 'org.springframework.boot:spring-boot-jackson'
+	browserRuntimeClasspath 'org.springframework.boot:spring-boot-validation'
+	browserRuntimeClasspath 'org.springframework:spring-web'
+}
+
+// REST runs as a Spring Boot application with an embedded HTTP server.
+def restJar = tasks.register('restJar', ShadowJar) {
+	description = 'Packages the executable REST backend.'
+	archiveFileName = 'compiler-rest.jar'
+	configurations = [project.configurations.productionRuntimeClasspath]
+	from sourceSets.main.output
+	manifest {
+		attributes 'Main-Class': 'dev.yazzin.backend.BackendApplication'
+	}
+}
+
+// CheerpJ loads the browser JAR as a library in the web worker.
+def browserJar = tasks.register('browserJar', ShadowJar) {
+	description = 'Packages the Java backend and its browser dependencies for CheerpJ.'
+	archiveFileName = 'compiler-browser.jar'
+	configurations = [project.configurations.browserRuntimeClasspath]
+	from(sourceSets.main.output.classesDirs) {
+		// The common HTTP exception handler requires Spring MVC's servlet classes.
+		exclude '**/shared/presentation/error/CompilationExceptionHandler.class'
+	}
+	from(sourceSets.main.resources) {
+		include 'templates/**', 'os/*.vm', 'os/TEMPLATE-LICENSE', 'mapping-scenarios/**'
+	}
+}
+
+// Shared settings for the two flat compiler JARs.
+tasks.withType(ShadowJar).configureEach {
+	group = 'build'
+	destinationDirectory = layout.buildDirectory.dir('libs')
+	dependsOn classes
+
+	// Combine Spring registrations and dependency notices that use shared paths.
+	def mergedResources = [
+		'META-INF/spring/org.springframework.boot.autoconfigure.AutoConfiguration.imports',
+		'META-INF/spring-autoconfigure-metadata.properties',
+		'META-INF/LICENSE', 'META-INF/NOTICE',
+		'META-INF/LICENSE.txt', 'META-INF/NOTICE.txt',
+		'META-INF/license.txt', 'META-INF/notice.txt'
+	]
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	filesMatching(mergedResources + ['META-INF/services/**', 'META-INF/spring.factories', 'META-INF/*.kotlin_module']) {
+		duplicatesStrategy = DuplicatesStrategy.INCLUDE
+	}
+	mergeServiceFiles()
+	mergedResources.each { resource -> append resource }
+	transform(PropertiesFileTransformer) {
+		paths = ['META-INF/spring.factories']
+		mergeStrategy = MergeStrategy.Append
+	}
+	// Merging JAR contents invalidates any signatures of the original archives.
+	exclude 'META-INF/*.SF', 'META-INF/*.RSA', 'META-INF/*.DSA', '**/module-info.class'
+}
+
+// The two distribution JARs provide the archives for the standard build.
+tasks.named('bootJar') {
+	enabled = false
+}
+
+tasks.named('jar') {
+	enabled = false
+}
+
+tasks.named('assemble') {
+	dependsOn restJar, browserJar
+}
+
+// Distribution staging and browser tests
+tasks.register('stageRuntimeDistribution', Sync) {
+	group = 'distribution'
+	description = 'Stages the REST JAR with project license notices.'
+	into layout.buildDirectory.dir('dist-rest')
+	from restJar
+	from '../LICENSE'
+	from '../THIRD_PARTY_NOTICES.md'
+	from(tasks.named('processResources').map { it.destinationDir.toPath().resolve('static/api/licenses').toFile() }) {
+		into 'licenses'
+	}
+}
+
+def stageBrowserBackend = tasks.register('stageBrowserBackend', Sync) {
+	group = 'distribution'
+	description = 'Stages the compiler JAR and worker as public files for Vite.'
+	into layout.buildDirectory.dir('public-browser')
+	from '../frontend/src/infrastructure/browser/compiler-worker.js'
+	from browserJar
+}
+
+def npmCommand = System.getProperty('os.name').startsWith('Windows') ? ['cmd.exe', '/d', '/c', 'npm'] : ['npm']
+def frontendDirectory = layout.projectDirectory.dir('../frontend')
+
+def buildBrowser = tasks.register('buildBrowser', Exec) {
+	group = 'distribution'
+	description = 'Builds the static browser distribution in frontend/dist-browser.'
+	dependsOn stageBrowserBackend
+	workingDir frontendDirectory
+	commandLine npmCommand + ['run', 'build', '--', '--mode', 'browser']
+}
+
+tasks.register('testBrowser', Exec) {
+	group = 'verification'
+	description = 'Tests the packaged Java backend in a browser worker.'
+	dependsOn buildBrowser
+	workingDir frontendDirectory
+	commandLine npmCommand + ['run', 'test:browser']
+}

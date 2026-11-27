@@ -25,14 +25,13 @@ import dev.yazzin.backend.shared.application.model.CompilationWarning;
 import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
-/** Compiles submitted JACK files and returns a validated CompilationTrace or source diagnostics. */
+/** Compiles submitted JACK files and returns a CompilationTrace or source diagnostics. */
 @RequiredArgsConstructor
 public class CompilationService {
     @NonNull
@@ -56,10 +55,7 @@ public class CompilationService {
     @NonNull
     private final CompilationTraceAssemblyService compilationTraceAssemblyService;
 
-    @NonNull
-    private final CompilationTraceValidationService compilationTraceValidationService;
-
-    /** Returns a validated trace and warnings or source diagnostics for the submitted JACK files. */
+    /** Returns a trace and warnings or source diagnostics for the submitted JACK files. */
     public CompilationOutcome compile(
             @NonNull List<SourceDocument> sourceDocuments,
             @NonNull Set<OptimizationRule> enabledOptimizationRules,
@@ -107,7 +103,7 @@ public class CompilationService {
                     binaryCompilerService.compile(renderedHackProgram.orElseThrow(), compilationTraceObserver));
         }
 
-        // Build and validate the available trace.
+        // Build the available trace.
         CompilationObservations compilationObservations = compilationTraceObserver.assembleCompilationObservations();
         CollectedCompilation collectedCompilation = new CollectedCompilation(
                 sourceDocuments,
@@ -119,7 +115,6 @@ public class CompilationService {
                 binaryCompilationResult,
                 compilationObservations);
         CompilationTrace compilationTrace = compilationTraceAssemblyService.assemble(collectedCompilation);
-        compilationTraceValidationService.validate(compilationTrace);
         List<CompilationWarning> warnings = createCompilationWarnings(binaryCompilationResult);
         return new CompilationOutcome.Success(compilationTrace, warnings);
     }

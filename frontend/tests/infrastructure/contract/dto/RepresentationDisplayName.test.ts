@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
-import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
+import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/contract/dto/RepresentationApiDto";
 import { RepresentationDbDtoSchema } from "../../../../src/infrastructure/persistence/dto/RepresentationDbDto";
 
 const representation = {

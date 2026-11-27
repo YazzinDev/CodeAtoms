@@ -19,7 +19,6 @@ import dev.yazzin.backend.nand2tetris.domain.service.trace.*;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.*;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
-import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -140,26 +139,24 @@ public class CompilerConfiguration {
         return new VmTextRenderingService();
     }
 
-    /** Connects the compiler stages, mapping loader and trace services to the application's compilation service. */
+    /** Connects the compiler stages and trace services to the application's compilation service. */
     @Bean
     CompilationService compilationService(
-            JackCompilerService jackCompiler,
-            VmCompilerService vmCompiler,
+            JackCompilerService jackCompilerService,
+            VmCompilerService vmCompilerService,
             AstOptimizationService astOptimizationService,
             JackTextRenderingService jackTextRenderingService,
-            HackCompilerService hackCompiler,
-            BinaryCompilerService binaryCompiler,
-            CompilationTraceAssemblyService traceAssembly,
-            CompilationTraceValidationService validation) {
+            HackCompilerService hackCompilerService,
+            BinaryCompilerService binaryCompilerService,
+            CompilationTraceAssemblyService compilationTraceAssemblyService) {
         return new CompilationService(
-                jackCompiler,
-                vmCompiler,
+                jackCompilerService,
+                vmCompilerService,
                 astOptimizationService,
                 jackTextRenderingService,
-                hackCompiler,
-                binaryCompiler,
-                traceAssembly,
-                validation);
+                hackCompilerService,
+                binaryCompilerService,
+                compilationTraceAssemblyService);
     }
 
     /** Creates the service that builds a JACK representation from a submitted file and its collected fragments. */
@@ -191,11 +188,5 @@ public class CompilerConfiguration {
             BinaryRepresentationProjectionService binaryProjection) {
         return new CompilationTraceAssemblyService(
                 jackProjection, astProjection, optimizedJackProjection, vmProjection, hackProjection, binaryProjection);
-    }
-
-    /** Creates the validator that checks representations and their relations before a trace is returned. */
-    @Bean
-    CompilationTraceValidationService compilationTraceValidationService() {
-        return new CompilationTraceValidationService();
     }
 }

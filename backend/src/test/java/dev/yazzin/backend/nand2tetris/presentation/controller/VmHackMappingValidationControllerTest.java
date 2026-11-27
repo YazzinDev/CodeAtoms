@@ -9,8 +9,10 @@ import dev.yazzin.backend.nand2tetris.application.service.VmHackMappingValidatio
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.VmHackMapping;
 import dev.yazzin.backend.nand2tetris.domain.model.mapping.*;
+import dev.yazzin.backend.nand2tetris.presentation.error.Nand2TetrisExceptionResponseMapper;
 import dev.yazzin.backend.nand2tetris.presentation.mapper.MappingValidationDtoMapper;
 import dev.yazzin.backend.nand2tetris.presentation.response.MappingValidationResponse;
+import dev.yazzin.backend.shared.presentation.error.CompilationErrorResponseMapper;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -29,7 +31,14 @@ import tools.jackson.databind.ObjectMapper;
 
 @WebMvcTest(
         controllers = VmHackMappingValidationController.class,
-        includeFilters = @Filter(type = FilterType.ASSIGNABLE_TYPE, classes = MappingValidationDtoMapper.class))
+        includeFilters =
+                @Filter(
+                        type = FilterType.ASSIGNABLE_TYPE,
+                        classes = {
+                            MappingValidationDtoMapper.class,
+                            CompilationErrorResponseMapper.class,
+                            Nand2TetrisExceptionResponseMapper.class
+                        }))
 @DisplayName("Single mapping validation HTTP contract")
 class VmHackMappingValidationControllerTest {
     private static final String ENDPOINT = "/api/mappings/vm-hack/validate";

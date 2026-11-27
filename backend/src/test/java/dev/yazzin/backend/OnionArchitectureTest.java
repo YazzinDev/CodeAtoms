@@ -81,6 +81,31 @@ class OnionArchitectureTest {
     private static JavaClasses productionClasses;
 
     @Test
+    @DisplayName("Each compiler module places its classes in an onion layer")
+    void moduleClassesBelongToAnOnionLayer() {
+        // Arrange
+        ArchRule architectureRule = classes()
+                .that()
+                .resideInAnyPackage(
+                        ROOT_PACKAGE + ".nand2tetris..", ROOT_PACKAGE + ".pascal..", ROOT_PACKAGE + ".shared..")
+                .should()
+                .resideInAnyPackage(
+                        ROOT_PACKAGE + ".*.application..",
+                        ROOT_PACKAGE + ".*.domain..",
+                        ROOT_PACKAGE + ".*.presentation..",
+                        ROOT_PACKAGE + ".*.infrastructure..",
+                        ROOT_PACKAGE + ".*.config..");
+
+        // Act
+        EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
     @DisplayName("Shared code does not depend on compiler-specific code")
     void sharedCodeDoesNotDependOnCompilerSpecificCode() {
         // Arrange
@@ -93,6 +118,36 @@ class OnionArchitectureTest {
 
         // Act
         EvaluationResult evaluation = architectureRule.evaluate(productionClasses);
+
+        // Assert
+        assertThat(evaluation.hasViolation())
+                .as(evaluation.getFailureReport().toString())
+                .isFalse();
+    }
+
+    @Test
+    @DisplayName("Nand2Tetris and Pascal compile independently of each other")
+    void compilerPackagesDoNotDependOnEachOther() {
+        // Arrange
+        String nand2TetrisPackage = ROOT_PACKAGE + ".nand2tetris..";
+        String pascalPackage = ROOT_PACKAGE + ".pascal..";
+        ArchRule nand2TetrisDependencyRule = noClasses()
+                .that()
+                .resideInAPackage(nand2TetrisPackage)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(pascalPackage);
+        ArchRule pascalDependencyRule = noClasses()
+                .that()
+                .resideInAPackage(pascalPackage)
+                .should()
+                .dependOnClassesThat()
+                .resideInAPackage(nand2TetrisPackage);
+
+        // Act
+        EvaluationResult evaluation = CompositeArchRule.of(nand2TetrisDependencyRule)
+                .and(pascalDependencyRule)
+                .evaluate(productionClasses);
 
         // Assert
         assertThat(evaluation.hasViolation())

@@ -4,7 +4,7 @@ import type { CompilationDiagnostic } from "../../application/model/CompilationD
 import type { CompilationSource } from "../../application/model/CompilationSource";
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
-import { compileTargetSources } from "../../infrastructure/api/CompilationClient";
+import { compileTargetSources } from "../../infrastructure/CompilationClient";
 import { TARGET_COMPILERS, TargetCompiler } from "../../application/model/TargetCompiler";
 import { compiledExampleTrace } from "../../infrastructure/demo/compiledExampleTrace";
 import type { SavedWorkspace } from "../../application/model/SavedWorkspace";

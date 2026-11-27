@@ -6,51 +6,44 @@ import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMap
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
 import dev.yazzin.backend.nand2tetris.presentation.controller.CompilationController;
 import dev.yazzin.backend.nand2tetris.presentation.controller.VmHackMappingValidationController;
-import dev.yazzin.backend.shared.presentation.dto.compiler.diagnostic.CompilationDiagnosticDto;
+import dev.yazzin.backend.shared.presentation.error.CompilationErrorResponseMapper;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
-import java.util.List;
+import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.NonNull;
 import org.springframework.core.Ordered;
 import org.springframework.core.annotation.Order;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-/** Returns Nand2Tetris translation and CPU validation errors using the API's diagnostics response. */
+/** Routes Nand2Tetris MVC exceptions to the compiler error response mapper. */
+@RequiredArgsConstructor
 @Order(Ordered.HIGHEST_PRECEDENCE)
 @RestControllerAdvice(assignableTypes = {CompilationController.class, VmHackMappingValidationController.class})
 public class Nand2TetrisCompilationExceptionHandler {
+    private final CompilationErrorResponseMapper compilationErrorResponseMapper;
+
     /** Returns HTTP 500 for a failed CPU execution without exposing internal error details. */
     @ExceptionHandler(CpuEmulatorExecutionException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleCpuExecution(CpuEmulatorExecutionException exception) {
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(errorResponse("CPU_VALIDATION_ERROR", "CPU validation could not complete. Please retry."));
+        return compilationErrorResponseMapper.toExceptionResponse(exception);
     }
 
     /** Reports malformed user mappings without exposing internal failures. */
     @ExceptionHandler(InvalidVmHackMappingException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleInvalidMapping(InvalidVmHackMappingException exception) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
-                .body(errorResponse("INVALID_VM_HACK_MAPPING", exception.getMessage()));
+        return compilationErrorResponseMapper.toExceptionResponse(exception);
     }
+
     /** Reports invalid VM targets without returning a partial trace. */
     @ExceptionHandler(VmLinkException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleVmLink(VmLinkException exception) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
-                .body(errorResponse("INVALID_VM_PROGRAM", exception.getMessage()));
+        return compilationErrorResponseMapper.toExceptionResponse(exception);
     }
 
     /** Reports invalid Hack programs without returning a partial trace. */
     @ExceptionHandler(HackAssemblyException.class)
     ResponseEntity<@NonNull CompilationErrorResponse> handleHackAssembly(HackAssemblyException exception) {
-        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_CONTENT)
-                .body(errorResponse("INVALID_HACK_PROGRAM", exception.getMessage()));
-    }
-
-    /** Omits source details for errors that are not tied to one source token. */
-    private CompilationErrorResponse errorResponse(String code, String message) {
-        return new CompilationErrorResponse(
-                List.of(new CompilationDiagnosticDto(code, null, message, null, null, null, null)));
+        return compilationErrorResponseMapper.toExceptionResponse(exception);
     }
 }

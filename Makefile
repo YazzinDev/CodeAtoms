@@ -1,5 +1,6 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
+.PHONY: start-rest stop-rest start-browser stop-browser
 
 ifeq ($(OS),Windows_NT)
 PYTHON ?= python
@@ -11,13 +12,23 @@ endif
 
 setup:
 	cd frontend && npm ci
-	cd backend && $(GRADLE_WRAPPER) --no-daemon bootJar --console=plain
+	cd backend && $(GRADLE_WRAPPER) --no-daemon restJar --console=plain
 
 start:
 	$(PYTHON) scripts/dev.py start
 
+start-rest: start
+
+start-browser:
+	$(PYTHON) scripts/dev.py start-browser
+
 stop:
 	$(PYTHON) scripts/dev.py stop
+
+stop-rest: stop
+
+stop-browser:
+	$(PYTHON) scripts/dev.py stop-browser
 
 backend-test:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon test vmRuntimeTest hackRuntimeTest --console=plain

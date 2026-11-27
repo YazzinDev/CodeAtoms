@@ -7,7 +7,7 @@ import {
   RepresentationApiDtoSchema,
   TextContentApiDtoSchema,
   TreeContentApiDtoSchema,
-} from "../../../../src/infrastructure/api/dto";
+} from "../../../../src/infrastructure/contract/dto";
 
 describe("Infrastructure DTO Zod Schemas", () => {
   describe("FragmentApiDtoSchema", () => {

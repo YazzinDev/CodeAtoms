@@ -7,9 +7,12 @@ import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMa
 import dev.yazzin.backend.nand2tetris.presentation.mapper.MappingValidationDtoMapper;
 import dev.yazzin.backend.nand2tetris.presentation.request.VmHackMappingValidationRequest;
 import dev.yazzin.backend.nand2tetris.presentation.response.MappingValidationResponse;
+import dev.yazzin.backend.shared.presentation.browser.BrowserCompilerOperation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 /** Accepts one mapping and returns semantic checks independently of JACK compilation. */
@@ -27,5 +30,14 @@ public class VmHackMappingValidationController {
         VmHackMapping mapping = new VmHackMapping(mappingDto.vm(), mappingDto.hack());
         MappingValidationResult result = vmHackMappingValidationService.validate(mapping);
         return mappingValidationDtoMapper.toApiDto(result);
+    }
+
+    /** Registers mapping validation for the worker and returns completed reports with status 200. */
+    @Bean
+    BrowserCompilerOperation<?> vmHackMappingValidationOperation() {
+        return new BrowserCompilerOperation<>(
+                "validateMapping",
+                VmHackMappingValidationRequest.class,
+                request -> ResponseEntity.ok(validate(request)));
     }
 }

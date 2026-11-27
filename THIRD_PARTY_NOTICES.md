@@ -26,21 +26,26 @@ Original OS implementations are licensed under MIT, subject to applicable third-
 
 ## Dependency notices
 
-Frontend dependency names, versions, license identifiers and available license texts are included in the generated [dependency notices](/licenses/dependencies.md).
+Both frontend builds include dependency names, versions, license identifiers and available license texts in `licenses/dependencies.md`.
 
 Supplementary license texts for `@uiw/react-codemirror` and `@uiw/codemirror-extensions-basic-setup`, version 4.25.12, are provided in [`frontend/licenses/uiw-react-codemirror.txt`](frontend/licenses/uiw-react-codemirror.txt), obtained from the [upstream repository](https://github.com/uiwjs/react-codemirror/blob/v4.25.12/LICENSE).
 
 Backend dependencies retain their respective copyright, license and applicable notice files.
 
+The browser compiler uses the CheerpJ runtime. Its licensing terms are available from [Leaning Technologies](https://cheerpj.com/docs/licensing).
+
 ## License texts and corresponding source
 
-The backend distribution includes the following materials in `licenses/nand2tetris/`:
+The REST distribution includes the following files in `licenses/nand2tetris/`.
+The running service also serves each file under `/api/licenses/nand2tetris/`.
 
-- [GPL-3.0](/api/licenses/nand2tetris/GPL-3.0.txt)
-- [GPL-2.0](/api/licenses/nand2tetris/LICENSE.txt)
-- [Apache-2.0](/api/licenses/nand2tetris/Apache-2.0.txt)
-- [MIT](/api/licenses/nand2tetris/PROJECT-LICENSE.txt)
-- [Third-party notices](/api/licenses/nand2tetris/NOTICE.txt)
-- [Corresponding source code and build scripts](/api/licenses/nand2tetris/sources.zip)
+| File | Contents |
+|---|---|
+| `GPL-3.0.txt` | GPL version 3 for the combined backend |
+| `LICENSE.txt` | GPL version 2 text for the Nand2Tetris simulator (GPL-2.0-or-later) |
+| `Apache-2.0.txt` | Apache License 2.0 for Spring and Jackson |
+| `PROJECT-LICENSE.txt` | MIT license for the original project code |
+| `NOTICE.txt` | Nand2Tetris simulator attribution and revision |
+| `sources.zip` | Corresponding source code and build scripts |
 
 The corresponding source code is provided without additional charge under the applicable license terms.

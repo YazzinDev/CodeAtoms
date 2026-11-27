@@ -6,7 +6,6 @@ import dev.yazzin.backend.pascal.domain.service.trace.JasminRepresentationProjec
 import dev.yazzin.backend.pascal.domain.service.trace.PascalParseTreeRepresentationProjectionService;
 import dev.yazzin.backend.pascal.domain.service.trace.PascalSourceRepresentationProjectionService;
 import dev.yazzin.backend.pascal.domain.service.trace.PascalTraceAssemblyService;
-import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -28,13 +27,10 @@ public class PascalCompilerConfiguration {
                 new JasminRepresentationProjectionService());
     }
 
-    /** Combines compilation and trace validation for the Pascal endpoint. */
+    /** Combines compilation and trace assembly for the Pascal endpoint. */
     @Bean
     PascalCompilationService pascalCompilationService(
-            StupsPascalCompiler stupsPascalCompiler,
-            PascalTraceAssemblyService pascalTraceAssemblyService,
-            CompilationTraceValidationService compilationTraceValidationService) {
-        return new PascalCompilationService(
-                stupsPascalCompiler, pascalTraceAssemblyService, compilationTraceValidationService);
+            StupsPascalCompiler stupsPascalCompiler, PascalTraceAssemblyService pascalTraceAssemblyService) {
+        return new PascalCompilationService(stupsPascalCompiler, pascalTraceAssemblyService);
     }
 }

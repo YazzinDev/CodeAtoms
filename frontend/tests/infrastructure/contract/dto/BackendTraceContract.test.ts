@@ -11,9 +11,9 @@ import type { TextContent } from "../../../../src/domain/model/representation/co
 import type { FragmentTextMapping } from "../../../../src/domain/model/representation/content/FragmentTextMapping";
 import { buildGraphIndices } from "../../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../../src/domain/services/GraphTraversal";
-import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/api/dto/CompilationTraceApiDto";
-import { CompilationTraceApiMapper } from "../../../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
-import type { CompilationTraceApiDto } from "../../../../src/infrastructure/api/dto/CompilationTraceApiDto";
+import { CompilationTraceApiDtoSchema } from "../../../../src/infrastructure/contract/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../../../../src/infrastructure/contract/mapper/CompilationTraceApiMapper";
+import type { CompilationTraceApiDto } from "../../../../src/infrastructure/contract/dto/CompilationTraceApiDto";
 import {
   deserializeCompilationTrace,
   serializeCompilationTrace,

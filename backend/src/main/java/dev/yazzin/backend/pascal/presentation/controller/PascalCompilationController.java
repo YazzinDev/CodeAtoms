@@ -4,6 +4,7 @@ import dev.yazzin.backend.pascal.application.service.PascalCompilationService;
 import dev.yazzin.backend.pascal.presentation.request.PascalCompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.presentation.browser.BrowserCompilerOperation;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationOutcomeResponseMapper;
 import dev.yazzin.backend.shared.presentation.response.CompilationErrorResponse;
 import dev.yazzin.backend.shared.presentation.response.CompilationTraceResponse;
@@ -13,6 +14,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -52,5 +54,11 @@ public class PascalCompilationController {
                 request.source().sourceFileName(), request.source().sourceCode());
         CompilationOutcome outcome = pascalCompilationService.compile(sourceDocument);
         return compilationOutcomeResponseMapper.toApiResponse(outcome);
+    }
+
+    /** Registers Pascal compilation for the browser worker. */
+    @Bean
+    BrowserCompilerOperation<?> pascalCompilationOperation() {
+        return new BrowserCompilerOperation<>("compilePascal", PascalCompilationRequest.class, this::compile);
     }
 }

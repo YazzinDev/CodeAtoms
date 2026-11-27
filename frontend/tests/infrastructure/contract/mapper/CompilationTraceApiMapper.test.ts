@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { demoTraceFull } from "../../../../src/infrastructure/demo/demoTraceFull";
-import { CompilationTraceApiMapper } from "../../../../src/infrastructure/api/mapper/CompilationTraceApiMapper";
-import { RelationApiMapper } from "../../../../src/infrastructure/api/mapper/RelationApiMapper";
-import { FragmentApiMapper } from "../../../../src/infrastructure/api/mapper/FragmentApiMapper";
-import { RepresentationContentApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationContentApiMapper";
+import { CompilationTraceApiMapper } from "../../../../src/infrastructure/contract/mapper/CompilationTraceApiMapper";
+import { RelationApiMapper } from "../../../../src/infrastructure/contract/mapper/RelationApiMapper";
+import { FragmentApiMapper } from "../../../../src/infrastructure/contract/mapper/FragmentApiMapper";
+import { RepresentationContentApiMapper } from "../../../../src/infrastructure/contract/mapper/RepresentationContentApiMapper";
 import { RelationType } from "../../../../src/domain/model/relation/RelationType";
 import { JackFragmentType } from "../../../../src/domain/model/fragment/JackFragmentType";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";

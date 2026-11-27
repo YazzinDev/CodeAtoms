@@ -10,7 +10,9 @@ import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
 import dev.yazzin.backend.nand2tetris.application.service.CompilationService;
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.HackAssemblyException;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
+import dev.yazzin.backend.nand2tetris.presentation.error.Nand2TetrisExceptionResponseMapper;
 import dev.yazzin.backend.nand2tetris.presentation.request.CompilationRequest;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome.Success;
@@ -19,6 +21,7 @@ import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
 import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
+import dev.yazzin.backend.shared.presentation.error.CompilationErrorResponseMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationDiagnosticDtoMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationOutcomeResponseMapper;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
@@ -57,7 +60,9 @@ import tools.jackson.databind.ObjectMapper;
                         classes = {
                             CompilationTraceDtoMapper.class,
                             CompilationDiagnosticDtoMapper.class,
-                            CompilationOutcomeResponseMapper.class
+                            CompilationOutcomeResponseMapper.class,
+                            CompilationErrorResponseMapper.class,
+                            Nand2TetrisExceptionResponseMapper.class
                         }))
 @DisplayName("Compilation HTTP contract with controlled application outcomes")
 class CompilationControllerTest {
@@ -376,6 +381,26 @@ class CompilationControllerTest {
         assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
                 .containsOnlyUnlocatedDiagnostic("INTERNAL_ERROR", "Compilation failed unexpectedly.");
         verify(compilationService).compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
+    }
+
+    @Test
+    @DisplayName("A wrapped Hack assembly exception keeps its compiler diagnostic")
+    void reportsWrappedHackAssemblyException() throws Exception {
+        // Arrange
+        CompilationRequest request = CompilationHttpTestFactory.validRequest();
+        List<SourceDocument> sources = request.sources().stream()
+                .map(source -> new SourceDocument(source.sourceFileName(), source.sourceCode()))
+                .toList();
+        when(compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()))
+                .thenThrow(new IllegalStateException(new HackAssemblyException("Duplicate Hack label END.")));
+
+        // Act
+        MockHttpServletResponse response = submit(request);
+
+        // Assert
+        assertThat(response.getStatus()).isEqualTo(HttpStatus.UNPROCESSABLE_CONTENT.value());
+        assertThatCompilationResponse(objectMapper.readTree(response.getContentAsString()))
+                .containsOnlyUnlocatedDiagnostic("INVALID_HACK_PROGRAM", "Duplicate Hack label END.");
     }
 
     @ParameterizedTest(name = "POST /api/compilations/jack interprets {0} according to the JSON request contract")

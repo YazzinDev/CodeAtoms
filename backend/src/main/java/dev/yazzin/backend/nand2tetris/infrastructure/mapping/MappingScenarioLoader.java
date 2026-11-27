@@ -161,24 +161,40 @@ public final class MappingScenarioLoader {
 
     /** Describes a resource file with the test programs for one mapping pattern. */
     private record ScenarioResource(
-            @JsonProperty(required = true) String vmPatternKey,
-            @JsonProperty(required = true) List<ProgramResource> testPrograms) {}
+            @JsonProperty(value = "vmPatternKey", required = true)
+            String vmPatternKey,
+
+            @JsonProperty(value = "testPrograms", required = true)
+            List<ProgramResource> testPrograms) {}
 
     /** Stores a module as VM text, with optional static reservations and its cases. */
     private record ProgramResource(
-            @JsonProperty(required = true) String moduleName,
-            @JsonProperty(required = true) List<String> vmInstructions,
-            List<String> reservedRamSymbols,
-            @JsonProperty(required = true) List<CaseResource> testCases) {}
+            @JsonProperty(value = "moduleName", required = true)
+            String moduleName,
+
+            @JsonProperty(value = "vmInstructions", required = true)
+            List<String> vmInstructions,
+
+            @JsonProperty("reservedRamSymbols") List<String> reservedRamSymbols,
+
+            @JsonProperty(value = "testCases", required = true)
+            List<CaseResource> testCases) {}
 
     /** Lists the RAM entries specific to a named case. */
     private record CaseResource(
-            @JsonProperty(required = true) String name,
-            @JsonProperty(required = true) List<RamCellResource> ramCells) {}
+            @JsonProperty(value = "name", required = true) String name,
+
+            @JsonProperty(value = "ramCells", required = true)
+            List<RamCellResource> ramCells) {}
 
     /** Keeps literal numbers and symbolic addresses distinct while reading JSON. */
     private record RamCellResource(
-            @JsonProperty(required = true) JsonNode address,
-            @JsonProperty(required = true) JsonNode initialValue,
-            @JsonProperty(required = true) JsonNode expectedValue) {}
+            @JsonProperty(value = "address", required = true)
+            JsonNode address,
+
+            @JsonProperty(value = "initialValue", required = true)
+            JsonNode initialValue,
+
+            @JsonProperty(value = "expectedValue", required = true)
+            JsonNode expectedValue) {}
 }

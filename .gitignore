@@ -40,9 +40,8 @@ Thumbs.db
 AGENTS.md
 **/AGENTS.md
 
-# Backend and frontend documentation stays local
-backend/docs/
-frontend/docs/
-
 # Archived material
 /archive/
+/docs/
+backend/docs/
+frontend/docs/

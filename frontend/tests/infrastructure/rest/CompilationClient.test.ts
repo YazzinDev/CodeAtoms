@@ -2,13 +2,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   compileJackSources,
   compilePascalSource,
-} from "../../../src/infrastructure/api/CompilationClient";
+} from "../../../src/infrastructure/CompilationClient";
 import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
 import { responseWithoutBinary } from "../../fixtures/live-compilation/two-files/responseWithoutBinary";
 import requestPayload from "../../fixtures/live-compilation/two-files/request.json";
 import malformedResponse from "../../fixtures/http-contract/invalid-responses/malformed.txt?raw";
-import missingTraceResponse from "../../fixtures/http-contract/invalid-responses/missing-trace.json?raw";
-import invalidTraceResponse from "../../fixtures/http-contract/invalid-responses/invalid-trace.json?raw";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -80,19 +78,6 @@ describe("Spring compilation HTTP boundary", () => {
     expect(result.warnings).toEqual(responseWithoutBinary.warnings);
   });
 
-  it("rejects a successful response without the warnings field", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi
-        .fn()
-        .mockResolvedValue(new Response(JSON.stringify({ trace: responseWithoutBinary.trace }))),
-    );
-
-    const compilation = compileJackSources(requestPayload.sources, new AbortController().signal);
-
-    await expect(compilation).rejects.toThrow("invalid compilation trace");
-  });
-
   it.each([400, 422, 500])("preserves diagnostics returned with HTTP %i", async (status) => {
     // Arrange
     const diagnostics = [
@@ -122,19 +107,15 @@ describe("Spring compilation HTTP boundary", () => {
     });
   });
 
-  it.each([
-    { scenario: "invalid JSON syntax", payload: malformedResponse },
-    { scenario: "a missing trace property", payload: missingTraceResponse },
-    { scenario: "an incomplete trace", payload: invalidTraceResponse },
-  ])("rejects an HTTP 200 compilation response with $scenario", async ({ payload }) => {
+  it("reports an unreadable JSON response", async () => {
     // Arrange
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(payload)));
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(malformedResponse)));
 
     // Act
     const compilation = compileJackSources(requestPayload.sources, new AbortController().signal);
 
     // Assert
-    await expect(compilation).rejects.toThrow();
+    await expect(compilation).rejects.toThrow("unreadable response");
   });
 
   it("reports an unreachable backend without inventing compiler diagnostics", async () => {

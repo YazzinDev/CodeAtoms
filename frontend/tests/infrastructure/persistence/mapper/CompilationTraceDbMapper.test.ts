@@ -6,7 +6,7 @@ import { WorkspaceDbMapper } from "../../../../src/infrastructure/persistence/ma
 import compiledExampleTrace from "../../../../src/infrastructure/demo/compiledExample.trace.json";
 import { deserializeCompilationTrace } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { RepresentationContentDbMapper } from "../../../../src/infrastructure/persistence/mapper/RepresentationContentDbMapper";
-import { RepresentationContentApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationContentApiMapper";
+import { RepresentationContentApiMapper } from "../../../../src/infrastructure/contract/mapper/RepresentationContentApiMapper";
 
 describe("Database trace mapping", () => {
   it("restores a named trace containing older representation fields", () => {

@@ -18,40 +18,43 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/** Checks complete trace structure before it crosses the Application success boundary. */
+/** Checks complete trace structure in compiler contract tests. */
 public final class CompilationTraceValidationService {
     /** Rejects missing fragments, invalid ranges and inconsistent hierarchies as internal errors. */
     public void validate(CompilationTrace trace) {
-        Set<String> identifiers = new HashSet<>();
-        Map<FragmentId, Representation> owners = indexRepresentations(trace, identifiers);
-        Map<FragmentId, FragmentId> parents = new HashMap<>();
+        Set<String> traceIds = new HashSet<>();
+        Map<FragmentId, Representation> representationByFragment = indexRepresentations(trace, traceIds);
+        Map<FragmentId, FragmentId> parentByFragment = new HashMap<>();
         for (Relation relation : trace.relations()) {
             require(
-                    identifiers.add(relation.id().value()),
+                    traceIds.add(relation.id().value()),
                     "Duplicate ID: " + relation.id().value());
-            validateRelation(relation, owners, parents);
+            validateRelation(relation, representationByFragment, parentByFragment);
         }
-        validateAcyclic(parents);
-        validateOptimizationSteps(trace, owners);
+        validateAcyclic(parentByFragment);
+        validateOptimizationSteps(trace, representationByFragment);
         for (Representation representation : trace.representations()) {
             switch (representation.content()) {
-                case TextContent text -> validateText(representation, text, parents);
-                case TreeContent tree -> validateTree(representation, tree, parents);
+                case TextContent text -> validateText(representation, text, parentByFragment);
+                case TreeContent tree -> validateTree(representation, tree, parentByFragment);
             }
         }
     }
 
     /** Checks optimization states and relations without depending on compiler-specific stages. */
-    private void validateOptimizationSteps(CompilationTrace trace, Map<FragmentId, Representation> owners) {
-        Map<RepresentationId, Representation> representations = trace.representations().stream()
+    private void validateOptimizationSteps(
+            CompilationTrace trace, Map<FragmentId, Representation> representationByFragment) {
+        Map<RepresentationId, Representation> representationsById = trace.representations().stream()
                 .collect(Collectors.toMap(Representation::id, representation -> representation));
-        Map<RelationId, Relation> relations =
+        Map<RelationId, Relation> relationsById =
                 trace.relations().stream().collect(Collectors.toMap(Relation::id, relation -> relation));
-        Set<RelationId> usedRelations = new HashSet<>();
+        Set<RelationId> optimizationRelationIds = new HashSet<>();
         Map<String, OptimizationStep> previousStepBySource = new HashMap<>();
         for (OptimizationStep step : trace.optimizationSteps()) {
-            validateOptimizationStep(step, representations, relations, owners);
-            require(usedRelations.add(step.relationId()), "Optimization relation is reused: " + step.relationId());
+            validateOptimizationStep(step, representationsById, relationsById, representationByFragment);
+            require(
+                    optimizationRelationIds.add(step.relationId()),
+                    "Optimization relation is reused: " + step.relationId());
             OptimizationStep previousStep = previousStepBySource.put(step.sourceFile(), step);
             if (previousStep != null) {
                 require(
@@ -62,7 +65,9 @@ public final class CompilationTraceValidationService {
         }
         for (Relation relation : trace.relations()) {
             if (relation.type() == RelationType.OPTIMIZED_TO) {
-                require(usedRelations.contains(relation.id()), "Optimization relation has no step: " + relation.id());
+                require(
+                        optimizationRelationIds.contains(relation.id()),
+                        "Optimization relation has no step: " + relation.id());
             }
         }
     }
@@ -70,75 +75,83 @@ public final class CompilationTraceValidationService {
     /** Checks that a step's representations and relation belong to the same source and states. */
     private void validateOptimizationStep(
             OptimizationStep step,
-            Map<RepresentationId, Representation> representations,
-            Map<RelationId, Relation> relations,
-            Map<FragmentId, Representation> owners) {
+            Map<RepresentationId, Representation> representationsById,
+            Map<RelationId, Relation> relationsById,
+            Map<FragmentId, Representation> representationByFragment) {
         for (RepresentationId representationId : step.beforeRepresentationIds()) {
-            requireOptimizationRepresentation(representations, representationId, step.sourceFile());
+            requireOptimizationRepresentation(representationsById, representationId, step.sourceFile());
         }
         for (RepresentationId representationId : step.afterRepresentationIds()) {
-            requireOptimizationRepresentation(representations, representationId, step.sourceFile());
+            requireOptimizationRepresentation(representationsById, representationId, step.sourceFile());
         }
-        Relation relation = relations.get(step.relationId());
+        Relation relation = relationsById.get(step.relationId());
         require(relation != null && relation.type() == RelationType.OPTIMIZED_TO, "Invalid optimization relation");
         require(
                 relation.sources().stream()
-                        .allMatch(fragment -> owners.get(fragment) != null
+                        .allMatch(fragment -> representationByFragment.get(fragment) != null
                                 && step.beforeRepresentationIds()
-                                        .contains(owners.get(fragment).id())),
+                                        .contains(representationByFragment
+                                                .get(fragment)
+                                                .id())),
                 "Optimization source belongs to another state");
         require(
                 relation.targets().stream()
-                        .allMatch(fragment -> owners.get(fragment) != null
+                        .allMatch(fragment -> representationByFragment.get(fragment) != null
                                 && step.afterRepresentationIds()
-                                        .contains(owners.get(fragment).id())),
+                                        .contains(representationByFragment
+                                                .get(fragment)
+                                                .id())),
                 "Optimization target belongs to another state");
     }
 
     /** Rejects absent or foreign state references before checking the relation. */
     private void requireOptimizationRepresentation(
-            Map<RepresentationId, Representation> representations,
+            Map<RepresentationId, Representation> representationsById,
             RepresentationId representationId,
             String sourceFile) {
-        Representation representation = representations.get(representationId);
+        Representation representation = representationsById.get(representationId);
         require(representation != null, "Unknown optimization representation: " + representationId);
         require(representation.sources().contains(sourceFile), "Optimization source file mismatch");
     }
 
     /** Builds ownership once so relations cannot silently cross representation boundaries. */
-    private Map<FragmentId, Representation> indexRepresentations(CompilationTrace trace, Set<String> identifiers) {
-        Map<FragmentId, Representation> owners = new HashMap<>();
+    private Map<FragmentId, Representation> indexRepresentations(CompilationTrace trace, Set<String> traceIds) {
+        Map<FragmentId, Representation> representationByFragment = new HashMap<>();
         for (Representation representation : trace.representations()) {
             require(
-                    identifiers.add(representation.id().value()),
+                    traceIds.add(representation.id().value()),
                     "Duplicate ID: " + representation.id().value());
             for (Fragment fragment : representation.fragments()) {
                 require(
-                        identifiers.add(fragment.id().value()),
+                        traceIds.add(fragment.id().value()),
                         "Duplicate ID: " + fragment.id().value());
-                owners.put(fragment.id(), representation);
+                representationByFragment.put(fragment.id(), representation);
             }
         }
-        return owners;
+        return representationByFragment;
     }
 
     /** Separates local containment from cross-representation transformations. */
     private void validateRelation(
-            Relation relation, Map<FragmentId, Representation> owners, Map<FragmentId, FragmentId> parents) {
+            Relation relation,
+            Map<FragmentId, Representation> representationByFragment,
+            Map<FragmentId, FragmentId> parentByFragment) {
         require(!relation.sources().isEmpty(), "Relation has no sources: " + relation.id());
         require(
                 !relation.targets().isEmpty() || relation.type() == RelationType.OPTIMIZED_TO,
                 "Relation has no targets: " + relation.id());
-        relation.sources().forEach(source -> require(owners.containsKey(source), "Unknown source: " + source));
-        relation.targets().forEach(target -> require(owners.containsKey(target), "Unknown target: " + target));
+        relation.sources()
+                .forEach(source -> require(representationByFragment.containsKey(source), "Unknown source: " + source));
+        relation.targets()
+                .forEach(target -> require(representationByFragment.containsKey(target), "Unknown target: " + target));
         if (relation.type() == RelationType.CONTAINS) {
-            validateContainment(relation, owners, parents);
+            validateContainment(relation, representationByFragment, parentByFragment);
             return;
         }
         for (FragmentId source : relation.sources()) {
             for (FragmentId target : relation.targets()) {
                 require(
-                        owners.get(source) != owners.get(target),
+                        representationByFragment.get(source) != representationByFragment.get(target),
                         "Transformation stays in one representation: " + relation.id());
             }
         }
@@ -146,40 +159,64 @@ public final class CompilationTraceValidationService {
 
     /** Each contained fragment has one direct parent in the same representation. */
     private void validateContainment(
-            Relation relation, Map<FragmentId, Representation> owners, Map<FragmentId, FragmentId> parents) {
+            Relation relation,
+            Map<FragmentId, Representation> representationByFragment,
+            Map<FragmentId, FragmentId> parentByFragment) {
         require(relation.sources().size() == 1, "CONTAINS needs one parent: " + relation.id());
         FragmentId parent = relation.sources().iterator().next();
         for (FragmentId child : relation.targets()) {
-            require(owners.get(parent) == owners.get(child), "CONTAINS crosses representations: " + relation.id());
+            require(
+                    representationByFragment.get(parent) == representationByFragment.get(child),
+                    "CONTAINS crosses representations: " + relation.id());
             require(!parent.equals(child), "Fragment contains itself: " + parent);
-            require(parents.putIfAbsent(child, parent) == null, "Repeated containment parent for: " + child);
+            require(parentByFragment.putIfAbsent(child, parent) == null, "Repeated containment parent for: " + child);
         }
     }
 
     /** Walking parent chains also catches cycles that do not start at a representation root. */
-    private void validateAcyclic(Map<FragmentId, FragmentId> parents) {
-        Set<FragmentId> checked = new HashSet<>();
-        for (FragmentId child : parents.keySet()) {
+    private void validateAcyclic(Map<FragmentId, FragmentId> parentByFragment) {
+        Set<FragmentId> checkedFragments = new HashSet<>();
+        for (FragmentId child : parentByFragment.keySet()) {
             Set<FragmentId> path = new HashSet<>();
             FragmentId ancestor = child;
-            while (ancestor != null && !checked.contains(ancestor)) {
+            while (ancestor != null && !checkedFragments.contains(ancestor)) {
                 require(path.add(ancestor), "Containment cycle at: " + ancestor);
-                ancestor = parents.get(ancestor);
+                ancestor = parentByFragment.get(ancestor);
             }
-            checked.addAll(path);
+            checkedFragments.addAll(path);
         }
     }
 
     /** Requires a complete local mapping and bounds every inclusive range by its actual text. */
-    private void validateText(Representation representation, TextContent text, Map<FragmentId, FragmentId> parents) {
+    private void validateText(
+            Representation representation, TextContent text, Map<FragmentId, FragmentId> parentByFragment) {
         Set<FragmentId> fragmentIds = fragmentIds(representation);
-        Map<FragmentId, List<TextRange>> ranges = new HashMap<>();
+        Map<FragmentId, List<TextRange>> rangesByFragment = indexTextRanges(fragmentIds, text);
+        Set<FragmentId> lineMappedFragments = validateLineMappings(fragmentIds, text);
+
+        // Each local fragment needs a text range or a line number.
+        Set<FragmentId> mappedFragments = new HashSet<>(rangesByFragment.keySet());
+        mappedFragments.addAll(lineMappedFragments);
+        require(mappedFragments.equals(fragmentIds), "Text fragments are missing mappings: " + representation.id());
+
+        // Only fragments with text ranges can constrain a child range.
+        for (FragmentId child : fragmentIds) {
+            FragmentId parent = parentByFragment.get(child);
+            if (parent != null && rangesByFragment.containsKey(parent) && rangesByFragment.containsKey(child)) {
+                validateContainedRanges(rangesByFragment.get(parent), rangesByFragment.get(child));
+            }
+        }
+    }
+
+    /** Indexes each local fragment's ranges and checks the inclusive offsets against the rendered text. */
+    private Map<FragmentId, List<TextRange>> indexTextRanges(Set<FragmentId> fragmentIds, TextContent text) {
+        Map<FragmentId, List<TextRange>> rangesByFragment = new HashMap<>();
         for (FragmentTextMapping mapping : text.fragmentTextMappings()) {
             require(
                     fragmentIds.contains(mapping.fragmentId()),
                     "Text mapping uses a foreign fragment: " + mapping.fragmentId());
             require(
-                    ranges.putIfAbsent(mapping.fragmentId(), mapping.ranges()) == null,
+                    rangesByFragment.putIfAbsent(mapping.fragmentId(), mapping.ranges()) == null,
                     "Repeated text mapping: " + mapping.fragmentId());
             require(!mapping.ranges().isEmpty(), "Text mapping has no ranges: " + mapping.fragmentId());
             mapping.ranges()
@@ -187,6 +224,11 @@ public final class CompilationTraceValidationService {
                             range.endOffset() < text.text().length(),
                             "Text range exceeds content: " + mapping.fragmentId()));
         }
+        return rangesByFragment;
+    }
+
+    /** Checks that each line mapping names a local fragment and a line in the rendered text. */
+    private Set<FragmentId> validateLineMappings(Set<FragmentId> fragmentIds, TextContent text) {
         Set<FragmentId> lineMappedFragments = new HashSet<>();
         int lineCount = text.text().split("\\r\\n|\\r|\\n", -1).length;
         for (FragmentLineNumberMapping lineMapping : text.lineNumberMappings()) {
@@ -200,15 +242,7 @@ public final class CompilationTraceValidationService {
                     lineMapping.lineNumber() >= 1 && lineMapping.lineNumber() <= lineCount,
                     "Line mapping exceeds content: " + lineMapping.fragmentId());
         }
-        Set<FragmentId> mappedFragments = new HashSet<>(ranges.keySet());
-        mappedFragments.addAll(lineMappedFragments);
-        require(mappedFragments.equals(fragmentIds), "Text fragments are missing mappings: " + representation.id());
-        for (FragmentId child : fragmentIds) {
-            FragmentId parent = parents.get(child);
-            if (parent != null && ranges.containsKey(parent) && ranges.containsKey(child)) {
-                validateContainedRanges(ranges.get(parent), ranges.get(child));
-            }
-        }
+        return lineMappedFragments;
     }
 
     /** Text containment must agree with the recorded character ranges. */
@@ -225,27 +259,37 @@ public final class CompilationTraceValidationService {
      * Checks that the representation's tree and CONTAINS relations have the same parents and
      * children.
      */
-    private void validateTree(Representation representation, TreeContent tree, Map<FragmentId, FragmentId> parents) {
+    private void validateTree(
+            Representation representation, TreeContent tree, Map<FragmentId, FragmentId> parentByFragment) {
         Set<FragmentId> fragmentIds = fragmentIds(representation);
-        Set<FragmentId> visited = new HashSet<>();
-        Map<FragmentId, FragmentId> treeParents = new HashMap<>();
-        for (TreeNode root : tree.roots()) validateTreeNode(root, fragmentIds, visited, treeParents);
-        require(visited.equals(fragmentIds), "Tree fragments are missing nodes: " + representation.id());
-        Map<FragmentId, FragmentId> relationParents = new HashMap<>();
-        fragmentIds.forEach(child -> {
-            if (parents.containsKey(child)) relationParents.put(child, parents.get(child));
-        });
-        require(treeParents.equals(relationParents), "Tree and CONTAINS disagree: " + representation.id());
+        Set<FragmentId> visitedFragments = new HashSet<>();
+        Map<FragmentId, FragmentId> treeParentByFragment = new HashMap<>();
+        for (TreeNode root : tree.roots()) {
+            validateTreeNode(root, fragmentIds, visitedFragments, treeParentByFragment);
+        }
+        require(visitedFragments.equals(fragmentIds), "Tree fragments are missing nodes: " + representation.id());
+        Map<FragmentId, FragmentId> relationParentByFragment = new HashMap<>();
+        for (FragmentId child : fragmentIds) {
+            if (parentByFragment.containsKey(child)) {
+                relationParentByFragment.put(child, parentByFragment.get(child));
+            }
+        }
+        require(
+                treeParentByFragment.equals(relationParentByFragment),
+                "Tree and CONTAINS disagree: " + representation.id());
     }
 
     /** Repeated IDs are rejected even if they appear in separate branches of the tree. */
     private void validateTreeNode(
-            TreeNode node, Set<FragmentId> fragmentIds, Set<FragmentId> visited, Map<FragmentId, FragmentId> parents) {
+            TreeNode node,
+            Set<FragmentId> fragmentIds,
+            Set<FragmentId> visitedFragments,
+            Map<FragmentId, FragmentId> parentByFragment) {
         require(fragmentIds.contains(node.fragmentId()), "Tree uses a foreign fragment: " + node.fragmentId());
-        require(visited.add(node.fragmentId()), "Repeated tree node: " + node.fragmentId());
+        require(visitedFragments.add(node.fragmentId()), "Repeated tree node: " + node.fragmentId());
         for (TreeNode child : node.children()) {
-            parents.put(child.fragmentId(), node.fragmentId());
-            validateTreeNode(child, fragmentIds, visited, parents);
+            parentByFragment.put(child.fragmentId(), node.fragmentId());
+            validateTreeNode(child, fragmentIds, visitedFragments, parentByFragment);
         }
     }
 
@@ -256,6 +300,8 @@ public final class CompilationTraceValidationService {
 
     /** Reports a failed graph invariant without returning a partially valid trace. */
     private void require(boolean condition, String message) {
-        if (!condition) throw new TraceValidationException(message);
+        if (!condition) {
+            throw new TraceValidationException(message);
+        }
     }
 }

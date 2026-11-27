@@ -1,7 +1,7 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import { validateCompilationTrace } from "../../domain/services/TraceValidator";
-import { CompilationTraceApiDtoSchema } from "../api/dto/CompilationTraceApiDto";
-import { CompilationTraceApiMapper } from "../api/mapper/CompilationTraceApiMapper";
+import { CompilationTraceApiDtoSchema } from "../contract/dto/CompilationTraceApiDto";
+import { CompilationTraceApiMapper } from "../contract/mapper/CompilationTraceApiMapper";
 
 /**
  * Service responsible for serializing and deserializing CompilationTraces.

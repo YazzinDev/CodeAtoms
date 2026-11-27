@@ -44,9 +44,8 @@ class PascalCompilationControllerTest {
         // Arrange
         String source = "program hello;\nbegin\n  writeln('Hello World');\nend.\n";
         PascalCompilationRequest request = pascalRequest("hello.pas", source);
-        String expectedJasmin = readLfText("/pascal/stups/test01_hello/test01_hello.j")
-                .stripTrailing()
-                .replace("\n", System.lineSeparator());
+        String expectedJasmin =
+                readLfText("/pascal/stups/test01_hello/test01_hello.j").stripTrailing();
 
         // Act
         MockHttpServletResponse response = submit(request);

@@ -45,7 +45,6 @@ import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome.Failure;
-import dev.yazzin.backend.shared.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.shared.domain.model.diagnostic.CompilerDiagnostic;
 import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticCategory;
 import dev.yazzin.backend.shared.domain.model.diagnostic.DiagnosticLocation;
@@ -53,7 +52,6 @@ import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.source.SourcePosition;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceContractFixtures;
 import java.util.EnumSet;
@@ -68,37 +66,38 @@ import org.mockito.InOrder;
 
 @DisplayName("Compilation use case with controlled program compilation")
 class CompilationServiceTest {
-    private final JackCompilerService compilerService = mock(JackCompilerService.class);
-    private final VmCompilerService vmCompiler = mock(VmCompilerService.class);
+    private final JackCompilerService jackCompilerService = mock(JackCompilerService.class);
+    private final VmCompilerService vmCompilerService = mock(VmCompilerService.class);
     private final AstOptimizationService astOptimizationService = mock(AstOptimizationService.class);
     private final JackTextRenderingService jackTextRenderingService = mock(JackTextRenderingService.class);
-    private final CompilationTraceAssemblyService assembly = mock(CompilationTraceAssemblyService.class);
-    private final CompilationTraceValidationService validation = mock(CompilationTraceValidationService.class);
-    private final HackCompilerService hack = mock(HackCompilerService.class);
-    private final VmProgram program = new VmProgram(List.of(), List.of());
-    private final BinaryCompilerService binary = mock(BinaryCompilerService.class);
+    private final CompilationTraceAssemblyService compilationTraceAssemblyService =
+            mock(CompilationTraceAssemblyService.class);
+    private final HackCompilerService hackCompilerService = mock(HackCompilerService.class);
+    private final VmProgram vmProgram = new VmProgram(List.of(), List.of());
+    private final BinaryCompilerService binaryCompilerService = mock(BinaryCompilerService.class);
     private final RenderedBinaryProgram renderedBinaryProgram =
             new RenderedBinaryProgram(List.of(), "", Map.of(), Map.of());
-    private final CompilationService service = new CompilationService(
-            compilerService,
-            vmCompiler,
+    private final CompilationService compilationService = new CompilationService(
+            jackCompilerService,
+            vmCompilerService,
             astOptimizationService,
             jackTextRenderingService,
-            hack,
-            binary,
-            assembly,
-            validation);
+            hackCompilerService,
+            binaryCompilerService,
+            compilationTraceAssemblyService);
 
     @BeforeEach
     void assemblyWithoutBootstrap() {
-        when(binary.compile(any(), any())).thenReturn(new BinaryCompilationResult.Success(renderedBinaryProgram));
+        when(binaryCompilerService.compile(any(), any()))
+                .thenReturn(new BinaryCompilationResult.Success(renderedBinaryProgram));
         when(astOptimizationService.optimize(any(), any(), any())).thenAnswer(invocation -> {
             List<ClassNode> checkedClassNodes = invocation.getArgument(0);
             return new AstOptimizationResult(checkedClassNodes);
         });
-        when(vmCompiler.compile(any(), any())).thenReturn(new PreparedVmProgram(program.modules(), false));
-        when(hack.hasCompleteMappings(any())).thenReturn(true);
-        when(hack.compile(any(), anyBoolean(), any(), any())).thenReturn(new RenderedHackProgram(List.of(), "", false));
+        when(vmCompilerService.compile(any(), any())).thenReturn(new PreparedVmProgram(vmProgram.modules(), false));
+        when(hackCompilerService.hasCompleteMappings(any())).thenReturn(true);
+        when(hackCompilerService.compile(any(), anyBoolean(), any(), any()))
+                .thenReturn(new RenderedHackProgram(List.of(), "", false));
     }
 
     @Test
@@ -123,11 +122,12 @@ class CompilationServiceTest {
                         Optional.of(new SourceSpan(18, 23)),
                         2,
                         5));
-        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+        when(jackCompilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(diagnostics));
 
         // Act
-        CompilationOutcome outcome = service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
+        CompilationOutcome outcome =
+                compilationService.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
 
         // Assert
         assertThat(outcome)
@@ -150,10 +150,15 @@ class CompilationServiceTest {
                                         "Broken.jack",
                                         Optional.of(new SourceSpan(18, 23)),
                                         Optional.of(new SourcePosition(2, 5))))))));
-        verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
-        verifyNoMoreInteractions(compilerService);
+        verify(jackCompilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
+        verifyNoMoreInteractions(jackCompilerService);
         verifyNoInteractions(
-                astOptimizationService, jackTextRenderingService, vmCompiler, hack, binary, assembly, validation);
+                astOptimizationService,
+                jackTextRenderingService,
+                vmCompilerService,
+                hackCompilerService,
+                binaryCompilerService,
+                compilationTraceAssemblyService);
     }
 
     @Test
@@ -177,38 +182,41 @@ class CompilationServiceTest {
         PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module(), rendered), true);
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
-        when(compilerService.compile(same(sources), any())).thenReturn(ast);
+        when(jackCompilerService.compile(same(sources), any())).thenReturn(ast);
         doReturn(optimizationResult).when(astOptimizationService).optimize(same(classes), any(), any());
         when(jackTextRenderingService.renderClasses(eq(List.of()), any())).thenReturn(renderedOptimizedJackClasses);
-        when(vmCompiler.compile(same(optimizationResult.finalClassNodes()), any()))
+        when(vmCompilerService.compile(same(optimizationResult.finalClassNodes()), any()))
                 .thenReturn(prepared);
-        when(hack.compile(same(prepared.modules()), eq(true), any(), any())).thenReturn(executable);
-        when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
+        when(hackCompilerService.compile(same(prepared.modules()), eq(true), any(), any()))
+                .thenReturn(executable);
+        when(compilationTraceAssemblyService.assemble(any(CollectedCompilation.class)))
+                .thenReturn(trace);
 
         // Act
-        CompilationOutcome result = service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
+        CompilationOutcome result =
+                compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
 
         // Assert
         ArgumentCaptor<CompilationObserver> observer = ArgumentCaptor.forClass(CompilationObserver.class);
         InOrder stages = inOrder(
-                compilerService,
+                jackCompilerService,
                 astOptimizationService,
                 jackTextRenderingService,
-                vmCompiler,
-                hack,
-                binary,
-                assembly,
-                validation);
-        stages.verify(compilerService).compile(same(sources), observer.capture());
+                vmCompilerService,
+                hackCompilerService,
+                binaryCompilerService,
+                compilationTraceAssemblyService);
+        stages.verify(jackCompilerService).compile(same(sources), observer.capture());
         stages.verify(astOptimizationService).optimize(same(classes), any(), same(observer.getValue()));
         stages.verify(jackTextRenderingService).renderClasses(eq(List.of()), same(observer.getValue()));
-        stages.verify(vmCompiler).compile(same(optimizationResult.finalClassNodes()), same(observer.getValue()));
-        stages.verify(hack).hasCompleteMappings(List.of());
-        stages.verify(hack).compile(same(prepared.modules()), eq(true), eq(List.of()), same(observer.getValue()));
-        stages.verify(binary).compile(same(executable), same(observer.getValue()));
+        stages.verify(vmCompilerService).compile(same(optimizationResult.finalClassNodes()), same(observer.getValue()));
+        stages.verify(hackCompilerService).hasCompleteMappings(List.of());
+        stages.verify(hackCompilerService)
+                .compile(same(prepared.modules()), eq(true), eq(List.of()), same(observer.getValue()));
+        stages.verify(binaryCompilerService).compile(same(executable), same(observer.getValue()));
         ArgumentCaptor<CollectedCompilation> collectedCompilationCaptor =
                 ArgumentCaptor.forClass(CollectedCompilation.class);
-        stages.verify(assembly).assemble(collectedCompilationCaptor.capture());
+        stages.verify(compilationTraceAssemblyService).assemble(collectedCompilationCaptor.capture());
         CollectedCompilation collectedCompilation = collectedCompilationCaptor.getValue();
         assertThat(collectedCompilation.sourceDocuments()).containsExactlyElementsOf(sources);
         assertThat(collectedCompilation.originalJackAst()).isSameAs(ast);
@@ -219,7 +227,6 @@ class CompilationServiceTest {
         assertThat(collectedCompilation.hackProgram()).get().isSameAs(executable);
         assertThat(collectedCompilation.binaryResult())
                 .contains(new BinaryCompilationResult.Success(renderedBinaryProgram));
-        stages.verify(validation).validate(same(trace));
         stages.verifyNoMoreInteractions();
         assertThat(result).isEqualTo(new CompilationOutcome.Success(trace, List.of()));
     }
@@ -231,18 +238,23 @@ class CompilationServiceTest {
         List<SourceDocument> sourceDocuments = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success checkedJackAst = new JackAstCompilationResult.Success(List.of());
         IllegalStateException optimizationFailure = new IllegalStateException("AST optimization failed");
-        when(compilerService.compile(same(sourceDocuments), any())).thenReturn(checkedJackAst);
+        when(jackCompilerService.compile(same(sourceDocuments), any())).thenReturn(checkedJackAst);
         doThrow(optimizationFailure)
                 .when(astOptimizationService)
                 .optimize(same(checkedJackAst.classes()), any(), any());
 
         // Act
         Throwable thrown = catchThrowable(
-                () -> service.compile(sourceDocuments, EnumSet.allOf(OptimizationRule.class), List.of()));
+                () -> compilationService.compile(sourceDocuments, EnumSet.allOf(OptimizationRule.class), List.of()));
 
         // Assert
         assertThat(thrown).isSameAs(optimizationFailure);
-        verifyNoInteractions(jackTextRenderingService, vmCompiler, hack, binary, assembly, validation);
+        verifyNoInteractions(
+                jackTextRenderingService,
+                vmCompilerService,
+                hackCompilerService,
+                binaryCompilerService,
+                compilationTraceAssemblyService);
     }
 
     @Test
@@ -252,16 +264,16 @@ class CompilationServiceTest {
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success ast = new JackAstCompilationResult.Success(List.of());
         IllegalStateException failure = new IllegalStateException("VM generation failed");
-        when(compilerService.compile(same(sources), any())).thenReturn(ast);
-        when(vmCompiler.compile(same(ast.classes()), any())).thenThrow(failure);
+        when(jackCompilerService.compile(same(sources), any())).thenReturn(ast);
+        when(vmCompilerService.compile(same(ast.classes()), any())).thenThrow(failure);
 
         // Act
-        Throwable thrown =
-                catchThrowable(() -> service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()));
+        Throwable thrown = catchThrowable(
+                () -> compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()));
 
         // Assert
         assertThat(thrown).isSameAs(failure);
-        verifyNoInteractions(hack, binary, assembly, validation);
+        verifyNoInteractions(hackCompilerService, binaryCompilerService, compilationTraceAssemblyService);
     }
 
     @Test
@@ -272,63 +284,44 @@ class CompilationServiceTest {
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
         HackAssemblyException failure = new HackAssemblyException("Duplicate Hack label.");
-        when(compilerService.compile(same(sources), any())).thenReturn(compiled);
+        when(jackCompilerService.compile(same(sources), any())).thenReturn(compiled);
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(vmProgram, CompilationObserver.NONE);
         PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module()), true);
-        when(vmCompiler.compile(same(compiled.classes()), any())).thenReturn(prepared);
-        when(hack.compile(same(prepared.modules()), eq(true), any(), any())).thenReturn(executable);
-        when(binary.compile(same(executable), any())).thenThrow(failure);
+        when(vmCompilerService.compile(same(compiled.classes()), any())).thenReturn(prepared);
+        when(hackCompilerService.compile(same(prepared.modules()), eq(true), any(), any()))
+                .thenReturn(executable);
+        when(binaryCompilerService.compile(same(executable), any())).thenThrow(failure);
 
         // Act
-        Throwable thrown =
-                catchThrowable(() -> service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()));
+        Throwable thrown = catchThrowable(
+                () -> compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()));
 
         // Assert
         assertThat(thrown).isSameAs(failure);
-        verifyNoInteractions(assembly, validation);
+        verifyNoInteractions(compilationTraceAssemblyService);
     }
 
     @Test
-    @DisplayName("CompilationService compiles binary output and validates the trace when bootstrap is disabled")
-    void returnsValidatedTrace() {
+    @DisplayName("CompilationService compiles binary output and returns the trace when bootstrap is disabled")
+    void returnsAssembledTrace() {
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
         JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
-        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
+        when(jackCompilerService.compile(same(sources), any(CompilationObserver.class)))
                 .thenReturn(compiled);
-        when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
+        when(compilationTraceAssemblyService.assemble(any(CollectedCompilation.class)))
+                .thenReturn(trace);
 
         // Act
-        CompilationOutcome outcome = service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
+        CompilationOutcome outcome =
+                compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
 
         // Assert
         assertThat(outcome).isEqualTo(new CompilationOutcome.Success(trace, List.of()));
-        verify(validation).validate(same(trace));
-        verify(compilerService).compile(same(sources), any(CompilationObserver.class));
-        verify(binary).compile(any(RenderedHackProgram.class), any(CompilationObserver.class));
-    }
-
-    @Test
-    @DisplayName("An invalid assembled trace propagates an internal failure instead of success")
-    void rejectsInvalidAssembledTrace() {
-        // Arrange
-        List<SourceDocument> sources = JackSourceTestFactory.twoClassProgram();
-        JackAstCompilationResult.Success compiled = new JackAstCompilationResult.Success(List.of());
-        CompilationTrace trace = TraceContractFixtures.assignmentTrace();
-        TraceValidationException invalidTrace = new TraceValidationException("Missing fragment");
-        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
-                .thenReturn(compiled);
-        when(assembly.assemble(any(CollectedCompilation.class))).thenReturn(trace);
-        doThrow(invalidTrace).when(validation).validate(trace);
-
-        // Act
-        Throwable failure =
-                catchThrowable(() -> service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of()));
-
-        // Assert
-        assertThat(failure).isSameAs(invalidTrace);
+        verify(jackCompilerService).compile(same(sources), any(CompilationObserver.class));
+        verify(binaryCompilerService).compile(any(RenderedHackProgram.class), any(CompilationObserver.class));
     }
 
     @Test
@@ -355,11 +348,12 @@ class CompilationServiceTest {
                 Optional.empty(),
                 1,
                 1);
-        when(compilerService.compile(same(sources), any(CompilationObserver.class)))
+        when(jackCompilerService.compile(same(sources), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(syntaxError, eofError)));
 
         // Act
-        CompilationOutcome outcome = service.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
+        CompilationOutcome outcome =
+                compilationService.compile(sources, EnumSet.allOf(OptimizationRule.class), List.of());
 
         // Assert
         assertThat(outcome)
@@ -380,9 +374,14 @@ class CompilationServiceTest {
                                 "Expected a class declaration",
                                 Optional.of(new DiagnosticLocation(
                                         "Empty.jack", Optional.empty(), Optional.of(new SourcePosition(1, 1))))))));
-        verify(compilerService).compile(same(sources), any(CompilationObserver.class));
-        verifyNoMoreInteractions(compilerService);
-        verifyNoInteractions(astOptimizationService, jackTextRenderingService, vmCompiler, hack, assembly, validation);
+        verify(jackCompilerService).compile(same(sources), any(CompilationObserver.class));
+        verifyNoMoreInteractions(jackCompilerService);
+        verifyNoInteractions(
+                astOptimizationService,
+                jackTextRenderingService,
+                vmCompilerService,
+                hackCompilerService,
+                compilationTraceAssemblyService);
     }
 
     @Test
@@ -392,12 +391,12 @@ class CompilationServiceTest {
         SourceDocument source =
                 new SourceDocument(JackSourceTestFactory.SOURCE_FILE_NAME, JackSourceTestFactory.assignment());
         IllegalStateException parserFailure = new IllegalStateException("Parser implementation failed");
-        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+        when(jackCompilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenThrow(parserFailure);
 
         // Act
         Throwable failure = catchThrowable(
-                () -> service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of()));
+                () -> compilationService.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of()));
 
         // Assert
         assertThat(failure).isSameAs(parserFailure);
@@ -417,11 +416,12 @@ class CompilationServiceTest {
                 Optional.of(new SourceSpan(44, 50)),
                 1,
                 45);
-        when(compilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
+        when(jackCompilerService.compile(eq(List.of(source)), any(CompilationObserver.class)))
                 .thenReturn(new JackAstCompilationResult.Failure(List.of(diagnostic)));
 
         // Act
-        CompilationOutcome result = service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
+        CompilationOutcome result =
+                compilationService.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
 
         // Assert
         assertThat(result)
@@ -434,6 +434,6 @@ class CompilationServiceTest {
                                 "Main.jack",
                                 Optional.of(new SourceSpan(44, 50)),
                                 Optional.of(new SourcePosition(1, 45))))))));
-        verify(compilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
+        verify(jackCompilerService).compile(eq(List.of(source)), any(CompilationObserver.class));
     }
 }

@@ -44,7 +44,7 @@ class PascalObservedCompilationTest {
                 typeChecker.getNodeTypes(),
                 typeChecker.getGlobalScope(),
                 parseTree.ID().getText());
-        String expectedJasmin = originalCodeGenerator.visit(parseTree).render();
+        String expectedJasmin = originalCodeGenerator.visit(parseTree).render().replace(System.lineSeparator(), "\n");
         PascalCompilationTraceObserver traceObserver = new PascalCompilationTraceObserver();
 
         // Act

@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.presentation.request;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.mapping.VmHackMappingDto;
 import dev.yazzin.backend.nand2tetris.presentation.dto.compiler.optimization.OptimizationRuleDto;
 import dev.yazzin.backend.shared.presentation.dto.compiler.source.CompilationSourceDto;
@@ -17,16 +18,19 @@ import java.util.Set;
 
 /** Groups the source documents of one program into a single compilation request. */
 public record CompilationRequest(
+        @JsonProperty("sources")
         @Schema(description = "Jack source documents compiled together. Document names must be unique.")
         @NotEmpty(message = "sources must contain at least one source")
         @Valid
         List<@NotNull(message = "sources must not contain null entries") CompilationSourceDto> sources,
 
+        @JsonProperty("enabledOptimizationRules")
         @Schema(
                 description =
                         "Enabled optimization rules. Omission enables all rules. An empty list disables optimization.")
         List<@NotNull OptimizationRuleDto> enabledOptimizationRules,
 
+        @JsonProperty("mappings")
         @Schema(description = "VM-to-Hack mappings. An incomplete set produces a trace through VM with a warning.")
         @Valid
         List<@NotNull VmHackMappingDto> mappings) {

@@ -4,7 +4,9 @@ import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
 // https://vite.dev/config/
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  base: mode === "browser" ? "./" : "/",
+  publicDir: mode === "browser" ? "../backend/build/public-browser" : "public",
   plugins: [
     react(),
     lezer(),
@@ -35,6 +37,7 @@ export default defineConfig({
     },
   ],
   build: {
+    outDir: mode === "browser" ? "dist-browser" : "dist-rest",
     license: { fileName: "licenses/dependencies.md" },
     rolldownOptions: {
       output: {
@@ -42,8 +45,8 @@ export default defineConfig({
       },
     },
   },
-  server: { proxy: { "/api": "http://127.0.0.1:8080" } },
+  server: { proxy: mode === "browser" ? undefined : { "/api": "http://127.0.0.1:8080" } },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
   },
-});
+}));

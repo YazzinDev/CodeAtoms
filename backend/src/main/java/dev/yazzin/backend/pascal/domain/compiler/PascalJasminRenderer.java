@@ -50,7 +50,9 @@ final class PascalJasminRenderer {
         StringWriter jasminOutput = new StringWriter();
         Interpreter interpreter =
                 new Interpreter(programTemplate.groupThatCreatedThisInstance, Locale.getDefault(), true);
-        interpreter.exec(new AutoIndentWriter(jasminOutput), new InstanceScope(null, programTemplate));
+        // Fixed line endings keep fragment offsets independent of the host platform.
+        AutoIndentWriter jasminWriter = new AutoIndentWriter(jasminOutput, "\n");
+        interpreter.exec(jasminWriter, new InstanceScope(null, programTemplate));
         String jasmin = jasminOutput.toString();
         List<PascalRenderedFragment> renderedFragments = renderedFragments(interpreter.getEvents(), jasmin);
         compilationObserver.jasminRendered(jasmin, renderedFragments);
@@ -64,12 +66,14 @@ final class PascalJasminRenderer {
         Map<InstanceScope, Integer> templateIndices = indexTemplateScopes(templateEvents);
         List<PascalRenderedFragment> fragments = createTemplateFragments(templateEvents, templateIndices);
 
-        // Attribute events identify smaller ranges inside the rendered blocks.
-        collectOperatorInstructions(events, templateIndices, fragments, jasmin); // Link operators to instructions,
-                                                                               // for example + to iadd.
-        collectParameterDescriptors(events, templateIndices, fragments); // Link parameters to signature types,
-                                                                         // for example integer to I.
-        removeSpecificSourceBlockMappings(fragments); // Highlight iadd instead of the whole expression for +.
+        // Attribute events link operators to instructions, for example + to iadd.
+        collectOperatorInstructions(events, templateIndices, fragments, jasmin);
+
+        // Link parameters to signature types, for example integer to I.
+        collectParameterDescriptors(events, templateIndices, fragments);
+
+        // Highlight the instruction for an operator within its enclosing expression.
+        removeSpecificSourceBlockMappings(fragments);
         return List.copyOf(fragments);
     }
 

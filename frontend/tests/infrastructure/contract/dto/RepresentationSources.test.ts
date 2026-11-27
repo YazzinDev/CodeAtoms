@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
-import { RepresentationApiMapper } from "../../../../src/infrastructure/api/mapper/RepresentationApiMapper";
+import { RepresentationApiDtoSchema } from "../../../../src/infrastructure/contract/dto/RepresentationApiDto";
+import { RepresentationApiMapper } from "../../../../src/infrastructure/contract/mapper/RepresentationApiMapper";
 import { checkCompilationTrace } from "../../../../src/domain/services/TraceValidator";
-import type { RepresentationApiDto } from "../../../../src/infrastructure/api/dto/RepresentationApiDto";
+import type { RepresentationApiDto } from "../../../../src/infrastructure/contract/dto/RepresentationApiDto";
 
 const sharedRepresentation: RepresentationApiDto = {
   id: "PROGRAM_BINARY",

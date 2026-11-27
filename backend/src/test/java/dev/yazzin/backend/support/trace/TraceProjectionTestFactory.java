@@ -23,7 +23,6 @@ import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramAssemblyService
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramPreparationService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
-import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 
 /** Creates a CompilationService with real compiler and trace services for tests, without starting Spring. */
 public final class TraceProjectionTestFactory {
@@ -31,27 +30,27 @@ public final class TraceProjectionTestFactory {
 
     /** Returns the configured compilation service. Each compile call creates its own trace observer. */
     public static CompilationService service() {
-        JackCompiler astCompiler =
+        JackCompiler jackCompiler =
                 new JackCompiler(new JackSourceParser(), new JackSemanticAnalyzer(), new JackAstBuilder());
-        JackCompilerService compiler = new JackCompilerService(astCompiler);
-        CompilationTraceAssemblyService assembly = assemblyService();
-        VmProgramPreparationService preparation = new VmProgramPreparationService(
+        JackCompilerService jackCompilerService = new JackCompilerService(jackCompiler);
+        CompilationTraceAssemblyService compilationTraceAssemblyService = assemblyService();
+        VmProgramPreparationService vmProgramPreparationService = new VmProgramPreparationService(
                 new VmProgramAssemblyService(new OsVmModuleLoader().loadModules()),
                 new VmLibrarySelectionService(),
                 new VmTextRenderingService(),
                 new VmBootstrapService(new VmTextRenderingService()));
-        HackCompilerService hack = new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
-        BinaryCompilerService binary =
+        HackCompilerService hackCompilerService =
+                new HackCompilerService(new HackCompiler(), new HackTextRenderingService());
+        BinaryCompilerService binaryCompilerService =
                 new BinaryCompilerService(new BinaryCompiler(), new BinaryTextRenderingService());
         return new CompilationService(
-                compiler,
-                new VmCompilerService(new VmCompiler(), new VmTextRenderingService(), preparation),
+                jackCompilerService,
+                new VmCompilerService(new VmCompiler(), new VmTextRenderingService(), vmProgramPreparationService),
                 new AstOptimizationService(),
                 new JackTextRenderingService(),
-                hack,
-                binary,
-                assembly,
-                new CompilationTraceValidationService());
+                hackCompilerService,
+                binaryCompilerService,
+                compilationTraceAssemblyService);
     }
 
     /** Uses real projections so assembly tests observe representation data instead of collaborator calls. */

@@ -1,8 +1,8 @@
 package dev.yazzin.backend.shared.domain.exception.trace;
 
-/** Stops export when collected fragments cannot form a consistent trace. */
+/** Reports a broken graph invariant in a compiled trace under test. */
 public final class TraceValidationException extends RuntimeException {
-    /** Keeps the failed invariant available for server logs and tests. */
+    /** Identifies the invariant that failed. */
     public TraceValidationException(String message) {
         super(message);
     }
