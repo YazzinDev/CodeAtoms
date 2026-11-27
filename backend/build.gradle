@@ -153,7 +153,7 @@ tasks.named('compileJava') {
 def backendSources = tasks.register('backendSources', Zip) {
 	archiveFileName = 'sources.zip'
 	destinationDirectory = layout.buildDirectory.dir('emulator-sources')
-	from('../LICENSE', '../THIRD_PARTY_NOTICES.md', '../requirements.md')
+	from('../LICENSE', '../THIRD_PARTY_NOTICES.md', '../README.md')
 	into('backend') {
 		from(projectDir) {
 			include 'build.gradle', 'settings.gradle', 'licenses/**', 'gradlew', 'gradlew.bat', 'gradle/**', 'src/main/**'
