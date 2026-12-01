@@ -6,6 +6,7 @@ import { buildGraphIndices } from "../../domain/services/GraphIndexBuilder";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
+import { findFragmentRelations } from "../../domain/services/GraphNavigation";
 
 export interface OptimizationComparison {
   readonly beforeRepresentations: readonly Representation[];
@@ -83,11 +84,7 @@ function includeMappedFragments(
 
 /** Follows mappings in either direction to find the same change in other views. */
 function findMappedFragmentIds(fragmentId: FragmentId, graphIndices: GraphIndices): FragmentId[] {
-  const relations = [
-    ...(graphIndices.incomingRelations.get(fragmentId) ?? []),
-    ...(graphIndices.outgoingRelations.get(fragmentId) ?? []),
-  ];
-  return relations
+  return findFragmentRelations(fragmentId, graphIndices)
     .filter((relation) => relation.type === RelationType.MAPS_TO)
     .flatMap((relation) => [...relation.sources, ...relation.targets]);
 }
@@ -104,14 +101,14 @@ export function scopeOptimizationGraph(
       representation.fragments.map((fragment) => fragment.id),
     ),
   );
-  // Follow only the fragments in this step when preparing all comparisons for a large program.
-  const outgoingRelations = new Set<Relation>();
+  // Follow only relations indexed by fragments in the comparison.
+  const comparisonRelations = new Set<Relation>();
   for (const fragmentId of comparisonRepresentationFragmentIds) {
-    for (const relation of graphIndices.outgoingRelations.get(fragmentId) ?? []) {
-      outgoingRelations.add(relation);
+    for (const relation of findFragmentRelations(fragmentId, graphIndices)) {
+      comparisonRelations.add(relation);
     }
   }
-  const relations = [...outgoingRelations].filter((relation) =>
+  const relations = [...comparisonRelations].filter((relation) =>
     [...relation.sources, ...relation.targets].every((fragmentId) =>
       comparisonRepresentationFragmentIds.has(fragmentId),
     ),

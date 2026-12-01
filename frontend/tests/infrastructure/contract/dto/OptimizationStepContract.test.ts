@@ -134,6 +134,42 @@ describe("Optimization step contract", () => {
     expect(restored).toEqual(trace);
   });
 
+  it("loads an insertion whose targets belong to the after state", () => {
+    // Arrange
+    const trace = traceWithOptimization();
+    const insertionTrace = {
+      ...trace,
+      relations: [{ ...trace.relations[0], sources: new Set<string>() }],
+    };
+
+    // Act
+    const restoredTrace = deserializeCompilationTrace(serializeCompilationTrace(insertionTrace));
+
+    // Assert
+    expect(restoredTrace).toEqual(insertionTrace);
+  });
+
+  it("rejects an optimization relation with no endpoints", () => {
+    // Arrange
+    const trace = traceWithOptimization();
+    const emptyRelation = {
+      ...trace.relations[0],
+      sources: new Set<string>(),
+      targets: new Set<string>(),
+    };
+
+    // Act
+    const validation = checkCompilationTrace({ ...trace, relations: [emptyRelation] });
+
+    // Assert
+    expect(validation.errors).toEqual([
+      expect.objectContaining({
+        code: "EMPTY_OPTIMIZATION_RELATION",
+        entityId: step.changeRelationId,
+      }),
+    ]);
+  });
+
   it("accepts empty targets for a removal", () => {
     // Arrange
     const trace = traceWithOptimization();

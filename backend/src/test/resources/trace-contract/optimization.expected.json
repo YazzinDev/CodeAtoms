@@ -68,6 +68,11 @@
                 "fragmentId": "NEW_RIGHT",
                 "label": "New right",
                 "children": []
+              },
+              {
+                "fragmentId": "INSERTED",
+                "label": "Inserted",
+                "children": []
               }
             ]
           }
@@ -85,6 +90,10 @@
         {
           "id": "NEW_RIGHT",
           "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "INSERTED",
+          "type": "LET_STATEMENT_NODE"
         }
       ]
     }
@@ -109,6 +118,7 @@
         "AFTER"
       ],
       "targets": [
+        "INSERTED",
         "NEW_LEFT",
         "NEW_RIGHT"
       ]
@@ -142,6 +152,14 @@
         "REMOVED"
       ],
       "targets": []
+    },
+    {
+      "id": "INSERTION",
+      "type": "OPTIMIZED_TO",
+      "sources": [],
+      "targets": [
+        "INSERTED"
+      ]
     }
   ]
 }

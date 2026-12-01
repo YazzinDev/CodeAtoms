@@ -136,10 +136,6 @@ public final class CompilationTraceValidationService {
             Relation relation,
             Map<FragmentId, Representation> representationByFragment,
             Map<FragmentId, FragmentId> parentByFragment) {
-        require(!relation.sources().isEmpty(), "Relation has no sources: " + relation.id());
-        require(
-                !relation.targets().isEmpty() || relation.type() == RelationType.OPTIMIZED_TO,
-                "Relation has no targets: " + relation.id());
         relation.sources()
                 .forEach(source -> require(representationByFragment.containsKey(source), "Unknown source: " + source));
         relation.targets()

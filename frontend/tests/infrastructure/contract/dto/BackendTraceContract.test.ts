@@ -175,7 +175,7 @@ describe("Java backend trace contract", () => {
     expect(graphIndices.parentByFragmentId.get("V_LEFT")).toBe("V_EXPR");
   });
 
-  it("restores many-to-many sets and empty elimination targets", () => {
+  it("restores many-to-many replacements, removals and insertions", () => {
     // Arrange
     // This fixture specifies relation shapes without a complete optimization history.
     const dto = CompilationTraceApiDtoSchema.parse(JSON.parse(traceEdgeCasesJson));
@@ -189,6 +189,10 @@ describe("Java backend trace contract", () => {
       (candidateRelation): boolean => candidateRelation.id === "ELIMINATION",
     );
 
+    const insertionRelation = edgeCaseTrace.relations.find(
+      (candidateRelation): boolean => candidateRelation.id === "INSERTION",
+    );
+
     const serialized = JSON.parse(serializeCompilationTrace(edgeCaseTrace));
 
     // Assert
@@ -196,6 +200,12 @@ describe("Java backend trace contract", () => {
     expect(optimizationRelation?.targets).toEqual(new Set(["NEW_LEFT", "NEW_RIGHT"]));
     expect(eliminationRelation?.type).toBe(RelationType.OPTIMIZED_TO);
     expect(eliminationRelation?.targets).toEqual(new Set());
+    expect(insertionRelation).toEqual({
+      id: "INSERTION",
+      type: RelationType.OPTIMIZED_TO,
+      sources: new Set(),
+      targets: new Set(["INSERTED"]),
+    });
     expect(serialized).toEqual(JSON.parse(traceEdgeCasesJson));
   });
 

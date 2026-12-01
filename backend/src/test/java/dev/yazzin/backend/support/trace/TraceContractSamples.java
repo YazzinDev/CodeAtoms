@@ -21,6 +21,8 @@ public final class TraceContractSamples {
     public static final RelationId JACK_CONTAINMENT = new RelationId("J_BLOCK_CONTAINS");
     public static final RelationId MANY_TO_MANY_OPTIMIZATION = new RelationId("MANY_TO_MANY");
     public static final RelationId ELIMINATION = new RelationId("ELIMINATION");
+    public static final RelationId INSERTION = new RelationId("INSERTION");
+    public static final FragmentId INSERTED_FRAGMENT = new FragmentId("INSERTED");
     public static final int ILLUSTRATIVE_SOURCE_LINE = 1;
 
     private TraceContractSamples() {}

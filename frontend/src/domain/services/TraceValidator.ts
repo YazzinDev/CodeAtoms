@@ -21,6 +21,7 @@ export const ValidationErrorCode = {
   CYCLIC_CONTAINMENT_HIERARCHY: "CYCLIC_CONTAINMENT_HIERARCHY",
   EMPTY_RELATION_SOURCES: "EMPTY_RELATION_SOURCES",
   EMPTY_RELATION_TARGETS: "EMPTY_RELATION_TARGETS",
+  EMPTY_OPTIMIZATION_RELATION: "EMPTY_OPTIMIZATION_RELATION",
   SELF_TRANSFORMATION: "SELF_TRANSFORMATION",
   UNKNOWN_RELATION_SOURCE: "UNKNOWN_RELATION_SOURCE",
   UNKNOWN_RELATION_TARGET: "UNKNOWN_RELATION_TARGET",
@@ -148,8 +149,18 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
 
   // Relation structural rules and referential integrity
   for (const relation of trace.relations) {
-    // Rejects relations that lack source fragments.
-    if (relation.sources.size === 0) {
+    const isOptimization = relation.type === RelationType.OPTIMIZED_TO;
+    // An insertion or removal must have fragments on the side where the change occurs.
+    if (isOptimization && relation.sources.size === 0 && relation.targets.size === 0) {
+      errors.push({
+        code: ValidationErrorCode.EMPTY_OPTIMIZATION_RELATION,
+        message: `Optimization relation '${relation.id}' has neither source nor target fragments.`,
+        entityId: relation.id,
+      });
+    }
+
+    // Mapping and containment need source fragments.
+    if (!isOptimization && relation.sources.size === 0) {
       errors.push({
         code: ValidationErrorCode.EMPTY_RELATION_SOURCES,
         message: `Relation '${relation.id}' has no source fragments.`,
@@ -175,15 +186,12 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
           entityId: relation.id,
         });
       }
-    } else if (relation.type !== RelationType.OPTIMIZED_TO) {
-      // Requires at least one target fragment for all relations, permitting zero targets only for dead-code elimination in OPTIMIZED_TO.
-      if (relation.targets.size === 0) {
-        errors.push({
-          code: ValidationErrorCode.EMPTY_RELATION_TARGETS,
-          message: `Relation '${relation.id}' of type '${relation.type}' must have at least one target fragment.`,
-          entityId: relation.id,
-        });
-      }
+    } else if (!isOptimization && relation.targets.size === 0) {
+      errors.push({
+        code: ValidationErrorCode.EMPTY_RELATION_TARGETS,
+        message: `Relation '${relation.id}' of type '${relation.type}' must have at least one target fragment.`,
+        entityId: relation.id,
+      });
     }
 
     // Verifies that referenced source fragments exist in the declared fragment registry.

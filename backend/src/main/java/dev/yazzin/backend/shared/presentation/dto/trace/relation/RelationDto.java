@@ -12,10 +12,16 @@ public record RelationDto(
         @Schema(description = "Relationship between fragments", example = "MAPS_TO") @NotNull
         String type,
 
-        @Schema(description = "Source fragment identifiers", example = "[\"J_0\"]") @NotNull @Valid
+        @Schema(
+                description = "Source fragment identifiers. Empty for an optimization insertion.",
+                example = "[\"J_0\"]")
+        @NotNull
+        @Valid
         List<@NotNull String> sources,
 
-        @Schema(description = "Target fragment identifiers", example = "[\"A_1\"]") @NotNull @Valid
+        @Schema(description = "Target fragment identifiers. Empty for an optimization removal.", example = "[\"A_1\"]")
+        @NotNull
+        @Valid
         List<@NotNull String> targets) {
     public RelationDto {
         sources = List.copyOf(sources);

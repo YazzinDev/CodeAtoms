@@ -121,6 +121,34 @@ describe("Optimization comparison", () => {
     ).toEqual([]);
   });
 
+  it("marks the after side and retains the incoming relation for an insertion", () => {
+    // Arrange
+    const trace = optimizationStatesTrace();
+    const step = trace.optimizationSteps[0];
+    const changeRelation = trace.relations.find(
+      (relation) => relation.id === step.changeRelationId,
+    )!;
+    const insertion = { ...changeRelation, sources: new Set<string>() };
+    const insertionTrace = {
+      ...trace,
+      relations: trace.relations.map((relation) =>
+        relation === changeRelation ? insertion : relation,
+      ),
+    };
+    const graphIndices = buildGraphIndices(insertionTrace);
+
+    // Act
+    const comparison = resolveOptimizationComparison(insertionTrace, step, graphIndices);
+    const scoped = scopeOptimizationGraph(graphIndices, comparison);
+
+    // Assert
+    expect(comparison.beforeFragments).toEqual(new Set());
+    for (const target of insertion.targets) {
+      expect(comparison.afterFragments).toContain(target);
+      expect(scoped.incomingRelations.get(target)).toContain(insertion);
+    }
+  });
+
   it("restricts selection to the chosen four representations", () => {
     // Arrange
     const trace = controlFlowTrace();

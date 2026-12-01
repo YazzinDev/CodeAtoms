@@ -79,7 +79,7 @@ public final class TraceContractFixtures {
         return load(CONTRACT_RESOURCE_DIRECTORY + "assignment.input.json");
     }
 
-    /** Supplies n:m mapping with unsorted input IDs, an elimination. */
+    /** Supplies a many-to-many replacement with unsorted endpoint IDs, a removal and an insertion. */
     public static CompilationTrace optimizationTrace() {
         return load(CONTRACT_RESOURCE_DIRECTORY + "optimization.input.json");
     }

@@ -131,7 +131,7 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("DTO validation allows empty optimization targets")
+    @DisplayName("DTO validation accepts optimization insertions and removals")
     void optimizationTracePassesDtoValidation() {
         // Arrange
         CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.optimizationTrace());
@@ -188,7 +188,7 @@ class CompilationTraceContractTest {
     }
 
     @Test
-    @DisplayName("CompilationTraceDto serializes sorted relation endpoint IDs and empty optimization targets")
+    @DisplayName("CompilationTraceDto serializes sorted and empty optimization endpoints")
     void serializesOptimizationRelationsWithoutLosingEndpoints() {
         // Arrange
         CompilationTraceDto traceDto = traceMapper.toApiDto(TraceContractFixtures.optimizationTrace());
@@ -202,7 +202,8 @@ class CompilationTraceContractTest {
                         MANY_TO_MANY_OPTIMIZATION,
                         List.of(RIGHT_OPERAND, LEFT_OPERAND),
                         List.of(OPTIMIZED_RIGHT_OPERAND, OPTIMIZED_LEFT_OPERAND))
-                .hasEmptyTargets(ELIMINATION);
+                .hasEmptyTargets(ELIMINATION)
+                .hasSortedRelationEndpoints(INSERTION, List.of(), List.of(INSERTED_FRAGMENT));
     }
 
     @Test
