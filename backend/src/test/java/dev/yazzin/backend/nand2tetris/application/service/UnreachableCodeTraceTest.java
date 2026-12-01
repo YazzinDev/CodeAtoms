@@ -68,7 +68,7 @@ class UnreachableCodeTraceTest {
                 .hasSize(2)
                 .allMatch(id -> fragmentIds(astStates.get(3), AstFragmentType.LET_STATEMENT_NODE)
                         .contains(id));
-        assertThat(trace.optimizationSteps().get(2).relationId())
+        assertThat(trace.optimizationSteps().get(2).changeRelationId())
                 .isEqualTo(optimizations.get(2).id());
         assertThat(trace.optimizationSteps().get(2).beforeRepresentationIds().get(1))
                 .isEqualTo(astStates.get(2).id());

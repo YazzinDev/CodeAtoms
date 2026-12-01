@@ -58,7 +58,7 @@ class UnusedVariableTraceTest {
                         "call LocalSlots.effect 0\npop local 1",
                         "push local 0\nreturn");
         assertThat(trace.relations())
-                .filteredOn(relation -> relation.id().equals(removal.relationId()))
+                .filteredOn(relation -> relation.id().equals(removal.changeRelationId()))
                 .singleElement()
                 .satisfies(relation -> {
                     assertThat(relation.type()).isEqualTo(RelationType.OPTIMIZED_TO);

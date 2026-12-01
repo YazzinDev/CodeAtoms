@@ -20023,7 +20023,7 @@
         "sourceFile": "Main.jack",
         "beforeRepresentationIds": ["JACK_0", "AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
-        "relationId": "R_58"
+        "changeRelationId": "R_58"
       },
       {
         "rule": "CONSTANT_FOLDING",
@@ -20031,7 +20031,7 @@
         "sourceFile": "Main.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
-        "relationId": "R_67"
+        "changeRelationId": "R_67"
       }
     ]
   },

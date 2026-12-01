@@ -89,7 +89,7 @@ public final class CompilationTraceAssemblyService {
         Map<Integer, Integer> nextOptimizationStateIndexBySourceIndex = new HashMap<>();
 
         // Match relations by the exact optimizer step observed during compilation.
-        Map<AstOptimizationStep, RelationId> relationIdByStep = indexOptimizationRelations(collectedCompilation);
+        Map<AstOptimizationStep, RelationId> changeRelationIdByStep = indexOptimizationRelations(collectedCompilation);
         for (AstOptimizationStep step :
                 collectedCompilation.astOptimizationResult().steps()) {
             // Match the optimized class to its submitted source file.
@@ -99,13 +99,13 @@ public final class CompilationTraceAssemblyService {
             int stateIndex = nextOptimizationStateIndexBySourceIndex.getOrDefault(sourceIndex, 0);
 
             // A missing relation would leave the step disconnected from its AST change.
-            RelationId relationId = relationIdByStep.get(step);
-            if (relationId == null) {
+            RelationId changeRelationId = changeRelationIdByStep.get(step);
+            if (changeRelationId == null) {
                 throw new IllegalStateException("Optimization step has no observed relation");
             }
             // Add the step with its source, before and after states, and observed relation.
             optimizationSteps.add(
-                    projectOptimizationStep(collectedCompilation, step, sourceIndex, stateIndex, relationId));
+                    projectOptimizationStep(collectedCompilation, step, sourceIndex, stateIndex, changeRelationId));
 
             // The next step for this source starts from the state just projected.
             nextOptimizationStateIndexBySourceIndex.put(sourceIndex, stateIndex + 1);
@@ -116,12 +116,12 @@ public final class CompilationTraceAssemblyService {
     /** Matches each observed relation to the exact optimizer step that produced it. */
     private Map<AstOptimizationStep, RelationId> indexOptimizationRelations(CollectedCompilation collectedCompilation) {
         // Object identity keeps equal-looking steps from sharing a relation.
-        Map<AstOptimizationStep, RelationId> relationIdByStep = new IdentityHashMap<>();
+        Map<AstOptimizationStep, RelationId> changeRelationIdByStep = new IdentityHashMap<>();
         for (ObservedOptimizationRelation observation :
                 collectedCompilation.observations().optimizationRelations()) {
-            relationIdByStep.putIfAbsent(observation.optimizationStep(), observation.relationId());
+            changeRelationIdByStep.putIfAbsent(observation.optimizationStep(), observation.changeRelationId());
         }
-        return relationIdByStep;
+        return changeRelationIdByStep;
     }
 
     /** Resolves the submitted source from the optimizer's class identity. */
@@ -144,7 +144,7 @@ public final class CompilationTraceAssemblyService {
             AstOptimizationStep step,
             int sourceIndex,
             int stateIndex,
-            RelationId relationId) {
+            RelationId changeRelationId) {
         RepresentationId beforeAst = stateIndex == 0
                 ? sourceRepresentationId(JackCompilationStages.AST, sourceIndex)
                 : optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex - 1);
@@ -159,7 +159,7 @@ public final class CompilationTraceAssemblyService {
                 List.of(
                         optimizationRepresentationId(JackCompilationStages.OPTIMIZED_JACK, sourceIndex, stateIndex),
                         optimizationRepresentationId(JackCompilationStages.OPTIMIZED_AST, sourceIndex, stateIndex)),
-                relationId);
+                changeRelationId);
     }
 
     /** Keeps source, support VM and machine representations in their established trace order. */

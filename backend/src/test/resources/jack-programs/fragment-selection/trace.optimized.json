@@ -10888,7 +10888,7 @@
       "sourceFile": "Example.jack",
       "beforeRepresentationIds": ["JACK_0", "AST_0"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
-      "relationId": "R_345"
+      "changeRelationId": "R_345"
     }
   ]
 }

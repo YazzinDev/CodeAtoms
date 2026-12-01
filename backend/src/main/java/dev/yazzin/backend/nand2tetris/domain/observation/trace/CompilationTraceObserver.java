@@ -129,8 +129,8 @@ public final class CompilationTraceObserver implements CompilationObserver {
                             previousIds.get(correspondence.originalNode()),
                             nextIds.get(correspondence.resultingNode()));
                 }
-                RelationId optimizationRelationId = relateOptimization(step.rewrite(), previousIds, nextIds);
-                optimizationRelations.add(new ObservedOptimizationRelation(step, optimizationRelationId));
+                RelationId changeRelationId = relateOptimization(step.rewrite(), previousIds, nextIds);
+                optimizationRelations.add(new ObservedOptimizationRelation(step, changeRelationId));
                 previousIds = nextIds;
             }
             finalIds.putAll(previousIds);

@@ -21,7 +21,7 @@ const step: OptimizationStep = {
   sourceFile: "Main.jack",
   beforeRepresentationIds: ["JACK_0", "AST_0"],
   afterRepresentationIds: ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
-  relationId: "R_0",
+  changeRelationId: "R_0",
 };
 
 /** Creates the four representations for one real fragment replacement. */
@@ -186,7 +186,7 @@ describe("Optimization step contract", () => {
 
   it.each([
     { scenario: "foreign source file", override: { sourceFile: "Other.jack" } },
-    { scenario: "missing relation", override: { relationId: "missing" } },
+    { scenario: "missing relation", override: { changeRelationId: "missing" } },
     { scenario: "unknown representation", override: { beforeRepresentationIds: ["missing"] } },
     {
       scenario: "duplicate representation",

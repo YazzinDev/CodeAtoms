@@ -22,7 +22,7 @@ public record OptimizationStepDto(
         @NotBlank String sourceFile,
         @NotEmpty List<@NotBlank String> beforeRepresentationIds,
         @NotEmpty List<@NotBlank String> afterRepresentationIds,
-        @NotBlank String relationId) {
+        @NotBlank String changeRelationId) {
     public OptimizationStepDto {
         beforeRepresentationIds = List.copyOf(beforeRepresentationIds);
         afterRepresentationIds = List.copyOf(afterRepresentationIds);

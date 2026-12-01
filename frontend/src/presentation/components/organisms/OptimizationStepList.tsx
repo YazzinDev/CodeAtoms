@@ -6,26 +6,26 @@ import "./OptimizationStepList.css";
 
 interface OptimizationStepListProps {
   readonly optimizationSteps: readonly OptimizationStep[];
-  readonly selectedRelationId: string;
-  readonly onSelectOptimizationStep: (relationId: string) => void;
+  readonly selectedChangeRelationId: string;
+  readonly onSelectOptimizationStep: (changeRelationId: string) => void;
 }
 
 /** Keeps the steps of one source file available while comparing their changes. */
 export function OptimizationStepList({
   optimizationSteps,
-  selectedRelationId,
+  selectedChangeRelationId,
   onSelectOptimizationStep,
 }: OptimizationStepListProps) {
   const stepListId = useId();
   const hintId = useId();
   const selectedStepIndex = optimizationSteps.findIndex(
-    (optimizationStep) => optimizationStep.relationId === selectedRelationId,
+    (optimizationStep) => optimizationStep.changeRelationId === selectedChangeRelationId,
   );
 
   const { listboxRef, selectWithPointer, handleListboxKeyDown } = useListboxNavigation(
     selectedStepIndex,
     optimizationSteps.length,
-    (stepIndex) => onSelectOptimizationStep(optimizationSteps[stepIndex].relationId),
+    (stepIndex) => onSelectOptimizationStep(optimizationSteps[stepIndex].changeRelationId),
   );
 
   return (
@@ -43,11 +43,11 @@ export function OptimizationStepList({
       >
         {optimizationSteps.map((optimizationStep, stepIndex) => (
           <OptimizationStepOption
-            key={optimizationStep.relationId}
+            key={optimizationStep.changeRelationId}
             optimizationStep={optimizationStep}
             stepNumber={stepIndex + 1}
             optionId={`${stepListId}-step-${stepIndex}`}
-            isSelected={optimizationStep.relationId === selectedRelationId}
+            isSelected={optimizationStep.changeRelationId === selectedChangeRelationId}
             onSelectOptimizationStep={() => selectWithPointer(stepIndex)}
           />
         ))}

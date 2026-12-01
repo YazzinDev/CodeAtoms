@@ -10,7 +10,7 @@ export const OptimizationStepDbMapper = {
       sourceFile: storedStep.sourceFile,
       beforeRepresentationIds: [...storedStep.beforeRepresentationIds],
       afterRepresentationIds: [...storedStep.afterRepresentationIds],
-      relationId: storedStep.relationId,
+      changeRelationId: storedStep.changeRelationId,
     };
   },
   toDbDto(optimizationStep: OptimizationStep): OptimizationStepDbDto {
@@ -20,7 +20,7 @@ export const OptimizationStepDbMapper = {
       sourceFile: optimizationStep.sourceFile,
       beforeRepresentationIds: [...optimizationStep.beforeRepresentationIds],
       afterRepresentationIds: [...optimizationStep.afterRepresentationIds],
-      relationId: optimizationStep.relationId,
+      changeRelationId: optimizationStep.changeRelationId,
     };
   },
 };

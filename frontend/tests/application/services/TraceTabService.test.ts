@@ -273,7 +273,7 @@ describe("Main view optimization states", () => {
       const graphIndices = buildGraphIndices(trace);
       const secondStep = trace.optimizationSteps[1];
       const secondRelation = trace.relations.find(
-        (relation) => relation.id === secondStep.relationId,
+        (relation) => relation.id === secondStep.changeRelationId,
       )!;
       const intermediateFragmentId = [...secondRelation.sources][0];
       const finalFragmentId = [...secondRelation.targets][0];

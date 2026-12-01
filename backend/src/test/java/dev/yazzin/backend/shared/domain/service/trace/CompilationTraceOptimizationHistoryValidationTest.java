@@ -40,7 +40,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 secondStep.sourceFile(),
                 secondStep.beforeRepresentationIds().reversed(),
                 secondStep.afterRepresentationIds(),
-                secondStep.relationId());
+                secondStep.changeRelationId());
         List<OptimizationStep> steps = new ArrayList<>(trace.optimizationSteps());
         steps.set(1, reorderedStep);
         CompilationTrace reorderedTrace = new CompilationTrace(trace.representations(), trace.relations(), steps);
@@ -66,7 +66,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 step.sourceFile(),
                 List.of(repeatedId, repeatedId),
                 step.afterRepresentationIds(),
-                step.relationId()));
+                step.changeRelationId()));
 
         // Assert
         assertThat(failure).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("distinct");
@@ -92,7 +92,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 firstStep.sourceFile(),
                 beforeRepresentationIds,
                 List.of(firstStep.afterRepresentationIds().getLast()),
-                firstStep.relationId());
+                firstStep.changeRelationId());
         List<Representation> customRepresentations = trace.representations().stream()
                 .map(representation -> new Representation(
                         representation.id(),
@@ -103,7 +103,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
                 .toList();
         List<Relation> relations = trace.relations().stream()
                 .filter(relation -> relation.type() != RelationType.OPTIMIZED_TO
-                        || relation.id().equals(firstStep.relationId()))
+                        || relation.id().equals(firstStep.changeRelationId()))
                 .toList();
         CompilationTrace genericTrace = new CompilationTrace(customRepresentations, relations, List.of(genericStep));
 
@@ -163,7 +163,7 @@ class CompilationTraceOptimizationHistoryValidationTest {
         OptimizationStep first = trace.optimizationSteps().getFirst();
         Relation foreignRelation = trace.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO
-                        && !relation.id().equals(first.relationId()))
+                        && !relation.id().equals(first.changeRelationId()))
                 .findFirst()
                 .orElseThrow();
         OptimizationStep invalid = new OptimizationStep(

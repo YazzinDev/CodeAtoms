@@ -7,6 +7,7 @@ import { openWorkspaceDatabase } from "../../../src/infrastructure/persistence/w
 import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspace";
 import type { WorkspaceRestoreResult } from "../../../src/application/ports/WorkspaceRepository";
 import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+import type { CompilationTraceDbDto } from "../../../src/infrastructure/persistence/dto/CompilationTraceDbDto";
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import customRepresentationJson from "../../../../backend/src/test/resources/trace-contract/custom-representation.expected.json?raw";
@@ -307,6 +308,32 @@ describe("Browser workspace repository", () => {
 
     expect(restored.workspace?.sources).toEqual(workspace.sources);
     expect(restored.workspace?.trace).toBeNull();
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
+  it("deletes a saved trace whose optimization steps use the former relation field", async () => {
+    // Arrange
+    const workspace = savedWorkspace();
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const storedTraceRecord = (await database.get("traces", "current")) as {
+      trace: CompilationTraceDbDto;
+    };
+    expect(storedTraceRecord.trace.optimizationSteps).toHaveLength(1);
+    const [optimizationStep] = storedTraceRecord.trace.optimizationSteps;
+    const { changeRelationId, ...legacyStep } = optimizationStep;
+    const legacyTrace = {
+      ...storedTraceRecord.trace,
+      optimizationSteps: [{ ...legacyStep, relationId: changeRelationId }],
+    };
+    await database.put("traces", { trace: legacyTrace }, "current");
+
+    // Act
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    // Assert
+    expect(restored.workspace).toEqual({ ...workspace, trace: null });
     expect(await database.get("traces", "current")).toBeUndefined();
   });
 

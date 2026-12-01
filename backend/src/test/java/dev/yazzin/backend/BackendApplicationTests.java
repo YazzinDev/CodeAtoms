@@ -307,7 +307,7 @@ class BackendApplicationTests {
                 .isEqualTo(assignmentRemovalStep.path("afterRepresentationIds"));
         assertThat(trace.path("relations").valueStream().toList()).anySatisfy(relation -> {
             assertThat(relation.path("id").asString())
-                    .isEqualTo(steps.getLast().path("relationId").asString());
+                    .isEqualTo(steps.getLast().path("changeRelationId").asString());
             assertThat(relation.path("targets").isEmpty()).isTrue();
         });
         assertSuccessfulTrace(request, response, directTrace);

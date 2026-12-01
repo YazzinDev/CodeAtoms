@@ -22,7 +22,7 @@ export function validateOptimizationSteps(
     const beforeRepresentationIds = new Set(optimizationStep.beforeRepresentationIds);
     const afterRepresentationIds = new Set(optimizationStep.afterRepresentationIds);
     const stepRepresentationIds = [...beforeRepresentationIds, ...afterRepresentationIds];
-    const relation = relationById.get(optimizationStep.relationId);
+    const relation = relationById.get(optimizationStep.changeRelationId);
     const previousStep = previousStepBySource.get(optimizationStep.sourceFile);
     previousStepBySource.set(optimizationStep.sourceFile, optimizationStep);
     const validRepresentationLists =
@@ -49,8 +49,8 @@ export function validateOptimizationSteps(
         const owner = representationByFragmentId.get(fragmentId);
         return owner !== undefined && afterRepresentationIds.has(owner.id);
       });
-    const relationIsNew = !usedRelations.has(optimizationStep.relationId);
-    usedRelations.add(optimizationStep.relationId);
+    const relationIsNew = !usedRelations.has(optimizationStep.changeRelationId);
+    usedRelations.add(optimizationStep.changeRelationId);
     // Invalid references or relations cannot describe a consistent step.
     if (
       !validRepresentationLists ||
@@ -79,7 +79,7 @@ export function validateOptimizationSteps(
 function invalidStep(optimizationStep: OptimizationStep): ValidationError {
   return {
     code: "INVALID_OPTIMIZATION_STEP",
-    message: `Optimization step '${optimizationStep.relationId}' has inconsistent states or transformation relation.`,
-    entityId: optimizationStep.relationId,
+    message: `Optimization step '${optimizationStep.changeRelationId}' has inconsistent states or transformation relation.`,
+    entityId: optimizationStep.changeRelationId,
   };
 }

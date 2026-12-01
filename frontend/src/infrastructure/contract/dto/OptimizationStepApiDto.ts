@@ -10,7 +10,7 @@ export const OptimizationStepApiDtoSchema = z.object({
   sourceFile: nonBlankText,
   beforeRepresentationIds: z.array(nonBlankText).min(1),
   afterRepresentationIds: z.array(nonBlankText).min(1),
-  relationId: nonBlankText,
+  changeRelationId: nonBlankText,
 });
 
 export type OptimizationStepApiDto = z.infer<typeof OptimizationStepApiDtoSchema>;

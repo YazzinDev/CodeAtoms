@@ -632,7 +632,7 @@ export class GraphTestData {
           sourceFile,
           beforeRepresentationIds: [beforeJack, source.id],
           afterRepresentationIds: [afterJack, target.id],
-          relationId: relation.id,
+          changeRelationId: relation.id,
         },
       ],
     };

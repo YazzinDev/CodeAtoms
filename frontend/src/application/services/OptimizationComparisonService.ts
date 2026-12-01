@@ -27,7 +27,7 @@ export function resolveOptimizationComparison(
     findRepresentation(trace, representationId),
   );
   const relation = trace.relations.find(
-    (candidate) => candidate.id === optimizationStep.relationId,
+    (candidate) => candidate.id === optimizationStep.changeRelationId,
   );
   // A missing relation cannot identify the changed fragments.
   if (!relation) {

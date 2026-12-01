@@ -19,7 +19,7 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
   graphIndices,
   hidden = false,
 }: OptimizationComparisonViewProps) {
-  const [selectedRelationId, selectOptimizationStep] = useState<string>();
+  const [selectedChangeRelationId, selectOptimizationStep] = useState<string>();
   // Show only this file's steps and reuse them until the trace or file changes.
   const optimizationSteps = useMemo(
     () =>
@@ -32,7 +32,7 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
   // Restore the selected step or start with the first step for this file.
   const selectedStep =
     optimizationSteps.find(
-      (optimizationStep) => optimizationStep.relationId === selectedRelationId,
+      (optimizationStep) => optimizationStep.changeRelationId === selectedChangeRelationId,
     ) ?? optimizationSteps[0];
 
   // An optimization tab is opened only for a source with recorded steps.
@@ -48,12 +48,12 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
     >
       <OptimizationStepList
         optimizationSteps={optimizationSteps}
-        selectedRelationId={selectedStep.relationId}
+        selectedChangeRelationId={selectedStep.changeRelationId}
         onSelectOptimizationStep={selectOptimizationStep}
       />
       {optimizationSteps.map((optimizationStep) => (
         <OptimizationComparisonPanels
-          key={optimizationStep.relationId}
+          key={optimizationStep.changeRelationId}
           trace={trace}
           optimizationStep={optimizationStep}
           graphIndices={graphIndices}

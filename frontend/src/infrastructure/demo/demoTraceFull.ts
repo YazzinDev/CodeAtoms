@@ -429,7 +429,7 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
         sourceFile: "Main.jack",
         beforeRepresentationIds: ["REP_JACK", "REP_AST"],
         afterRepresentationIds: ["REP_OPTIMIZED_JACK_1", "REP_OPTIMIZED_AST_1"],
-        relationId: "R_OPTIMIZED_TO_A_EXPRESSION_O_VALUE",
+        changeRelationId: "R_OPTIMIZED_TO_A_EXPRESSION_O_VALUE",
       },
     ],
     representations: [

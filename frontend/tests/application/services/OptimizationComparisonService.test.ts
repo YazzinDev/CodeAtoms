@@ -68,7 +68,7 @@ describe("Optimization comparison", () => {
     const trace = controlFlowTrace();
     const graphIndices = buildGraphIndices(trace);
     const step = trace.optimizationSteps[0];
-    const relation = trace.relations.find((candidate) => candidate.id === step.relationId)!;
+    const relation = trace.relations.find((candidate) => candidate.id === step.changeRelationId)!;
 
     // Act
     const comparison = resolveOptimizationComparison(trace, step, graphIndices);
@@ -102,7 +102,7 @@ describe("Optimization comparison", () => {
     )!;
     const comparison = resolveOptimizationComparison(trace, step, graphIndices);
     const scoped = scopeOptimizationGraph(graphIndices, comparison);
-    const relation = trace.relations.find((candidate) => candidate.id === step.relationId)!;
+    const relation = trace.relations.find((candidate) => candidate.id === step.changeRelationId)!;
     const removedFragmentId = [...relation.sources][0];
 
     // Act
@@ -155,7 +155,9 @@ describe("Optimization comparison", () => {
     const step = foldingTrace.optimizationSteps[0];
     const comparison = resolveOptimizationComparison(foldingTrace, step, foldingIndices);
     const scoped = scopeOptimizationGraph(foldingIndices, comparison);
-    const relation = foldingTrace.relations.find((candidate) => candidate.id === step.relationId)!;
+    const relation = foldingTrace.relations.find(
+      (candidate) => candidate.id === step.changeRelationId,
+    )!;
     const expression = [...relation.sources][0];
     const result = [...relation.targets][0];
     const operands = (scoped.childrenByFragmentId.get(expression) ?? []).filter(

@@ -18,5 +18,5 @@ export interface OptimizationStep {
   readonly sourceFile: string;
   readonly beforeRepresentationIds: readonly RepresentationId[];
   readonly afterRepresentationIds: readonly RepresentationId[];
-  readonly relationId: RelationId;
+  readonly changeRelationId: RelationId;
 }

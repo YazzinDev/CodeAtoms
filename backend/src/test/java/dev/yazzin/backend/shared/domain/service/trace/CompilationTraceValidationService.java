@@ -53,8 +53,8 @@ public final class CompilationTraceValidationService {
         for (OptimizationStep step : trace.optimizationSteps()) {
             validateOptimizationStep(step, representationsById, relationsById, representationByFragment);
             require(
-                    optimizationRelationIds.add(step.relationId()),
-                    "Optimization relation is reused: " + step.relationId());
+                    optimizationRelationIds.add(step.changeRelationId()),
+                    "Optimization relation is reused: " + step.changeRelationId());
             OptimizationStep previousStep = previousStepBySource.put(step.sourceFile(), step);
             if (previousStep != null) {
                 require(
@@ -84,7 +84,7 @@ public final class CompilationTraceValidationService {
         for (RepresentationId representationId : step.afterRepresentationIds()) {
             requireOptimizationRepresentation(representationsById, representationId, step.sourceFile());
         }
-        Relation relation = relationsById.get(step.relationId());
+        Relation relation = relationsById.get(step.changeRelationId());
         require(relation != null && relation.type() == RelationType.OPTIMIZED_TO, "Invalid optimization relation");
         require(
                 relation.sources().stream()

@@ -214,7 +214,7 @@ class StatementOptimizationObservationTest {
                             new RepresentationId(stateIndex == 0 ? "JACK" : "JACK_" + (stateIndex - 1)),
                             new RepresentationId(stateIndex == 0 ? "AST" : "AST_" + (stateIndex - 1))),
                     List.of(new RepresentationId("JACK_" + stateIndex), new RepresentationId("AST_" + stateIndex)),
-                    relation.relationId()));
+                    relation.changeRelationId()));
         }
         return new CompilationTrace(representations, observations.relations(), steps);
     }

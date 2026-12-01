@@ -19548,7 +19548,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["JACK_0", "AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
-        "relationId": "R_175"
+        "changeRelationId": "R_175"
       },
       {
         "rule": "CONSTANT_FOLDING",
@@ -19556,7 +19556,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
-        "relationId": "R_236"
+        "changeRelationId": "R_236"
       },
       {
         "rule": "CONSTANT_FOLDING",
@@ -19564,7 +19564,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_2", "OPTIMIZED_AST_0_2"],
-        "relationId": "R_291"
+        "changeRelationId": "R_291"
       },
       {
         "rule": "UNREACHABLE_CODE_ELIMINATION",
@@ -19572,7 +19572,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_2", "OPTIMIZED_AST_0_2"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_3", "OPTIMIZED_AST_0_3"],
-        "relationId": "R_333"
+        "changeRelationId": "R_333"
       },
       {
         "rule": "UNREACHABLE_CODE_ELIMINATION",
@@ -19580,7 +19580,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_3", "OPTIMIZED_AST_0_3"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_4", "OPTIMIZED_AST_0_4"],
-        "relationId": "R_363"
+        "changeRelationId": "R_363"
       },
       {
         "rule": "CONSTANT_PROPAGATION",
@@ -19588,7 +19588,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_4", "OPTIMIZED_AST_0_4"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_5", "OPTIMIZED_AST_0_5"],
-        "relationId": "R_392"
+        "changeRelationId": "R_392"
       },
       {
         "rule": "CONSTANT_FOLDING",
@@ -19596,7 +19596,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_5", "OPTIMIZED_AST_0_5"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_6", "OPTIMIZED_AST_0_6"],
-        "relationId": "R_415"
+        "changeRelationId": "R_415"
       },
       {
         "rule": "CONSTANT_PROPAGATION",
@@ -19604,7 +19604,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_6", "OPTIMIZED_AST_0_6"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_7", "OPTIMIZED_AST_0_7"],
-        "relationId": "R_438"
+        "changeRelationId": "R_438"
       },
       {
         "rule": "DEAD_ASSIGNMENT_ELIMINATION",
@@ -19612,7 +19612,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_7", "OPTIMIZED_AST_0_7"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_8", "OPTIMIZED_AST_0_8"],
-        "relationId": "R_456"
+        "changeRelationId": "R_456"
       },
       {
         "rule": "DEAD_ASSIGNMENT_ELIMINATION",
@@ -19620,7 +19620,7 @@
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_8", "OPTIMIZED_AST_0_8"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_9", "OPTIMIZED_AST_0_9"],
-        "relationId": "R_468"
+        "changeRelationId": "R_468"
       }
     ]
   },

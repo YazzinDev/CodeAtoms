@@ -7,7 +7,7 @@ interface OptimizationStepOptionProps {
   readonly stepNumber: number;
   readonly optionId: string;
   readonly isSelected: boolean;
-  readonly onSelectOptimizationStep: (relationId: string) => void;
+  readonly onSelectOptimizationStep: (changeRelationId: string) => void;
 }
 
 /** Shows the rule and explanation for one selectable optimization step. */
@@ -24,7 +24,7 @@ export function OptimizationStepOption({
       role="option"
       className="optimization-comparison__step"
       aria-selected={isSelected}
-      onClick={() => onSelectOptimizationStep(optimizationStep.relationId)}
+      onClick={() => onSelectOptimizationStep(optimizationStep.changeRelationId)}
     >
       <strong>
         {stepNumber}. {OPTIMIZATION_RULE_LABELS[optimizationStep.rule]}

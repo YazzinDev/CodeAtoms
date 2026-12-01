@@ -65,6 +65,26 @@ describe("the packaged compiler worker", { timeout: 180_000 }, () => {
     );
   });
 
+  it("returns the change relation for a Jack optimization step", async () => {
+    const requestBody = JSON.stringify({
+      sources: [
+        {
+          sourceFileName: "Example.jack",
+          sourceCode: "class Example { function int value() { return 1 + 2; } }",
+        },
+      ],
+      enabledOptimizationRules: ["CONSTANT_FOLDING"],
+    });
+    const { trace } = await requestCompiler("compileJack", requestBody, 200);
+
+    assert.equal(trace.optimizationSteps.length, 1);
+    const [optimizationStep] = trace.optimizationSteps;
+    const changeRelation = trace.relations.find(
+      (relation) => relation.id === optimizationStep.changeRelationId,
+    );
+    assert.equal(changeRelation?.type, "OPTIMIZED_TO");
+  });
+
   it("returns generated Jasmin for a Pascal program", async () => {
     const requestBody = JSON.stringify({
       source: { sourceFileName: "hello.pas", sourceCode: "program hello; begin end." },

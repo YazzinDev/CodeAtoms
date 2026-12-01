@@ -84,7 +84,7 @@ class OptimizationHistoryTraceTest {
                             .anyMatch(fragment -> fragment.id().equals(id)));
         });
         assertThat(trace.relations())
-                .filteredOn(relation -> relation.id().equals(removal.relationId()))
+                .filteredOn(relation -> relation.id().equals(removal.changeRelationId()))
                 .singleElement()
                 .satisfies(relation -> {
                     assertThat(relation.type()).isEqualTo(RelationType.OPTIMIZED_TO);
@@ -92,7 +92,7 @@ class OptimizationHistoryTraceTest {
                     assertThat(relation.targets()).isEmpty();
                 });
         assertThat(trace.relations())
-                .filteredOn(relation -> relation.id().equals(firstStep.relationId()))
+                .filteredOn(relation -> relation.id().equals(firstStep.changeRelationId()))
                 .singleElement()
                 .satisfies(relation -> assertThat(relation.targets()).hasSize(1));
     }

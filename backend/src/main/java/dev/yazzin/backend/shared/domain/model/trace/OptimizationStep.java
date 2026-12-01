@@ -12,7 +12,7 @@ public record OptimizationStep(
         @NonNull String sourceFile,
         @NonNull List<RepresentationId> beforeRepresentationIds,
         @NonNull List<RepresentationId> afterRepresentationIds,
-        @NonNull RelationId relationId) {
+        @NonNull RelationId changeRelationId) {
     /** Keeps state references and history labels valid and immutable. */
     public OptimizationStep {
         beforeRepresentationIds = List.copyOf(beforeRepresentationIds);
