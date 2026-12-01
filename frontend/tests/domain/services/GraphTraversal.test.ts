@@ -361,6 +361,57 @@ function createCompetingRoutesTrace(): CompilationTrace {
 }
 
 describe("representation breadth-first traversal", () => {
+  it.each(["incoming", "outgoing"] as const)(
+    "keeps local context and continues up to the first ancestor with a new %s mapping",
+    (direction) => {
+      // Arrange
+      const incomingMappings = [
+        createMappingRelation("SELECTED_ASM", ["SELECTED"], ["ASM_VALUE"]),
+        createMappingRelation("VM_ASM", ["LEAF"], ["ASM_VALUE"]),
+        createMappingRelation("SOURCE_PARENT", ["OTHER_SOURCE"], ["PARENT"]),
+        createMappingRelation("AST_GRANDPARENT", ["AST_VALUE"], ["GRANDPARENT"]),
+      ];
+      const mappings =
+        direction === "incoming"
+          ? incomingMappings
+          : incomingMappings.map((relation) => ({
+              ...relation,
+              sources: relation.targets,
+              targets: relation.sources,
+            }));
+      const trace: CompilationTrace = {
+        optimizationSteps: [],
+        representations: [
+          createRepresentation("SOURCE", ["SELECTED", "OTHER_SOURCE"]),
+          createRepresentation("ASM", ["ASM_VALUE"]),
+          createRepresentation("VM", ["LEAF", "PARENT", "GRANDPARENT"]),
+          createRepresentation("AST", ["AST_VALUE"]),
+        ],
+        relations: [
+          ...mappings,
+          {
+            ...createMappingRelation("PARENT_LEAF", ["PARENT"], ["LEAF"]),
+            type: RelationType.CONTAINS,
+          },
+          {
+            ...createMappingRelation("GRANDPARENT_PARENT", ["GRANDPARENT"], ["PARENT"]),
+            type: RelationType.CONTAINS,
+          },
+        ],
+      };
+
+      // Act
+      const selection = traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(trace));
+
+      // Assert
+      expect(selection.fragments).toEqual(new Set(["SELECTED", "ASM_VALUE", "LEAF"]));
+      expect(selection.contextualFragments).toEqual(
+        new Set(["PARENT", "GRANDPARENT", "AST_VALUE"]),
+      );
+      expect(selection.relations).toEqual(new Set(["SELECTED_ASM", "VM_ASM", "AST_GRANDPARENT"]));
+    },
+  );
+
   it("switches direction at a branch and uses representation IDs even when stages are equal", () => {
     // Arrange
     const trace: CompilationTrace = {
@@ -421,6 +472,52 @@ describe("representation breadth-first traversal", () => {
     expect(targetMatches).toEqual(new Set(["T1", "S1", "S2", "U1"]));
   });
 
+  it.each([
+    { order: "the contextual match first", statementIds: ["REMOVED", "LET_X", "LET_Y"] },
+    { order: "direct matches first", statementIds: ["LET_X", "LET_Y", "REMOVED"] },
+  ])("prefers all direct matches in each destination with $order", ({ statementIds }) => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations: [
+        createRepresentation("START", ["IF"]),
+        createRepresentation("BEFORE", ["BLOCK", "REMOVED", "LET_X", "LET_Y"]),
+        createRepresentation("AFTER", ["NEW_BLOCK", "NEW_X", "NEW_Y"]),
+        createRepresentation("OTHER", ["CONTEXT"]),
+        createRepresentation("VM", ["RETURN"]),
+      ],
+      relations: [
+        createMappingRelation("IF_STATEMENTS", ["IF"], statementIds),
+        {
+          ...createMappingRelation("BLOCK_CHILD", ["BLOCK"], ["REMOVED"]),
+          type: RelationType.CONTAINS,
+        },
+        createMappingRelation("BLOCK_AFTER", ["BLOCK"], ["NEW_BLOCK"]),
+        createMappingRelation("BLOCK_OTHER", ["BLOCK"], ["CONTEXT"]),
+        createMappingRelation("X_AFTER", ["LET_X"], ["NEW_X"]),
+        createMappingRelation("Y_AFTER", ["LET_Y"], ["NEW_Y"]),
+        createMappingRelation("BLOCK_VM", ["NEW_BLOCK"], ["RETURN"]),
+      ],
+    };
+    const indices = buildGraphIndices(trace);
+
+    // Act
+    const ifSelection = traverseRepresentationsBreadthFirst("IF", indices);
+    const removedStatementSelection = traverseRepresentationsBreadthFirst("REMOVED", indices);
+
+    // Assert
+    expect(ifSelection.fragments).toEqual(
+      new Set(["IF", "REMOVED", "LET_X", "LET_Y", "NEW_X", "NEW_Y"]),
+    );
+    expect(ifSelection.contextualFragments).toEqual(new Set(["BLOCK", "CONTEXT"]));
+    expect(ifSelection.relations).toEqual(
+      new Set(["IF_STATEMENTS", "X_AFTER", "Y_AFTER", "BLOCK_OTHER"]),
+    );
+    expect(removedStatementSelection.contextualFragments).toEqual(
+      new Set(["BLOCK", "NEW_BLOCK", "CONTEXT", "RETURN"]),
+    );
+  });
+
   it("finishes a cyclic representation graph without adding a sibling through a return path", () => {
     // Arrange
     const trace: CompilationTrace = {
@@ -471,6 +568,89 @@ describe("representation breadth-first traversal", () => {
     // Assert
     expect(originalOrderMatches).toEqual(expectedMatches);
     expect(reversedOrderMatches).toEqual(expectedMatches);
+  });
+
+  it.each([
+    { start: "SOURCE_VALUE", destinationContext: "ASM_BLOCK" },
+    { start: "ASM_VALUE", destinationContext: "SOURCE_BLOCK" },
+  ])(
+    "prefers the direct route through AST and VM over a context shortcut from $start",
+    ({ start, destinationContext }) => {
+      // Arrange
+      const trace: CompilationTrace = {
+        optimizationSteps: [],
+        representations: [
+          createRepresentation("SOURCE", ["SOURCE_BLOCK", "SOURCE_VALUE"]),
+          createRepresentation("AST", ["AST_VALUE"]),
+          createRepresentation("VM", ["VM_VALUE"]),
+          createRepresentation("ASM", ["ASM_BLOCK", "ASM_VALUE"]),
+        ],
+        relations: [
+          {
+            ...createMappingRelation("SOURCE_CHILD", ["SOURCE_BLOCK"], ["SOURCE_VALUE"]),
+            type: RelationType.CONTAINS,
+          },
+          {
+            ...createMappingRelation("ASM_CHILD", ["ASM_BLOCK"], ["ASM_VALUE"]),
+            type: RelationType.CONTAINS,
+          },
+          createMappingRelation("BLOCK_SHORTCUT", ["SOURCE_BLOCK"], ["ASM_BLOCK"]),
+          createMappingRelation("SOURCE_AST", ["SOURCE_VALUE"], ["AST_VALUE"]),
+          createMappingRelation("AST_VM", ["AST_VALUE"], ["VM_VALUE"]),
+          createMappingRelation("VM_ASM", ["VM_VALUE"], ["ASM_VALUE"]),
+        ],
+      };
+
+      // Act
+      const selection = traverseRepresentationsBreadthFirst(start, buildGraphIndices(trace));
+
+      // Assert
+      expect(selection.fragments).toEqual(
+        new Set(["SOURCE_VALUE", "AST_VALUE", "VM_VALUE", "ASM_VALUE"]),
+      );
+      expect(selection.contextualFragments.has(destinationContext)).toBe(false);
+      expect(selection.relations).toEqual(new Set(["SOURCE_AST", "AST_VM", "VM_ASM"]));
+    },
+  );
+
+  it("uses the shortest contextual route when context begins at different distances", () => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations: [
+        createRepresentation("SOURCE", ["VALUE", "SOURCE_PARENT"]),
+        createRepresentation("AST", ["AST_VALUE"]),
+        createRepresentation("VM", ["VM_VALUE", "VM_PARENT"]),
+        createRepresentation("CONTEXT", ["CONTEXT_VALUE"]),
+        createRepresentation("ASM", ["NEAR", "FAR"]),
+      ],
+      relations: [
+        {
+          ...createMappingRelation("SOURCE_CHILD", ["SOURCE_PARENT"], ["VALUE"]),
+          type: RelationType.CONTAINS,
+        },
+        {
+          ...createMappingRelation("VM_CHILD", ["VM_PARENT"], ["VM_VALUE"]),
+          type: RelationType.CONTAINS,
+        },
+        createMappingRelation("SOURCE_AST", ["VALUE"], ["AST_VALUE"]),
+        createMappingRelation("AST_VM", ["AST_VALUE"], ["VM_VALUE"]),
+        createMappingRelation("VM_ASM", ["VM_PARENT"], ["FAR"]),
+        createMappingRelation("SOURCE_CONTEXT", ["SOURCE_PARENT"], ["CONTEXT_VALUE"]),
+        createMappingRelation("CONTEXT_ASM", ["CONTEXT_VALUE"], ["NEAR"]),
+      ],
+    };
+
+    // Act
+    const selection = traverseRepresentationsBreadthFirst("VALUE", buildGraphIndices(trace));
+
+    // Assert
+    expect(selection.contextualFragments).toEqual(
+      new Set(["SOURCE_PARENT", "VM_PARENT", "CONTEXT_VALUE", "NEAR"]),
+    );
+    expect(selection.relations).toEqual(
+      new Set(["SOURCE_AST", "AST_VM", "SOURCE_CONTEXT", "CONTEXT_ASM"]),
+    );
   });
 
   it("uses the shorter route before a competing longer path can expand the same representation", () => {
