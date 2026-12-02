@@ -1,36 +1,19 @@
 import type { FragmentId } from "../model/fragment/FragmentId";
 import type { TraversalResult } from "../model/navigation/TraversalResult";
 import type { RepresentationId } from "../model/representation/RepresentationId";
+import { findFragmentMatches, type FragmentMatch } from "./FragmentMatchFinder";
 import type { GraphIndices } from "./GraphIndices";
-import {
-  findDescendantsWithOutgoingTransformations,
-  findIncomingTransformingRelations,
-  findAncestorsForContext,
-  findOutgoingTransformingRelations,
-  findTransformingRelations,
-  getOppositeFragmentIds,
-  type FragmentTransformationRelations,
-} from "./GraphNavigation";
 
-/** Holds the direct and contextual fragment sets while the traversal builds its result. */
+/** Mutable fragment sets shared while the traversal builds its read-only result. */
 interface TraversalState {
   readonly fragments: Set<FragmentId>;
   readonly contextualFragments: Set<FragmentId>;
-}
-
-interface FragmentTransformationMatch extends FragmentTransformationRelations {
-  readonly isContextual: boolean;
 }
 
 interface RepresentationVisit {
   readonly representationId: RepresentationId;
   readonly distance: number;
   readonly fragmentIds: ReadonlySet<FragmentId>;
-  readonly isContextual: boolean;
-}
-
-interface RepresentationMatches {
-  readonly fragmentIds: Set<FragmentId>;
   readonly isContextual: boolean;
 }
 
@@ -42,12 +25,10 @@ export function traverseRepresentationsBreadthFirst(
   startingFragmentId: FragmentId,
   graphIndices: GraphIndices,
 ): TraversalResult {
-  const traversalResult: TraversalState = {
-    fragments: new Set(),
-    contextualFragments: new Set(),
-  };
-  const startingRepresentationId: RepresentationId | undefined =
+  const traversalResult: TraversalState = { fragments: new Set(), contextualFragments: new Set() };
+  const startingRepresentationId =
     graphIndices.representationByFragmentId.get(startingFragmentId)?.id;
+
   // A missing fragment cannot contribute a selection or a route to another representation.
   if (startingRepresentationId === undefined) {
     return traversalResult;
@@ -57,224 +38,125 @@ export function traverseRepresentationsBreadthFirst(
   const directVisits: RepresentationVisit[] = [
     {
       representationId: startingRepresentationId,
-      distance: 0,
       fragmentIds: new Set([startingFragmentId]),
       isContextual: false,
+      distance: 0,
     },
   ];
   const contextualVisitsByDistance: RepresentationVisit[][] = [];
 
-  // Both loops include visits appended while expanding a representation.
-  for (const directVisit of directVisits) {
-    expandRepresentation(directVisit);
-  }
-  for (const visitsAtDistance of contextualVisitsByDistance) {
-    // A long direct prefix can leave gaps before the first contextual visit.
-    visitsAtDistance?.forEach(expandRepresentation);
-  }
-
-  return traversalResult;
-
-  function expandRepresentation(representationVisit: RepresentationVisit): void {
-    // A preferred route may have reached this destination while its context route was waiting.
-    if (visitedRepresentationIds.has(representationVisit.representationId)) {
-      return;
+  for (const visit of visitsInPriorityOrder(directVisits, contextualVisitsByDistance)) {
+    // Another route may have reached this representation while the visit was waiting.
+    if (visitedRepresentationIds.has(visit.representationId)) {
+      continue;
     }
+    visitedRepresentationIds.add(visit.representationId);
 
-    visitedRepresentationIds.add(representationVisit.representationId);
-    const matchesByRepresentation = visitRepresentation(
-      representationVisit,
-      graphIndices,
-      visitedRepresentationIds,
+    const matches = findFragmentMatches(visit.fragmentIds, graphIndices, visitedRepresentationIds);
+    const { directTargetIds, contextualTargetIds } = collectTargetFragmentIds(
+      matches,
+      visit.isContextual,
       traversalResult,
     );
 
-    // Sort IDs so equally short routes choose the same path regardless of relation order.
-    for (const representationId of [...matchesByRepresentation.keys()].sort()) {
-      const representationMatches = matchesByRepresentation.get(representationId)!;
-      const distance = representationVisit.distance + 1;
-      const nextVisit = { ...representationMatches, representationId, distance };
-      // Context can begin after any number of direct steps, so keep the full distance from the start.
-      if (nextVisit.isContextual) {
-        const visitsAtDistance = (contextualVisitsByDistance[distance] ??= []);
-        visitsAtDistance.push(nextVisit);
+    const directTargetsByRepresentation = groupByRepresentation(directTargetIds, graphIndices);
+    const contextualTargetsByRepresentation = groupByRepresentation(
+      contextualTargetIds,
+      graphIndices,
+    );
+    const targetRepresentationIds = new Set([
+      ...directTargetsByRepresentation.keys(),
+      ...contextualTargetsByRepresentation.keys(),
+    ]);
+    const distance = visit.distance + 1;
+
+    // Sort destinations so equally short routes have a stable insertion order.
+    for (const representationId of [...targetRepresentationIds].sort()) {
+      // A return path could add siblings to an already selected representation.
+      if (visitedRepresentationIds.has(representationId)) {
+        continue;
+      }
+
+      const directTargets = directTargetsByRepresentation.get(representationId);
+      const contextualTargets = contextualTargetsByRepresentation.get(representationId);
+      // Direct targets take priority for this destination.
+      if (directTargets?.size) {
+        directVisits.push({
+          representationId,
+          fragmentIds: directTargets,
+          isContextual: false,
+          distance,
+        });
       } else {
-        directVisits.push(nextVisit);
+        const visitsAtDistance = (contextualVisitsByDistance[distance] ??= []);
+        visitsAtDistance.push({
+          representationId,
+          fragmentIds: contextualTargets!,
+          isContextual: true,
+          distance,
+        });
       }
     }
   }
+
+  return traversalResult;
 }
 
-/** Adds the current representation's fragments to the result and finds matches for the next visits. */
-function visitRepresentation(
-  representationVisit: RepresentationVisit,
-  graphIndices: GraphIndices,
-  visitedRepresentationIds: ReadonlySet<RepresentationId>,
+/** Visits queued during traversal are included in insertion order within each priority. */
+function* visitsInPriorityOrder(
+  directVisits: readonly RepresentationVisit[],
+  contextualVisitsByDistance: readonly RepresentationVisit[][],
+): Generator<RepresentationVisit> {
+  yield* directVisits;
+  // Contextual visits can only enqueue more context, always at the next distance.
+  for (const visitsAtDistance of contextualVisitsByDistance) {
+    if (visitsAtDistance) {
+      yield* visitsAtDistance;
+    }
+  }
+}
+
+/** Classifies local fragments for the result and collects their targets for the next visits. */
+function collectTargetFragmentIds(
+  matches: readonly FragmentMatch[],
+  isContextualVisit: boolean,
   traversalResult: TraversalState,
-): Map<RepresentationId, RepresentationMatches> {
-  const matchesByRepresentation = new Map<RepresentationId, RepresentationMatches>();
-  for (const fragmentId of representationVisit.fragmentIds) {
-    const transformationMatches = resolveFragmentTransformations(
-      fragmentId,
-      graphIndices,
-      visitedRepresentationIds,
-    );
-    for (const transformationMatch of transformationMatches) {
-      const isContextual = representationVisit.isContextual || transformationMatch.isContextual;
-      addFragmentToTraversalResult(traversalResult, transformationMatch.fragmentId, isContextual);
-      collectMatchesFromTransformations(
-        transformationMatch,
-        isContextual,
-        graphIndices,
-        visitedRepresentationIds,
-        matchesByRepresentation,
-      );
+): { directTargetIds: Set<FragmentId>; contextualTargetIds: Set<FragmentId> } {
+  const directTargetIds = new Set<FragmentId>();
+  const contextualTargetIds = new Set<FragmentId>();
+  for (const match of matches) {
+    // Context applies to the whole route after its first contextual match.
+    if (isContextualVisit || match.isContextual) {
+      traversalResult.contextualFragments.add(match.fragmentId);
+      match.targetFragmentIds.forEach((targetId) => contextualTargetIds.add(targetId));
+    } else {
+      traversalResult.fragments.add(match.fragmentId);
+      match.targetFragmentIds.forEach((targetId) => directTargetIds.add(targetId));
     }
   }
-  return matchesByRepresentation;
+
+  // Only fragments matched in this visit can have become both direct and contextual.
+  for (const { fragmentId } of matches) {
+    if (traversalResult.fragments.has(fragmentId)) {
+      traversalResult.contextualFragments.delete(fragmentId);
+    }
+  }
+  return { directTargetIds, contextualTargetIds };
 }
 
-/** Groups related fragment IDs by destination representation. */
-function collectMatchesFromTransformations(
-  fragmentTransformations: FragmentTransformationRelations,
-  isContextual: boolean,
+function groupByRepresentation(
+  fragmentIds: ReadonlySet<FragmentId>,
   graphIndices: GraphIndices,
-  visitedRepresentationIds: ReadonlySet<RepresentationId>,
-  matchesByRepresentation: Map<RepresentationId, RepresentationMatches>,
-): void {
-  for (const relation of fragmentTransformations.relations) {
-    const relatedFragmentIds = getOppositeFragmentIds(fragmentTransformations.fragmentId, relation);
-    for (const relatedFragmentId of relatedFragmentIds) {
-      const destinationRepresentationId =
-        graphIndices.representationByFragmentId.get(relatedFragmentId)!.id;
-      addNextRepresentationMatch(
-        matchesByRepresentation,
-        visitedRepresentationIds,
-        destinationRepresentationId,
-        relatedFragmentId,
-        isContextual,
-      );
+): Map<RepresentationId, Set<FragmentId>> {
+  const groups = new Map<RepresentationId, Set<FragmentId>>();
+  for (const fragmentId of fragmentIds) {
+    const representationId = graphIndices.representationByFragmentId.get(fragmentId)!.id;
+    const group = groups.get(representationId);
+    if (group) {
+      group.add(fragmentId);
+    } else {
+      groups.set(representationId, new Set([fragmentId]));
     }
   }
-}
-
-/** Keeps context for a destination only until the first direct match is found. */
-function addNextRepresentationMatch(
-  matchesByRepresentation: Map<RepresentationId, RepresentationMatches>,
-  visitedRepresentationIds: ReadonlySet<RepresentationId>,
-  destinationRepresentationId: RepresentationId,
-  fragmentId: FragmentId,
-  isContextual: boolean,
-): void {
-  // Returning to a discovered representation could add siblings to its selection.
-  if (visitedRepresentationIds.has(destinationRepresentationId)) {
-    return;
-  }
-
-  let destinationMatches = matchesByRepresentation.get(destinationRepresentationId);
-  // A direct match covers this destination for the whole selection.
-  if (destinationMatches && !destinationMatches.isContextual && isContextual) {
-    return;
-  }
-
-  // The first direct match replaces all contextual matches for this destination.
-  if (!destinationMatches || destinationMatches.isContextual !== isContextual) {
-    destinationMatches = { fragmentIds: new Set(), isContextual };
-    matchesByRepresentation.set(destinationRepresentationId, destinationMatches);
-  }
-
-  destinationMatches.fragmentIds.add(fragmentId);
-}
-
-/** Finds the fragment's own transformations and any additional matches from its containment tree. */
-function resolveFragmentTransformations(
-  fragmentId: FragmentId,
-  graphIndices: GraphIndices,
-  visitedRepresentationIds: ReadonlySet<RepresentationId>,
-): readonly FragmentTransformationMatch[] {
-  const relations = findTransformingRelations(fragmentId, graphIndices);
-  const fragmentMatch: FragmentTransformationMatch = { fragmentId, relations, isContextual: false };
-  const transformationMatches: FragmentTransformationMatch[] = [fragmentMatch];
-  const { inputRepresentationIds, outputRepresentationIds } = findInputAndOutputRepresentationIds(
-    fragmentMatch,
-    graphIndices,
-  );
-
-  // A group can have an input of its own while its children produce all of its output.
-  const descendantsWithTransformations =
-    outputRepresentationIds.size === 0
-      ? findDescendantsWithOutgoingTransformations(fragmentId, graphIndices)
-      : [];
-  for (const descendantTransformations of descendantsWithTransformations) {
-    transformationMatches.push({ ...descendantTransformations, isContextual: false });
-  }
-
-  // Outputs from descendants take precedence over a broader output from an ancestor.
-  if (descendantsWithTransformations.length === 0) {
-    const outputAncestors = findAncestorsForContext(
-      fragmentId,
-      graphIndices,
-      findOutgoingTransformingRelations,
-      outputRepresentationIds,
-      visitedRepresentationIds,
-    );
-    for (const outputAncestor of outputAncestors) {
-      transformationMatches.push({ ...outputAncestor, isContextual: true });
-    }
-  }
-
-  const inputAncestors = findAncestorsForContext(
-    fragmentId,
-    graphIndices,
-    findIncomingTransformingRelations,
-    inputRepresentationIds,
-    visitedRepresentationIds,
-  );
-  for (const inputAncestor of inputAncestors) {
-    transformationMatches.push({ ...inputAncestor, isContextual: true });
-  }
-
-  return transformationMatches;
-}
-
-function findInputAndOutputRepresentationIds(
-  fragmentTransformations: FragmentTransformationRelations,
-  graphIndices: GraphIndices,
-): {
-  readonly inputRepresentationIds: ReadonlySet<RepresentationId>;
-  readonly outputRepresentationIds: ReadonlySet<RepresentationId>;
-} {
-  const inputRepresentationIds = new Set<RepresentationId>();
-  const outputRepresentationIds = new Set<RepresentationId>();
-  for (const relation of fragmentTransformations.relations) {
-    const representationIds = relation.sources.has(fragmentTransformations.fragmentId)
-      ? outputRepresentationIds
-      : inputRepresentationIds;
-    const relatedFragmentIds = getOppositeFragmentIds(fragmentTransformations.fragmentId, relation);
-    for (const relatedFragmentId of relatedFragmentIds) {
-      representationIds.add(graphIndices.representationByFragmentId.get(relatedFragmentId)!.id);
-    }
-  }
-
-  return { inputRepresentationIds, outputRepresentationIds };
-}
-
-/** Adds a fragment as a direct or contextual match, giving direct matches precedence. */
-function addFragmentToTraversalResult(
-  traversalResult: TraversalState,
-  fragmentId: FragmentId,
-  isContextual: boolean,
-): void {
-  // A direct match must not be weakened by another route that reaches the same fragment as context.
-  if (traversalResult.fragments.has(fragmentId)) {
-    return;
-  }
-
-  // Keep surrounding code separate so the viewers can distinguish it from direct matches.
-  if (isContextual) {
-    traversalResult.contextualFragments.add(fragmentId);
-  } else {
-    traversalResult.contextualFragments.delete(fragmentId);
-    traversalResult.fragments.add(fragmentId);
-  }
+  return groups;
 }
