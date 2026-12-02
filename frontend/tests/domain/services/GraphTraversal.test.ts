@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
 import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
-import type { RelationId } from "../../../src/domain/model/relation/RelationId";
 import type { TraversalResult } from "../../../src/domain/model/navigation/TraversalResult";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
@@ -26,8 +25,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_OP", "A_OP", "V_ADD"]));
 
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_J_OP_A_OP", "R_A_OP_V_ADD"]));
-
     expect(traversalResult.contextualFragments.size).toBe(0);
   });
 
@@ -43,8 +40,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["V_ADD", "A_OP", "J_OP"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_A_OP_V_ADD", "R_J_OP_A_OP"]));
   });
 
   it("keeps a mapped expression separate from its contained operands", () => {
@@ -59,8 +54,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_EXPR", "A_EXPR", "V_EXPR"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR", "R_A_EXPR_V_EXPR"]));
   });
 
   it("reaches both source and output representations from a middle representation", () => {
@@ -72,7 +65,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set(["A_OP", "J_OP", "V_ADD"]));
-    expect(traversalResult.relations).toEqual(new Set(["R_J_OP_A_OP", "R_A_OP_V_ADD"]));
     expect(traversalResult.contextualFragments.size).toBe(0);
   });
 
@@ -88,10 +80,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_LEFT", "A_LEFT", "V_PUSH2"]));
-
-    expect(traversalResult.relations).toEqual(
-      new Set<RelationId>(["R_J_LEFT_A_LEFT", "R_A_LEFT_V_PUSH2"]),
-    );
   });
 
   it("traverses all targets of an atomic n:m transformation", () => {
@@ -106,8 +94,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["S1", "T1", "T2", "T3"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_ATOMIC_REWRITE"]));
 
     expect(traversalResult.fragments).not.toContain("S2");
   });
@@ -125,8 +111,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["T1", "S1", "S2"]));
 
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_ATOMIC_REWRITE"]));
-
     expect(traversalResult.fragments).not.toContain("T2");
     expect(traversalResult.fragments).not.toContain("T3");
   });
@@ -143,11 +127,9 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["B_LEFT", "C_VALUE"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_PRESERVE"]));
   });
 
-  it("traverses both relations converging on an optimized fragment", () => {
+  it("reaches both source fragments from an optimized fragment", () => {
     // Arrange
     const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
 
@@ -159,8 +141,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["C_VALUE", "B_EXPR", "B_LEFT"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_SIMPLIFY", "R_PRESERVE"]));
 
     expect(traversalResult.fragments).not.toContain("B_RIGHT");
     expect(traversalResult.fragments).not.toContain("B_OP");
@@ -178,8 +158,6 @@ describe("GraphTraversal BFS fragment matches", () => {
 
     // Assert
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["J_EXPR", "A_EXPR"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR"]));
 
     expect(traversalResult.contextualFragments.size).toBe(0);
   });
@@ -200,8 +178,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(traversalResult.contextualFragments).toEqual(
       new Set<FragmentId>(["B_EXPR", "C_VALUE", "V_PUSH5"]),
     );
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_SIMPLIFY", "R_RESULT_VM"]));
   });
 
   it("keeps direct transformations separate from contextual transformations", () => {
@@ -220,8 +196,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     );
 
     expect(traversalResult.contextualFragments.size).toBe(0);
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_PRESERVE", "R_RESULT_VM"]));
   });
 
   it("keeps source fragments contextual after using a mapped parent", () => {
@@ -240,8 +214,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(traversalResult.contextualFragments).toEqual(
       new Set<FragmentId>(["H_ADD_BLOCK", "V_ADD"]),
     );
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_VM_ADD_H_BLOCK"]));
   });
 
   it("finds an ancestor's original source as context", () => {
@@ -258,8 +230,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(traversalResult.fragments).toEqual(new Set<FragmentId>(["A_LEFT"]));
 
     expect(traversalResult.contextualFragments).toEqual(new Set<FragmentId>(["A_EXPR", "J_EXPR"]));
-
-    expect(traversalResult.relations).toEqual(new Set<RelationId>(["R_EXPR"]));
   });
 
   it("promotes contextual fragments when directly reached later", () => {
@@ -278,10 +248,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     );
 
     expect(traversalResult.contextualFragments.size).toBe(0);
-
-    expect(traversalResult.relations).toEqual(
-      new Set<RelationId>(["R_PRESERVE", "R_SIMPLIFY", "R_J_EXPR_B_EXPR"]),
-    );
   });
 
   it("produces identical results regardless of relation order", () => {
@@ -306,8 +272,6 @@ describe("GraphTraversal BFS fragment matches", () => {
     expect(contextFirstResult.fragments).toEqual(directFirstResult.fragments);
 
     expect(contextFirstResult.contextualFragments).toEqual(directFirstResult.contextualFragments);
-
-    expect(contextFirstResult.relations).toEqual(directFirstResult.relations);
   });
 });
 
@@ -408,7 +372,6 @@ describe("representation breadth-first traversal", () => {
       expect(selection.contextualFragments).toEqual(
         new Set(["PARENT", "GRANDPARENT", "AST_VALUE"]),
       );
-      expect(selection.relations).toEqual(new Set(["SELECTED_ASM", "VM_ASM", "AST_GRANDPARENT"]));
     },
   );
 
@@ -510,9 +473,6 @@ describe("representation breadth-first traversal", () => {
       new Set(["IF", "REMOVED", "LET_X", "LET_Y", "NEW_X", "NEW_Y"]),
     );
     expect(ifSelection.contextualFragments).toEqual(new Set(["BLOCK", "CONTEXT"]));
-    expect(ifSelection.relations).toEqual(
-      new Set(["IF_STATEMENTS", "X_AFTER", "Y_AFTER", "BLOCK_OTHER"]),
-    );
     expect(removedStatementSelection.contextualFragments).toEqual(
       new Set(["BLOCK", "NEW_BLOCK", "CONTEXT", "RETURN"]),
     );
@@ -609,7 +569,6 @@ describe("representation breadth-first traversal", () => {
         new Set(["SOURCE_VALUE", "AST_VALUE", "VM_VALUE", "ASM_VALUE"]),
       );
       expect(selection.contextualFragments.has(destinationContext)).toBe(false);
-      expect(selection.relations).toEqual(new Set(["SOURCE_AST", "AST_VM", "VM_ASM"]));
     },
   );
 
@@ -648,9 +607,6 @@ describe("representation breadth-first traversal", () => {
     expect(selection.contextualFragments).toEqual(
       new Set(["SOURCE_PARENT", "VM_PARENT", "CONTEXT_VALUE", "NEAR"]),
     );
-    expect(selection.relations).toEqual(
-      new Set(["SOURCE_AST", "AST_VM", "SOURCE_CONTEXT", "CONTEXT_ASM"]),
-    );
   });
 
   it("uses the shorter route before a competing longer path can expand the same representation", () => {
@@ -679,6 +635,6 @@ describe("representation breadth-first traversal", () => {
     const traversal = traverseRepresentationsBreadthFirst("missing", graphIndices);
 
     // Assert
-    expect(traversal.fragments).toEqual(new Set());
+    expect(traversal).toEqual({ fragments: new Set(), contextualFragments: new Set() });
   });
 });

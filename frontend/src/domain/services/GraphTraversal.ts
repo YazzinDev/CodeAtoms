@@ -1,7 +1,5 @@
 import type { FragmentId } from "../model/fragment/FragmentId";
 import type { TraversalResult } from "../model/navigation/TraversalResult";
-import type { TraversalState } from "../model/navigation/TraversalState";
-import type { RelationId } from "../model/relation/RelationId";
 import type { RepresentationId } from "../model/representation/RepresentationId";
 import type { GraphIndices } from "./GraphIndices";
 import {
@@ -14,6 +12,12 @@ import {
   type FragmentTransformationRelations,
 } from "./GraphNavigation";
 
+/** Holds the direct and contextual fragment sets while the traversal builds its result. */
+interface TraversalState {
+  readonly fragments: Set<FragmentId>;
+  readonly contextualFragments: Set<FragmentId>;
+}
+
 interface FragmentTransformationMatch extends FragmentTransformationRelations {
   readonly isContextual: boolean;
 }
@@ -22,13 +26,11 @@ interface RepresentationVisit {
   readonly representationId: RepresentationId;
   readonly distance: number;
   readonly fragmentIds: ReadonlySet<FragmentId>;
-  readonly relationIds: ReadonlySet<RelationId>;
   readonly isContextual: boolean;
 }
 
 interface RepresentationMatches {
   readonly fragmentIds: Set<FragmentId>;
-  readonly relationIds: Set<RelationId>;
   readonly isContextual: boolean;
 }
 
@@ -43,7 +45,6 @@ export function traverseRepresentationsBreadthFirst(
   const traversalResult: TraversalState = {
     fragments: new Set(),
     contextualFragments: new Set(),
-    relations: new Set(),
   };
   const startingRepresentationId: RepresentationId | undefined =
     graphIndices.representationByFragmentId.get(startingFragmentId)?.id;
@@ -58,7 +59,6 @@ export function traverseRepresentationsBreadthFirst(
       representationId: startingRepresentationId,
       distance: 0,
       fragmentIds: new Set([startingFragmentId]),
-      relationIds: new Set(),
       isContextual: false,
     },
   ];
@@ -82,9 +82,6 @@ export function traverseRepresentationsBreadthFirst(
     }
 
     visitedRepresentationIds.add(representationVisit.representationId);
-    for (const relationId of representationVisit.relationIds) {
-      traversalResult.relations.add(relationId);
-    }
     const matchesByRepresentation = visitRepresentation(
       representationVisit,
       graphIndices,
@@ -137,7 +134,7 @@ function visitRepresentation(
   return matchesByRepresentation;
 }
 
-/** Groups related fragment IDs and transformation relation IDs by destination representation. */
+/** Groups related fragment IDs by destination representation. */
 function collectMatchesFromTransformations(
   fragmentTransformations: FragmentTransformationRelations,
   isContextual: boolean,
@@ -155,7 +152,6 @@ function collectMatchesFromTransformations(
         visitedRepresentationIds,
         destinationRepresentationId,
         relatedFragmentId,
-        relation.id,
         isContextual,
       );
     }
@@ -168,7 +164,6 @@ function addNextRepresentationMatch(
   visitedRepresentationIds: ReadonlySet<RepresentationId>,
   destinationRepresentationId: RepresentationId,
   fragmentId: FragmentId,
-  relationId: RelationId,
   isContextual: boolean,
 ): void {
   // Returning to a discovered representation could add siblings to its selection.
@@ -182,14 +177,13 @@ function addNextRepresentationMatch(
     return;
   }
 
-  // The first direct match replaces all context and its relations for this destination.
+  // The first direct match replaces all contextual matches for this destination.
   if (!destinationMatches || destinationMatches.isContextual !== isContextual) {
-    destinationMatches = { fragmentIds: new Set(), relationIds: new Set(), isContextual };
+    destinationMatches = { fragmentIds: new Set(), isContextual };
     matchesByRepresentation.set(destinationRepresentationId, destinationMatches);
   }
 
   destinationMatches.fragmentIds.add(fragmentId);
-  destinationMatches.relationIds.add(relationId);
 }
 
 /** Finds the fragment's own transformations and any additional matches from its containment tree. */
