@@ -12,6 +12,7 @@ import {
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import { TreeHighlightLayer } from "../molecules/TreeHighlightLayer";
 import { indexTreeSubtreeRowRanges } from "../../model/TreeHighlightRowRanges";
+import { useTreeHighlightLayout } from "../../hooks/useTreeHighlightLayout";
 import { describeFragmentRelations } from "../../model/fragmentRelationDescription";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
@@ -68,6 +69,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     () => indexTreeSubtreeRowRanges(projectedTreeRows),
     [projectedTreeRows],
   );
+  const measureTreeRow = useTreeHighlightLayout(scrollContainerRef);
   const focusedRowIndex = projectedTreeRows.findIndex(
     (treeRow) => treeRow.node.fragmentId === focusedFragmentId,
   );
@@ -179,9 +181,14 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       );
     }
   }, [focusedRowIndex, treeId, virtualTreeRows]);
-  const renderedTreeRowRange = {
-    startRowIndex: virtualTreeRows.at(0)?.index ?? 0,
-    endRowIndex: (virtualTreeRows.at(-1)?.index ?? -1) + 1,
+  const highlightLayout = {
+    subtreeRowRangesByFragmentId,
+    projectedTreeRows,
+    measureTreeRow,
+    renderedTreeRowRange: {
+      startRowIndex: virtualTreeRows.at(0)?.index ?? 0,
+      endRowIndex: (virtualTreeRows.at(-1)?.index ?? -1) + 1,
+    },
   };
 
   return (
@@ -214,36 +221,31 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
         >
           {props.optimizationChangeHighlight && (
             <TreeHighlightLayer
-              subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+              {...highlightLayout}
               highlightedFragmentIds={props.optimizationChangeHighlight.changedFragmentIds}
               highlightKind="optimization-change"
               optimizationChangeClassName={props.optimizationChangeHighlight.className}
-              renderedTreeRowRange={renderedTreeRowRange}
             />
           )}
           <TreeHighlightLayer
-            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            {...highlightLayout}
             highlightedFragmentIds={props.previewContextualFragmentIds}
             highlightKind="preview-contextual"
-            renderedTreeRowRange={renderedTreeRowRange}
           />
           <TreeHighlightLayer
-            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            {...highlightLayout}
             highlightedFragmentIds={props.previewDirectFragmentIds}
             highlightKind="preview-direct"
-            renderedTreeRowRange={renderedTreeRowRange}
           />
           <TreeHighlightLayer
-            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            {...highlightLayout}
             highlightedFragmentIds={props.selectedDirectFragmentIds}
             highlightKind="direct"
-            renderedTreeRowRange={renderedTreeRowRange}
           />
           <TreeHighlightLayer
-            subtreeRowRangesByFragmentId={subtreeRowRangesByFragmentId}
+            {...highlightLayout}
             highlightedFragmentIds={props.selectedContextualFragmentIds}
             highlightKind="contextual"
-            renderedTreeRowRange={renderedTreeRowRange}
           />
           {virtualTreeRows.map((virtualTreeRow) => {
             const projectedTreeRow: ProjectedTreeNode = projectedTreeRows[virtualTreeRow.index];

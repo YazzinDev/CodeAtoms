@@ -89,6 +89,10 @@
   outline-offset: 1px;
 }
 
+.representation-editor :is(.fragment-contextual-layer, .fragment-preview-contextual-layer) > div {
+  outline-offset: -2px;
+}
+
 .representation-editor .cm-other-source-file,
 .representation-editor .cm-other-source-file * {
   color: var(--code-muted);

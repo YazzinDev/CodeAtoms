@@ -1,4 +1,12 @@
+import {
+  DocInput,
+  language,
+  syntaxTree,
+  syntaxTreeAvailable,
+  type Language,
+} from "@codemirror/language";
 import type {
+  EditorState,
   Extension,
   Range,
   SelectionRange,
@@ -8,16 +16,17 @@ import type {
 } from "@codemirror/state";
 import { EditorSelection, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import type { DecorationSet, GutterMarker, ViewUpdate } from "@codemirror/view";
-import {
-  Decoration,
-  EditorView,
-  layer,
-  lineNumberMarkers,
-  RectangleMarker,
-} from "@codemirror/view";
+import { Decoration, EditorView, layer, lineNumberMarkers } from "@codemirror/view";
+import { highlightTree, tagHighlighter, tags } from "@lezer/highlight";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import {
+  buildFragmentHighlightBoxes,
+  type CommentRangesByLine,
+  type FragmentHighlightBox,
+} from "./fragmentHighlightBoxes";
+import { drawFragmentHighlightBoxes } from "./fragmentHighlightMarkers";
 import { LineNumberMarker } from "./LineNumberMarker";
 
 // --- Types ---
@@ -31,10 +40,10 @@ export interface FragmentHighlights {
 }
 
 type HighlightState = Readonly<{
-  selectedDirectRanges: readonly SelectionRange[];
-  selectedContextualRanges: readonly SelectionRange[];
-  previewDirectRanges: readonly SelectionRange[];
-  previewContextualRanges: readonly SelectionRange[];
+  selectedDirectBoxes: readonly FragmentHighlightBox[];
+  selectedContextualBoxes: readonly FragmentHighlightBox[];
+  previewDirectBoxes: readonly FragmentHighlightBox[];
+  previewContextualBoxes: readonly FragmentHighlightBox[];
   hoverLinkDecorations: DecorationSet;
   lineNumberHighlights: RangeSet<GutterMarker>;
 }>;
@@ -50,25 +59,31 @@ interface FragmentHighlightMappings {
 
 const hoverLinkMark = Decoration.mark({ class: "cm-fragment-hovered-link" });
 const hoverUnderlineMark = Decoration.mark({ class: "cm-fragment-hover-underline" });
+const commentHighlighter = tagHighlighter([{ tag: tags.comment, class: "comment" }]);
+const emptyCommentRanges: CommentRangesByLine = new Map();
+const commentRangesByDocument = new WeakMap<
+  Text,
+  { language: Language; ranges: CommentRangesByLine }
+>();
 
-type LayerRangeKey = keyof Omit<HighlightState, "hoverLinkDecorations" | "lineNumberHighlights">;
+type HighlightBoxKey = keyof Omit<HighlightState, "hoverLinkDecorations" | "lineNumberHighlights">;
 
 /** Maps each highlight layer to its CSS class. Order = draw priority (earlier = on top). */
 const LAYER_CONFIG: readonly {
-  rangeKey: LayerRangeKey;
+  boxKey: HighlightBoxKey;
   className: string;
 }[] = [
-  { rangeKey: "selectedDirectRanges", className: "fragment-highlight" },
-  { rangeKey: "selectedContextualRanges", className: "fragment-contextual" },
-  { rangeKey: "previewDirectRanges", className: "fragment-preview" },
-  { rangeKey: "previewContextualRanges", className: "fragment-preview-contextual" },
+  { boxKey: "selectedDirectBoxes", className: "fragment-highlight" },
+  { boxKey: "selectedContextualBoxes", className: "fragment-contextual" },
+  { boxKey: "previewDirectBoxes", className: "fragment-preview" },
+  { boxKey: "previewContextualBoxes", className: "fragment-preview-contextual" },
 ];
 
 const EMPTY_HIGHLIGHT_STATE: HighlightState = {
-  selectedDirectRanges: [],
-  selectedContextualRanges: [],
-  previewDirectRanges: [],
-  previewContextualRanges: [],
+  selectedDirectBoxes: [],
+  selectedContextualBoxes: [],
+  previewDirectBoxes: [],
+  previewContextualBoxes: [],
   hoverLinkDecorations: Decoration.none,
   lineNumberHighlights: RangeSet.empty,
 };
@@ -103,7 +118,7 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
           fragmentTextMappings,
           fragmentLineNumberMapping,
           effect.value,
-          transaction.state.doc,
+          transaction.state,
         );
       }
       // No highlight effect -> preserve current state, skip redraw.
@@ -115,8 +130,8 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
     provide: (highlightState: StateField<HighlightState>): Extension[] => {
       return [
         // Draws selection and preview highlights behind the text.
-        ...LAYER_CONFIG.map(({ rangeKey, className }) =>
-          createHighlightLayer(highlightState, rangeKey, className),
+        ...LAYER_CONFIG.map(({ boxKey, className }) =>
+          createHighlightLayer(highlightState, boxKey, className),
         ),
 
         EditorView.decorations.from(
@@ -160,6 +175,38 @@ function indexFragmentHighlightRanges(content: TextContent): FragmentHighlightMa
   return { fragmentTextMappings, fragmentLineNumberMapping };
 }
 
+/** Indexes the editor language's comment ranges by line for boxes and hover underlines. */
+function readCommentRangesByLine(state: EditorState): CommentRangesByLine {
+  const activeLanguage = state.facet(language);
+  if (!activeLanguage) {
+    return emptyCommentRanges;
+  }
+
+  const document = state.doc;
+  const cached = commentRangesByDocument.get(document);
+  if (cached?.language === activeLanguage) {
+    return cached.ranges;
+  }
+
+  // Use a complete parse so comment handling never depends on which lines are visible.
+  const fullTree = syntaxTreeAvailable(state)
+    ? syntaxTree(state)
+    : activeLanguage.parser.parse(new DocInput(document));
+  const commentsByLine = new Map<number, SelectionRange[]>();
+  highlightTree(fullTree, commentHighlighter, (from, to) => {
+    const firstLine = document.lineAt(from).number;
+    const lastLine = document.lineAt(to - 1).number;
+    for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
+      const line = document.line(lineNumber);
+      const comments = commentsByLine.get(lineNumber) ?? [];
+      comments.push(EditorSelection.range(Math.max(line.from, from), Math.min(line.to, to)));
+      commentsByLine.set(lineNumber, comments);
+    }
+  });
+  commentRangesByDocument.set(document, { language: activeLanguage, ranges: commentsByLine });
+  return commentsByLine;
+}
+
 // --- State Resolution ---
 
 /** Resolves the selected fragment IDs to text highlights, line numbers and hover links. */
@@ -167,9 +214,26 @@ function buildHighlightState(
   rangesByFragmentId: FragmentRanges,
   fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>,
   highlights: FragmentHighlights,
-  documentText: Text,
+  editorState: EditorState,
 ): HighlightState {
-  const text = documentText.toString();
+  const documentText = editorState.doc;
+  const boxesForFragments = (
+    fragmentIds: ReadonlySet<FragmentId>,
+  ): readonly FragmentHighlightBox[] => {
+    const collectedRanges = [...fragmentIds].flatMap(
+      (fragmentId) => rangesByFragmentId.get(fragmentId) ?? [],
+    );
+    // Empty layers do not need to parse or measure the document.
+    if (collectedRanges.length === 0) {
+      return [];
+    }
+
+    // CodeMirror sorts the ranges and merges overlaps before grouping them into boxes.
+    const ranges = EditorSelection.create(collectedRanges).ranges;
+    // Comment ranges let a line join a shared box when all its code is selected
+    // and only a trailing comment falls outside the selection.
+    return buildFragmentHighlightBoxes(documentText, ranges, readCommentRangesByLine(editorState));
+  };
   // Check whether the hovered fragment belongs to this representation.
   // Because fragment IDs are specific to each representation, other panels
   // find no entry in their lookup map and receive an empty range list.
@@ -178,23 +242,11 @@ function buildHighlightState(
     : [];
 
   return {
-    selectedDirectRanges: collectFragmentHighlightRanges(
-      rangesByFragmentId,
-      highlights.selectedDirectFragmentIds,
-    ),
-    selectedContextualRanges: mergeConsecutiveRanges(
-      collectFragmentHighlightRanges(rangesByFragmentId, highlights.selectedContextualFragmentIds),
-      text,
-    ),
-    previewDirectRanges: collectFragmentHighlightRanges(
-      rangesByFragmentId,
-      highlights.previewDirectFragmentIds,
-    ),
-    previewContextualRanges: mergeConsecutiveRanges(
-      collectFragmentHighlightRanges(rangesByFragmentId, highlights.previewContextualFragmentIds),
-      text,
-    ),
-    hoverLinkDecorations: buildHoverLinkDecorations(hoveredCharacterRanges, text),
+    selectedDirectBoxes: boxesForFragments(highlights.selectedDirectFragmentIds),
+    selectedContextualBoxes: boxesForFragments(highlights.selectedContextualFragmentIds),
+    previewDirectBoxes: boxesForFragments(highlights.previewDirectFragmentIds),
+    previewContextualBoxes: boxesForFragments(highlights.previewContextualFragmentIds),
+    hoverLinkDecorations: buildHoverLinkDecorations(hoveredCharacterRanges, editorState),
     lineNumberHighlights: buildLineNumberHighlights(
       fragmentLineNumberMapping,
       highlights,
@@ -203,27 +255,77 @@ function buildHighlightState(
   };
 }
 
-/** Keeps the pointer over the whole hovered fragment and trims whitespace at each underline's edges. */
+/**
+ * Applies a link cursor to the full hovered fragment.
+ * Underlines its code spans, skipping comments and trimming whitespace at each span's edges.
+ */
 function buildHoverLinkDecorations(
   hoveredCharacterRanges: readonly SelectionRange[],
-  documentText: string,
+  editorState: EditorState,
 ): DecorationSet {
+  if (hoveredCharacterRanges.length === 0) {
+    return Decoration.none;
+  }
+
+  const documentText = editorState.doc;
+  const commentsByLine = readCommentRangesByLine(editorState);
   const hoverLinkDecorations: Range<Decoration>[] = [];
 
   for (const characterRange of hoveredCharacterRanges) {
-    hoverLinkDecorations.push(hoverLinkMark.range(characterRange.from, characterRange.to));
+    const { from, to } = characterRange;
+    hoverLinkDecorations.push(hoverLinkMark.range(from, to));
+    let codeStart = from;
 
-    const fragmentText = documentText.slice(characterRange.from, characterRange.to);
-    // Each match spans the first through the last non-whitespace character on one line.
-    for (const lineTextMatch of fragmentText.matchAll(/\S(?:[^\n]*\S)?/g)) {
-      // Match offsets are relative to the fragment slice.
-      const underlineStart = characterRange.from + lineTextMatch.index;
-      const underlineEnd = underlineStart + lineTextMatch[0].length;
-      hoverLinkDecorations.push(hoverUnderlineMark.range(underlineStart, underlineEnd));
+    for (const comment of commentsWithinRange(documentText, commentsByLine, characterRange)) {
+      appendHoverUnderlines(hoverLinkDecorations, documentText, codeStart, comment.from);
+      codeStart = comment.to;
     }
+    appendHoverUnderlines(hoverLinkDecorations, documentText, codeStart, to);
   }
 
   return Decoration.set(hoverLinkDecorations, true);
+}
+
+/** Yields the comment portions inside the hovered text in document order. */
+function* commentsWithinRange(
+  document: Text,
+  commentsByLine: CommentRangesByLine,
+  { from, to }: SelectionRange,
+): Iterable<SelectionRange> {
+  if (commentsByLine.size === 0 || from >= to) {
+    return;
+  }
+
+  const firstLine = document.lineAt(from).number;
+  const lastLine = document.lineAt(to - 1).number;
+  for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
+    for (const comment of commentsByLine.get(lineNumber) ?? []) {
+      const start = Math.max(from, comment.from);
+      const end = Math.min(to, comment.to);
+      if (start < end) {
+        yield EditorSelection.range(start, end);
+      }
+    }
+  }
+}
+
+/** Trims each underline to the first and last non-whitespace characters on its line. */
+function appendHoverUnderlines(
+  decorations: Range<Decoration>[],
+  documentText: Text,
+  from: number,
+  to: number,
+): void {
+  // The fragment can start or end inside a comment, leaving no code at that edge.
+  if (from >= to) {
+    return;
+  }
+  for (const lineTextMatch of documentText.sliceString(from, to).matchAll(/\S(?:[^\n]*\S)?/g)) {
+    const underlineStart = from + lineTextMatch.index;
+    decorations.push(
+      hoverUnderlineMark.range(underlineStart, underlineStart + lineTextMatch[0].length),
+    );
+  }
 }
 
 /** Resolves selected and previewed fragments to line number highlights. */
@@ -264,127 +366,23 @@ function buildLineNumberHighlights(
   return RangeSet.of(lineNumberMarkerRanges, true);
 }
 
-/** Gathers ranges for the given IDs. EditorSelection.create sorts and merges overlaps. */
-function collectFragmentHighlightRanges(
-  rangesByFragmentId: FragmentRanges,
-  fragmentIds: ReadonlySet<FragmentId>,
-): readonly SelectionRange[] {
-  const collectedRanges: SelectionRange[] = [...fragmentIds].flatMap(
-    (fragmentId: FragmentId): readonly SelectionRange[] => rangesByFragmentId.get(fragmentId) ?? [],
-  );
-  return collectedRanges.length === 0 ? [] : EditorSelection.create(collectedRanges).ranges;
-}
-
-/**
- * Merges consecutive ranges that touch, overlap, or are separated only
- * by whitespace and newlines, creating a single bounding box interval.
- */
-export function mergeConsecutiveRanges(
-  fragmentTextRanges: readonly SelectionRange[],
-  documentText: string,
-): readonly SelectionRange[] {
-  // With zero or one range, there is nothing to merge.
-  if (fragmentTextRanges.length <= 1) {
-    return fragmentTextRanges;
-  }
-
-  // Sort ranges from left to right through the document.
-  const sortedRanges: SelectionRange[] = [...fragmentTextRanges].sort(
-    (firstRange, secondRange) =>
-      firstRange.from - secondRange.from || firstRange.to - secondRange.to,
-  );
-
-  const consolidatedRanges: SelectionRange[] = [];
-  let activeMergedRange: SelectionRange = sortedRanges[0];
-
-  for (let rangeIndex = 1; rangeIndex < sortedRanges.length; rangeIndex++) {
-    const candidateRange: SelectionRange = sortedRanges[rangeIndex];
-
-    // If the next range overlaps or directly touches the current range, merge them.
-    if (candidateRange.from <= activeMergedRange.to) {
-      activeMergedRange = EditorSelection.range(
-        activeMergedRange.from,
-        Math.max(activeMergedRange.to, candidateRange.to),
-      );
-      continue;
-    }
-
-    // If the gap between them is only spaces or newlines (like multiple VM instructions),
-    // merge them into one box.
-    const gapText: string = documentText.slice(activeMergedRange.to, candidateRange.from);
-    const gapContainsOnlyWhitespace: boolean = gapText.trim().length === 0;
-
-    if (gapContainsOnlyWhitespace) {
-      activeMergedRange = EditorSelection.range(
-        activeMergedRange.from,
-        Math.max(activeMergedRange.to, candidateRange.to),
-      );
-      continue;
-    }
-
-    // If real code sits between them, save the current box and start a new one.
-    consolidatedRanges.push(activeMergedRange);
-    activeMergedRange = candidateRange;
-  }
-
-  // Save the last box.
-  consolidatedRanges.push(activeMergedRange);
-  return consolidatedRanges;
-}
-
 // --- Layer Rendering ---
 
-/** Creates a behind-text layer that draws rectangles for one set of highlight ranges. */
+/** Creates a behind-text layer for one highlight style. */
 function createHighlightLayer(
   highlightState: StateField<HighlightState>,
-  rangeKey: LayerRangeKey,
+  boxKey: HighlightBoxKey,
   className: string,
 ): Extension {
-  const isContextual = className.includes("contextual");
-
   return layer({
     above: false,
     class: `${className}-layer`,
-    // Redraw whenever highlight state changes so selection and preview layers stay in sync.
+    // Measure again when the viewport changes so clipped blocks follow the visible lines.
     update: (update: ViewUpdate): boolean =>
-      update.startState.field(highlightState) !== update.state.field(highlightState),
-    markers: (view: EditorView): readonly RectangleMarker[] => {
-      const activeHighlights: HighlightState = view.state.field(highlightState);
-
-      return activeHighlights[rangeKey].flatMap(
-        (targetRange: SelectionRange): readonly RectangleMarker[] => {
-          const generatedMarkers: readonly RectangleMarker[] = RectangleMarker.forRange(
-            view,
-            className,
-            targetRange,
-          );
-
-          if (generatedMarkers.length === 0) {
-            return generatedMarkers;
-          }
-
-          if (!isContextual || generatedMarkers.length <= 1) {
-            return generatedMarkers;
-          }
-
-          // Combine multi-line pieces into a single outer box to avoid inner lines.
-          let minLeft = Infinity;
-          let minTop = Infinity;
-          let maxRight = -Infinity;
-          let maxBottom = -Infinity;
-
-          for (const marker of generatedMarkers) {
-            minLeft = Math.min(minLeft, marker.left);
-            minTop = Math.min(minTop, marker.top);
-            maxRight = Math.max(maxRight, marker.left + (marker.width ?? 0));
-            maxBottom = Math.max(maxBottom, marker.top + marker.height);
-          }
-
-          return [
-            new RectangleMarker(className, minLeft, minTop, maxRight - minLeft, maxBottom - minTop),
-          ];
-        },
-      );
-    },
+      update.viewportChanged ||
+      update.startState.field(highlightState)[boxKey] !==
+        update.state.field(highlightState)[boxKey],
+    markers: (view) =>
+      drawFragmentHighlightBoxes(view, className, view.state.field(highlightState)[boxKey]),
   });
 }

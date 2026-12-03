@@ -221,9 +221,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     expect(
       selectedState
         .field(highlightField)
-        .selectedDirectRanges.map((textRange) =>
-          vmContent.text.slice(textRange.from, textRange.to),
-        ),
+        .selectedDirectBoxes.map((textRange) => vmContent.text.slice(textRange.from, textRange.to)),
     ).toEqual(expectedTargetText);
   });
 

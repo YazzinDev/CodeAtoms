@@ -45,7 +45,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
   // Assert
   expect(editorContent.syntax).toBe("jack");
   expect(editorState.doc.length).toBe(editorContent.text.length);
-  expect(highlightedState.field(highlightField).selectedDirectRanges[0].to).toBe(
+  expect(highlightedState.field(highlightField).selectedDirectBoxes[0].to).toBe(
     editorContent.text.lastIndexOf("}") + 1,
   );
   expect(editorContent.text.slice(returnRange.startOffset, returnRange.endOffset + 1)).toBe(

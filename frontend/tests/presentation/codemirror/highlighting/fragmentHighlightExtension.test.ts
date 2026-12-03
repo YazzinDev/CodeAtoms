@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { EditorSelection, EditorState } from "@codemirror/state";
+import { EditorState } from "@codemirror/state";
 import * as codemirrorView from "@codemirror/view";
-import type { EditorView } from "@codemirror/view";
 import {
   fragmentHighlightExtension,
-  mergeConsecutiveRanges,
   setFragmentHighlights,
 } from "../../../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 import type { FragmentHighlights } from "../../../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
+import { representationSyntaxExtension } from "../../../../src/presentation/codemirror/syntax/representationSyntaxExtension";
+import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
 
 vi.mock("@codemirror/view", async (importOriginal) => {
   const actual = await importOriginal<typeof codemirrorView>();
@@ -42,9 +42,12 @@ function highlights(overrides: Partial<FragmentHighlights> = {}): FragmentHighli
   };
 }
 
-function createHighlightEditor(textContent = content) {
+function createHighlightEditor(textContent: TextContent = content) {
   const field = fragmentHighlightExtension(textContent);
-  let state = EditorState.create({ doc: textContent.text, extensions: [field] });
+  let state = EditorState.create({
+    doc: textContent.text,
+    extensions: [representationSyntaxExtension(textContent.syntax, textContent.text), field],
+  });
   return {
     field,
     get state() {
@@ -54,10 +57,10 @@ function createHighlightEditor(textContent = content) {
       state = state.update({ effects: setFragmentHighlights.of(highlights(selection)) }).state;
       const ranges = state.field(field);
       const layerRanges = [
-        [ranges.selectedDirectRanges, "fragment-highlight"],
-        [ranges.selectedContextualRanges, "fragment-contextual"],
-        [ranges.previewDirectRanges, "fragment-preview"],
-        [ranges.previewContextualRanges, "fragment-preview-contextual"],
+        [ranges.selectedDirectBoxes, "fragment-highlight"],
+        [ranges.selectedContextualBoxes, "fragment-contextual"],
+        [ranges.previewDirectBoxes, "fragment-preview"],
+        [ranges.previewContextualBoxes, "fragment-preview-contextual"],
       ] as const;
       return layerRanges.flatMap(([selections, className]) =>
         selections.map((textRange) => [textRange.from, textRange.to, className] as const),
@@ -102,7 +105,7 @@ describe("fragmentHighlightExtension", () => {
 
       // Assert
       expect(view.dom.querySelector(".cm-lineNumbers .fragment-highlight")?.textContent).toBe("2");
-      expect(view.state.field(highlightField).selectedDirectRanges).toEqual([]);
+      expect(view.state.field(highlightField).selectedDirectBoxes).toEqual([]);
 
       view.dispatch({
         effects: setFragmentHighlights.of(
@@ -115,9 +118,7 @@ describe("fragmentHighlightExtension", () => {
       expect(view.dom.querySelector(".cm-lineNumbers .fragment-highlight")).toBeNull();
       expect(view.dom.querySelector(".cm-lineNumbers .fragment-preview")?.textContent).toBe("2");
       expect(
-        view.state
-          .field(highlightField)
-          .selectedDirectRanges.map((range) => [range.from, range.to]),
+        view.state.field(highlightField).selectedDirectBoxes.map((range) => [range.from, range.to]),
       ).toEqual([[17, 33]]);
 
       view.dispatch({ effects: setFragmentHighlights.of(highlights()) });
@@ -305,10 +306,15 @@ describe("fragmentHighlightExtension", () => {
       previewContextualFragmentIds: new Set(["split"]),
     });
     const configs = vi.mocked(codemirrorView.layer).mock.calls.map(([config]) => config);
+    const view = new codemirrorView.EditorView({ state: editor.state });
 
-    // Act
-    for (const config of configs) {
-      config.markers({ state: editor.state } as EditorView);
+    try {
+      // Act
+      for (const config of configs) {
+        config.markers(view);
+      }
+    } finally {
+      view.destroy();
     }
 
     // Assert
@@ -341,7 +347,7 @@ describe("fragmentHighlightExtension", () => {
 
     // Assert
     expect(
-      state.field(editor.field).previewDirectRanges.map((range) => [range.from, range.to]),
+      state.field(editor.field).previewDirectBoxes.map((range) => [range.from, range.to]),
     ).toEqual([[0, 10]]);
   });
 
@@ -355,44 +361,66 @@ describe("fragmentHighlightExtension", () => {
 
     // Assert
     expect(
-      state.field(editor.field).previewDirectRanges.map((range) => [range.from, range.to]),
+      state.field(editor.field).previewDirectBoxes.map((range) => [range.from, range.to]),
     ).toEqual([[0, 10]]);
     expect(state.selection.main.head).toBe(5);
   });
 
   it.each([
     {
-      scenario: "joins instructions separated by whitespace",
-      text: "pop temp 0\npop pointer 1\npush temp 0\npop that 0",
-      bounds: [
-        [0, 10],
-        [11, 24],
-        [25, 36],
-        [37, 47],
-      ],
-      expected: [[0, 47]],
+      scenario: "joins consecutive full lines across distinct mappings",
+      text: "M=M+1\n@LCL\nD=M",
+      selected: ["M=M+1", "@LCL", "D=M"],
+      expected: ["M=M+1\n@LCL\nD=M"],
     },
     {
-      scenario: "keeps instructions separated by a comment",
-      text: "pop temp 0\n// intermediate non-empty comment\npop that 0",
-      bounds: [
-        [0, 10],
-        [45, 55],
-      ],
-      expected: [
-        [0, 10],
-        [45, 55],
-      ],
+      scenario: "stops at an unselected blank line, instruction or comment",
+      text: "@LCL\n\nD=M\n@SP\nA=M\n// comment\nM=M+1",
+      selected: ["@LCL\n", "D=M", "A=M", "M=M+1"],
+      expected: ["@LCL", "D=M", "A=M", "M=M+1"],
     },
-  ])("$scenario", ({ text, bounds, expected }) => {
+    {
+      scenario: "includes a blank line within one mapped block",
+      text: "if (true) {\n\n  return;\n}",
+      selected: ["if (true) {\n\n  return;\n}"],
+      expected: ["if (true) {\n\n  return;\n}"],
+    },
+    {
+      scenario: "joins a line covered by several mappings and its fully selected neighbor",
+      text: "    return egg;\n    return y;",
+      selected: ["return", "egg;", "return y;"],
+      expected: ["    return egg;\n    return y;"],
+    },
+    {
+      scenario: "keeps selected spans on a partial line separate from each other and the next line",
+      text: "    let x = foo + bar;\n    return y;",
+      selected: ["foo", "bar", "return y;"],
+      expected: ["foo", "bar", "    return y;"],
+    },
+    {
+      scenario: "splits a multiline mapping with unselected text on its last line",
+      text: "if (true) {\n    return y;\n} else {",
+      selected: ["if (true) {\n    return y;\n}"],
+      expected: ["if (true) {\n    return y;", "}"],
+    },
+  ])("$scenario", ({ text, selected, expected }) => {
     // Arrange
-    const ranges = bounds.map(([start, end]) => EditorSelection.range(start, end));
+    const fragmentTextMappings = selected.map((selectedText, index) => {
+      const startOffset = text.indexOf(selectedText);
+      return {
+        fragmentId: `fragment-${index}`,
+        ranges: [{ startOffset, endOffset: startOffset + selectedText.length - 1 }],
+      };
+    });
+    const editor = createHighlightEditor({ text, fragmentTextMappings, lineNumberMappings: [] });
 
     // Act
-    const merged = mergeConsecutiveRanges(ranges, text);
+    const boxes = editor.apply({
+      selectedDirectFragmentIds: new Set(fragmentTextMappings.map(({ fragmentId }) => fragmentId)),
+    });
 
     // Assert
-    expect(merged.map((range) => [range.from, range.to])).toEqual(expected);
+    expect(boxes.map(([from, to]) => text.slice(from, to))).toEqual(expected);
   });
 
   it("merges consecutive multiline contextual fragments into one interval", () => {
@@ -420,12 +448,57 @@ describe("fragmentHighlightExtension", () => {
 
   it.each([
     {
+      scenario: "joins code across trailing and standalone line comments",
+      body: "    let x = 1; // first comment\n    // between statements\n    return; // last comment",
+      selected: ["let x = 1;", "return;"],
+      expected: ["complete-lines"],
+    },
+    {
+      scenario: "keeps an unselected blank line outside a comment as a gap",
+      body: "    let x = 1;\n    // comment\n\n    return;",
+      selected: ["let x = 1;", "return;"],
+      expected: ["complete-lines", "complete-lines"],
+    },
+    {
+      scenario: "keeps unselected string content even when it starts like a comment",
+      body: '    do Output.printString("// code in a string");\n    return;',
+      selected: ['do Output.printString("', "return;"],
+      expected: ["partial-line", "complete-lines"],
+    },
+  ])("$scenario", ({ body, selected, expected }) => {
+    const text = `class Example {\n  function void run() {\n    var int x;\n${body}\n  }\n}`;
+    const fragmentTextMappings = selected.map((selectedText, index) => {
+      const startOffset = text.indexOf(selectedText);
+      return {
+        fragmentId: `fragment-${index}`,
+        ranges: [{ startOffset, endOffset: startOffset + selectedText.length - 1 }],
+      };
+    });
+    const editor = createHighlightEditor({
+      text,
+      syntax: "jack",
+      fragmentTextMappings,
+      lineNumberMappings: [],
+    });
+
+    editor.apply({
+      selectedDirectFragmentIds: new Set(fragmentTextMappings.map(({ fragmentId }) => fragmentId)),
+    });
+
+    const boxes = editor.state.field(editor.field).selectedDirectBoxes;
+    expect(boxes.map((box) => box.kind)).toEqual(expected);
+  });
+
+  it.each([
+    {
       scenario: "a whole instruction",
       text: "push constant 5\npop local 0",
       start: 0,
       end: 14,
       left: 20,
       width: 80,
+      leftPadding: 3,
+      rightPadding: 3,
       preview: false,
     },
     {
@@ -435,6 +508,8 @@ describe("fragmentHighlightExtension", () => {
       end: 6,
       left: 50,
       width: 10,
+      leftPadding: 0,
+      rightPadding: 0,
       preview: false,
     },
     {
@@ -444,11 +519,13 @@ describe("fragmentHighlightExtension", () => {
       end: 14,
       left: 20,
       width: 80,
+      leftPadding: 3,
+      rightPadding: 3,
       preview: true,
     },
   ])(
-    "keeps CodeMirror's text bounds for $scenario",
-    ({ text, start, end, left, width, preview }) => {
+    "pads CodeMirror's text bounds up to adjacent unselected characters for $scenario",
+    ({ text, start, end, left, width, leftPadding, rightPadding, preview }) => {
       // Arrange
       const textBounds = new codemirrorView.RectangleMarker(
         "fragment-highlight",
@@ -474,16 +551,21 @@ describe("fragmentHighlightExtension", () => {
         .mock.calls.map(([config]) => config)
         .find((config) => config.class === "fragment-highlight-layer")!;
 
-      // Act
-      const markers = directLayer.markers({ state: editor.state } as EditorView);
+      const view = new codemirrorView.EditorView({ state: editor.state });
+      try {
+        // Act
+        const markers = directLayer.markers(view);
 
-      // Assert
-      expect(markers).toHaveLength(1);
-      expect(markers[0]).toMatchObject({
-        className: "fragment-highlight",
-        left: textBounds.left,
-        width: textBounds.width,
-      });
+        // Assert
+        expect(markers).toHaveLength(1);
+        expect(markers[0]).toMatchObject({
+          className: "fragment-highlight",
+          left: left - leftPadding,
+          width: width + leftPadding + rightPadding,
+        });
+      } finally {
+        view.destroy();
+      }
     },
   );
 
@@ -512,5 +594,43 @@ describe("fragmentHighlightExtension", () => {
       { from: 6, to: 21, className: "cm-fragment-hover-underline" },
       { from: 25, to: 36, className: "cm-fragment-hover-underline" },
     ]);
+  });
+
+  it("underlines code around Jack comments and keeps comment delimiters in string literals", () => {
+    const body = [
+      "    let x = 1 /* inline */ + 2; // at the end",
+      "    /* block comment",
+      "       on separate lines */",
+      '    do Output.printString("// text");',
+      "    return;",
+    ].join("\n");
+    const text = `class Example {\n  function void run() {\n    var int x;\n${body}\n  }\n}`;
+    const startOffset = text.indexOf(body);
+    const editor = createHighlightEditor({
+      text,
+      syntax: "jack",
+      lineNumberMappings: [],
+      fragmentTextMappings: [
+        { fragmentId: "body", ranges: [{ startOffset, endOffset: startOffset + body.length - 1 }] },
+      ],
+    });
+
+    editor.apply({ hoveredFragmentId: "body" });
+
+    const decorations = editor.state.field(editor.field).hoverLinkDecorations;
+    const underlinedText: string[] = [];
+    const linkedText: string[] = [];
+    decorations.between(0, text.length, (from, to, decoration) => {
+      const target =
+        decoration.spec.class === "cm-fragment-hover-underline" ? underlinedText : linkedText;
+      target.push(text.slice(from, to));
+    });
+    expect(underlinedText).toEqual([
+      "let x = 1",
+      "+ 2;",
+      'do Output.printString("// text");',
+      "return;",
+    ]);
+    expect(linkedText).toEqual([body]);
   });
 });

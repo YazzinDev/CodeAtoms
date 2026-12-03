@@ -6,6 +6,11 @@
 }
 
 .representation-tree-viewport {
+  --tree-row-inline-padding: 0.75rem;
+  --tree-icon-width: 1rem;
+  --tree-icon-label-gap: 0.375rem;
+  --tree-label-inline-padding: 0.25rem;
+
   height: 100%;
   flex: 1;
   min-height: 0;
