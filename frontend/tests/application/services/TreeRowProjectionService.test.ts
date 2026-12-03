@@ -7,17 +7,6 @@ import {
 } from "../../../src/application/services/TreeRowProjectionService";
 
 describe("TreeRowProjectionService", () => {
-  it("returns an empty array when given no roots", () => {
-    // Arrange
-    const roots: TreeNode[] = [];
-
-    // Act
-    const projectedRows = projectTreeRows(roots);
-
-    // Assert
-    expect(projectedRows).toEqual([]);
-  });
-
   it("flattens a hierarchy in depth-first order with structural metadata", () => {
     // Arrange
     const rootNode: TreeNode = {
@@ -34,7 +23,7 @@ describe("TreeRowProjectionService", () => {
     };
 
     // Act
-    const projectedRows: readonly ProjectedTreeNode[] = projectTreeRows([rootNode]);
+    const projectedRows: readonly ProjectedTreeNode[] = projectTreeRows(rootNode);
 
     // Assert
     expect(projectedRows.map((projectedRow) => projectedRow.node.fragmentId)).toEqual([
@@ -51,38 +40,13 @@ describe("TreeRowProjectionService", () => {
     expect(projectedRows[2].parentFragmentId).toBe("childA");
   });
 
-  it("projects each tree root and its descendants in input order", () => {
-    // Arrange
-    const rootFirst: TreeNode = {
-      fragmentId: "r1",
-      label: "R1",
-      children: [{ fragmentId: "c1", label: "C1", children: [] }],
-    };
-    const rootSecond: TreeNode = {
-      fragmentId: "r2",
-      label: "R2",
-      children: [{ fragmentId: "c2", label: "C2", children: [] }],
-    };
-
-    // Act
-    const projectedRows: readonly ProjectedTreeNode[] = projectTreeRows([rootFirst, rootSecond]);
-
-    // Assert
-    expect(projectedRows.map((projectedRow) => projectedRow.node.fragmentId)).toEqual([
-      "r1",
-      "c1",
-      "r2",
-      "c2",
-    ]);
-  });
-
   it("projects deeply nested tree rows without overflowing the call stack", () => {
     // Arrange
     const chainDepth = 1000;
     const tree = deepTree(chainDepth);
 
     // Act
-    const projectedRows: readonly ProjectedTreeNode[] = projectTreeRows([tree]);
+    const projectedRows: readonly ProjectedTreeNode[] = projectTreeRows(tree);
 
     // Assert
     expect(projectedRows).toHaveLength(chainDepth + 1);

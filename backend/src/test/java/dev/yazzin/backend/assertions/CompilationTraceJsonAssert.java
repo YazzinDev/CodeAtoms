@@ -72,15 +72,12 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     }
 
     /** Checks that a named tree representation has one root with the expected label. */
-    public CompilationTraceJsonAssert hasSingleTreeRoot(String displayName, String expectedLabel) {
-        assertThat(representation(displayName)
-                        .required(CONTENT)
-                        .required("roots")
-                        .valueStream()
-                        .toList())
+    public CompilationTraceJsonAssert hasTreeRoot(String displayName, String expectedLabel) {
+        JsonNode root = representation(displayName).required(CONTENT).required("root");
+        assertThat(root.isObject()).as("root of %s is a node", displayName).isTrue();
+        assertThat(root.required("label").asString())
                 .as("root of %s", displayName)
-                .singleElement()
-                .satisfies(root -> assertThat(root.required("label").asString()).isEqualTo(expectedLabel));
+                .isEqualTo(expectedLabel);
         return this;
     }
 
@@ -137,7 +134,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
     }
 
     /**
-     * Checks that a representation's content contains only the AST roots field.
+     * Checks that a tree representation's content contains only the root field.
      *
      * @param displayName the tree representation to inspect
      * @return this assertion for chaining
@@ -146,7 +143,7 @@ public final class CompilationTraceJsonAssert extends AbstractAssert<Compilation
         JsonNode content = representation(displayName).path(CONTENT);
         assertThat(content.propertyNames())
                 .as("tree payload fields for %s", displayName)
-                .containsExactly("roots");
+                .containsExactly("root");
         return this;
     }
 

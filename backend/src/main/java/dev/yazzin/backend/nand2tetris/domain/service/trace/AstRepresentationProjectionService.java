@@ -29,7 +29,7 @@ public final class AstRepresentationProjectionService {
         Map<AstNode, Fragment> fragmentsByNode = indexAstFragments(observedFragments);
         List<Fragment> fragments = new ArrayList<>();
         TreeNode root = projectNode(classNodeToProject, fragmentsByNode, fragments);
-        TreeContent content = new TreeContent(List.of(root));
+        TreeContent content = new TreeContent(root);
         return new Representation(representationId, displayName, content, fragments, List.of(source.sourceFileName()));
     }
 

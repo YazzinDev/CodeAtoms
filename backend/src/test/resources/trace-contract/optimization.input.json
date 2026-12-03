@@ -5,29 +5,27 @@
       "id": "ORIGINAL",
       "displayName": "AST", "sources": [],
       "content": {
-        "roots": [
-          {
-            "fragmentId": "BEFORE",
-            "label": "Block",
-            "children": [
-              {
-                "fragmentId": "LEFT",
-                "label": "Left",
-                "children": []
-              },
-              {
-                "fragmentId": "RIGHT",
-                "label": "Right",
-                "children": []
-              },
-              {
-                "fragmentId": "REMOVED",
-                "label": "Removed",
-                "children": []
-              }
-            ]
-          }
-        ]
+        "root": {
+          "fragmentId": "BEFORE",
+          "label": "Block",
+          "children": [
+            {
+              "fragmentId": "LEFT",
+              "label": "Left",
+              "children": []
+            },
+            {
+              "fragmentId": "RIGHT",
+              "label": "Right",
+              "children": []
+            },
+            {
+              "fragmentId": "REMOVED",
+              "label": "Removed",
+              "children": []
+            }
+          ]
+        }
       },
       "fragments": [
         {
@@ -52,29 +50,27 @@
       "id": "OPTIMIZED",
       "displayName": "Optimized AST", "sources": [],
       "content": {
-        "roots": [
-          {
-            "fragmentId": "AFTER",
-            "label": "Block",
-            "children": [
-              {
-                "fragmentId": "NEW_LEFT",
-                "label": "New left",
-                "children": []
-              },
-              {
-                "fragmentId": "NEW_RIGHT",
-                "label": "New right",
-                "children": []
-              },
-              {
-                "fragmentId": "INSERTED",
-                "label": "Inserted",
-                "children": []
-              }
-            ]
-          }
-        ]
+        "root": {
+          "fragmentId": "AFTER",
+          "label": "Block",
+          "children": [
+            {
+              "fragmentId": "NEW_LEFT",
+              "label": "New left",
+              "children": []
+            },
+            {
+              "fragmentId": "NEW_RIGHT",
+              "label": "New right",
+              "children": []
+            },
+            {
+              "fragmentId": "INSERTED",
+              "label": "Inserted",
+              "children": []
+            }
+          ]
+        }
       },
       "fragments": [
         {

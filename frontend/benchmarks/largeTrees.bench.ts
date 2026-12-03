@@ -6,26 +6,26 @@ import {
 } from "../src/presentation/model/TreeHighlightRowRanges";
 import { deepTree, wideTree } from "../tests/fixtures/tree/largeTrees";
 
-const wideRoots = wideTree(1000, 9);
-const largeRoots = wideTree(10000, 9);
+const wideRoot = wideTree(1000, 9);
+const largeRoot = wideTree(10000, 9);
 const deepRoot = deepTree(10000);
-const deepRanges = indexTreeSubtreeRowRanges(projectTreeRows([deepRoot]));
+const deepRanges = indexTreeSubtreeRowRanges(projectTreeRows(deepRoot));
 const selectedRoot = new Set(["node_0"]);
 
 describe("Tree projection and highlighting", () => {
-  it("10,000 wide nodes", async ({ bench }) => {
+  it("10,001 wide nodes", async ({ bench }) => {
     await bench("project rows", () => {
-      projectTreeRows(wideRoots);
+      projectTreeRows(wideRoot);
     }).run();
   });
-  it("100,000 wide nodes", async ({ bench }) => {
+  it("100,001 wide nodes", async ({ bench }) => {
     await bench("project rows", () => {
-      projectTreeRows(largeRoots);
+      projectTreeRows(largeRoot);
     }).run();
   });
   it("10,000-deep chain", async ({ bench }) => {
     await bench("project rows", () => {
-      projectTreeRows([deepRoot]);
+      projectTreeRows(deepRoot);
     }).run({
       iterations: 3,
       time: 0,

@@ -9,7 +9,7 @@ export function representationContentWidth(content: RepresentationContent): stri
   if ("text" in content) {
     return textContentWidth(content.text);
   }
-  return treeContentWidth(content.roots);
+  return treeContentWidth(content.root);
 }
 
 /** Includes line numbers, editor padding and scrollbar space beside the longest code line. */
@@ -50,8 +50,8 @@ function maskComments(sourceText: string): string {
 }
 
 /** Includes nesting guides, icons and label padding for every AST row. */
-function treeContentWidth(roots: readonly TreeNode[]): string {
-  const pendingNodes = roots.map((node) => ({ node, depth: 0 }));
+function treeContentWidth(root: TreeNode): string {
+  const pendingNodes = [{ node: root, depth: 0 }];
   const longestLabelByDepth = new Map<number, number>();
   while (pendingNodes.length > 0) {
     const { node, depth } = pendingNodes.pop()!;
@@ -69,5 +69,5 @@ function treeContentWidth(roots: readonly TreeNode[]): string {
       depth === 0 ? "var(--tree-root-indent-width)" : `${depth} * var(--tree-indent-width)`;
     return `calc(${labelColumns}ch + ${indentationWidth} + var(--tree-panel-extra-width))`;
   });
-  return rowWidths.length === 0 ? "0ch" : `max(${rowWidths.join(", ")})`;
+  return `max(${rowWidths.join(", ")})`;
 }

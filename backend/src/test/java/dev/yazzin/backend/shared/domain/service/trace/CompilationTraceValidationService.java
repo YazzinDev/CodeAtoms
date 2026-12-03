@@ -260,9 +260,7 @@ public final class CompilationTraceValidationService {
         Set<FragmentId> fragmentIds = fragmentIds(representation);
         Set<FragmentId> visitedFragments = new HashSet<>();
         Map<FragmentId, FragmentId> treeParentByFragment = new HashMap<>();
-        for (TreeNode root : tree.roots()) {
-            validateTreeNode(root, fragmentIds, visitedFragments, treeParentByFragment);
-        }
+        validateTreeNode(tree.root(), fragmentIds, visitedFragments, treeParentByFragment);
         require(visitedFragments.equals(fragmentIds), "Tree fragments are missing nodes: " + representation.id());
         Map<FragmentId, FragmentId> relationParentByFragment = new HashMap<>();
         for (FragmentId child : fragmentIds) {

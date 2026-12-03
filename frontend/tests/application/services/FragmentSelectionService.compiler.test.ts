@@ -48,7 +48,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
 
   /** Finds the final AST node's fragment ID by its displayed label, independent of generated IDs. */
   function findAstFragmentIdByLabel(astNodeLabel: string): FragmentId {
-    const nodesToVisit = [...(finalAst.content as TreeContent).roots];
+    const nodesToVisit = [(finalAst.content as TreeContent).root];
     while (nodesToVisit.length > 0) {
       const candidateNode = nodesToVisit.pop()!;
       if (candidateNode.label === astNodeLabel) {

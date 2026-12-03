@@ -29,23 +29,11 @@ interface TreeTraversalStep {
  *
  * An explicit heap stack avoids call-stack overflow on deep AST structures (10,000+ nodes).
  */
-export function projectTreeRows(rootNodes: readonly TreeNode[]): readonly ProjectedTreeNode[] {
-  if (rootNodes.length === 0) {
-    return [];
-  }
-
+export function projectTreeRows(root: TreeNode): readonly ProjectedTreeNode[] {
   const projectedRows: ProjectedTreeNode[] = [];
-  const traversalStack: TreeTraversalStep[] = [];
-
-  // Push roots in reverse order so that popping processes the first root first.
-  for (let rootIndex = rootNodes.length - 1; rootIndex >= 0; rootIndex--) {
-    traversalStack.push({
-      node: rootNodes[rootIndex],
-      depth: 0,
-      parentFragmentId: null,
-      ancestorFragmentIds: [],
-    });
-  }
+  const traversalStack: TreeTraversalStep[] = [
+    { node: root, depth: 0, parentFragmentId: null, ancestorFragmentIds: [] },
+  ];
 
   while (traversalStack.length > 0) {
     const activeTraversalStep = traversalStack.pop()!;

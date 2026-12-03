@@ -103,13 +103,13 @@ export const RepresentationContentApiMapper = {
 
   treeContentToDomain(dto: TreeContentApiDto): TreeContent {
     return {
-      roots: dto.roots.map((root) => this.treeNodeToDomain(root)),
+      root: this.treeNodeToDomain(dto.root),
     };
   },
 
   treeContentToApiDto(domain: TreeContent): TreeContentApiDto {
     return {
-      roots: domain.roots.map((root) => this.treeNodeToApiDto(root)),
+      root: this.treeNodeToApiDto(domain.root),
     };
   },
 };

@@ -66,17 +66,15 @@ export class GraphTestData {
           id: "REP_AST",
           displayName: "AST",
           content: {
-            roots: [
-              {
-                fragmentId: "A_EXPR",
-                label: "BinaryExpression (+)",
-                children: [
-                  { fragmentId: "A_LEFT", label: "2", children: [] },
-                  { fragmentId: "A_OP", label: "+", children: [] },
-                  { fragmentId: "A_RIGHT", label: "3", children: [] },
-                ],
-              },
-            ],
+            root: {
+              fragmentId: "A_EXPR",
+              label: "BinaryExpression (+)",
+              children: [
+                { fragmentId: "A_LEFT", label: "2", children: [] },
+                { fragmentId: "A_OP", label: "+", children: [] },
+                { fragmentId: "A_RIGHT", label: "3", children: [] },
+              ],
+            },
           },
           fragments: [
             { id: "A_EXPR", type: AstFragmentType.BINARY_EXPRESSION_NODE },
@@ -230,16 +228,14 @@ export class GraphTestData {
           id: "REP_REWRITE_BEFORE",
           displayName: "AST",
           content: {
-            roots: [
-              {
-                fragmentId: "S_BLOCK",
-                label: "Simultaneous swap",
-                children: [
-                  { fragmentId: "S1", label: "a <- b", children: [] },
-                  { fragmentId: "S2", label: "b <- a", children: [] },
-                ],
-              },
-            ],
+            root: {
+              fragmentId: "S_BLOCK",
+              label: "Simultaneous swap",
+              children: [
+                { fragmentId: "S1", label: "a <- b", children: [] },
+                { fragmentId: "S2", label: "b <- a", children: [] },
+              ],
+            },
           },
           fragments: [
             { id: "S_BLOCK", type: AstFragmentType.STATEMENT_BLOCK_NODE },
@@ -252,17 +248,15 @@ export class GraphTestData {
           id: "REP_REWRITE_AFTER",
           displayName: "Optimized AST",
           content: {
-            roots: [
-              {
-                fragmentId: "T_BLOCK",
-                label: "Sequential swap",
-                children: [
-                  { fragmentId: "T1", label: "temp <- a", children: [] },
-                  { fragmentId: "T2", label: "a <- b", children: [] },
-                  { fragmentId: "T3", label: "b <- temp", children: [] },
-                ],
-              },
-            ],
+            root: {
+              fragmentId: "T_BLOCK",
+              label: "Sequential swap",
+              children: [
+                { fragmentId: "T1", label: "temp <- a", children: [] },
+                { fragmentId: "T2", label: "a <- b", children: [] },
+                { fragmentId: "T3", label: "b <- temp", children: [] },
+              ],
+            },
           },
           fragments: [
             { id: "T_BLOCK", type: AstFragmentType.STATEMENT_BLOCK_NODE },
@@ -343,9 +337,9 @@ export class GraphTestData {
       id: "REP_OPT_AST",
       displayName: "Optimized AST",
       content: {
-        roots: [],
+        root: { fragmentId: "A_REMAINING_CLASS", label: "Class Graph", children: [] },
       },
-      fragments: [],
+      fragments: [{ id: "A_REMAINING_CLASS", type: AstFragmentType.CLASS_NODE }],
     });
 
     relations.push({
@@ -647,17 +641,15 @@ export class GraphTestData {
       id: "REP_SIMPLIFICATION_BEFORE",
       displayName: "AST",
       content: {
-        roots: [
-          {
-            fragmentId: "B_EXPR",
-            label: "BinaryExpression (*)",
-            children: [
-              { fragmentId: "B_LEFT", label: "5", children: [] },
-              { fragmentId: "B_OP", label: "*", children: [] },
-              { fragmentId: "B_RIGHT", label: "1", children: [] },
-            ],
-          },
-        ],
+        root: {
+          fragmentId: "B_EXPR",
+          label: "BinaryExpression (*)",
+          children: [
+            { fragmentId: "B_LEFT", label: "5", children: [] },
+            { fragmentId: "B_OP", label: "*", children: [] },
+            { fragmentId: "B_RIGHT", label: "1", children: [] },
+          ],
+        },
       },
       fragments: [
         { id: "B_EXPR", type: AstFragmentType.BINARY_EXPRESSION_NODE },
@@ -677,7 +669,7 @@ export class GraphTestData {
       id: "REP_SIMPLIFICATION_AFTER",
       displayName: "Optimized AST",
       content: {
-        roots: [{ fragmentId: "C_VALUE", label: "5", children: [] }],
+        root: { fragmentId: "C_VALUE", label: "5", children: [] },
       },
       fragments: [{ id: "C_VALUE", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
     };

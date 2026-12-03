@@ -4,27 +4,28 @@ import { deepTree, wideTree } from "../../fixtures/tree/largeTrees";
 
 describe("Tree row projection for large trees", () => {
   it.each([
-    { blockCount: 1000, expectedRows: 10000 },
-    { blockCount: 10000, expectedRows: 100000 },
+    { blockCount: 1000, expectedRows: 10001 },
+    { blockCount: 10000, expectedRows: 100001 },
   ])(
     "projects every row of a $expectedRows-node tree in input order",
     ({ blockCount, expectedRows }) => {
       // Arrange
-      const roots = wideTree(blockCount, 9);
+      const root = wideTree(blockCount, 9);
 
       // Act
-      const rows = projectTreeRows(roots);
+      const rows = projectTreeRows(root);
 
       // Assert
       expect(rows).toHaveLength(expectedRows);
-      expect(rows.slice(0, 3).map((row) => row.node.fragmentId)).toEqual([
+      expect(rows.slice(0, 4).map((row) => row.node.fragmentId)).toEqual([
+        "root",
         "parent_0",
         "child_0_0",
         "child_0_1",
       ]);
       expect(rows.at(-1)).toMatchObject({
         node: { fragmentId: `child_${blockCount - 1}_8` },
-        depth: 1,
+        depth: 2,
         parentFragmentId: `parent_${blockCount - 1}`,
       });
       expect(new Set(rows.map((row) => row.node.fragmentId)).size).toBe(expectedRows);
@@ -37,7 +38,7 @@ describe("Tree row projection for large trees", () => {
     const root = deepTree(chainDepth);
 
     // Act
-    const rows = projectTreeRows([root]);
+    const rows = projectTreeRows(root);
 
     // Assert
     expect(rows).toHaveLength(chainDepth + 1);

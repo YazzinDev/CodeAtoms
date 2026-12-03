@@ -71,31 +71,29 @@
         "id": "AST_0",
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_7",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "A_6",
-                  "label": "Function Main.main",
-                  "children": [
-                    {
-                      "fragmentId": "A_5",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_4",
-                          "label": "Return",
-                          "children": []
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_7",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "A_6",
+                "label": "Function Main.main",
+                "children": [
+                  {
+                    "fragmentId": "A_5",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_4",
+                        "label": "Return",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -318,42 +316,40 @@
         "id": "AST_1",
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_19",
-              "label": "Class Sys",
-              "children": [
-                {
-                  "fragmentId": "A_18",
-                  "label": "Function Sys.init",
-                  "children": [
-                    {
-                      "fragmentId": "A_17",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_14",
-                          "label": "Do",
-                          "children": [
-                            {
-                              "fragmentId": "A_13",
-                              "label": "Call Main.main",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "A_16",
-                          "label": "Return",
-                          "children": []
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_19",
+            "label": "Class Sys",
+            "children": [
+              {
+                "fragmentId": "A_18",
+                "label": "Function Sys.init",
+                "children": [
+                  {
+                    "fragmentId": "A_17",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_14",
+                        "label": "Do",
+                        "children": [
+                          {
+                            "fragmentId": "A_13",
+                            "label": "Call Main.main",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "A_16",
+                        "label": "Return",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {

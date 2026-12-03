@@ -30,7 +30,7 @@ public final class PascalParseTreeRepresentationProjectionService {
         // Build the displayed tree and retain its observed fragment identities.
         ParseTree parseTree = collectedCompilation.compilationResult().parseTree();
         TreeNode treeRoot = projectNode(parseTree, fragmentsByNode);
-        TreeContent treeContent = new TreeContent(List.of(treeRoot));
+        TreeContent treeContent = new TreeContent(treeRoot);
         List<Fragment> fragments =
                 treeFragments.stream().map(PascalTreeFragment::fragment).toList();
         return new Representation(

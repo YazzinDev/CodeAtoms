@@ -331,6 +331,33 @@ describe("Browser workspace repository", () => {
     expect(await database.get("traces", "current")).toBeUndefined();
   });
 
+  it("deletes a saved trace with a root array and keeps the project", async () => {
+    // Arrange
+    const workspace: SavedWorkspace = {
+      ...savedWorkspace(),
+      selectedOptimizationRules: ["CONSTANT_FOLDING"],
+    };
+    const repository = new IndexedDbWorkspaceRepository();
+    await repository.saveWorkspace(workspace);
+    const database = await openTestDatabase();
+    const traceRecord = (await database.get("traces", "current")) as {
+      trace: { representations: { content: Record<string, unknown> }[] };
+    };
+    const treeContent = traceRecord.trace.representations.find(
+      (representation) => "root" in representation.content,
+    )!.content;
+    treeContent.roots = [treeContent.root];
+    delete treeContent.root;
+    await database.put("traces", traceRecord, "current");
+
+    // Act
+    const restored = await repository.loadWorkspace();
+
+    // Assert
+    expect(restored.workspace).toEqual({ ...workspace, trace: null });
+    expect(await database.get("traces", "current")).toBeUndefined();
+  });
+
   it("deletes a saved trace without line number mappings and keeps its sources", async () => {
     const workspace = savedWorkspace();
     const repository = new IndexedDbWorkspaceRepository();

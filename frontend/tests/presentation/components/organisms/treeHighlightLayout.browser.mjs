@@ -135,7 +135,7 @@ function treeFixture() {
         export async function mount(root, kind, ids) {
           await document.fonts.load('13px "JetBrains Mono"');
           createRoot(document.querySelector("#fixture")).render(createElement(TreeRepresentationViewer, {
-            content: { roots: [root] },
+            content: { root: root },
             selectedDirectFragmentIds: new Set(kind === "direct" ? ids : []),
             selectedContextualFragmentIds: new Set(kind === "contextual" ? ids : []),
             previewDirectFragmentIds: new Set(),

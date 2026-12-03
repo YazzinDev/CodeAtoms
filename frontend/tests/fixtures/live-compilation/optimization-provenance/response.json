@@ -501,210 +501,208 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_73",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "A_72",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "A_3",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "A_71",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_28",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "A_7",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "A_27",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "A_16",
-                                  "label": "Binary expression",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_11",
-                                      "label": "Integer 1",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_13",
-                                      "label": "Operator Add",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_15",
-                                      "label": "Integer 2",
-                                      "children": []
-                                    }
-                                  ]
-                                },
-                                {
-                                  "fragmentId": "A_18",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "A_26",
-                                  "label": "Binary expression",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_21",
-                                      "label": "Integer 3",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_23",
-                                      "label": "Operator Add",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_25",
-                                      "label": "Integer 4",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "A_54",
-                          "label": "If",
-                          "children": [
-                            {
-                              "fragmentId": "A_31",
-                              "label": "Keyword True",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "A_45",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "A_44",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_35",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_43",
-                                      "label": "Binary expression",
-                                      "children": [
-                                        {
-                                          "fragmentId": "A_38",
-                                          "label": "Variable result",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "A_40",
-                                          "label": "Operator Add",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "A_42",
-                                          "label": "Integer 5",
-                                          "children": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "fragmentId": "A_53",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "A_52",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_49",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_51",
-                                      "label": "Integer 0",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "A_66",
-                          "label": "While",
-                          "children": [
-                            {
-                              "fragmentId": "A_57",
-                              "label": "Keyword False",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "A_65",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "A_64",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_61",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_63",
-                                      "label": "Integer 99",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "A_70",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "A_69",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_73",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "A_72",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "A_3",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "A_71",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_28",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "A_7",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "A_27",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "A_16",
+                                "label": "Binary expression",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_11",
+                                    "label": "Integer 1",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_13",
+                                    "label": "Operator Add",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_15",
+                                    "label": "Integer 2",
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "fragmentId": "A_18",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "A_26",
+                                "label": "Binary expression",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_21",
+                                    "label": "Integer 3",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_23",
+                                    "label": "Operator Add",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_25",
+                                    "label": "Integer 4",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "A_54",
+                        "label": "If",
+                        "children": [
+                          {
+                            "fragmentId": "A_31",
+                            "label": "Keyword True",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "A_45",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "A_44",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_35",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_43",
+                                    "label": "Binary expression",
+                                    "children": [
+                                      {
+                                        "fragmentId": "A_38",
+                                        "label": "Variable result",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "A_40",
+                                        "label": "Operator Add",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "A_42",
+                                        "label": "Integer 5",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "fragmentId": "A_53",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "A_52",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_49",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_51",
+                                    "label": "Integer 0",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "A_66",
+                        "label": "While",
+                        "children": [
+                          {
+                            "fragmentId": "A_57",
+                            "label": "Keyword False",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "A_65",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "A_64",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_61",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_63",
+                                    "label": "Integer 99",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "A_70",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "A_69",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -862,194 +860,192 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_74",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_75",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_76",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_77",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_78",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_79",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_80",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_81",
-                                  "label": "Integer 3",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_82",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_83",
-                                  "label": "Binary expression",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_84",
-                                      "label": "Integer 3",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_85",
-                                      "label": "Operator Add",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_86",
-                                      "label": "Integer 4",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_87",
-                          "label": "If",
-                          "children": [
-                            {
-                              "fragmentId": "OA_88",
-                              "label": "Keyword True",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_89",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_90",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_91",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_92",
-                                      "label": "Binary expression",
-                                      "children": [
-                                        {
-                                          "fragmentId": "OA_93",
-                                          "label": "Variable result",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_94",
-                                          "label": "Operator Add",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_95",
-                                          "label": "Integer 5",
-                                          "children": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "fragmentId": "OA_96",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_97",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_98",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_99",
-                                      "label": "Integer 0",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_100",
-                          "label": "While",
-                          "children": [
-                            {
-                              "fragmentId": "OA_101",
-                              "label": "Keyword False",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_102",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_103",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_104",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_105",
-                                      "label": "Integer 99",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_106",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_107",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_74",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_75",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_76",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_77",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_78",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_79",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_80",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_81",
+                                "label": "Integer 3",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_82",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_83",
+                                "label": "Binary expression",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_84",
+                                    "label": "Integer 3",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_85",
+                                    "label": "Operator Add",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_86",
+                                    "label": "Integer 4",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_87",
+                        "label": "If",
+                        "children": [
+                          {
+                            "fragmentId": "OA_88",
+                            "label": "Keyword True",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_89",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_90",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_91",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_92",
+                                    "label": "Binary expression",
+                                    "children": [
+                                      {
+                                        "fragmentId": "OA_93",
+                                        "label": "Variable result",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_94",
+                                        "label": "Operator Add",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_95",
+                                        "label": "Integer 5",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "fragmentId": "OA_96",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_97",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_98",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_99",
+                                    "label": "Integer 0",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_100",
+                        "label": "While",
+                        "children": [
+                          {
+                            "fragmentId": "OA_101",
+                            "label": "Keyword False",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_102",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_103",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_104",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_105",
+                                    "label": "Integer 99",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_106",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_107",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -1651,178 +1647,176 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_108",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_109",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_110",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_111",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_112",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_113",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_114",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_115",
-                                  "label": "Integer 3",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_116",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_117",
-                                  "label": "Integer 7",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_118",
-                          "label": "If",
-                          "children": [
-                            {
-                              "fragmentId": "OA_119",
-                              "label": "Keyword True",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_120",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_121",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_122",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_123",
-                                      "label": "Binary expression",
-                                      "children": [
-                                        {
-                                          "fragmentId": "OA_124",
-                                          "label": "Variable result",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_125",
-                                          "label": "Operator Add",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_126",
-                                          "label": "Integer 5",
-                                          "children": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "fragmentId": "OA_127",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_128",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_129",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_130",
-                                      "label": "Integer 0",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_131",
-                          "label": "While",
-                          "children": [
-                            {
-                              "fragmentId": "OA_132",
-                              "label": "Keyword False",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_133",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_134",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_135",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_136",
-                                      "label": "Integer 99",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_137",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_138",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_108",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_109",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_110",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_111",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_112",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_113",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_114",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_115",
+                                "label": "Integer 3",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_116",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_117",
+                                "label": "Integer 7",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_118",
+                        "label": "If",
+                        "children": [
+                          {
+                            "fragmentId": "OA_119",
+                            "label": "Keyword True",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_120",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_121",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_122",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_123",
+                                    "label": "Binary expression",
+                                    "children": [
+                                      {
+                                        "fragmentId": "OA_124",
+                                        "label": "Variable result",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_125",
+                                        "label": "Operator Add",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_126",
+                                        "label": "Integer 5",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "fragmentId": "OA_127",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_128",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_129",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_130",
+                                    "label": "Integer 0",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_131",
+                        "label": "While",
+                        "children": [
+                          {
+                            "fragmentId": "OA_132",
+                            "label": "Keyword False",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_133",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_134",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_135",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_136",
+                                    "label": "Integer 99",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_137",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_138",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -2373,162 +2367,160 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_139",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_140",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_141",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_142",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_143",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_144",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_145",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_146",
-                          "label": "If",
-                          "children": [
-                            {
-                              "fragmentId": "OA_147",
-                              "label": "Keyword True",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_148",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_149",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_150",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_151",
-                                      "label": "Binary expression",
-                                      "children": [
-                                        {
-                                          "fragmentId": "OA_152",
-                                          "label": "Variable result",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_153",
-                                          "label": "Operator Add",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "OA_154",
-                                          "label": "Integer 5",
-                                          "children": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "fragmentId": "OA_155",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_156",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_157",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_158",
-                                      "label": "Integer 0",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_159",
-                          "label": "While",
-                          "children": [
-                            {
-                              "fragmentId": "OA_160",
-                              "label": "Keyword False",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_161",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_162",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_163",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_164",
-                                      "label": "Integer 99",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_165",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_166",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_139",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_140",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_141",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_142",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_143",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_144",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_145",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_146",
+                        "label": "If",
+                        "children": [
+                          {
+                            "fragmentId": "OA_147",
+                            "label": "Keyword True",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_148",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_149",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_150",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_151",
+                                    "label": "Binary expression",
+                                    "children": [
+                                      {
+                                        "fragmentId": "OA_152",
+                                        "label": "Variable result",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_153",
+                                        "label": "Operator Add",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "OA_154",
+                                        "label": "Integer 5",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "fragmentId": "OA_155",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_156",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_157",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_158",
+                                    "label": "Integer 0",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_159",
+                        "label": "While",
+                        "children": [
+                          {
+                            "fragmentId": "OA_160",
+                            "label": "Keyword False",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_161",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_162",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_163",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_164",
+                                    "label": "Integer 99",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_165",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_166",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -3028,123 +3020,121 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_167",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_168",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_169",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_170",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_171",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_172",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_173",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_174",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_175",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_176",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_177",
-                                  "label": "Variable result",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_178",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_179",
-                                  "label": "Integer 5",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_180",
-                          "label": "While",
-                          "children": [
-                            {
-                              "fragmentId": "OA_181",
-                              "label": "Keyword False",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_182",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_183",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "OA_184",
-                                      "label": "Target result",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "OA_185",
-                                      "label": "Integer 99",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_186",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_187",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_167",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_168",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_169",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_170",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_171",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_172",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_173",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_174",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_175",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_176",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_177",
+                                "label": "Variable result",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_178",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_179",
+                                "label": "Integer 5",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_180",
+                        "label": "While",
+                        "children": [
+                          {
+                            "fragmentId": "OA_181",
+                            "label": "Keyword False",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_182",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "OA_183",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "OA_184",
+                                    "label": "Target result",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "OA_185",
+                                    "label": "Integer 99",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_186",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_187",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -3525,90 +3515,88 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_188",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_189",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_190",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_191",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_192",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_193",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_194",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_195",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_196",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_197",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_198",
-                                  "label": "Variable result",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_199",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_200",
-                                  "label": "Integer 5",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_201",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_202",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_188",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_189",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_190",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_191",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_192",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_193",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_194",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_195",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_196",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_197",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_198",
+                                "label": "Variable result",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_199",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_200",
+                                "label": "Integer 5",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_201",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_202",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -3887,90 +3875,88 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_203",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_204",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_205",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_206",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_207",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_208",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_209",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_210",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_211",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_212",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_213",
-                                  "label": "Integer 10",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_214",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_215",
-                                  "label": "Integer 5",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_216",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_217",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_203",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_204",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_205",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_206",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_207",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_208",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_209",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_210",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_211",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_212",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_213",
+                                "label": "Integer 10",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_214",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_215",
+                                "label": "Integer 5",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_216",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_217",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -4249,74 +4235,72 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_218",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_219",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_220",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_221",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_222",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_223",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_224",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_225",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_226",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_227",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_228",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_229",
-                              "label": "Variable result",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_218",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_219",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_220",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_221",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_222",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_223",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_224",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_225",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_226",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_227",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_228",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_229",
+                            "label": "Variable result",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -4544,74 +4528,72 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_230",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_231",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_232",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_233",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_234",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_235",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_236",
-                              "label": "Integer 10",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_237",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_238",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_239",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_240",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_241",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_230",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_231",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_232",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_233",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_234",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_235",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_236",
+                            "label": "Integer 10",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_237",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_238",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_239",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_240",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_241",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -4839,58 +4821,56 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_242",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_243",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_244",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_245",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_246",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_247",
-                              "label": "Target result",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_248",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_249",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_250",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_242",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_243",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_244",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_245",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_246",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_247",
+                            "label": "Target result",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_248",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_249",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_250",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -5067,42 +5047,40 @@
         "sources": ["OptimizationDemo.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_251",
-              "label": "Class OptimizationDemo",
-              "children": [
-                {
-                  "fragmentId": "OA_252",
-                  "label": "Function OptimizationDemo.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_253",
-                      "label": "Local int result",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_254",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_255",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_256",
-                              "label": "Integer 15",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_251",
+            "label": "Class OptimizationDemo",
+            "children": [
+              {
+                "fragmentId": "OA_252",
+                "label": "Function OptimizationDemo.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_253",
+                    "label": "Local int result",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_254",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_255",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_256",
+                            "label": "Integer 15",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {

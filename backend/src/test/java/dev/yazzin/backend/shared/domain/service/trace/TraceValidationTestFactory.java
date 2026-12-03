@@ -59,7 +59,7 @@ final class TraceValidationTestFactory {
         Fragment child = new Fragment(CHILD, AstFragmentType.INTEGER_CONSTANT_NODE);
         TreeNode leaf = new TreeNode(CHILD, "Integer 1", List.of());
         TreeNode root = new TreeNode(PARENT, "Return", List.of(leaf));
-        TreeContent content = new TreeContent(List.of(root));
+        TreeContent content = new TreeContent(root);
         Representation ast = new Representation(
                 new RepresentationId("AST_MAIN"), "AST", content, List.of(parent, child), List.of("Main.jack"));
         return new CompilationTrace(List.of(ast), relations, List.of());

@@ -63,8 +63,7 @@ final class PascalTraceAssert extends AbstractAssert<PascalTraceAssert, Compilat
     PascalTraceAssert hasParseTreeShape(String expectedShape) {
         TreeContent treeContent =
                 (TreeContent) representation(TREE_REPRESENTATION).content();
-        assertThat(treeContent.roots()).as("one complete Pascal parse tree").hasSize(1);
-        assertThat(treeShape(treeContent.roots().getFirst())).isEqualTo(expectedShape);
+        assertThat(treeShape(treeContent.root())).isEqualTo(expectedShape);
         return this;
     }
 

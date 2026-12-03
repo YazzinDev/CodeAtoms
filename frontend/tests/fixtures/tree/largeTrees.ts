@@ -1,8 +1,8 @@
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
 
-/** Creates independent blocks with stable fragment names for scale scenarios. */
-export function wideTree(blockCount: number, childrenPerBlock: number): TreeNode[] {
-  return Array.from({ length: blockCount }, (_, blockIndex) => ({
+/** Creates sibling blocks with stable fragment names for scale scenarios. */
+export function wideTree(blockCount: number, childrenPerBlock: number): TreeNode {
+  const blocks = Array.from({ length: blockCount }, (_, blockIndex) => ({
     fragmentId: `parent_${blockIndex}`,
     label: `Block ${blockIndex}`,
     children: Array.from({ length: childrenPerBlock }, (_child, childIndex) => ({
@@ -11,6 +11,7 @@ export function wideTree(blockCount: number, childrenPerBlock: number): TreeNode
       children: [],
     })),
   }));
+  return { fragmentId: "root", label: "Root", children: blocks };
 }
 
 /** Builds a chain iteratively so fixture setup does not consume the call stack. */

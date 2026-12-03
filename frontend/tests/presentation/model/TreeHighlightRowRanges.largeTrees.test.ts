@@ -9,7 +9,7 @@ import { deepTree } from "../../fixtures/tree/largeTrees";
 describe("Highlight ranges for large trees", () => {
   it("highlights the full deep subtree once when ancestor and leaf are selected", () => {
     // Arrange
-    const rows = projectTreeRows([deepTree(10000)]);
+    const rows = projectTreeRows(deepTree(10000));
     const subtreeRanges = indexTreeSubtreeRowRanges(rows);
     const selectedFragments = new Set(["node_0", "node_10000"]);
 

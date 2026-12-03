@@ -39,14 +39,14 @@ function traceWithOptimization(): CompilationTrace {
         id: "AST_0",
         displayName: "AST",
         sources: ["Main.jack"],
-        content: { roots: [{ fragmentId: "A_0", label: "before", children: [] }] },
+        content: { root: { fragmentId: "A_0", label: "before", children: [] } },
         fragments: [{ id: "A_0", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
         id: "OPTIMIZED_AST_0",
         displayName: "Optimized AST",
         sources: ["Main.jack"],
-        content: { roots: [{ fragmentId: "A_1", label: "after", children: [] }] },
+        content: { root: { fragmentId: "A_1", label: "after", children: [] } },
         fragments: [{ id: "A_1", type: AstFragmentType.INTEGER_CONSTANT_NODE }],
       },
       {
@@ -192,13 +192,18 @@ describe("Optimization step contract", () => {
     const expandedAst = {
       ...afterAst,
       content: {
-        roots: [
-          { fragmentId: "A_1", label: "first", children: [] },
-          { fragmentId: "A_2", label: "second", children: [] },
-        ],
+        root: {
+          fragmentId: "A_BLOCK",
+          label: "Statements",
+          children: [
+            { fragmentId: "A_1", label: "first", children: [] },
+            { fragmentId: "A_2", label: "second", children: [] },
+          ],
+        },
       },
       fragments: [
         ...afterAst.fragments,
+        { id: "A_BLOCK", type: AstFragmentType.STATEMENT_BLOCK_NODE },
         { id: "A_2", type: AstFragmentType.INTEGER_CONSTANT_NODE },
       ],
     };

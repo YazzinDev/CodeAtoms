@@ -31,7 +31,7 @@ function treeRepresentation(): Representation {
     id: "syntax-tree",
     displayName: "AST",
     fragments: [{ id: "class-main", type: AstFragmentType.CLASS_NODE }],
-    content: { roots: [{ fragmentId: "class-main", label: "Class Main", children: [] }] },
+    content: { root: { fragmentId: "class-main", label: "Class Main", children: [] } },
   };
 }
 

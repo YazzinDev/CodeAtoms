@@ -103,13 +103,13 @@ export const RepresentationContentDbMapper = {
 
   treeContentToDomain(dto: TreeContentDbDto): TreeContent {
     return {
-      roots: dto.roots.map((root) => this.treeNodeToDomain(root)),
+      root: this.treeNodeToDomain(dto.root),
     };
   },
 
   treeContentToDbDto(domain: TreeContent): TreeContentDbDto {
     return {
-      roots: domain.roots.map((root) => this.treeNodeToDbDto(root)),
+      root: this.treeNodeToDbDto(domain.root),
     };
   },
 };

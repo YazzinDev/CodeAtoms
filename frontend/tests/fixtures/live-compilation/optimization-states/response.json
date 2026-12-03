@@ -163,69 +163,67 @@
         "sources": ["Main.jack"],
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_21",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "A_20",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "A_19",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_18",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "A_17",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "A_12",
-                                  "label": "Binary expression",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_7",
-                                      "label": "Integer 1",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_9",
-                                      "label": "Operator Add",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_11",
-                                      "label": "Integer 2",
-                                      "children": []
-                                    }
-                                  ]
-                                },
-                                {
-                                  "fragmentId": "A_14",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "A_16",
-                                  "label": "Integer 3",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_21",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "A_20",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "A_19",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_18",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "A_17",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "A_12",
+                                "label": "Binary expression",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_7",
+                                    "label": "Integer 1",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_9",
+                                    "label": "Operator Add",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_11",
+                                    "label": "Integer 2",
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "fragmentId": "A_14",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "A_16",
+                                "label": "Integer 3",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -279,53 +277,51 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_32",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_33",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_34",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_35",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_36",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "OA_37",
-                                  "label": "Integer 3",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_38",
-                                  "label": "Operator Add",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "OA_39",
-                                  "label": "Integer 3",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_32",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_33",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_34",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_35",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_36",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "OA_37",
+                                "label": "Integer 3",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_38",
+                                "label": "Operator Add",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "OA_39",
+                                "label": "Integer 3",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -485,37 +481,35 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_40",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_41",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_42",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_43",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_44",
-                              "label": "Integer 6",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_40",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_41",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_42",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_43",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_44",
+                            "label": "Integer 6",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -795,37 +789,35 @@
         "sources": ["Helper.jack"],
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_31",
-              "label": "Class Helper",
-              "children": [
-                {
-                  "fragmentId": "A_30",
-                  "label": "Function Helper.value",
-                  "children": [
-                    {
-                      "fragmentId": "A_29",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_28",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "A_27",
-                              "label": "Integer 7",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_31",
+            "label": "Class Helper",
+            "children": [
+              {
+                "fragmentId": "A_30",
+                "label": "Function Helper.value",
+                "children": [
+                  {
+                    "fragmentId": "A_29",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_28",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "A_27",
+                            "label": "Integer 7",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {

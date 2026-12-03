@@ -58,7 +58,7 @@ export const TreeNodeDbDtoSchema: z.ZodType<TreeNodeDbDto> = z.lazy(() =>
  * Zod schema and DTO contract for tree-based representation content.
  */
 export const TreeContentDbDtoSchema = z.object({
-  roots: z.array(TreeNodeDbDtoSchema),
+  root: TreeNodeDbDtoSchema,
 });
 
 export type TreeContentDbDto = z.infer<typeof TreeContentDbDtoSchema>;

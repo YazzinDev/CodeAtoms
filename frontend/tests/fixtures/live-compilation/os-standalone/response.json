@@ -136,58 +136,56 @@
         "id": "AST_0",
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_17",
-              "label": "Class Helper",
-              "children": [
-                {
-                  "fragmentId": "A_16",
-                  "label": "Function Helper.twice",
-                  "children": [
-                    {
-                      "fragmentId": "A_3",
-                      "label": "Argument int value",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "A_15",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_14",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "A_13",
-                              "label": "Binary expression",
-                              "children": [
-                                {
-                                  "fragmentId": "A_8",
-                                  "label": "Variable value",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "A_10",
-                                  "label": "Operator Multiply",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "A_12",
-                                  "label": "Integer 2",
-                                  "children": []
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_17",
+            "label": "Class Helper",
+            "children": [
+              {
+                "fragmentId": "A_16",
+                "label": "Function Helper.twice",
+                "children": [
+                  {
+                    "fragmentId": "A_3",
+                    "label": "Argument int value",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "A_15",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_14",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "A_13",
+                            "label": "Binary expression",
+                            "children": [
+                              {
+                                "fragmentId": "A_8",
+                                "label": "Variable value",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "A_10",
+                                "label": "Operator Multiply",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "A_12",
+                                "label": "Integer 2",
+                                "children": []
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -443,31 +441,29 @@
         "id": "AST_1",
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_25",
-              "label": "Class Other",
-              "children": [
-                {
-                  "fragmentId": "A_24",
-                  "label": "Function Other.run",
-                  "children": [
-                    {
-                      "fragmentId": "A_23",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_22",
-                          "label": "Return",
-                          "children": []
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_25",
+            "label": "Class Other",
+            "children": [
+              {
+                "fragmentId": "A_24",
+                "label": "Function Other.run",
+                "children": [
+                  {
+                    "fragmentId": "A_23",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_22",
+                        "label": "Return",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {

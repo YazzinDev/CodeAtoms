@@ -3,6 +3,7 @@ package dev.yazzin.backend.support.trace;
 import static dev.yazzin.backend.support.trace.TraceContractSamples.*;
 
 import dev.yazzin.backend.shared.presentation.dto.trace.CompilationTraceDto;
+import dev.yazzin.backend.shared.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.shared.presentation.dto.trace.representation.RepresentationDto;
 import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.FragmentTextMappingDto;
 import dev.yazzin.backend.shared.presentation.dto.trace.representation.content.TextContentDto;
@@ -23,8 +24,10 @@ public final class TraceDtoTestFactory {
 
     /** Supplies source names for DTO validation tests. */
     public static RepresentationDto representationWithSources(List<String> sources) {
-        TreeContentDto content = new TreeContentDto(List.of());
-        return new RepresentationDto("AST_MAIN", "AST", content, List.of(), sources);
+        TreeNodeDto root = new TreeNodeDto("AST_CLASS", ROOT_LABEL, List.of());
+        TreeContentDto content = new TreeContentDto(root);
+        return new RepresentationDto(
+                "AST_MAIN", "AST", content, List.of(new FragmentDto(root.fragmentId(), "CLASS_NODE")), sources);
     }
 
     /** Places a negative text offset in a nested mapping to check recursive validation. */
@@ -44,6 +47,6 @@ public final class TraceDtoTestFactory {
     /** Puts the missing ID in a child so the test checks validation beyond the root node. */
     public static TreeContentDto treeWithMissingLeafIdentifier() {
         TreeNodeDto invalidLeaf = new TreeNodeDto(null, LEAF_LABEL, List.of());
-        return new TreeContentDto(List.of(new TreeNodeDto("AST", ROOT_LABEL, List.of(invalidLeaf))));
+        return new TreeContentDto(new TreeNodeDto("AST", ROOT_LABEL, List.of(invalidLeaf)));
     }
 }

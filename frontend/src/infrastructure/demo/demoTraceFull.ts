@@ -85,20 +85,18 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     displayName: "AST",
     sources: ["Main.jack"],
     content: {
-      roots: [
+      root: createTreeNode(
+        "A_LET",
+        "LetStatement",
+        createTreeNode("A_TARGET", "AssignmentTarget (x)"),
         createTreeNode(
-          "A_LET",
-          "LetStatement",
-          createTreeNode("A_TARGET", "AssignmentTarget (x)"),
-          createTreeNode(
-            "A_EXPRESSION",
-            "BinaryExpression",
-            createTreeNode("A_LEFT", "IntegerConstant (2)"),
-            createTreeNode("A_OPERATOR", "Operator (+)"),
-            createTreeNode("A_RIGHT", "IntegerConstant (3)"),
-          ),
+          "A_EXPRESSION",
+          "BinaryExpression",
+          createTreeNode("A_LEFT", "IntegerConstant (2)"),
+          createTreeNode("A_OPERATOR", "Operator (+)"),
+          createTreeNode("A_RIGHT", "IntegerConstant (3)"),
         ),
-      ],
+      ),
     },
     fragments: [
       { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },
@@ -114,14 +112,12 @@ function createConstantFoldingDemoTrace(): CompilationTrace {
     displayName: "Optimized AST",
     sources: ["Main.jack"],
     content: {
-      roots: [
-        createTreeNode(
-          "O_LET",
-          "LetStatement",
-          createTreeNode("O_TARGET", "AssignmentTarget (x)"),
-          createTreeNode("O_VALUE", "IntegerConstant (5)"),
-        ),
-      ],
+      root: createTreeNode(
+        "O_LET",
+        "LetStatement",
+        createTreeNode("O_TARGET", "AssignmentTarget (x)"),
+        createTreeNode("O_VALUE", "IntegerConstant (5)"),
+      ),
     },
     fragments: [
       { id: "O_LET", type: AstFragmentType.LET_STATEMENT_NODE },

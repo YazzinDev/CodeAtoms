@@ -65,40 +65,38 @@ export const demoTraceOld: CompilationTrace = {
       id: "REP_AST",
       displayName: "AST",
       content: {
-        roots: [
-          {
-            fragmentId: "A_LET",
-            label: "LetStatement",
-            children: [
-              {
-                fragmentId: "A_TARGET",
-                label: "AssignmentTarget (x)",
-                children: [],
-              },
-              {
-                fragmentId: "A_EXPR",
-                label: "BinaryExpression (+)",
-                children: [
-                  {
-                    fragmentId: "A_LEFT",
-                    label: "IntegerConstant (2)",
-                    children: [],
-                  },
-                  {
-                    fragmentId: "A_OP",
-                    label: "OperatorNode (+)",
-                    children: [],
-                  },
-                  {
-                    fragmentId: "A_RIGHT",
-                    label: "IntegerConstant (3)",
-                    children: [],
-                  },
-                ],
-              },
-            ],
-          },
-        ],
+        root: {
+          fragmentId: "A_LET",
+          label: "LetStatement",
+          children: [
+            {
+              fragmentId: "A_TARGET",
+              label: "AssignmentTarget (x)",
+              children: [],
+            },
+            {
+              fragmentId: "A_EXPR",
+              label: "BinaryExpression (+)",
+              children: [
+                {
+                  fragmentId: "A_LEFT",
+                  label: "IntegerConstant (2)",
+                  children: [],
+                },
+                {
+                  fragmentId: "A_OP",
+                  label: "OperatorNode (+)",
+                  children: [],
+                },
+                {
+                  fragmentId: "A_RIGHT",
+                  label: "IntegerConstant (3)",
+                  children: [],
+                },
+              ],
+            },
+          ],
+        },
       },
       fragments: [
         { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },

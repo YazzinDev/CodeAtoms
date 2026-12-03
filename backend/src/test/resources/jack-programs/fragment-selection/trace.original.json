@@ -955,396 +955,394 @@
       "displayName": "AST", "sources": ["Example.jack"],
       "displayName": "AST",
       "content": {
-        "roots": [
-          {
-            "fragmentId": "A_142",
-            "label": "Class Example",
-            "children": [
-              {
-                "fragmentId": "A_3",
-                "label": "Field Array data",
-                "children": []
-              },
-              {
-                "fragmentId": "A_103",
-                "label": "Method Example.run",
-                "children": [
-                  {
-                    "fragmentId": "A_6",
-                    "label": "Argument int index",
-                    "children": []
-                  },
-                  {
-                    "fragmentId": "A_8",
-                    "label": "Argument int value",
-                    "children": []
-                  },
-                  {
-                    "fragmentId": "A_11",
-                    "label": "Local int first",
-                    "children": []
-                  },
-                  {
-                    "fragmentId": "A_13",
-                    "label": "Local int second",
-                    "children": []
-                  },
-                  {
-                    "fragmentId": "A_102",
-                    "label": "Statements",
-                    "children": [
-                      {
-                        "fragmentId": "A_36",
-                        "label": "Let",
-                        "children": [
-                          {
-                            "fragmentId": "A_25",
-                            "label": "Target data",
-                            "children": [
-                              {
-                                "fragmentId": "A_24",
-                                "label": "Binary expression",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_19",
-                                    "label": "Variable index",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_21",
-                                    "label": "Operator Add",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_23",
-                                    "label": "Integer 1",
-                                    "children": []
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "fragmentId": "A_35",
-                            "label": "Binary expression",
-                            "children": [
-                              {
-                                "fragmentId": "A_30",
-                                "label": "Array data",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_29",
-                                    "label": "Variable value",
-                                    "children": []
-                                  }
-                                ]
-                              },
-                              {
-                                "fragmentId": "A_32",
-                                "label": "Operator Add",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_34",
-                                "label": "Integer 2",
-                                "children": []
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "fragmentId": "A_49",
-                        "label": "Do",
-                        "children": [
-                          {
-                            "fragmentId": "A_48",
-                            "label": "Call Example.consume",
-                            "children": [
-                              {
-                                "fragmentId": "A_39",
-                                "label": "Keyword This",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_47",
-                                "label": "Binary expression",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_42",
-                                    "label": "Variable value",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_44",
-                                    "label": "Operator Add",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_46",
-                                    "label": "Integer 1",
-                                    "children": []
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "fragmentId": "A_75",
-                        "label": "If",
-                        "children": [
-                          {
-                            "fragmentId": "A_58",
-                            "label": "Binary expression",
-                            "children": [
-                              {
-                                "fragmentId": "A_53",
-                                "label": "Variable value",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_55",
-                                "label": "Operator Greater than",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_57",
-                                "label": "Integer 0",
-                                "children": []
-                              }
-                            ]
-                          },
-                          {
-                            "fragmentId": "A_66",
-                            "label": "Statements",
-                            "children": [
-                              {
-                                "fragmentId": "A_65",
-                                "label": "Let",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_62",
-                                    "label": "Target first",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_64",
-                                    "label": "Variable value",
-                                    "children": []
-                                  }
-                                ]
-                              }
-                            ]
-                          },
-                          {
-                            "fragmentId": "A_74",
-                            "label": "Statements",
-                            "children": [
-                              {
-                                "fragmentId": "A_73",
-                                "label": "Let",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_70",
-                                    "label": "Target first",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_72",
-                                    "label": "Integer 0",
-                                    "children": []
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "fragmentId": "A_99",
-                        "label": "While",
-                        "children": [
-                          {
-                            "fragmentId": "A_84",
-                            "label": "Binary expression",
-                            "children": [
-                              {
-                                "fragmentId": "A_79",
-                                "label": "Variable value",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_81",
-                                "label": "Operator Greater than",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_83",
-                                "label": "Integer 0",
-                                "children": []
-                              }
-                            ]
-                          },
-                          {
-                            "fragmentId": "A_98",
-                            "label": "Statements",
-                            "children": [
-                              {
-                                "fragmentId": "A_97",
-                                "label": "Let",
-                                "children": [
-                                  {
-                                    "fragmentId": "A_88",
-                                    "label": "Target value",
-                                    "children": []
-                                  },
-                                  {
-                                    "fragmentId": "A_96",
-                                    "label": "Binary expression",
-                                    "children": [
-                                      {
-                                        "fragmentId": "A_91",
-                                        "label": "Variable value",
-                                        "children": []
-                                      },
-                                      {
-                                        "fragmentId": "A_93",
-                                        "label": "Operator Subtract",
-                                        "children": []
-                                      },
-                                      {
-                                        "fragmentId": "A_95",
-                                        "label": "Integer 1",
-                                        "children": []
-                                      }
-                                    ]
-                                  }
-                                ]
-                              }
-                            ]
-                          }
-                        ]
-                      },
-                      {
-                        "fragmentId": "A_101",
-                        "label": "Return",
-                        "children": []
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "fragmentId": "A_119",
-                "label": "Method Example.consume",
-                "children": [
-                  {
-                    "fragmentId": "A_106",
-                    "label": "Argument int value",
-                    "children": []
-                  },
-                  {
-                    "fragmentId": "A_118",
-                    "label": "Statements",
-                    "children": [
-                      {
-                        "fragmentId": "A_117",
-                        "label": "Return",
-                        "children": [
-                          {
-                            "fragmentId": "A_116",
-                            "label": "Binary expression",
-                            "children": [
-                              {
-                                "fragmentId": "A_111",
-                                "label": "Variable value",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_113",
-                                "label": "Operator Add",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_115",
-                                "label": "Integer 1",
-                                "children": []
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "fragmentId": "A_133",
-                "label": "Function Example.folded",
-                "children": [
-                  {
-                    "fragmentId": "A_132",
-                    "label": "Statements",
-                    "children": [
-                      {
-                        "fragmentId": "A_131",
-                        "label": "Return",
-                        "children": [
-                          {
-                            "fragmentId": "A_130",
-                            "label": "Binary expression",
-                            "children": [
-                              {
-                                "fragmentId": "A_125",
-                                "label": "Integer 2",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_127",
-                                "label": "Operator Add",
-                                "children": []
-                              },
-                              {
-                                "fragmentId": "A_129",
-                                "label": "Integer 3",
-                                "children": []
-                              }
-                            ]
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              },
-              {
-                "fragmentId": "A_141",
-                "label": "Function Example.noArguments",
-                "children": [
-                  {
-                    "fragmentId": "A_140",
-                    "label": "Statements",
-                    "children": [
-                      {
-                        "fragmentId": "A_139",
-                        "label": "Return",
-                        "children": [
-                          {
-                            "fragmentId": "A_138",
-                            "label": "Call Example.folded",
-                            "children": []
-                          }
-                        ]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
-          }
-        ]
+        "root": {
+          "fragmentId": "A_142",
+          "label": "Class Example",
+          "children": [
+            {
+              "fragmentId": "A_3",
+              "label": "Field Array data",
+              "children": []
+            },
+            {
+              "fragmentId": "A_103",
+              "label": "Method Example.run",
+              "children": [
+                {
+                  "fragmentId": "A_6",
+                  "label": "Argument int index",
+                  "children": []
+                },
+                {
+                  "fragmentId": "A_8",
+                  "label": "Argument int value",
+                  "children": []
+                },
+                {
+                  "fragmentId": "A_11",
+                  "label": "Local int first",
+                  "children": []
+                },
+                {
+                  "fragmentId": "A_13",
+                  "label": "Local int second",
+                  "children": []
+                },
+                {
+                  "fragmentId": "A_102",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "A_36",
+                      "label": "Let",
+                      "children": [
+                        {
+                          "fragmentId": "A_25",
+                          "label": "Target data",
+                          "children": [
+                            {
+                              "fragmentId": "A_24",
+                              "label": "Binary expression",
+                              "children": [
+                                {
+                                  "fragmentId": "A_19",
+                                  "label": "Variable index",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_21",
+                                  "label": "Operator Add",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_23",
+                                  "label": "Integer 1",
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fragmentId": "A_35",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_30",
+                              "label": "Array data",
+                              "children": [
+                                {
+                                  "fragmentId": "A_29",
+                                  "label": "Variable value",
+                                  "children": []
+                                }
+                              ]
+                            },
+                            {
+                              "fragmentId": "A_32",
+                              "label": "Operator Add",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_34",
+                              "label": "Integer 2",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "A_49",
+                      "label": "Do",
+                      "children": [
+                        {
+                          "fragmentId": "A_48",
+                          "label": "Call Example.consume",
+                          "children": [
+                            {
+                              "fragmentId": "A_39",
+                              "label": "Keyword This",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_47",
+                              "label": "Binary expression",
+                              "children": [
+                                {
+                                  "fragmentId": "A_42",
+                                  "label": "Variable value",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_44",
+                                  "label": "Operator Add",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_46",
+                                  "label": "Integer 1",
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "A_75",
+                      "label": "If",
+                      "children": [
+                        {
+                          "fragmentId": "A_58",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_53",
+                              "label": "Variable value",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_55",
+                              "label": "Operator Greater than",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_57",
+                              "label": "Integer 0",
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "fragmentId": "A_66",
+                          "label": "Statements",
+                          "children": [
+                            {
+                              "fragmentId": "A_65",
+                              "label": "Let",
+                              "children": [
+                                {
+                                  "fragmentId": "A_62",
+                                  "label": "Target first",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_64",
+                                  "label": "Variable value",
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "fragmentId": "A_74",
+                          "label": "Statements",
+                          "children": [
+                            {
+                              "fragmentId": "A_73",
+                              "label": "Let",
+                              "children": [
+                                {
+                                  "fragmentId": "A_70",
+                                  "label": "Target first",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_72",
+                                  "label": "Integer 0",
+                                  "children": []
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "A_99",
+                      "label": "While",
+                      "children": [
+                        {
+                          "fragmentId": "A_84",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_79",
+                              "label": "Variable value",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_81",
+                              "label": "Operator Greater than",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_83",
+                              "label": "Integer 0",
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "fragmentId": "A_98",
+                          "label": "Statements",
+                          "children": [
+                            {
+                              "fragmentId": "A_97",
+                              "label": "Let",
+                              "children": [
+                                {
+                                  "fragmentId": "A_88",
+                                  "label": "Target value",
+                                  "children": []
+                                },
+                                {
+                                  "fragmentId": "A_96",
+                                  "label": "Binary expression",
+                                  "children": [
+                                    {
+                                      "fragmentId": "A_91",
+                                      "label": "Variable value",
+                                      "children": []
+                                    },
+                                    {
+                                      "fragmentId": "A_93",
+                                      "label": "Operator Subtract",
+                                      "children": []
+                                    },
+                                    {
+                                      "fragmentId": "A_95",
+                                      "label": "Integer 1",
+                                      "children": []
+                                    }
+                                  ]
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "A_101",
+                      "label": "Return",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "fragmentId": "A_119",
+              "label": "Method Example.consume",
+              "children": [
+                {
+                  "fragmentId": "A_106",
+                  "label": "Argument int value",
+                  "children": []
+                },
+                {
+                  "fragmentId": "A_118",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "A_117",
+                      "label": "Return",
+                      "children": [
+                        {
+                          "fragmentId": "A_116",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_111",
+                              "label": "Variable value",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_113",
+                              "label": "Operator Add",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_115",
+                              "label": "Integer 1",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "fragmentId": "A_133",
+              "label": "Function Example.folded",
+              "children": [
+                {
+                  "fragmentId": "A_132",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "A_131",
+                      "label": "Return",
+                      "children": [
+                        {
+                          "fragmentId": "A_130",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_125",
+                              "label": "Integer 2",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_127",
+                              "label": "Operator Add",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_129",
+                              "label": "Integer 3",
+                              "children": []
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "fragmentId": "A_141",
+              "label": "Function Example.noArguments",
+              "children": [
+                {
+                  "fragmentId": "A_140",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "A_139",
+                      "label": "Return",
+                      "children": [
+                        {
+                          "fragmentId": "A_138",
+                          "label": "Call Example.folded",
+                          "children": []
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
       },
       "fragments": [
         {

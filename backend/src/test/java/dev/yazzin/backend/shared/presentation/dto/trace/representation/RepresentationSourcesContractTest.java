@@ -2,9 +2,13 @@ package dev.yazzin.backend.shared.presentation.dto.trace.representation;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
+import dev.yazzin.backend.shared.domain.model.trace.fragment.Fragment;
+import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.shared.domain.model.trace.representation.*;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.TreeContent;
+import dev.yazzin.backend.shared.domain.model.trace.representation.content.TreeNode;
 import dev.yazzin.backend.shared.presentation.dto.trace.CompilationTraceDto;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
 import dev.yazzin.backend.support.trace.TraceDtoTestFactory;
@@ -39,11 +43,8 @@ class RepresentationSourcesContractTest {
     @DisplayName("Two files export separate AST representations in list order")
     void mapsSeparateFileRepresentationsInOrder() {
         // Arrange
-        TreeContent emptyTree = new TreeContent(List.of());
-        Representation main =
-                new Representation(new RepresentationId("AST_MAIN"), "AST", emptyTree, List.of(), List.of("Main.jack"));
-        Representation helper = new Representation(
-                new RepresentationId("AST_HELPER"), "AST", emptyTree, List.of(), List.of("Helper.jack"));
+        Representation main = classRepresentation("AST_MAIN", "Main");
+        Representation helper = classRepresentation("AST_HELPER", "Helper");
         CompilationTrace trace = new CompilationTrace(List.of(main, helper), List.of(), List.of());
 
         // Act
@@ -64,6 +65,19 @@ class RepresentationSourcesContractTest {
                         .toList())
                 .containsExactly("Main.jack", "Helper.jack");
         assertThat(violations).isEmpty();
+    }
+
+    /** Builds a class AST with its source filename. */
+    private Representation classRepresentation(String representationId, String className) {
+        FragmentId rootFragmentId = new FragmentId(representationId + "_CLASS");
+        TreeNode root = new TreeNode(rootFragmentId, "Class " + className, List.of());
+        Fragment rootFragment = new Fragment(rootFragmentId, AstFragmentType.CLASS_NODE);
+        return new Representation(
+                new RepresentationId(representationId),
+                "AST",
+                new TreeContent(root),
+                List.of(rootFragment),
+                List.of(className + ".jack"));
     }
 
     @ParameterizedTest

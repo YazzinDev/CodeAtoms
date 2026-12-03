@@ -61,8 +61,8 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
 
   // Re-flatten tree rows only when tree topology changes, not during hover previews.
   const projectedTreeRows: readonly ProjectedTreeNode[] = useMemo(
-    () => projectTreeRows(props.content.roots),
-    [props.content.roots],
+    () => projectTreeRows(props.content.root),
+    [props.content.root],
   );
 
   const subtreeRowRangesByFragmentId = useMemo(
@@ -140,7 +140,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
 
   const handleTreeFocus = (event: FocusEvent<HTMLDivElement>): void => {
     // Pointer clicks set the row from the clicked label.
-    if (!event.currentTarget.matches(":focus-visible") || projectedTreeRows.length === 0) {
+    if (!event.currentTarget.matches(":focus-visible")) {
       return;
     }
     const markedRow = findMarkedFocusTarget(
@@ -318,14 +318,6 @@ function handleTreeKeyboardNavigation(
   focusTreeRow: (targetRowIndex: number) => void,
   onFragmentClick?: (targetFragmentId: FragmentId) => void,
 ): void {
-  // Space selects a row and must not scroll, even when the tree has no rows.
-  if (event.key === " ") {
-    event.preventDefault();
-  }
-  if (projectedTreeRows.length === 0) {
-    return;
-  }
-
   const activeRowIndex: number = Math.max(focusedRowIndex, 0);
   const activeRow: ProjectedTreeNode = projectedTreeRows[activeRowIndex];
 

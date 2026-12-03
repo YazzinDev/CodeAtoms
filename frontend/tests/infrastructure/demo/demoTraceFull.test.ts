@@ -65,7 +65,7 @@ describe("demoTraceFull", () => {
     // Arrange
     const trace = structuredClone(demoTraceFull);
     const nodes: TreeNode[] = trace.representations.flatMap((representation) =>
-      "roots" in representation.content ? representation.content.roots : [],
+      "root" in representation.content ? [representation.content.root] : [],
     );
 
     // Act

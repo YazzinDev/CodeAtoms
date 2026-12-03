@@ -113,7 +113,7 @@ describe("Java backend trace contract", () => {
       "syntax",
       "text",
     ]);
-    expect(Object.keys(traceDto.representations[1].content)).toEqual(["roots"]);
+    expect(Object.keys(traceDto.representations[1].content)).toEqual(["root"]);
     expect(traceDto.representations[0].fragments[0]).toEqual({
       id: "J_BLOCK",
       type: JackFragmentType.STATEMENT_BLOCK,

@@ -89,19 +89,17 @@ describe("Infrastructure DTO Zod Schemas", () => {
     it("accepts nested tree nodes with fragment IDs and labels", () => {
       // Arrange
       const valid = {
-        roots: [
-          {
-            fragmentId: "R1",
-            label: "Root",
-            children: [
-              {
-                fragmentId: "C1",
-                label: "Child",
-                children: [],
-              },
-            ],
-          },
-        ],
+        root: {
+          fragmentId: "R1",
+          label: "Root",
+          children: [
+            {
+              fragmentId: "C1",
+              label: "Child",
+              children: [],
+            },
+          ],
+        },
       };
 
       // Act
@@ -109,6 +107,14 @@ describe("Infrastructure DTO Zod Schemas", () => {
 
       // Assert
       expect(parseDto).toEqual(valid);
+    });
+
+    it("requires a root node object", () => {
+      const root = { fragmentId: "R1", label: "Root", children: [] };
+
+      expect(TreeContentApiDtoSchema.safeParse({}).success).toBe(false);
+      expect(TreeContentApiDtoSchema.safeParse({ root: [root] }).success).toBe(false);
+      expect(TreeContentApiDtoSchema.safeParse({ roots: [root] }).success).toBe(false);
     });
   });
 

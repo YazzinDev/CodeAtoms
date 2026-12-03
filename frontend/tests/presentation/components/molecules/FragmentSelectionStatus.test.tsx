@@ -11,12 +11,12 @@ describe("fragment selection announcement", () => {
   it("announces AST categories with the same label shown in the tree", () => {
     const graphIndices = buildGraphIndices(controlFlowTrace());
     const astRepresentation = [...graphIndices.representationByFragmentId.values()].find(
-      (representation) => representation.displayName === "AST" && "roots" in representation.content,
+      (representation) => representation.displayName === "AST" && "root" in representation.content,
     );
-    if (!astRepresentation || !("roots" in astRepresentation.content)) {
+    if (!astRepresentation || !("root" in astRepresentation.content)) {
       throw new Error("Expected an AST representation");
     }
-    const subroutine = astRepresentation.content.roots[0].children.find((node) =>
+    const subroutine = astRepresentation.content.root.children.find((node) =>
       node.label.startsWith("Function "),
     );
     if (!subroutine) {

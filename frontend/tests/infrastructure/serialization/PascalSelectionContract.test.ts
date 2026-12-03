@@ -70,7 +70,7 @@ describe("Pascal source selection across the complete parse tree", () => {
     )!;
     const treeContent = treeRepresentation.content as TreeContent;
     const jasminContent = jasminRepresentation.content as TextContent;
-    const selectedTreeNode = findTreeNodeByLabel(treeContent.roots, nodeLabel)!;
+    const selectedTreeNode = findTreeNodeByLabel(treeContent.root, nodeLabel)!;
     const relatedFragments = resolveRelatedFragments(graphIndices, selectedTreeNode.fragmentId);
     const directJasmin = jasminContent.fragmentTextMappings
       .filter((fragmentMapping) =>
@@ -90,15 +90,12 @@ describe("Pascal source selection across the complete parse tree", () => {
 });
 
 /** Finds the displayed occurrence used to exercise tree selection. */
-function findTreeNodeByLabel(
-  treeNodes: readonly TreeNode[],
-  nodeLabel: string,
-): TreeNode | undefined {
-  for (const treeNode of treeNodes) {
-    if (treeNode.label === nodeLabel) {
-      return treeNode;
-    }
-    const matchingNode = findTreeNodeByLabel(treeNode.children, nodeLabel);
+function findTreeNodeByLabel(treeNode: TreeNode, nodeLabel: string): TreeNode | undefined {
+  if (treeNode.label === nodeLabel) {
+    return treeNode;
+  }
+  for (const childNode of treeNode.children) {
+    const matchingNode = findTreeNodeByLabel(childNode, nodeLabel);
     if (matchingNode !== undefined) {
       return matchingNode;
     }

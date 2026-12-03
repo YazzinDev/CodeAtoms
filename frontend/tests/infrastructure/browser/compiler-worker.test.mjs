@@ -52,13 +52,18 @@ describe("the packaged compiler worker", { timeout: 180_000 }, () => {
     return JSON.parse(workerReply.body);
   }
 
-  it("returns the submitted Jack source and warns about missing mappings", async () => {
+  it("returns the submitted Jack source, AST root and mapping warning", async () => {
     const requestBody = await readRequestFixture("valid/omitted-rules.json");
     const { trace, warnings } = await requestCompiler("compileJack", requestBody, 200);
     const jackSource = trace.representations.find(
       (representation) => representation.displayName === "Jack",
     );
+    const ast = trace.representations.find(
+      (representation) => representation.displayName === "AST",
+    );
     assert.equal(jackSource.content.text, "class Example {}");
+    assert.deepEqual(Object.keys(ast.content), ["root"]);
+    assert.equal(ast.content.root.label, "Class Example");
     assert.deepEqual(
       warnings.map((warning) => warning.code),
       ["INCOMPLETE_VM_HACK_MAPPINGS"],
@@ -85,14 +90,19 @@ describe("the packaged compiler worker", { timeout: 180_000 }, () => {
     assert.equal(changeRelation?.type, "OPTIMIZED_TO");
   });
 
-  it("returns generated Jasmin for a Pascal program", async () => {
+  it("returns the Pascal parse tree root and generated Jasmin", async () => {
     const requestBody = JSON.stringify({
       source: { sourceFileName: "hello.pas", sourceCode: "program hello; begin end." },
     });
     const { trace } = await requestCompiler("compilePascal", requestBody, 200);
+    const parseTree = trace.representations.find(
+      (representation) => representation.displayName === "Parse Tree",
+    );
     const jasmin = trace.representations.find(
       (representation) => representation.displayName === "Jasmin",
     );
+    assert.deepEqual(Object.keys(parseTree.content), ["root"]);
+    assert.equal(parseTree.content.root.label, "Program hello");
     assert.match(jasmin.content.text, /\.class public hello/);
   });
 

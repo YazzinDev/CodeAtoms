@@ -275,14 +275,23 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 });
 
-/** Independent roots keep these route tests focused on representation boundaries rather than text rendering. */
+/** Groups the route fragments in a tree without adding relations to the test graph. */
 function createRepresentation(representationId: string, fragmentIds: FragmentId[]): Representation {
+  const [rootFragmentId, ...childFragmentIds] = fragmentIds;
   return {
     id: representationId,
     displayName: "AST",
     sources: [`${representationId}.jack`],
     content: {
-      roots: fragmentIds.map((fragmentId) => ({ fragmentId, label: fragmentId, children: [] })),
+      root: {
+        fragmentId: rootFragmentId,
+        label: rootFragmentId,
+        children: childFragmentIds.map((fragmentId) => ({
+          fragmentId,
+          label: fragmentId,
+          children: [],
+        })),
+      },
     },
     fragments: fragmentIds.map((fragmentId) => ({
       id: fragmentId,

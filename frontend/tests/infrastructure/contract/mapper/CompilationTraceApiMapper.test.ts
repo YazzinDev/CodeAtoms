@@ -96,19 +96,17 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
     it("maps recursive TreeContent to DTO and back preserving nested nodes", () => {
       // Arrange
       const treeContent: TreeContent = {
-        roots: [
-          {
-            fragmentId: "NODE_ROOT",
-            label: "ClassDec",
-            children: [
-              {
-                fragmentId: "NODE_CHILD_1",
-                label: "SubroutineDec",
-                children: [],
-              },
-            ],
-          },
-        ],
+        root: {
+          fragmentId: "NODE_ROOT",
+          label: "ClassDec",
+          children: [
+            {
+              fragmentId: "NODE_CHILD_1",
+              label: "SubroutineDec",
+              children: [],
+            },
+          ],
+        },
       };
 
       // Act

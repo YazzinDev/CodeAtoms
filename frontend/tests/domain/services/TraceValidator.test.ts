@@ -314,7 +314,7 @@ describe("Trace validation", () => {
         trace.representations[0],
         {
           ...trace.representations[1],
-          content: { roots: [{ fragmentId: "missing", label: "Root", children: [] }] },
+          content: { root: { fragmentId: "missing", label: "Root", children: [] } },
         },
       ],
     };
@@ -342,7 +342,7 @@ describe("Trace validation", () => {
       representations: [
         {
           ...trace.representations[1],
-          content: { roots: [parent] },
+          content: { root: parent },
           fragments: [
             { id: "parent", type: AstFragmentType.STATEMENT_BLOCK_NODE },
             { id: "child", type: AstFragmentType.STATEMENT_BLOCK_NODE },

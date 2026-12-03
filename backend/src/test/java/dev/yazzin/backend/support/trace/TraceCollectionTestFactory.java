@@ -46,7 +46,7 @@ public final class TraceCollectionTestFactory {
         return new Representation(
                 new RepresentationId("AST"),
                 "AST",
-                new TreeContent(List.of(treeWithMutableChildren().treeNode())),
+                new TreeContent(treeWithMutableChildren().treeNode()),
                 List.of(
                         new Fragment(ROOT_FRAGMENT, AstFragmentType.STATEMENT_BLOCK_NODE),
                         new Fragment(CHILD_FRAGMENT, AstFragmentType.INTEGER_CONSTANT_NODE)),

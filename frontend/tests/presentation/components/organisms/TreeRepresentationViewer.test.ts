@@ -12,16 +12,14 @@ type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
 function treeProps(overrides: Partial<TreeProps> = {}): TreeProps {
   return {
     content: {
-      roots: [
-        {
-          fragmentId: "parent",
-          label: "Parent",
-          children: [
-            { fragmentId: "child", label: "Child", children: [] },
-            { fragmentId: "sibling", label: "Sibling", children: [] },
-          ],
-        },
-      ],
+      root: {
+        fragmentId: "parent",
+        label: "Parent",
+        children: [
+          { fragmentId: "child", label: "Child", children: [] },
+          { fragmentId: "sibling", label: "Sibling", children: [] },
+        ],
+      },
     },
     selectedDirectFragmentIds: new Set(),
     selectedContextualFragmentIds: new Set(),
@@ -70,18 +68,23 @@ describe("Tree representation", () => {
         TreeRepresentationViewer,
         treeProps({
           content: {
-            roots: labels.map(({ id, label }) => ({ fragmentId: id, label, children: [] })),
+            root: {
+              fragmentId: "root",
+              label: "Root",
+              children: labels.map(({ id, label }) => ({ fragmentId: id, label, children: [] })),
+            },
           },
           fragmentById: new Map(labels.map(({ id, type }) => [id, { id, type }])),
         }),
       ),
     );
     expect(view.getAllByRole("option").map((row) => row.getAttribute("aria-label"))).toEqual([
-      "Method UPPER.RUN, depth 1",
-      "Local int VALUE, depth 1",
-      "Operator Less than, depth 1",
-      "Keyword True, depth 1",
-      'String "LOCAL METHOD", depth 1',
+      "Root, depth 1",
+      "Method UPPER.RUN, depth 2",
+      "Local int VALUE, depth 2",
+      "Operator Less than, depth 2",
+      "Keyword True, depth 2",
+      'String "LOCAL METHOD", depth 2',
     ]);
   });
 
@@ -178,17 +181,15 @@ describe("Tree representation", () => {
     const childCount = 100;
     const props = treeProps({
       content: {
-        roots: [
-          {
-            fragmentId: "parent",
-            label: "Parent",
-            children: Array.from({ length: childCount }, (_, childIndex) => ({
-              fragmentId: `child-${childIndex}`,
-              label: `Child ${childIndex}`,
-              children: [],
-            })),
-          },
-        ],
+        root: {
+          fragmentId: "parent",
+          label: "Parent",
+          children: Array.from({ length: childCount }, (_, childIndex) => ({
+            fragmentId: `child-${childIndex}`,
+            label: `Child ${childIndex}`,
+            children: [],
+          })),
+        },
       },
       selectedContextualFragmentIds: new Set(["parent"]),
     });
@@ -327,18 +328,11 @@ describe("Tree representation", () => {
     expect(tree.getAttribute("aria-activedescendant")).toBe(
       view.getByRole("option", { name: "Child, depth 2" }).id,
     );
-    fireEvent.keyDown(tree, { key: " " });
-    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
-  });
-
-  it("prevents Space from scrolling an empty tree", () => {
-    const view = render(
-      createElement(TreeRepresentationViewer, treeProps({ content: { roots: [] } })),
-    );
     const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
 
-    fireEvent(view.getByRole("listbox"), spaceKey);
+    fireEvent(tree, spaceKey);
 
+    expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("child");
     expect(spaceKey.defaultPrevented).toBe(true);
   });
 

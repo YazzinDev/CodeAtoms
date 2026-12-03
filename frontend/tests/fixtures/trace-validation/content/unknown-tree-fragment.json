@@ -5,13 +5,11 @@
       "displayName": "AST",
       "sources": [],
       "content": {
-        "roots": [
-          {
-            "fragmentId": "MISSING_TREE_FRAGMENT",
-            "label": "Missing node",
-            "children": []
-          }
-        ]
+        "root": {
+          "fragmentId": "MISSING_TREE_FRAGMENT",
+          "label": "Missing node",
+          "children": []
+        }
       },
       "fragments": []
     }

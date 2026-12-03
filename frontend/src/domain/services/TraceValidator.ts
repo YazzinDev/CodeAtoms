@@ -142,7 +142,7 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
     // Dispatches content-specific validation for text documents vs. hierarchical syntax trees.
     if ("text" in representation.content) {
       validateTextContent(representation.content, representation, fragmentIdSet, errors);
-    } else if ("roots" in representation.content) {
+    } else {
       validateTreeContent(representation.content, representation, fragmentIdSet, errors);
     }
   }
@@ -356,9 +356,13 @@ function validateTreeContent(
 ): void {
   const visitedOnCurrentBranch = new Set<FragmentId>();
 
-  for (const root of treeContent.roots) {
-    validateTreeNodeBranch(root, representation, fragmentIdSet, visitedOnCurrentBranch, errors);
-  }
+  validateTreeNodeBranch(
+    treeContent.root,
+    representation,
+    fragmentIdSet,
+    visitedOnCurrentBranch,
+    errors,
+  );
 }
 
 /**

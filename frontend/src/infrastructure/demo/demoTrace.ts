@@ -62,31 +62,29 @@ export const demoTrace: CompilationTrace = {
       id: "REP_AST",
       displayName: "AST",
       content: {
-        roots: [
-          {
-            fragmentId: "A_LET",
-            label: "LetStatement",
-            children: [
-              {
-                // One AssignmentTargetNode with the optional index expression present.
-                fragmentId: "A_TARGET",
-                label: "AssignmentTarget (a[i])",
-                children: [
-                  {
-                    fragmentId: "A_INDEX",
-                    label: "VariableReference (i)",
-                    children: [],
-                  },
-                ],
-              },
-              {
-                fragmentId: "A_VALUE",
-                label: "IntegerConstant (5)",
-                children: [],
-              },
-            ],
-          },
-        ],
+        root: {
+          fragmentId: "A_LET",
+          label: "LetStatement",
+          children: [
+            {
+              // One AssignmentTargetNode with the optional index expression present.
+              fragmentId: "A_TARGET",
+              label: "AssignmentTarget (a[i])",
+              children: [
+                {
+                  fragmentId: "A_INDEX",
+                  label: "VariableReference (i)",
+                  children: [],
+                },
+              ],
+            },
+            {
+              fragmentId: "A_VALUE",
+              label: "IntegerConstant (5)",
+              children: [],
+            },
+          ],
+        },
       },
       fragments: [
         { id: "A_LET", type: AstFragmentType.LET_STATEMENT_NODE },

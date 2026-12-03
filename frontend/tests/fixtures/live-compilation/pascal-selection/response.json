@@ -643,276 +643,274 @@
         "id": "PASCAL_TREE",
         "displayName": "Parse Tree",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "PASCAL_TREE_FRAGMENT_0",
-              "label": "Program selection",
-              "children": [
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_1",
-                  "label": "program",
-                  "children": []
-                },
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_2",
-                  "label": "selection",
-                  "children": []
-                },
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_3",
-                  "label": ";",
-                  "children": []
-                },
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_4",
-                  "label": "Variables",
-                  "children": [
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_5",
-                      "label": "var",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_6",
-                      "label": "Variable declaration",
-                      "children": [
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_7",
-                          "label": "Static x",
-                          "children": []
-                        },
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_8",
-                          "label": ":",
-                          "children": []
-                        },
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_9",
-                          "label": "Type integer",
-                          "children": [
-                            {
-                              "fragmentId": "PASCAL_TREE_FRAGMENT_10",
-                              "label": "integer",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_11",
-                          "label": ";",
-                          "children": []
-                        }
-                      ]
-                    }
-                  ]
-                },
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_12",
-                  "label": "Main",
-                  "children": [
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_13",
-                      "label": "begin",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_14",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_15",
-                          "label": "statement",
-                          "children": [
-                            {
-                              "fragmentId": "PASCAL_TREE_FRAGMENT_16",
-                              "label": "Assignment",
-                              "children": [
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_17",
-                                  "label": "Target x",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_18",
-                                  "label": ":=",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_19",
-                                  "label": "Integer 1",
-                                  "children": [
-                                    {
-                                      "fragmentId": "PASCAL_TREE_FRAGMENT_20",
-                                      "label": "literal",
-                                      "children": [
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_21",
-                                          "label": "1",
-                                          "children": []
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_22",
-                          "label": ";",
-                          "children": []
-                        },
-                        {
-                          "fragmentId": "PASCAL_TREE_FRAGMENT_23",
-                          "label": "statement",
-                          "children": [
-                            {
-                              "fragmentId": "PASCAL_TREE_FRAGMENT_24",
-                              "label": "If",
-                              "children": [
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_25",
-                                  "label": "if",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_26",
-                                  "label": "Comparison",
-                                  "children": [
-                                    {
-                                      "fragmentId": "PASCAL_TREE_FRAGMENT_27",
-                                      "label": "Variable x",
-                                      "children": [
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_28",
-                                          "label": "x",
-                                          "children": []
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "fragmentId": "PASCAL_TREE_FRAGMENT_29",
-                                      "label": "Operator >",
-                                      "children": [
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_30",
-                                          "label": ">",
-                                          "children": []
-                                        }
-                                      ]
-                                    },
-                                    {
-                                      "fragmentId": "PASCAL_TREE_FRAGMENT_31",
-                                      "label": "Integer 1",
-                                      "children": [
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_32",
-                                          "label": "literal",
-                                          "children": [
-                                            {
-                                              "fragmentId": "PASCAL_TREE_FRAGMENT_33",
-                                              "label": "1",
-                                              "children": []
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                },
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_34",
-                                  "label": "then",
-                                  "children": []
-                                },
-                                {
-                                  "fragmentId": "PASCAL_TREE_FRAGMENT_35",
-                                  "label": "statement",
-                                  "children": [
-                                    {
-                                      "fragmentId": "PASCAL_TREE_FRAGMENT_36",
-                                      "label": "Assignment",
-                                      "children": [
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_37",
-                                          "label": "Target x",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_38",
-                                          "label": ":=",
-                                          "children": []
-                                        },
-                                        {
-                                          "fragmentId": "PASCAL_TREE_FRAGMENT_39",
-                                          "label": "Binary expression",
-                                          "children": [
-                                            {
-                                              "fragmentId": "PASCAL_TREE_FRAGMENT_40",
-                                              "label": "Variable x",
-                                              "children": [
-                                                {
-                                                  "fragmentId": "PASCAL_TREE_FRAGMENT_41",
-                                                  "label": "x",
-                                                  "children": []
-                                                }
-                                              ]
-                                            },
-                                            {
-                                              "fragmentId": "PASCAL_TREE_FRAGMENT_42",
-                                              "label": "Operator +",
-                                              "children": []
-                                            },
-                                            {
-                                              "fragmentId": "PASCAL_TREE_FRAGMENT_43",
-                                              "label": "Integer 2",
-                                              "children": [
-                                                {
-                                                  "fragmentId": "PASCAL_TREE_FRAGMENT_44",
-                                                  "label": "literal",
-                                                  "children": [
-                                                    {
-                                                      "fragmentId": "PASCAL_TREE_FRAGMENT_45",
-                                                      "label": "2",
-                                                      "children": []
-                                                    }
-                                                  ]
-                                                }
-                                              ]
-                                            }
-                                          ]
-                                        }
-                                      ]
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        }
-                      ]
-                    },
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_46",
-                      "label": "end",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "PASCAL_TREE_FRAGMENT_47",
-                      "label": ".",
-                      "children": []
-                    }
-                  ]
-                },
-                {
-                  "fragmentId": "PASCAL_TREE_FRAGMENT_48",
-                  "label": "<EOF>",
-                  "children": []
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "PASCAL_TREE_FRAGMENT_0",
+            "label": "Program selection",
+            "children": [
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_1",
+                "label": "program",
+                "children": []
+              },
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_2",
+                "label": "selection",
+                "children": []
+              },
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_3",
+                "label": ";",
+                "children": []
+              },
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_4",
+                "label": "Variables",
+                "children": [
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_5",
+                    "label": "var",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_6",
+                    "label": "Variable declaration",
+                    "children": [
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_7",
+                        "label": "Static x",
+                        "children": []
+                      },
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_8",
+                        "label": ":",
+                        "children": []
+                      },
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_9",
+                        "label": "Type integer",
+                        "children": [
+                          {
+                            "fragmentId": "PASCAL_TREE_FRAGMENT_10",
+                            "label": "integer",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_11",
+                        "label": ";",
+                        "children": []
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_12",
+                "label": "Main",
+                "children": [
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_13",
+                    "label": "begin",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_14",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_15",
+                        "label": "statement",
+                        "children": [
+                          {
+                            "fragmentId": "PASCAL_TREE_FRAGMENT_16",
+                            "label": "Assignment",
+                            "children": [
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_17",
+                                "label": "Target x",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_18",
+                                "label": ":=",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_19",
+                                "label": "Integer 1",
+                                "children": [
+                                  {
+                                    "fragmentId": "PASCAL_TREE_FRAGMENT_20",
+                                    "label": "literal",
+                                    "children": [
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_21",
+                                        "label": "1",
+                                        "children": []
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_22",
+                        "label": ";",
+                        "children": []
+                      },
+                      {
+                        "fragmentId": "PASCAL_TREE_FRAGMENT_23",
+                        "label": "statement",
+                        "children": [
+                          {
+                            "fragmentId": "PASCAL_TREE_FRAGMENT_24",
+                            "label": "If",
+                            "children": [
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_25",
+                                "label": "if",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_26",
+                                "label": "Comparison",
+                                "children": [
+                                  {
+                                    "fragmentId": "PASCAL_TREE_FRAGMENT_27",
+                                    "label": "Variable x",
+                                    "children": [
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_28",
+                                        "label": "x",
+                                        "children": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "fragmentId": "PASCAL_TREE_FRAGMENT_29",
+                                    "label": "Operator >",
+                                    "children": [
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_30",
+                                        "label": ">",
+                                        "children": []
+                                      }
+                                    ]
+                                  },
+                                  {
+                                    "fragmentId": "PASCAL_TREE_FRAGMENT_31",
+                                    "label": "Integer 1",
+                                    "children": [
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_32",
+                                        "label": "literal",
+                                        "children": [
+                                          {
+                                            "fragmentId": "PASCAL_TREE_FRAGMENT_33",
+                                            "label": "1",
+                                            "children": []
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              },
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_34",
+                                "label": "then",
+                                "children": []
+                              },
+                              {
+                                "fragmentId": "PASCAL_TREE_FRAGMENT_35",
+                                "label": "statement",
+                                "children": [
+                                  {
+                                    "fragmentId": "PASCAL_TREE_FRAGMENT_36",
+                                    "label": "Assignment",
+                                    "children": [
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_37",
+                                        "label": "Target x",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_38",
+                                        "label": ":=",
+                                        "children": []
+                                      },
+                                      {
+                                        "fragmentId": "PASCAL_TREE_FRAGMENT_39",
+                                        "label": "Binary expression",
+                                        "children": [
+                                          {
+                                            "fragmentId": "PASCAL_TREE_FRAGMENT_40",
+                                            "label": "Variable x",
+                                            "children": [
+                                              {
+                                                "fragmentId": "PASCAL_TREE_FRAGMENT_41",
+                                                "label": "x",
+                                                "children": []
+                                              }
+                                            ]
+                                          },
+                                          {
+                                            "fragmentId": "PASCAL_TREE_FRAGMENT_42",
+                                            "label": "Operator +",
+                                            "children": []
+                                          },
+                                          {
+                                            "fragmentId": "PASCAL_TREE_FRAGMENT_43",
+                                            "label": "Integer 2",
+                                            "children": [
+                                              {
+                                                "fragmentId": "PASCAL_TREE_FRAGMENT_44",
+                                                "label": "literal",
+                                                "children": [
+                                                  {
+                                                    "fragmentId": "PASCAL_TREE_FRAGMENT_45",
+                                                    "label": "2",
+                                                    "children": []
+                                                  }
+                                                ]
+                                              }
+                                            ]
+                                          }
+                                        ]
+                                      }
+                                    ]
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_46",
+                    "label": "end",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "PASCAL_TREE_FRAGMENT_47",
+                    "label": ".",
+                    "children": []
+                  }
+                ]
+              },
+              {
+                "fragmentId": "PASCAL_TREE_FRAGMENT_48",
+                "label": "<EOF>",
+                "children": []
+              }
+            ]
+          }
         },
         "fragments": [
           {

@@ -65,26 +65,24 @@ function createMockTreeContainer(options: {
   };
 }
 
-const mockProjectedTreeRows = projectTreeRows([
-  {
-    fragmentId: "T_ROOT",
-    label: "Class Main",
-    children: [
-      {
-        fragmentId: "T_SUBROUTINE",
-        label: "Function main",
-        children: [
-          {
-            fragmentId: "T_STATEMENT_1",
-            label: "let a = 1;",
-            children: [{ fragmentId: "T_EXPRESSION_1", label: "1", children: [] }],
-          },
-          { fragmentId: "T_STATEMENT_2", label: "let b = 2;", children: [] },
-        ],
-      },
-    ],
-  },
-]);
+const mockProjectedTreeRows = projectTreeRows({
+  fragmentId: "T_ROOT",
+  label: "Class Main",
+  children: [
+    {
+      fragmentId: "T_SUBROUTINE",
+      label: "Function main",
+      children: [
+        {
+          fragmentId: "T_STATEMENT_1",
+          label: "let a = 1;",
+          children: [{ fragmentId: "T_EXPRESSION_1", label: "1", children: [] }],
+        },
+        { fragmentId: "T_STATEMENT_2", label: "let b = 2;", children: [] },
+      ],
+    },
+  ],
+});
 
 describe("RepresentationScrollService - Text", () => {
   it("returns null when no matching fragments exist", () => {

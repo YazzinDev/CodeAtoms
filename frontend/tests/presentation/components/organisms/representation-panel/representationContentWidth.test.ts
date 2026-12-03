@@ -92,22 +92,11 @@ describe("Representation content width", () => {
     };
 
     // Act
-    const width = representationContentWidth({ roots: [nested] });
+    const width = representationContentWidth({ root: nested });
 
     // Assert
     expect(width).toBe(
       "max(calc(20ch + var(--tree-root-indent-width) + var(--tree-panel-extra-width)), calc(19ch + 1 * var(--tree-indent-width) + var(--tree-panel-extra-width)))",
     );
-  });
-
-  it("allows empty trees without reserving content space", () => {
-    // Arrange
-    const content = { roots: [] };
-
-    // Act
-    const width = representationContentWidth(content);
-
-    // Assert
-    expect(width).toBe("0ch");
   });
 });

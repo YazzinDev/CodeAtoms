@@ -267,113 +267,111 @@
         "sources": ["Main.jack"],
         "displayName": "AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "A_37",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "A_36",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "A_3",
-                      "label": "Local int x",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "A_35",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "A_30",
-                          "label": "If",
-                          "children": [
-                            {
-                              "fragmentId": "A_7",
-                              "label": "Keyword True",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "A_21",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "A_14",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_11",
-                                      "label": "Target x",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_13",
-                                      "label": "Integer 1",
-                                      "children": []
-                                    }
-                                  ]
-                                },
-                                {
-                                  "fragmentId": "A_20",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_17",
-                                      "label": "Target x",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_19",
-                                      "label": "Integer 2",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            },
-                            {
-                              "fragmentId": "A_29",
-                              "label": "Statements",
-                              "children": [
-                                {
-                                  "fragmentId": "A_28",
-                                  "label": "Let",
-                                  "children": [
-                                    {
-                                      "fragmentId": "A_25",
-                                      "label": "Target x",
-                                      "children": []
-                                    },
-                                    {
-                                      "fragmentId": "A_27",
-                                      "label": "Integer 3",
-                                      "children": []
-                                    }
-                                  ]
-                                }
-                              ]
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "A_34",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "A_33",
-                              "label": "Variable x",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "A_37",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "A_36",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "A_3",
+                    "label": "Local int x",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "A_35",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "A_30",
+                        "label": "If",
+                        "children": [
+                          {
+                            "fragmentId": "A_7",
+                            "label": "Keyword True",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "A_21",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "A_14",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_11",
+                                    "label": "Target x",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_13",
+                                    "label": "Integer 1",
+                                    "children": []
+                                  }
+                                ]
+                              },
+                              {
+                                "fragmentId": "A_20",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_17",
+                                    "label": "Target x",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_19",
+                                    "label": "Integer 2",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          },
+                          {
+                            "fragmentId": "A_29",
+                            "label": "Statements",
+                            "children": [
+                              {
+                                "fragmentId": "A_28",
+                                "label": "Let",
+                                "children": [
+                                  {
+                                    "fragmentId": "A_25",
+                                    "label": "Target x",
+                                    "children": []
+                                  },
+                                  {
+                                    "fragmentId": "A_27",
+                                    "label": "Integer 3",
+                                    "children": []
+                                  }
+                                ]
+                              }
+                            ]
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "A_34",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "A_33",
+                            "label": "Variable x",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -459,74 +457,72 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_38",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_39",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_40",
-                      "label": "Local int x",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_41",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_42",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_43",
-                              "label": "Target x",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_44",
-                              "label": "Integer 1",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_45",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_46",
-                              "label": "Target x",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_47",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_48",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_49",
-                              "label": "Variable x",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_38",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_39",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_40",
+                    "label": "Local int x",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_41",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_42",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_43",
+                            "label": "Target x",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_44",
+                            "label": "Integer 1",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_45",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_46",
+                            "label": "Target x",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_47",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_48",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_49",
+                            "label": "Variable x",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -754,74 +750,72 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_50",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_51",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_52",
-                      "label": "Local int x",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_53",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_54",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_55",
-                              "label": "Target x",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_56",
-                              "label": "Integer 1",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_57",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_58",
-                              "label": "Target x",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_59",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_60",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_61",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_50",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_51",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_52",
+                    "label": "Local int x",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_53",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_54",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_55",
+                            "label": "Target x",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_56",
+                            "label": "Integer 1",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_57",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_58",
+                            "label": "Target x",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_59",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_60",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_61",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -1049,58 +1043,56 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_62",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_63",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_64",
-                      "label": "Local int x",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_65",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_66",
-                          "label": "Let",
-                          "children": [
-                            {
-                              "fragmentId": "OA_67",
-                              "label": "Target x",
-                              "children": []
-                            },
-                            {
-                              "fragmentId": "OA_68",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        },
-                        {
-                          "fragmentId": "OA_69",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_70",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_62",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_63",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_64",
+                    "label": "Local int x",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_65",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_66",
+                        "label": "Let",
+                        "children": [
+                          {
+                            "fragmentId": "OA_67",
+                            "label": "Target x",
+                            "children": []
+                          },
+                          {
+                            "fragmentId": "OA_68",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      },
+                      {
+                        "fragmentId": "OA_69",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_70",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {
@@ -1277,42 +1269,40 @@
         "sources": ["Main.jack"],
         "displayName": "Optimized AST",
         "content": {
-          "roots": [
-            {
-              "fragmentId": "OA_71",
-              "label": "Class Main",
-              "children": [
-                {
-                  "fragmentId": "OA_72",
-                  "label": "Function Main.value",
-                  "children": [
-                    {
-                      "fragmentId": "OA_73",
-                      "label": "Local int x",
-                      "children": []
-                    },
-                    {
-                      "fragmentId": "OA_74",
-                      "label": "Statements",
-                      "children": [
-                        {
-                          "fragmentId": "OA_75",
-                          "label": "Return",
-                          "children": [
-                            {
-                              "fragmentId": "OA_76",
-                              "label": "Integer 2",
-                              "children": []
-                            }
-                          ]
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
+          "root": {
+            "fragmentId": "OA_71",
+            "label": "Class Main",
+            "children": [
+              {
+                "fragmentId": "OA_72",
+                "label": "Function Main.value",
+                "children": [
+                  {
+                    "fragmentId": "OA_73",
+                    "label": "Local int x",
+                    "children": []
+                  },
+                  {
+                    "fragmentId": "OA_74",
+                    "label": "Statements",
+                    "children": [
+                      {
+                        "fragmentId": "OA_75",
+                        "label": "Return",
+                        "children": [
+                          {
+                            "fragmentId": "OA_76",
+                            "label": "Integer 2",
+                            "children": []
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
         },
         "fragments": [
           {

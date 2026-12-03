@@ -152,8 +152,7 @@ class CompilationTraceAssemblyServiceTest {
 
     /** Reads all labels so assertions can distinguish an addition from its calculated value. */
     private List<String> treeLabels(Representation representation) {
-        return ((TreeContent) representation.content())
-                .roots().stream().flatMap(this::nodeLabels).toList();
+        return nodeLabels(((TreeContent) representation.content()).root()).toList();
     }
 
     /** Includes the current node and its children in the label comparison. */

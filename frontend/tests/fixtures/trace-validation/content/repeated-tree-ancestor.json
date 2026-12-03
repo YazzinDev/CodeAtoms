@@ -5,19 +5,17 @@
       "displayName": "AST",
       "sources": [],
       "content": {
-        "roots": [
-          {
-            "fragmentId": "AST_ROOT",
-            "label": "Class",
-            "children": [
-              {
-                "fragmentId": "AST_ROOT",
-                "label": "Repeated class",
-                "children": []
-              }
-            ]
-          }
-        ]
+        "root": {
+          "fragmentId": "AST_ROOT",
+          "label": "Class",
+          "children": [
+            {
+              "fragmentId": "AST_ROOT",
+              "label": "Repeated class",
+              "children": []
+            }
+          ]
+        }
       },
       "fragments": [
         {

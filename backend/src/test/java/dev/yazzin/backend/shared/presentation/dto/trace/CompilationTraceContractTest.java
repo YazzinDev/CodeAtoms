@@ -10,7 +10,7 @@ import dev.yazzin.backend.assertions.ValidationFailure;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.shared.domain.model.trace.representation.RepresentationId;
-import dev.yazzin.backend.shared.domain.model.trace.representation.content.TreeContent;
+import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.shared.presentation.dto.trace.fragment.FragmentDto;
 import dev.yazzin.backend.shared.presentation.dto.trace.representation.RepresentationDto;
@@ -27,6 +27,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,7 @@ class CompilationTraceContractTest {
     private static final ValidationFailure NEGATIVE_TEXT_OFFSET = new ValidationFailure(
             "representations[0].content.fragmentTextMappings[0].ranges[0].startOffset", PositiveOrZero.class);
     private static final ValidationFailure MISSING_LEAF_IDENTIFIER =
-            new ValidationFailure("roots[0].children[0].fragmentId", NotNull.class);
+            new ValidationFailure("root.children[0].fragmentId", NotNull.class);
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -106,7 +107,7 @@ class CompilationTraceContractTest {
         Representation representation = new Representation(
                 new RepresentationId("JACK_SOURCE"),
                 "Custom Jack name",
-                new TreeContent(List.of()),
+                new TextContent("", List.of(), List.of(), Optional.empty()),
                 List.of(),
                 List.of());
 

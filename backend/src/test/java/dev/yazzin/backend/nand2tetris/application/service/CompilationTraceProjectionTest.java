@@ -93,7 +93,7 @@ class CompilationTraceProjectionTest {
                 .toList();
         assertThat(astStates).extracting(Representation::displayName).contains("AST", "Optimized AST");
         List<TreeNode> nodes =
-                new ArrayList<>(((TreeContent) astStates.getFirst().content()).roots());
+                new ArrayList<>(List.of(((TreeContent) astStates.getFirst().content()).root()));
         for (int nodeIndex = 0; nodeIndex < nodes.size(); nodeIndex++) {
             nodes.addAll(nodes.get(nodeIndex).children());
         }
@@ -113,7 +113,7 @@ class CompilationTraceProjectionTest {
                         "Keyword True",
                         "String \"LOCAL METHOD\"");
         List<TreeNode> optimizedNodes =
-                new ArrayList<>(((TreeContent) astStates.getLast().content()).roots());
+                new ArrayList<>(List.of(((TreeContent) astStates.getLast().content()).root()));
         for (int nodeIndex = 0; nodeIndex < optimizedNodes.size(); nodeIndex++) {
             optimizedNodes.addAll(optimizedNodes.get(nodeIndex).children());
         }
@@ -313,8 +313,10 @@ class CompilationTraceProjectionTest {
                             .getFirst()
                             .startOffset())
                     .isZero();
-            assertThat(((TreeContent) fileRepresentations.get(1).content()).roots())
-                    .hasSize(1);
+            assertThat(((TreeContent) fileRepresentations.get(1).content())
+                            .root()
+                            .label())
+                    .startsWith("Class ");
         }
     }
 

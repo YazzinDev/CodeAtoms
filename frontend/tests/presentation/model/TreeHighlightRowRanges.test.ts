@@ -6,26 +6,23 @@ import {
 } from "../../../src/presentation/model/TreeHighlightRowRanges";
 
 function treeRows() {
-  return projectTreeRows([
-    {
-      fragmentId: "parent",
-      label: "Parent",
-      children: [
-        {
-          fragmentId: "child",
-          label: "Child",
-          children: [{ fragmentId: "leaf", label: "Leaf", children: [] }],
-        },
-        { fragmentId: "sibling", label: "Sibling", children: [] },
-        { fragmentId: "last", label: "Last", children: [] },
-      ],
-    },
-    { fragmentId: "other-root", label: "Other", children: [] },
-  ]);
+  return projectTreeRows({
+    fragmentId: "parent",
+    label: "Parent",
+    children: [
+      {
+        fragmentId: "child",
+        label: "Child",
+        children: [{ fragmentId: "leaf", label: "Leaf", children: [] }],
+      },
+      { fragmentId: "sibling", label: "Sibling", children: [] },
+      { fragmentId: "last", label: "Last", children: [] },
+    ],
+  });
 }
 
 describe("Tree highlight ranges", () => {
-  it("indexes descendants without including the following sibling or root", () => {
+  it("indexes descendants without including the following sibling", () => {
     // Arrange
     const rows = treeRows();
 
@@ -40,7 +37,6 @@ describe("Tree highlight ranges", () => {
         ["leaf", { startRowIndex: 2, endRowIndex: 3 }],
         ["sibling", { startRowIndex: 3, endRowIndex: 4 }],
         ["last", { startRowIndex: 4, endRowIndex: 5 }],
-        ["other-root", { startRowIndex: 5, endRowIndex: 6 }],
       ]),
     );
   });
@@ -79,16 +75,5 @@ describe("Tree highlight ranges", () => {
 
     // Assert
     expect(highlights).toEqual(expected);
-  });
-
-  it("indexes an empty tree without subtrees", () => {
-    // Arrange
-    const rows = projectTreeRows([]);
-
-    // Act
-    const subtreeRanges = indexTreeSubtreeRowRanges(rows);
-
-    // Assert
-    expect(subtreeRanges).toEqual(new Map());
   });
 });

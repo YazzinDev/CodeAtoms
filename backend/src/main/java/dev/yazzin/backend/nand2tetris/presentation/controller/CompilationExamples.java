@@ -10,7 +10,7 @@ final class CompilationExamples {
                    "content":{"text":"class Main {}","syntax":"jack","lineNumberMappings":[],"fragmentTextMappings":[{"fragmentId":"J_0","ranges":[{"startOffset":0,"endOffset":12}]}]},
                    "fragments":[{"id":"J_0","type":"CLASS"}],"sources":["Main.jack"]},
                   {"id":"AST_0","displayName":"AST",
-                   "content":{"roots":[{"fragmentId":"A_1","label":"Class Main","children":[]}]},
+                   "content":{"root":{"fragmentId":"A_1","label":"Class Main","children":[]}},
                    "fragments":[{"id":"A_1","type":"CLASS_NODE"}],"sources":["Main.jack"]},
                   {"id":"VM_0","displayName":"VM",
                    "content":{"text":"","syntax":"vm","lineNumberMappings":[],"fragmentTextMappings":[]},"fragments":[],"sources":["Main.jack"]}

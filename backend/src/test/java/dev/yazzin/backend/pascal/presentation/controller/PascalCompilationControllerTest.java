@@ -58,7 +58,7 @@ class PascalCompilationControllerTest {
                 .hasRepresentationNames("Pascal", "Parse Tree", "Jasmin")
                 .hasRepresentationText("Pascal", source)
                 .hasRepresentationText("Jasmin", expectedJasmin)
-                .hasSingleTreeRoot("Parse Tree", "Program hello");
+                .hasTreeRoot("Parse Tree", "Program hello");
         assertThat(trace.required("optimizationSteps").isEmpty()).isTrue();
     }
 

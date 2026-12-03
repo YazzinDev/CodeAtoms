@@ -54,7 +54,7 @@ export function describeSelectedFragment(
         .trim();
     }
   } else {
-    const pendingNodes: TreeNode[] = [...content.roots];
+    const pendingNodes: TreeNode[] = [content.root];
     while (pendingNodes.length > 0) {
       const candidate = pendingNodes.pop()!;
       if (candidate.fragmentId === fragmentId) {
