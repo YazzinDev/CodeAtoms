@@ -178,7 +178,7 @@ class CompilationServiceTest {
         List<RenderedVmModule> vmModules = List.of(rendered);
         VmProgram linkedProgram = new VmProgram(vmModules, List.of());
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(linkedProgram, CompilationObserver.NONE);
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(linkedProgram);
         PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module(), rendered), true);
         RenderedHackProgram executable = new RenderedHackProgram(List.of(), "", true);
         CompilationTrace trace = TraceContractFixtures.assignmentTrace();
@@ -286,7 +286,7 @@ class CompilationServiceTest {
         HackAssemblyException failure = new HackAssemblyException("Duplicate Hack label.");
         when(jackCompilerService.compile(same(sources), any())).thenReturn(compiled);
         VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(vmProgram, CompilationObserver.NONE);
+        VmBootstrap bootstrap = bootstrapService.createVmBootstrap(vmProgram);
         PreparedVmProgram prepared = new PreparedVmProgram(List.of(bootstrap.module()), true);
         when(vmCompilerService.compile(same(compiled.classes()), any())).thenReturn(prepared);
         when(hackCompilerService.compile(same(prepared.modules()), eq(true), any(), any()))

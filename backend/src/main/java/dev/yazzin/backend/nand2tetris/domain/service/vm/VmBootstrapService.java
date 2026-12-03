@@ -1,7 +1,6 @@
 package dev.yazzin.backend.nand2tetris.domain.service.vm;
 
 import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
-import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -15,7 +14,7 @@ public final class VmBootstrapService {
     private final VmTextRenderingService vmTextRenderingService;
 
     /** Calls OS initialization and waits if it returns. All names avoid existing program symbols. */
-    public VmBootstrap createVmBootstrap(VmProgram program, CompilationObserver observer) {
+    public VmBootstrap createVmBootstrap(VmProgram program) {
         Set<String> moduleNames = new HashSet<>();
         Set<String> symbols = new HashSet<>();
         for (RenderedVmModule module : program.modules()) {
@@ -28,11 +27,9 @@ public final class VmBootstrapService {
         VmInstruction.Label label = new VmInstruction.Label(haltLabel);
         VmInstruction.Goto jump = new VmInstruction.Goto(haltLabel);
         VmModule module = new VmModule(moduleName, List.of(call, label, jump));
-        String text = vmTextRenderingService.render(module, observer);
+        String text = vmTextRenderingService.render(module);
         RenderedVmModule renderedModule = new RenderedVmModule(module, text);
-        VmBootstrap bootstrap = new VmBootstrap(renderedModule);
-        observer.vmBootstrapPrepared(bootstrap);
-        return bootstrap;
+        return new VmBootstrap(renderedModule);
     }
 
     /** A startup label must not take a function, branch label or static variable name. */

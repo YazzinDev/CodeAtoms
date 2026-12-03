@@ -15,19 +15,16 @@ import dev.yazzin.backend.shared.domain.model.trace.representation.*;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
-import java.util.stream.Collectors;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 
 /**
  * Builds a CompilationTrace from the compiler output and collected fragments and relations.
  * Each submitted JACK file gets JACK, AST and VM representations, plus changed optimization states.
- * The trace includes OS and bootstrap VM when needed.
+ * The trace displays startup and bundled OS code in the shared Hack and Binary output.
  */
 @RequiredArgsConstructor
 public final class CompilationTraceAssemblyService {
@@ -54,9 +51,6 @@ public final class CompilationTraceAssemblyService {
         // JACK, AST, optimized states and project VM
         List<Representation> sourceRepresentations = projectSourceRepresentations(collectedCompilation);
 
-        // OS and bootstrap VM
-        List<Representation> supportVmRepresentations = projectOsAndBootstrapVmRepresentations(collectedCompilation);
-
         // HACK
         Optional<Representation> hackRepresentation = collectedCompilation
                 .hackProgram()
@@ -73,8 +67,8 @@ public final class CompilationTraceAssemblyService {
                 });
 
         // Complete trace
-        List<Representation> representations = assembleRepresentations(
-                sourceRepresentations, supportVmRepresentations, hackRepresentation, binaryRepresentation);
+        List<Representation> representations =
+                assembleRepresentations(sourceRepresentations, hackRepresentation, binaryRepresentation);
         return new CompilationTrace(
                 representations,
                 collectedCompilation.observations().relations(),
@@ -162,25 +156,16 @@ public final class CompilationTraceAssemblyService {
                 changeRelationId);
     }
 
-    /** Keeps source, support VM and machine representations in their established trace order. */
+    /** Shares Hack and Binary across the submitted source files. */
     private List<Representation> assembleRepresentations(
             List<Representation> sourceRepresentations,
-            List<Representation> supportVmRepresentations,
             Optional<Representation> hackRepresentation,
             Optional<Representation> binaryRepresentation) {
         List<Representation> representations = new ArrayList<>(sourceRepresentations);
-        Set<String> sourceNames = new LinkedHashSet<>();
-        sourceRepresentations.forEach(representation -> sourceNames.addAll(representation.sources()));
-        for (Representation support : supportVmRepresentations) {
-            String supportId = support.id().value();
-            String sourceName = supportId.equals("VM_BOOTSTRAP") ? "Bootstrap" : supportId.substring(6) + " (OS)";
-            while (sourceNames.contains(sourceName)) {
-                sourceName += " (support)";
-            }
-            sourceNames.add(sourceName);
-            representations.add(support.withSources(List.of(sourceName)));
-        }
-        List<String> sharedSources = List.copyOf(sourceNames);
+        List<String> sharedSources = sourceRepresentations.stream()
+                .flatMap(representation -> representation.sources().stream())
+                .distinct()
+                .toList();
         hackRepresentation
                 .map(representation -> representation.withSources(sharedSources))
                 .ifPresent(representations::add);
@@ -321,40 +306,5 @@ public final class CompilationTraceAssemblyService {
                 .findFirst()
                 .orElseThrow(
                         () -> new IllegalStateException("Missing VM module for class " + optimizedClassNode.name()));
-    }
-
-    /** Returns VM representations for OS and bootstrap code, excluding VM output from submitted JACK files. */
-    private List<Representation> projectOsAndBootstrapVmRepresentations(CollectedCompilation collectedCompilation) {
-        Set<String> sourceModuleNames = collectSourceModuleNames(
-                collectedCompilation.astOptimizationResult().finalClassNodes());
-        List<Representation> supportVmRepresentations = new ArrayList<>();
-        for (RenderedVmModule renderedVmModule :
-                collectedCompilation.preparedVmProgram().modules()) {
-            // Skip VM output from submitted JACK files because their representations are already included.
-            if (sourceModuleNames.contains(renderedVmModule.module().moduleName())) {
-                continue;
-            }
-            supportVmRepresentations.add(projectOsOrBootstrapVm(renderedVmModule, collectedCompilation.observations()));
-        }
-        return supportVmRepresentations;
-    }
-
-    /** Returns the submitted class names so their VM output can be separated from OS and bootstrap code. */
-    private Set<String> collectSourceModuleNames(List<ClassNode> optimizedClassNodes) {
-        return optimizedClassNodes.stream().map(ClassNode::name).collect(Collectors.toSet());
-    }
-
-    /** Returns a bootstrap or OS VM representation depending on which code the module contains. */
-    private Representation projectOsOrBootstrapVm(
-            RenderedVmModule renderedVmModule, CompilationObservations compilationObservations) {
-        boolean isBootstrapModule = compilationObservations
-                .vmBootstrap()
-                .map(bootstrap -> bootstrap.module().module() == renderedVmModule.module())
-                .orElse(false);
-        // Only programs with an entry point contain the separate startup module.
-        if (isBootstrapModule) {
-            return hackRepresentationProjectionService.projectBootstrap(renderedVmModule, compilationObservations);
-        }
-        return hackRepresentationProjectionService.projectLibrary(renderedVmModule, compilationObservations);
     }
 }

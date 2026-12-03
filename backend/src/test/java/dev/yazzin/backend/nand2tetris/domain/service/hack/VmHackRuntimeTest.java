@@ -201,7 +201,7 @@ class VmHackRuntimeTest {
         List<RenderedVmModule> orderedModules = new ArrayList<>();
         if (includeBootstrap) {
             VmBootstrapService bootstrapService = new VmBootstrapService(new VmTextRenderingService());
-            VmBootstrap startup = bootstrapService.createVmBootstrap(program, CompilationObserver.NONE);
+            VmBootstrap startup = bootstrapService.createVmBootstrap(program);
             orderedModules.add(startup.module());
         }
         orderedModules.addAll(program.modules());

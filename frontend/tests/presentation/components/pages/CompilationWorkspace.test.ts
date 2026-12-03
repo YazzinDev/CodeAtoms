@@ -136,7 +136,7 @@ it("opens the example in named file tabs when browser storage has no project", a
 });
 
 describe("Live trace workbench", () => {
-  it("lists OS modules as tabs and keeps their VM panels out of the project view", () => {
+  it("shows the linked OS without adding another source tab or VM panel", () => {
     // Arrange
     const trace = deserializeCompilationTrace(JSON.stringify(osResponse.trace));
 
@@ -144,7 +144,10 @@ describe("Live trace workbench", () => {
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
     // Assert
-    expect(view.getByRole("tab", { name: "Math (OS)" })).toBeDefined();
+    expect(view.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+      "Helper.jack",
+      "Other.jack",
+    ]);
     expect(view.getAllByRole("heading", { name: "VM", level: 2 })).toHaveLength(1);
   });
 

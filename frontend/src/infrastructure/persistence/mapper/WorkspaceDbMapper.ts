@@ -1,5 +1,6 @@
 import type { SavedWorkspace } from "../../../application/model/SavedWorkspace";
 import type { WorkspaceRestoreResult } from "../../../application/ports/WorkspaceRepository";
+import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import { validateCompilationTrace } from "../../../domain/services/TraceValidator";
 import { ProjectDbDtoSchema, type ProjectDbDto } from "../dto/workspace/ProjectDbDto";
 import { TraceRecordDbDtoSchema } from "../dto/workspace/TraceRecordDbDto";
@@ -59,7 +60,9 @@ export const WorkspaceDbMapper = {
       return incompatibleTraceResult;
     }
     try {
-      const trace = CompilationTraceDbMapper.toDomain(traceResult.data.trace);
+      const trace = omitInternalVmFromSavedTrace(
+        CompilationTraceDbMapper.toDomain(traceResult.data.trace),
+      );
       validateCompilationTrace(trace);
       return {
         workspace: { ...project, trace },
@@ -69,3 +72,39 @@ export const WorkspaceDbMapper = {
     }
   },
 };
+
+/** Restores saved Jack compilations with startup and bundled OS code in the shared machine output. */
+function omitInternalVmFromSavedTrace(trace: CompilationTrace): CompilationTrace {
+  const internalVm = trace.representations.filter(
+    (representation) =>
+      representation.displayName === "VM" &&
+      (representation.id === "VM_BOOTSTRAP" || representation.id.startsWith("VM_OS_")),
+  );
+  if (internalVm.length === 0) {
+    return trace;
+  }
+
+  const internalIds = new Set(internalVm.map((representation) => representation.id));
+  const internalSources = new Set(internalVm.flatMap((representation) => representation.sources));
+  const internalFragments = new Set(
+    internalVm.flatMap((representation) => representation.fragments.map((fragment) => fragment.id)),
+  );
+  const representations = trace.representations
+    .filter((representation) => !internalIds.has(representation.id))
+    .map((representation) => {
+      // Only the shared machine output carries the internal VM tab names.
+      if (representation.id !== "HACK" && representation.id !== "BINARY") {
+        return representation;
+      }
+      return {
+        ...representation,
+        sources: representation.sources.filter((source) => !internalSources.has(source)),
+      };
+    });
+  const relations = trace.relations.filter(
+    (relation) =>
+      ![...relation.sources, ...relation.targets].some((id) => internalFragments.has(id)),
+  );
+
+  return { ...trace, representations, relations };
+}

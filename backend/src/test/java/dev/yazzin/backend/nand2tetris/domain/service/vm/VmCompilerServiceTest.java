@@ -9,7 +9,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.JackAstCompilationResult
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.PreparedVmProgram;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
@@ -23,7 +22,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.mockito.ArgumentCaptor;
 
 @DisplayName("VM compilation of independently checked JACK fixtures")
 class VmCompilerServiceTest {
@@ -149,9 +147,9 @@ class VmCompilerServiceTest {
 
         // Assert
         assertThat(result.initializeStack()).isTrue();
-        ArgumentCaptor<VmBootstrap> bootstrap = ArgumentCaptor.forClass(VmBootstrap.class);
-        verify(observer).vmBootstrapPrepared(bootstrap.capture());
-        assertThat(result.modules().getFirst()).isSameAs(bootstrap.getValue().module());
+        assertThat(result.modules().getFirst().text())
+                .isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
+        verify(observer).vmModuleRendered(result.modules().get(1));
         assertThat(result.modules())
                 .extracting(module -> module.module().moduleName())
                 .containsExactly(
@@ -185,7 +183,6 @@ class VmCompilerServiceTest {
 
         // Assert
         assertThat(result.initializeStack()).isFalse();
-        verify(observer, never()).vmBootstrapPrepared(any());
         assertThat(result.modules())
                 .extracting(module -> module.module().moduleName())
                 .containsExactly("Main", "Math");

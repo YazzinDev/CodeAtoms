@@ -14,12 +14,26 @@ export function optimizationStatesTrace() {
   return deserializeCompilationTrace(JSON.stringify(optimizationStatesResponse.trace));
 }
 
-/** Returns the caller and its required Math library as independent domain objects. */
+/** Returns two project files and the machine code for the linked Math library. */
 export function osModuleTrace() {
   return deserializeCompilationTrace(JSON.stringify(osModuleResponse.trace));
 }
 
-/** Returns a project with a startup representation and its compiled source. */
+/** Returns two project files and their shared machine output with startup code. */
 export function bootstrapTrace() {
   return deserializeCompilationTrace(JSON.stringify(bootstrapResponse.trace));
 }
+
+// The fixture maps each selected Hack fragment to its corresponding binary fragment.
+export const osFixtureFragments = {
+  callerHack: "H_49",
+  callerBinary: "B_1945",
+  libraryHack: "H_551",
+  libraryBinary: "B_2580",
+} as const;
+
+// The fixture starts by initializing the stack pointer in Hack and Binary.
+export const bootstrapFixtureFragments = {
+  stackHack: "H_38",
+  stackBinary: "B_693",
+} as const;

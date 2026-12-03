@@ -146,7 +146,6 @@ public final class CompilationObservationsAssert
         actual.vmGroupFragmentsByModule()
                 .values()
                 .forEach(groups -> groups.forEach(group -> fragmentIds.add(group.id())));
-        actual.vmBootstrapRootFragment().ifPresent(fragment -> fragmentIds.add(fragment.id()));
         assertThat(fragmentIds).doesNotHaveDuplicates();
 
         // Check relation IDs and verify that every endpoint refers to a collected fragment.

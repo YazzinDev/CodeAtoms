@@ -1,19 +1,17 @@
 package dev.yazzin.backend.nand2tetris.domain.service.vm;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.Mockito.*;
 
 import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
-import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.List;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
-@DisplayName("VM program preparation and library observation")
+@DisplayName("VM program preparation")
 class VmProgramPreparationServiceTest {
     @Test
-    @DisplayName("Selected library instructions and rendered text are reported once")
-    void reportsSelectedLibraryInstructionsAndText() {
+    @DisplayName("Links only the selected library functions")
+    void includesSelectedLibraryFunctions() {
         // Arrange
         VmInstruction libraryFunction = new VmInstruction.Function("Library.used", 0);
         VmInstruction libraryReturn = new VmInstruction.Return();
@@ -33,7 +31,6 @@ class VmProgramPreparationServiceTest {
                         new VmInstruction.Return()));
         RenderedVmModule project = new RenderedVmModule(projectModule, "project text");
         VmTextRenderingService renderer = new VmTextRenderingService();
-        CompilationObserver observer = mock(CompilationObserver.class);
         VmProgramPreparationService preparation = new VmProgramPreparationService(
                 new VmProgramAssemblyService(List.of(library)),
                 new VmLibrarySelectionService(),
@@ -41,7 +38,7 @@ class VmProgramPreparationServiceTest {
                 new VmBootstrapService(renderer));
 
         // Act
-        PreparedVmProgram result = preparation.prepareVmProgram(List.of(), List.of(project), observer);
+        PreparedVmProgram result = preparation.prepareVmProgram(List.of(), List.of(project));
 
         // Assert
         assertThat(result.modules()).hasSize(2);
@@ -50,8 +47,5 @@ class VmProgramPreparationServiceTest {
         assertThat(selected.text()).isEqualTo("function Library.used 0\nreturn");
         assertThat(selected.module().instructions()).containsExactly(libraryFunction, libraryReturn);
         assertThat(selected.module().instructions().getFirst()).isSameAs(libraryFunction);
-        verify(observer).vmLibraryInstructionEmitted("Library", libraryFunction);
-        verify(observer).vmLibraryInstructionEmitted("Library", libraryReturn);
-        verify(observer).vmModuleRendered(selected);
     }
 }

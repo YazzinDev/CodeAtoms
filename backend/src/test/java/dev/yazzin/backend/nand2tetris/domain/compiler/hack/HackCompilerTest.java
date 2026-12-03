@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.*;
 
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.*;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.IntegerLiteralNode;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import dev.yazzin.backend.nand2tetris.domain.observation.trace.*;
@@ -271,7 +272,11 @@ class HackCompilerTest {
         RenderedVmModule module = VmModuleTestFactory.renderModule(
                 "One", first, second, new VmInstruction.Arithmetic(VmArithmeticCommand.EQ));
         CompilationTraceObserver observer = new CompilationTraceObserver();
-        module.module().instructions().forEach(instruction -> observer.vmLibraryInstructionEmitted("One", instruction));
+        IntegerLiteralNode origin = new IntegerLiteralNode(7);
+        observer.astNodeCreated(origin);
+        for (VmInstruction instruction : module.module().instructions()) {
+            observer.vmInstructionEmitted(module.module().moduleName(), instruction, origin);
+        }
         new VmTextRenderingService().render(module.module(), observer);
 
         // Act
@@ -290,7 +295,12 @@ class HackCompilerTest {
                                 assertThat(programInstruction).isSameAs(observedInstruction));
         // A line inside an expansion is part of the mapping, not an independent translation of its VM
         // command.
-        assertThat(collected.relations().stream().filter(relation -> relation.type() == RelationType.MAPS_TO))
+        List<FragmentId> vmFragmentIds = collected.vmInstructions().stream()
+                .map(instruction -> instruction.fragment().id())
+                .toList();
+        assertThat(collected.relations())
+                .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.sources().stream().anyMatch(vmFragmentIds::contains))
                 .hasSize(3)
                 .allSatisfy(relation -> assertThat(collected.hackBlocks())
                         .anyMatch(block ->

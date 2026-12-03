@@ -3,7 +3,6 @@ package dev.yazzin.backend.nand2tetris.domain.observation.trace;
 import dev.yazzin.backend.nand2tetris.domain.model.binary.BinaryInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
 import dev.yazzin.backend.shared.domain.model.trace.fragment.Fragment;
 import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.shared.domain.model.trace.relation.Relation;
@@ -11,7 +10,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -27,8 +25,6 @@ public record CompilationObservations(
         List<VmInstructionFragment> vmInstructions,
         Map<String, List<Fragment>> vmGroupFragmentsByModule,
         List<RenderedVmModule> renderedModules,
-        Optional<VmBootstrap> vmBootstrap,
-        Optional<Fragment> vmBootstrapRootFragment,
         List<Relation> relations,
         List<ObservedOptimizationRelation> optimizationRelations,
         List<HackBlockFragment> hackBlocks,

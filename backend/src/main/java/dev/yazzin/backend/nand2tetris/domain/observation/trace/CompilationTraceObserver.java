@@ -15,7 +15,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimiza
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationStep;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstRewrite;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.observation.compiler.*;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
@@ -38,8 +37,6 @@ import java.util.Set;
 /** Collects compiler callbacks as fragments, relations and generated text for building a CompilationTrace. */
 public final class CompilationTraceObserver implements CompilationObserver {
     private int nextFragmentIndex;
-    private Optional<VmBootstrap> vmBootstrap = Optional.empty();
-    private Optional<Fragment> vmBootstrapRootFragment = Optional.empty();
     private final Map<VmInstruction, FragmentId> vmIds = new IdentityHashMap<>();
     private final List<HackBlockFragment> hackBlocks = new ArrayList<>();
     private final List<PendingHackInstruction> hackInstructions = new ArrayList<>();
@@ -350,27 +347,6 @@ public final class CompilationTraceObserver implements CompilationObserver {
         renderedModules.add(module);
     }
 
-    /** Creates an OS VM fragment without claiming that it came from a submitted JACK file. */
-    @Override
-    public void vmLibraryInstructionEmitted(String moduleName, VmInstruction instruction) {
-        collectVmInstruction(moduleName, instruction);
-    }
-
-    /** Records each actual startup instruction for the later VM-to-Hack mappings. */
-    @Override
-    public void vmBootstrapPrepared(VmBootstrap bootstrap) {
-        vmBootstrap = Optional.of(bootstrap);
-        String moduleName = bootstrap.module().module().moduleName();
-        List<VmInstruction> bootstrapInstructions = bootstrap.module().module().instructions();
-        // The bootstrap block owns the VM instructions and maps to the generated stack setup.
-        Fragment bootstrapRoot = fragment("V_", VmFragmentType.VM_INSTRUCTION_BLOCK);
-        vmBootstrapRootFragment = Optional.of(bootstrapRoot);
-        for (VmInstruction instruction : bootstrapInstructions) {
-            collectVmInstruction(moduleName, instruction);
-            relate(RelationType.CONTAINS, bootstrapRoot.id(), vmIds.get(instruction));
-        }
-    }
-
     /** Records a VM instruction and its fragment for later relations and rendered text ranges. */
     private void collectVmInstruction(String moduleName, VmInstruction instruction) {
         Fragment fragment = fragment("V_", vmType(instruction));
@@ -379,7 +355,7 @@ public final class CompilationTraceObserver implements CompilationObserver {
         vmIds.put(instruction, fragment.id());
     }
 
-    /** Links the VM instruction to the Hack code its mapping emits. */
+    /** Collects the Hack output and links it to the originating VM fragment when one exists. */
     @Override
     public void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {
         // An empty mapping output has no Hack range to select.
@@ -391,15 +367,18 @@ public final class CompilationTraceObserver implements CompilationObserver {
         Fragment hackOutputFragment = instructions.size() == 1
                 ? collectHackInstruction(instructions.getFirst())
                 : collectHackBlock(instructions);
-        relate(RelationType.MAPS_TO, vmIds.get(cause), hackOutputFragment.id());
+
+        // Startup and OS code appear as machine fragments without a VM representation.
+        FragmentId vmFragmentId = vmIds.get(cause);
+        if (vmFragmentId != null) {
+            relate(RelationType.MAPS_TO, vmFragmentId, hackOutputFragment.id());
+        }
     }
 
-    /** Collects the Hack code that sets the initial stack pointer and connects it to the bootstrap VM block. */
+    /** Collects the Hack instructions that set the initial stack pointer as one block. */
     @Override
     public void hackStackInitializationEmitted(List<HackInstruction> instructions) {
-        Fragment stackInitializationFragment = collectHackBlock(instructions);
-        vmBootstrapRootFragment.ifPresent(
-                bootstrapRoot -> relate(RelationType.MAPS_TO, bootstrapRoot.id(), stackInitializationFragment.id()));
+        collectHackBlock(instructions);
     }
 
     /** Creates a Hack block and its instruction fragments, then connects the block to its instructions with CONTAINS. */
@@ -619,8 +598,6 @@ public final class CompilationTraceObserver implements CompilationObserver {
                 assembleVmInstructionFragments(),
                 vmGroupFragmentsByModule,
                 renderedModules,
-                vmBootstrap,
-                vmBootstrapRootFragment,
                 relations,
                 optimizationRelations,
                 hackBlocks,

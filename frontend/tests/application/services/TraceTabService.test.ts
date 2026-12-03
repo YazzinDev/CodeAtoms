@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  osFixtureFragments,
   osModuleTrace,
+  bootstrapFixtureFragments,
   bootstrapTrace,
   optimizationStatesTrace,
 } from "../../fixtures/live-compilation/compilationTraces";
@@ -10,7 +12,6 @@ import {
   selectMainViewRepresentations,
   resolveFragmentTraceTabKey,
 } from "../../../src/application/services/TraceTabService";
-import { resolveRepresentationFragments } from "../../../src/application/services/TraceFocusService";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
@@ -47,14 +48,14 @@ describe("Machine fragment tab ownership", () => {
           id: "shared-machine-provenance",
           type: RelationType.MAPS_TO,
           sources: new Set(vmFragmentIds),
-          targets: new Set(["H_78"]),
+          targets: new Set([osFixtureFragments.callerHack]),
         },
       ],
     };
 
     // Act
     const tabKey = resolveFragmentTraceTabKey(
-      "H_78",
+      osFixtureFragments.callerHack,
       buildTraceTabs(trace),
       buildGraphIndices(trace),
     );
@@ -64,10 +65,10 @@ describe("Machine fragment tab ownership", () => {
   });
 
   it.each([
-    { fragmentId: "H_915", expectedTabKey: "source:Math (OS)" },
-    { fragmentId: "B_3061", expectedTabKey: "source:Math (OS)" },
-    { fragmentId: "H_78", expectedTabKey: "source:Helper.jack" },
-    { fragmentId: "B_1798", expectedTabKey: "source:Helper.jack" },
+    { fragmentId: osFixtureFragments.libraryHack, expectedTabKey: undefined },
+    { fragmentId: osFixtureFragments.libraryBinary, expectedTabKey: undefined },
+    { fragmentId: osFixtureFragments.callerHack, expectedTabKey: "source:Helper.jack" },
+    { fragmentId: osFixtureFragments.callerBinary, expectedTabKey: "source:Helper.jack" },
   ])("resolves $fragmentId to $expectedTabKey", ({ fragmentId, expectedTabKey }) => {
     // Arrange
     const trace = osModuleTrace();
@@ -80,45 +81,26 @@ describe("Machine fragment tab ownership", () => {
     expect(tabKey).toBe(expectedTabKey);
   });
 
-  it("resolves bootstrap instructions without attributing them to Main", () => {
-    // Arrange
-    const trace = bootstrapTrace();
+  it.each([bootstrapFixtureFragments.stackHack, bootstrapFixtureFragments.stackBinary])(
+    "keeps startup fragment %s without an owning tab",
+    (fragmentId) => {
+      const trace = bootstrapTrace();
 
-    // Act
-    const tabKey = resolveFragmentTraceTabKey(
-      "H_51",
-      buildTraceTabs(trace),
-      buildGraphIndices(trace),
-    );
+      const tabKey = resolveFragmentTraceTabKey(
+        fragmentId,
+        buildTraceTabs(trace),
+        buildGraphIndices(trace),
+      );
 
-    // Assert
-    expect(tabKey).toBe("source:Bootstrap");
-  });
-
-  it("keeps machine fragments without incoming provenance in the current tab", () => {
-    // Arrange
-    const compiledTrace = bootstrapTrace();
-    const trace = {
-      ...compiledTrace,
-      relations: compiledTrace.relations.filter((relation) => !relation.targets.has("H_40")),
-    };
-
-    // Act
-    const tabKey = resolveFragmentTraceTabKey(
-      "H_40",
-      buildTraceTabs(trace),
-      buildGraphIndices(trace),
-    );
-
-    // Assert
-    expect(tabKey).toBeUndefined();
-  });
+      expect(tabKey).toBeUndefined();
+    },
+  );
 });
 
-describe("OS and bootstrap tabs", () => {
+describe("Project tabs", () => {
   it.each([
     { label: "Helper.jack", representationNames: ["Jack", "AST", "VM", "Hack", "Binary"] },
-    { label: "Math (OS)", representationNames: ["VM", "Hack", "Binary"] },
+    { label: "Other.jack", representationNames: ["Jack", "AST", "VM", "Hack", "Binary"] },
   ])("selects only the representations belonging to $label", ({ label, representationNames }) => {
     // Arrange
     const trace = osModuleTrace();
@@ -135,60 +117,25 @@ describe("OS and bootstrap tabs", () => {
     );
   });
 
-  it("keeps the OS module separate from source file ownership", () => {
-    // Arrange
-    const trace = osModuleTrace();
+  it("builds tabs only for the two project files when a library is linked", () => {
+    const tabs = buildTraceTabs(osModuleTrace());
 
-    // Act
-    const mathTab = buildTraceTabs(trace).find((traceTab) => traceTab.label === "Math (OS)")!;
-
-    // Assert
-    expect(mathTab.representations[0].sources).toEqual(["Math (OS)"]);
+    expect(tabs.map((tab) => tab.label)).toEqual(["Helper.jack", "Other.jack"]);
   });
 
-  it("focuses the OS binary instructions separately from the caller's instructions", () => {
-    // Arrange
-    const trace = osModuleTrace();
-    const tabs = buildTraceTabs(trace);
-    const graphIndices = buildGraphIndices(trace);
-    const projectTab = tabs.find((traceTab) => traceTab.label === "Helper.jack")!;
-    const mathTab = tabs.find((traceTab) => traceTab.label === "Math (OS)")!;
+  it("includes the shared machine output in both project tabs when startup is enabled", () => {
+    const tabs = buildTraceTabs(bootstrapTrace());
 
-    // Act
-    const projectFragments = resolveRepresentationFragments(
-      projectTab.representations.filter((representation) => representation.sources.length === 1),
-      graphIndices,
-    );
-    const mathFragments = resolveRepresentationFragments(
-      mathTab.representations.filter((representation) => representation.sources.length === 1),
-      graphIndices,
-    );
-
-    // Assert
-    const mathBinary = [...mathFragments].filter(
-      (fragmentId) =>
-        graphIndices.representationByFragmentId.get(fragmentId)?.displayName === "Binary",
-    );
-    expect(mathBinary).not.toHaveLength(0);
-    expect(mathBinary.filter((fragmentId) => projectFragments.has(fragmentId))).toEqual([]);
-  });
-
-  it("gives bootstrap its own VM, Hack and binary views", () => {
-    // Arrange
-    const trace = bootstrapTrace();
-
-    // Act
-    const startupTab = buildTraceTabs(trace).find((traceTab) => traceTab.label === "Bootstrap")!;
-    const selectedRepresentations = trace.representations.filter((representation) =>
-      belongsToTraceTab(representation, startupTab),
-    );
-
-    // Assert
-    expect(selectedRepresentations.map((representation) => representation.displayName)).toEqual([
-      "VM",
-      "Hack",
-      "Binary",
-    ]);
+    expect(tabs.map((tab) => tab.label)).toEqual(["Main.jack", "Sys.jack"]);
+    for (const tab of tabs) {
+      expect(tab.representations.map((representation) => representation.displayName)).toEqual([
+        "Jack",
+        "AST",
+        "VM",
+        "Hack",
+        "Binary",
+      ]);
+    }
   });
 });
 

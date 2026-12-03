@@ -3,6 +3,10 @@
     {
       "sourceFileName": "Helper.jack",
       "sourceCode": "class Helper { function int twice(int value) { return value * 2; } }"
+    },
+    {
+      "sourceFileName": "Other.jack",
+      "sourceCode": "class Other { function void run() { return; } }"
     }
   ]
 }

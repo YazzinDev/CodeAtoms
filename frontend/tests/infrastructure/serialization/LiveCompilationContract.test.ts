@@ -2,6 +2,12 @@ import { describe, expect, it } from "vitest";
 import twoFilesResponse from "../../fixtures/live-compilation/two-files/response.json";
 import bootstrapResponse from "../../fixtures/live-compilation/bootstrap/response.json";
 import osResponse from "../../fixtures/live-compilation/os-standalone/response.json";
+import {
+  bootstrapFixtureFragments,
+  bootstrapTrace,
+  osFixtureFragments,
+  osModuleTrace,
+} from "../../fixtures/live-compilation/compilationTraces";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
@@ -331,65 +337,47 @@ describe("Live Spring traces through binary", () => {
     ).not.toHaveLength(0);
   });
 
-  it.each([
-    { scenario: "bootstrap", response: bootstrapResponse },
-    { scenario: "OS module", response: osResponse },
-  ])("keeps $scenario outside submitted file ownership", ({ response }) => {
+  it("maps startup code between Hack and Binary outside submitted file ownership", () => {
     // Arrange
-    const compiled = deserializeCompilationTrace(JSON.stringify(response.trace));
-    const indices = buildGraphIndices(compiled);
-    const sourceFile = compiled.representations[0].sources[0];
+    const trace = bootstrapTrace();
+    const indices = buildGraphIndices(trace);
+    const { stackHack, stackBinary } = bootstrapFixtureFragments;
+    const hack = indices.representationByFragmentId.get(stackHack)!;
+    const binary = indices.representationByFragmentId.get(stackBinary)!;
 
     // Act
     const owned = resolveRepresentationFragments(
-      compiled.representations.filter(
-        (representation) =>
-          representation.sources.length === 1 && representation.sources[0] === sourceFile,
-      ),
+      trace.representations.filter((representation) => representation.sources.length === 1),
       indices,
     );
-    const supportingVm = compiled.representations.filter(
-      (representation) =>
-        representation.displayName === "VM" && !representation.sources.includes(sourceFile),
-    );
+    const related = traverseRepresentationsBreadthFirst(stackHack, indices);
 
     // Assert
-    expect(supportingVm).not.toHaveLength(0);
-    expect(
-      supportingVm
-        .flatMap((representation) => representation.fragments)
-        .filter((fragment) => owned.has(fragment.id)),
-    ).toEqual([]);
+    expect((hack.content as TextContent).text).toMatch(/^@256\nD=A\n@SP\nM=D\n/);
+    expect((binary.content as TextContent).text).toMatch(/^0000000100000000\n/);
+    expect(related.fragments).toContain(stackBinary);
+    expect(owned.has(stackHack)).toBe(false);
+    expect(owned.has(stackBinary)).toBe(false);
   });
 
-  it.each(["Hack", "Binary"])(
-    "keeps %s stack initialization readable only in the bootstrap tab",
-    (stage) => {
-      // Arrange
-      const compiledTrace = deserializeCompilationTrace(JSON.stringify(bootstrapResponse.trace));
-      const bootstrapVm = compiledTrace.representations.find(
-        (representation) => representation.id === "VM_BOOTSTRAP",
-      )!;
-      const focusedIndices = buildGraphIndices(compiledTrace);
+  it("maps OS code between Hack and Binary outside submitted file ownership", () => {
+    // Arrange
+    const trace = osModuleTrace();
+    const indices = buildGraphIndices(trace);
+    const { libraryHack, libraryBinary } = osFixtureFragments;
+    const hack = indices.representationByFragmentId.get(libraryHack)!;
 
-      // Act
-      const bootstrapFragments = resolveRepresentationFragments([bootstrapVm], focusedIndices);
-      const sourceFragments = resolveRepresentationFragments(
-        compiledTrace.representations.filter(
-          (representation) =>
-            representation.sources.length === 1 && representation.sources[0] === "Main.jack",
-        ),
-        focusedIndices,
-      );
-      const machineContent = compiledTrace.representations.find(
-        (representation) => representation.displayName === stage,
-      )!.content as TextContent;
-      const bootstrapMuted = resolveMutedTextRanges(machineContent, bootstrapFragments);
-      const sourceMuted = resolveMutedTextRanges(machineContent, sourceFragments);
+    // Act
+    const owned = resolveRepresentationFragments(
+      trace.representations.filter((representation) => representation.sources.length === 1),
+      indices,
+    );
+    const related = traverseRepresentationsBreadthFirst(libraryHack, indices);
 
-      // Assert
-      expect(bootstrapMuted).not.toContainEqual(expect.objectContaining({ startOffset: 0 }));
-      expect(sourceMuted).toContainEqual(expect.objectContaining({ startOffset: 0 }));
-    },
-  );
+    // Assert
+    expect((hack.content as TextContent).text).toContain("(Math.multiply)");
+    expect(related.fragments).toContain(libraryBinary);
+    expect(owned.has(libraryHack)).toBe(false);
+    expect(owned.has(libraryBinary)).toBe(false);
+  });
 });

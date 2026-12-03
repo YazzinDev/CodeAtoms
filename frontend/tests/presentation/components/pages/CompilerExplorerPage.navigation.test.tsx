@@ -7,7 +7,10 @@ import * as traceFocusService from "../../../../src/application/services/TraceFo
 import * as sourceFocus from "../../../../src/presentation/codemirror/highlighting/sourceFileFocusExtension";
 import type { RepresentationPanel } from "../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
 import {
+  bootstrapFixtureFragments,
+  bootstrapTrace,
   optimizationStatesTrace,
+  osFixtureFragments,
   osModuleTrace,
 } from "../../../fixtures/live-compilation/compilationTraces";
 import { stubResizeObserver } from "../../support/resizeObserver";
@@ -22,7 +25,12 @@ vi.mock(
         data-source-focus={props.sourceFileDecorations !== undefined}
       >
         {props.representation.fragments
-          .filter((fragment) => ["H_78", "B_1798"].includes(fragment.id))
+          .filter((fragment) =>
+            [
+              ...Object.values(osFixtureFragments),
+              ...Object.values(bootstrapFixtureFragments),
+            ].some((fragmentId) => fragmentId === fragment.id),
+          )
           .map((fragment) => (
             <button
               key={fragment.id}
@@ -56,7 +64,7 @@ describe("Source focus", () => {
       ...trace,
       representations: trace.representations.map((representation) =>
         representation.sources.length > 1
-          ? { ...representation, sources: ["Math (OS)", "Other"] }
+          ? { ...representation, sources: ["Other.jack", "Extra"] }
           : representation,
       ),
     };
@@ -77,7 +85,7 @@ describe("Source focus", () => {
     const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
     expect(view.getByLabelText("Hack").getAttribute("data-source-focus")).toBe("true");
     expect(prepareDecorations).toHaveBeenCalledTimes(4);
-    fireEvent.click(view.getByRole("tab", { name: "Math (OS)" }));
+    fireEvent.click(view.getByRole("tab", { name: "Other.jack" }));
     fireEvent.click(view.getByRole("tab", { name: "Helper.jack" }));
     expect(prepareDecorations).toHaveBeenCalledTimes(4);
   });
@@ -96,7 +104,9 @@ describe("Source focus", () => {
     const view = render(<CompilerExplorerPage trace={customTrace} />);
 
     expect(view.getByLabelText("CUSTOM_OUTPUT").getAttribute("data-source-focus")).toBe("true");
-    expect(view.getByLabelText("Jack").getAttribute("data-source-focus")).toBe("false");
+    expect(view.getByRole("region", { name: "Jack" }).getAttribute("data-source-focus")).toBe(
+      "false",
+    );
   });
 
   it("does not focus a representation with only one source", () => {
@@ -117,16 +127,56 @@ describe("Source focus", () => {
 });
 
 describe("Machine fragment tab navigation", () => {
-  it.each(["H_78", "B_1798"])(
+  it.each([
+    {
+      trace: osModuleTrace,
+      tabs: ["Helper.jack", "Other.jack"],
+      fragmentId: osFixtureFragments.libraryHack,
+    },
+    {
+      trace: osModuleTrace,
+      tabs: ["Helper.jack", "Other.jack"],
+      fragmentId: osFixtureFragments.libraryBinary,
+    },
+    {
+      trace: bootstrapTrace,
+      tabs: ["Main.jack", "Sys.jack"],
+      fragmentId: bootstrapFixtureFragments.stackHack,
+    },
+    {
+      trace: bootstrapTrace,
+      tabs: ["Main.jack", "Sys.jack"],
+      fragmentId: bootstrapFixtureFragments.stackBinary,
+    },
+  ])(
+    "keeps the active file and selects unowned fragment $fragmentId",
+    ({ trace, tabs, fragmentId }) => {
+      // Arrange
+      const view = render(<CompilerExplorerPage trace={trace()} />);
+      const activeTab = view.getByRole("tab", { name: tabs[1] });
+      fireEvent.click(activeTab);
+
+      // Act
+      const fragmentButton = view.getByRole("button", { name: `Select ${fragmentId}` });
+      fireEvent.click(fragmentButton);
+
+      // Assert
+      expect(activeTab.getAttribute("aria-selected")).toBe("true");
+      expect(fragmentButton.getAttribute("aria-pressed")).toBe("true");
+      expect(view.getAllByRole("tab").map((tab) => tab.textContent)).toEqual(tabs);
+    },
+  );
+
+  it.each([osFixtureFragments.callerHack, osFixtureFragments.callerBinary])(
     "reopens the owning source tab and preserves the selected fragment %s",
     (fragmentId) => {
       // Arrange
       const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
       fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
-      expect(view.getByRole("tab", { name: "Math (OS)" }).getAttribute("aria-selected")).toBe(
+      expect(view.getByRole("tab", { name: "Other.jack" }).getAttribute("aria-selected")).toBe(
         "true",
       );
-      expect(document.activeElement).toBe(view.getByRole("tab", { name: "Math (OS)" }));
+      expect(document.activeElement).toBe(view.getByRole("tab", { name: "Other.jack" }));
 
       // Act
       fireEvent.click(view.getByRole("button", { name: `Select ${fragmentId}` }));
@@ -147,7 +197,7 @@ describe("Machine fragment tab navigation", () => {
 
   it("focuses and keeps the active neighbor when closing an inactive tab", () => {
     const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
-    fireEvent.click(view.getByRole("button", { name: "Close Math (OS) tab" }));
+    fireEvent.click(view.getByRole("button", { name: "Close Other.jack tab" }));
     const helperTab = view.getByRole("tab", { name: "Helper.jack" });
     expect(helperTab.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(helperTab);

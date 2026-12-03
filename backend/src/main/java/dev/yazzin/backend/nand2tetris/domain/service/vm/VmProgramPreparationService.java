@@ -4,7 +4,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.SubroutineNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.symbol.SubroutineKind;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.*;
-import dev.yazzin.backend.nand2tetris.domain.observation.compiler.CompilationObserver;
 import java.util.ArrayList;
 import java.util.List;
 import lombok.NonNull;
@@ -28,17 +27,16 @@ public final class VmProgramPreparationService {
     /**
      * Always links required OS functions. Main.main enables startup and its initialization functions.
      */
-    public PreparedVmProgram prepareVmProgram(
-            List<ClassNode> classes, List<RenderedVmModule> vmModules, CompilationObserver observer) {
+    public PreparedVmProgram prepareVmProgram(List<ClassNode> classes, List<RenderedVmModule> vmModules) {
         boolean includeBootstrap = hasMainEntryFunction(classes);
         VmProgram program = vmProgramAssemblyService.assembleVmProgram(vmModules);
         List<VmModule> selectedLibraryModules =
                 vmLibrarySelectionService.selectRequiredLibraryFunctions(program, includeBootstrap);
-        List<RenderedVmModule> renderedLibraryModules = renderLibraryModules(selectedLibraryModules, observer);
+        List<RenderedVmModule> renderedLibraryModules = renderLibraryModules(selectedLibraryModules);
         program = new VmProgram(program.projectModules(), renderedLibraryModules);
         List<RenderedVmModule> modules = new ArrayList<>();
         if (includeBootstrap) {
-            VmBootstrap startup = vmBootstrapService.createVmBootstrap(program, observer);
+            VmBootstrap startup = vmBootstrapService.createVmBootstrap(program);
             modules.add(startup.module());
         }
         modules.addAll(program.modules());
@@ -55,16 +53,10 @@ public final class VmProgramPreparationService {
                         && symbol.parameterTypes().isEmpty());
     }
 
-    /** Reports library instructions before rendering their text and ranges in one pass. */
-    private List<RenderedVmModule> renderLibraryModules(List<VmModule> libraryModules, CompilationObserver observer) {
-        List<RenderedVmModule> renderedLibraryModules = new ArrayList<>();
-        for (VmModule module : libraryModules) {
-            for (VmInstruction instruction : module.instructions()) {
-                observer.vmLibraryInstructionEmitted(module.moduleName(), instruction);
-            }
-            String text = vmTextRenderingService.render(module, observer);
-            renderedLibraryModules.add(new RenderedVmModule(module, text));
-        }
-        return renderedLibraryModules;
+    /** Renders the selected library modules for program assembly without exporting their VM text to the trace. */
+    private List<RenderedVmModule> renderLibraryModules(List<VmModule> libraryModules) {
+        return libraryModules.stream()
+                .map(module -> new RenderedVmModule(module, vmTextRenderingService.render(module)))
+                .toList();
     }
 }

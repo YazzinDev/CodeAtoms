@@ -1,3 +1,11 @@
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
+import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
+import {
+  bootstrapFixtureFragments,
+  bootstrapTrace,
+  osFixtureFragments,
+  osModuleTrace,
+} from "../../fixtures/live-compilation/compilationTraces";
 import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
@@ -201,6 +209,74 @@ describe("Browser workspace repository", () => {
     // Assert
     expect(restored.workspace).toEqual(workspace);
   });
+
+  it.each([
+    {
+      trace: osModuleTrace,
+      representationId: "VM_OS_Math",
+      sourceName: "Math (OS)",
+      vmCode: "push constant 3",
+      hackTarget: osFixtureFragments.libraryHack,
+    },
+    {
+      trace: bootstrapTrace,
+      representationId: "VM_BOOTSTRAP",
+      sourceName: "Bootstrap",
+      vmCode: "call Sys.init 0",
+      hackTarget: bootstrapFixtureFragments.stackHack,
+    },
+  ])(
+    "restores the saved $sourceName module as shared machine code",
+    async ({ trace: createTrace, representationId, sourceName, vmCode, hackTarget }) => {
+      // Arrange
+      const trace = createTrace();
+      const workspace = { ...savedWorkspace(), trace };
+      const vmFragmentId = "legacy-vm-instruction";
+      const legacyTrace = {
+        ...trace,
+        representations: [
+          ...trace.representations.map((representation) =>
+            representation.id === "HACK" || representation.id === "BINARY"
+              ? { ...representation, sources: [...representation.sources, sourceName] }
+              : representation,
+          ),
+          {
+            id: representationId,
+            displayName: "VM",
+            sources: [sourceName],
+            fragments: [{ id: vmFragmentId, type: VmFragmentType.VM_INSTRUCTION }],
+            content: {
+              text: vmCode,
+              syntax: "vm",
+              fragmentTextMappings: [
+                {
+                  fragmentId: vmFragmentId,
+                  ranges: [{ startOffset: 0, endOffset: vmCode.length - 1 }],
+                },
+              ],
+              lineNumberMappings: [],
+            },
+          },
+        ],
+        relations: [
+          ...trace.relations,
+          {
+            id: "legacy-vm-to-hack",
+            type: RelationType.MAPS_TO,
+            sources: new Set([vmFragmentId]),
+            targets: new Set([hackTarget]),
+          },
+        ],
+      };
+      await new IndexedDbWorkspaceRepository().saveWorkspace({ ...workspace, trace: legacyTrace });
+
+      // Act
+      const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+      // Assert
+      expect(restored.workspace).toEqual(workspace);
+    },
+  );
 
   it("restores a trace with a producer-defined representation name and fragment type", async () => {
     const workspace: SavedWorkspace = {

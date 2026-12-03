@@ -4,6 +4,7 @@ import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackM
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
+import dev.yazzin.backend.nand2tetris.domain.model.fragment.BinaryFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.HackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.JackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.VmFragmentType;
@@ -27,6 +28,8 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -521,8 +524,8 @@ class CompilationTraceProjectionTest {
     }
 
     @Test
-    @DisplayName("Bootstrap and library code map to Hack with a direct link for the startup label")
-    void projectsBootstrapAndLibraryOrigins() {
+    @DisplayName("Startup code appears in the shared Hack and Binary output")
+    void projectsStartupAsMachineCode() {
         assumeLocalMappingsAvailable();
 
         // Arrange
@@ -553,58 +556,71 @@ class CompilationTraceProjectionTest {
                 .findFirst()
                 .orElseThrow();
         assertThat(selectedText(hack, bootstrap)).isEqualTo("@256\nD=A\n@SP\nM=D");
-        Representation startupVm = trace.representations().stream()
-                .filter(rep -> rep.id().value().equals("VM_BOOTSTRAP"))
-                .findFirst()
-                .orElseThrow();
-        assertThat(startupVm.sources()).containsExactly("Bootstrap");
+        assertThat(content.text()).contains("(BOOTSTRAP_END_0)\n");
+        assertThat(hack.sources()).containsExactly("Start.jack");
+        assertThat(trace.representations())
+                .extracting(representation -> representation.id().value())
+                .containsExactly("JACK_0", "AST_0", "VM_0", "HACK", "BINARY");
 
-        assertThat(((TextContent) startupVm.content()).text())
-                .isEqualTo("call Sys.init 0\nlabel BOOTSTRAP_END_0\ngoto BOOTSTRAP_END_0");
-        assertThat(startupVm.fragments()).hasSize(4);
-        FragmentId bootstrapBlock = startupVm.fragments().stream()
-                .filter(fragment -> fragment.type() == VmFragmentType.VM_INSTRUCTION_BLOCK)
+        FragmentId stackAddress = hack.fragments().stream()
+                .filter(fragment -> fragment.type() == HackFragmentType.A_INSTRUCTION)
+                .findFirst()
+                .orElseThrow()
+                .id();
+        assertContains(trace, bootstrap, stackAddress);
+        Representation binary = trace.representations().getLast();
+        assertThat(binary.sources()).containsExactly("Start.jack");
+        FragmentId stackWord = mappedTarget(trace, stackAddress, binary, BinaryFragmentType.BINARY_INSTRUCTION);
+        assertThat(selectedText(binary, stackWord)).isEqualTo("0000000100000000");
+    }
+
+    @Test
+    @DisplayName("Bundled OS code appears in Hack and Binary in the submitted file tabs")
+    void projectsBundledLibraryAsMachineCode() {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
+        SourceDocument helper = new SourceDocument(
+                "Helper.jack", "class Helper { function int twice(int value) { return value * 2; } }");
+        SourceDocument other = new SourceDocument("Other.jack", "class Other { function void run() { return; } }");
+
+        // Act
+        CompilationTrace trace = successfulTrace(compile(List.of(helper, other)));
+
+        // Assert
+        assertThat(trace.representations())
+                .extracting(representation -> representation.id().value())
+                .containsExactly("JACK_0", "AST_0", "VM_0", "JACK_1", "AST_1", "VM_1", "HACK", "BINARY");
+        Representation hack = trace.representations().get(6);
+        Representation binary = trace.representations().get(7);
+        assertThat(hack.sources()).containsExactly("Helper.jack", "Other.jack");
+        assertThat(binary.sources()).containsExactlyElementsOf(hack.sources());
+        FragmentId libraryLabel = hack.fragments().stream()
+                .filter(fragment -> fragment.type() == HackFragmentType.LABEL)
                 .map(Fragment::id)
+                .filter(id -> selectedText(hack, id).equals("(Math.multiply)"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(selectedText(startupVm, bootstrapBlock)).isEqualTo(((TextContent) startupVm.content()).text());
-        assertThat(mappedTarget(trace, bootstrapBlock, hack, HackFragmentType.HACK_INSTRUCTION_BLOCK))
-                .isEqualTo(bootstrap);
-        for (Fragment instruction : startupVm.fragments()) {
-            if (instruction.id().equals(bootstrapBlock)) {
-                continue;
-            }
-            assertContains(trace, bootstrapBlock, instruction.id());
-            if (selectedText(startupVm, instruction.id()).equals("label BOOTSTRAP_END_0")) {
-                FragmentId hackLabel = mappedTarget(trace, instruction.id(), hack, HackFragmentType.LABEL);
-                assertThat(selectedText(hack, hackLabel)).isEqualTo("(BOOTSTRAP_END_0)");
-                assertThat(trace.relations())
-                        .noneMatch(relation -> relation.type() == RelationType.CONTAINS
-                                && relation.targets().contains(hackLabel));
-            } else {
-                assertThat(mappedTarget(trace, instruction.id(), hack, HackFragmentType.HACK_INSTRUCTION_BLOCK))
-                        .isNotEqualTo(bootstrap);
-            }
-        }
-        List<Representation> libraries = trace.representations().stream()
-                .filter(rep -> rep.id().value().startsWith("VM_OS_"))
-                .toList();
-        assertThat(libraries).isNotEmpty();
-        for (Representation library : libraries) {
-            for (Fragment instruction : library.fragments()) {
-                assertThat(trace.relations())
-                        .noneMatch(relation -> relation.targets().contains(instruction.id()));
-                assertThat(trace.relations())
-                        .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
-                                && relation.sources().contains(instruction.id()))
-                        .singleElement()
-                        .satisfies(relation -> {
-                            assertThat(relation.targets()).hasSize(1);
-                            assertThat(hack.fragments())
-                                    .anyMatch(fragment -> relation.targets().contains(fragment.id()));
-                        });
-            }
-        }
+        FragmentId libraryAddress = mappedTarget(trace, libraryLabel, binary, BinaryFragmentType.BINARY_LINE_ADDRESS);
+        TextContent binaryContent = (TextContent) binary.content();
+        assertThat(binaryContent.lineNumberMappings())
+                .filteredOn(mapping -> mapping.fragmentId().equals(libraryAddress))
+                .singleElement()
+                .satisfies(mapping -> assertThat(binaryContent
+                                .text()
+                                .lines()
+                                .skip(mapping.lineNumber() - 1L)
+                                .findFirst())
+                        .hasValueSatisfying(word -> assertThat(word).matches("[01]{16}")));
+
+        Set<FragmentId> exportedFragments = trace.representations().stream()
+                .flatMap(representation -> representation.fragments().stream())
+                .map(Fragment::id)
+                .collect(Collectors.toSet());
+        assertThat(trace.relations())
+                .allSatisfy(
+                        relation -> assertThat(Stream.concat(relation.sources().stream(), relation.targets().stream()))
+                                .allMatch(exportedFragments::contains));
     }
 
     /** Supplies a complete mapping set with the selected variants for trace projection scenarios. */

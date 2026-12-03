@@ -7,7 +7,6 @@ import dev.yazzin.backend.nand2tetris.domain.model.jack.RenderedJackClass;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.AstNode;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.VmBootstrap;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import java.util.List;
@@ -60,14 +59,8 @@ public interface CompilationObserver {
     /** Reports a complete VM module and its rendered text. */
     default void vmModuleRendered(RenderedVmModule module) {}
 
-    /** Reports a VM instruction from bundled OS code, which has no submitted JACK source or AST. */
-    default void vmLibraryInstructionEmitted(String moduleName, VmInstruction instruction) {}
-
     /** Reports the ordered Hack instructions produced by one VM instruction. */
     default void hackMappingEmitted(VmInstruction cause, List<HackInstruction> instructions) {}
-
-    /** Reports the VM code generated to start the program. This code has no submitted JACK source or AST. */
-    default void vmBootstrapPrepared(VmBootstrap bootstrap) {}
 
     /** Reports stack initialization, which has no equivalent standard VM instruction. */
     default void hackStackInitializationEmitted(List<HackInstruction> instructions) {}

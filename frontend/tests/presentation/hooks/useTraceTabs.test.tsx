@@ -100,7 +100,7 @@ describe("Optimization tabs", () => {
     // Assert
     expect(tabs.result.current.openTraceTabs.map((traceTab) => traceTab.key)).toEqual([
       "source:Helper.jack",
-      "source:Math (OS)",
+      "source:Other.jack",
     ]);
     expect(tabs.result.current.activeTraceTab?.key).toBe("source:Helper.jack");
     expect(tabs.result.current.closedTraceTabs).toEqual([]);

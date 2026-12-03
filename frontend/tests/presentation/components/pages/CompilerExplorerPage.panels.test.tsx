@@ -29,7 +29,7 @@ describe("Representation restoration", () => {
     const trace = osModuleTrace();
     const sources = new Map([
       ["Helper.jack", "First.unit"],
-      ["Math (OS)", "Second.unit"],
+      ["Other.jack", "Second.unit"],
     ]);
     const projectTrace = {
       ...trace,
@@ -48,7 +48,7 @@ describe("Representation restoration", () => {
     expect(sharedEditor).not.toBeNull();
 
     fireEvent.click(view.getByRole("tab", { name: "Second.unit" }));
-    expect(view.getByRole("region", { name: "VM_OS_Math" }).querySelector("pre")).toBe(
+    expect(view.getByRole("region", { name: "JACK_1" }).querySelector("pre")).toBe(
       secondFileEditor,
     );
     expect(view.getByRole("region", { name: "HACK" }).querySelector("pre")).toBe(sharedEditor);
@@ -85,7 +85,7 @@ describe("Representation restoration", () => {
     fireEvent.click(view.getByRole("button", { name: "Hide Hack panel" }));
     expect(view.queryByRole("heading", { name: "Hack" })).toBeNull();
 
-    fireEvent.click(view.getByRole("tab", { name: "Math (OS)" }));
+    fireEvent.click(view.getByRole("tab", { name: "Other.jack" }));
 
     expect(view.getByRole("heading", { name: "Hack" })).toBeDefined();
   });

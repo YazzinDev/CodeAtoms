@@ -2,7 +2,6 @@ package dev.yazzin.backend.nand2tetris.domain.service.trace;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.HackFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
-import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.domain.observation.trace.*;
 import dev.yazzin.backend.shared.domain.model.source.SourceSpan;
 import dev.yazzin.backend.shared.domain.model.trace.fragment.Fragment;
@@ -12,8 +11,7 @@ import java.util.*;
 
 /**
  * Builds the HACK representation for the complete program from Hack text and collected fragments.
- * Also builds VM representations for OS code and bootstrap code that starts the program.
- * Each representation links its fragments to text ranges for display in the compilation trace.
+ * The representation links its fragments to text ranges for display in the compilation trace.
  */
 public final class HackRepresentationProjectionService {
     /**
@@ -81,72 +79,6 @@ public final class HackRepresentationProjectionService {
         SourceSpan first = spans.get(block.instructions().getFirst());
         SourceSpan last = spans.get(block.instructions().getLast());
         return new SourceSpan(first.startOffset(), last.endOffset());
-    }
-
-    /**
-     * Returns a VM representation for one OS module using its VM text and collected instruction fragments.
-     * The representation has no source filename because the OS code is not a submitted JACK file.
-     */
-    public Representation projectLibrary(RenderedVmModule module, CompilationObservations compilationObservations) {
-        RepresentationId id = new RepresentationId("VM_OS_" + module.module().moduleName());
-        return projectSupportingVm(module, id, compilationObservations, false);
-    }
-
-    /**
-     * Returns the VM_BOOTSTRAP representation for the VM code that starts the program.
-     * Includes a fragment for the complete startup block as well as its individual instructions.
-     */
-    public Representation projectBootstrap(RenderedVmModule module, CompilationObservations compilationObservations) {
-        RepresentationId id = new RepresentationId("VM_BOOTSTRAP");
-        return projectSupportingVm(module, id, compilationObservations, true);
-    }
-
-    /**
-     * Builds an OS or bootstrap VM representation from the module's text and collected instruction ranges.
-     * The bootstrap representation also includes the fragment for its complete startup block.
-     */
-    private Representation projectSupportingVm(
-            RenderedVmModule module,
-            RepresentationId id,
-            CompilationObservations compilationObservations,
-            boolean includeBootstrapRoot) {
-        List<Fragment> fragments = new ArrayList<>();
-        List<FragmentTextMapping> mappings = new ArrayList<>();
-        appendSupportingInstructions(module, compilationObservations.vmInstructions(), fragments, mappings);
-        // Include the complete startup block only for bootstrap code, not for OS modules.
-        if (includeBootstrapRoot) {
-            appendBootstrapRoot(
-                    module, compilationObservations.vmBootstrapRootFragment().orElseThrow(), fragments, mappings);
-        }
-        TextContent content = new TextContent(module.text(), mappings, List.of(), Optional.of("vm"));
-        return new Representation(id, "VM", content, fragments, List.of());
-    }
-
-    /**
-     * Selects the given VM module's instruction fragments and adds them with their text ranges to the output lists.
-     * The collected instructions also contain other modules, which belong in separate representations.
-     */
-    private void appendSupportingInstructions(
-            RenderedVmModule module,
-            List<VmInstructionFragment> instructions,
-            List<Fragment> fragments,
-            List<FragmentTextMapping> mappings) {
-        for (VmInstructionFragment observed : instructions) {
-            // Skip instructions from other modules so their ranges are not attached to this module's text.
-            if (!observed.moduleName().equals(module.module().moduleName())) continue;
-            fragments.add(observed.fragment());
-            mappings.add(textMapping(observed.fragment(), observed.textSpan()));
-        }
-    }
-
-    /** Adds the bootstrap fragment with a range covering all startup VM text so it can be selected as one block. */
-    private void appendBootstrapRoot(
-            RenderedVmModule module,
-            Fragment bootstrapRoot,
-            List<Fragment> fragments,
-            List<FragmentTextMapping> mappings) {
-        fragments.add(bootstrapRoot);
-        mappings.add(textMapping(bootstrapRoot, new SourceSpan(0, module.text().length() - 1)));
     }
 
     /** Returns a text mapping that links the fragment ID to the given range, including its final character. */
