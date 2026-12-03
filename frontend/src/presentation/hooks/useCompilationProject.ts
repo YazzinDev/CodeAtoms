@@ -19,7 +19,7 @@ export function useCompilationProject(
   const [workspace, setWorkspace] = useState<SavedWorkspace>({
     sources: [],
     selectedCompiler: TargetCompiler.JACK,
-    selectedOptimizationRules: [...TARGET_COMPILERS[TargetCompiler.JACK].supportedOptimizations],
+    selectedOptimizationRules: [],
     trace: compiledExampleTrace,
   });
   const { sources: currentSources, selectedOptimizationRules, selectedCompiler } = workspace;

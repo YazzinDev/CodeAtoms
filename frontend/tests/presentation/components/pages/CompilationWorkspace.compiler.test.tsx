@@ -95,7 +95,7 @@ describe("Compiler selection", () => {
     fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
     fireEvent.click(view.getByRole("button", { name: "Jack" }));
     fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
-    expect((view.getByLabelText("Constant Folding") as HTMLInputElement).checked).toBe(false);
+    expect((view.getByLabelText("Constant Folding") as HTMLInputElement).checked).toBe(true);
     const jackInput = view.getByLabelText("Open JACK files") as HTMLInputElement;
     expect(jackInput.accept).toBe(".jack");
     expect(jackInput.multiple).toBe(true);

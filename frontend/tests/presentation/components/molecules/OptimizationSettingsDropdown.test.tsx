@@ -102,7 +102,7 @@ describe("Optimization settings and explicit project compilation", () => {
     ).toBe(false);
   });
 
-  it("shows all optimization rules selected and disables Apply for examples", async () => {
+  it("shows all optimization rules unchecked by default and disables Apply for examples", async () => {
     // Arrange
     const expectedLabels = [
       "Constant Folding",
@@ -118,7 +118,7 @@ describe("Optimization settings and explicit project compilation", () => {
     // Assert
     expect(view.getAllByRole("checkbox")).toHaveLength(expectedLabels.length);
     for (const label of expectedLabels) {
-      expect((view.getByRole("checkbox", { name: label }) as HTMLInputElement).checked).toBe(true);
+      expect((view.getByRole("checkbox", { name: label }) as HTMLInputElement).checked).toBe(false);
     }
     expect((view.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
   });
@@ -136,7 +136,7 @@ describe("Optimization settings and explicit project compilation", () => {
 
     // Assert
     expect(view.fetchRequest).not.toHaveBeenCalled();
-    expect(view.project.selectedOptimizationRules).not.toContain("CONSTANT_FOLDING");
+    expect(view.project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
   });
 
   it("applies the draft rules to every retained file and restores trigger focus", async () => {
@@ -157,23 +157,15 @@ describe("Optimization settings and explicit project compilation", () => {
     expect(
       submittedBody.sources.map((source: { sourceFileName: string }) => source.sourceFileName),
     ).toEqual(["Main.jack", "Helper.jack"]);
-    expect([...submittedBody.enabledOptimizationRules].sort()).toEqual([
-      "CONSTANT_FOLDING",
-      "CONSTANT_PROPAGATION",
-      "DEAD_ASSIGNMENT_ELIMINATION",
-      "UNUSED_VARIABLE_ELIMINATION",
-    ]);
+    expect(submittedBody.enabledOptimizationRules).toEqual(["UNREACHABLE_CODE_ELIMINATION"]);
     expect(view.project.selectedOptimizationRules).toEqual(submittedBody.enabledOptimizationRules);
     expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(view.trigger);
   });
 
-  it("compiles newly opened files with an empty draft rule selection", async () => {
+  it("compiles newly opened files without optimizations by default", async () => {
     // Arrange
     const view = await renderSettings();
-    for (const checkbox of view.getAllByRole("checkbox")) {
-      fireEvent.click(checkbox);
-    }
 
     // Act
     await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
@@ -201,7 +193,7 @@ describe("Optimization settings and explicit project compilation", () => {
 
     // Assert
     expect(view.project.trace).toBe(successfulTrace);
-    expect(view.project.selectedOptimizationRules).not.toContain("CONSTANT_FOLDING");
+    expect(view.project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
     expect(view.project.diagnostics).toEqual(diagnostics);
     expect(view.project.canApplyOptimizationRules).toBe(true);
   });
@@ -236,6 +228,7 @@ describe("Optimization settings and explicit project compilation", () => {
     // Arrange
     const view = await renderSettings();
     await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    fireEvent.click(view.getByRole("checkbox", { name: "Constant Folding" }));
     const pending = pendingResponse();
     view.fetchRequest.mockReturnValueOnce(pending.promise);
     let applying!: Promise<void>;
@@ -251,15 +244,9 @@ describe("Optimization settings and explicit project compilation", () => {
     });
 
     // Assert
-    expect(view.project.selectedOptimizationRules).not.toContain("CONSTANT_FOLDING");
-    expect(
-      JSON.parse(view.fetchRequest.mock.calls[1][1].body).enabledOptimizationRules.sort(),
-    ).toEqual([
+    expect(view.project.selectedOptimizationRules).toEqual([]);
+    expect(JSON.parse(view.fetchRequest.mock.calls[1][1].body).enabledOptimizationRules).toEqual([
       "CONSTANT_FOLDING",
-      "CONSTANT_PROPAGATION",
-      "DEAD_ASSIGNMENT_ELIMINATION",
-      "UNREACHABLE_CODE_ELIMINATION",
-      "UNUSED_VARIABLE_ELIMINATION",
     ]);
   });
 

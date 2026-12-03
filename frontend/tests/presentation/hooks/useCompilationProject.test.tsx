@@ -308,7 +308,7 @@ describe("Workspace restoration and saving", () => {
       sources,
       trace: compiledExampleTrace,
       selectedCompiler: TargetCompiler.JACK,
-      selectedOptimizationRules: [],
+      selectedOptimizationRules: ["CONSTANT_FOLDING"],
     };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
@@ -325,7 +325,7 @@ describe("Workspace restoration and saving", () => {
     // Assert
     expect(project.canApplyOptimizationRules).toBe(true);
     expect(project.trace).toBe(compiledExampleTrace);
-    expect(project.selectedOptimizationRules).toEqual([]);
+    expect(project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
     expect(fetchRequest).not.toHaveBeenCalled();
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
