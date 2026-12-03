@@ -7,6 +7,7 @@ import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
+import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
@@ -26,6 +27,7 @@ vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
 
 beforeEach(() => {
   localStorage.clear();
+  stubShowModal();
   stubResizeObserver();
 });
 afterEach(() => {
@@ -198,6 +200,7 @@ describe("Compiler selection", () => {
     expect(JSON.parse(fetchRequest.mock.calls[0][1].body).mappings).toEqual([
       { vm: "push constant {value}", hack: ["@{value}", "D=A"] },
     ]);
+    fireEvent(view.getByRole("dialog", { name: "Compilation error" }), new Event("close"));
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     fireEvent.change(view.getByLabelText("Hack template editor"), {
       target: { value: "@{value}\nD=M" },
@@ -223,13 +226,6 @@ describe("Compiler selection", () => {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
     };
-    const showModal = vi.fn(function (this: HTMLDialogElement) {
-      this.setAttribute("open", "");
-    });
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value: showModal,
-    });
     Object.defineProperty(URL, "createObjectURL", {
       configurable: true,
       value: vi.fn(() => "blob:test"),

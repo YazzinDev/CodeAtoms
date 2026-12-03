@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
+import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
 import { responseWithoutBinary } from "../../../fixtures/live-compilation/two-files/responseWithoutBinary";
 
@@ -18,6 +19,7 @@ vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
 }));
 
 beforeEach(() => {
+  stubShowModal();
   stubResizeObserver();
 });
 
@@ -26,8 +28,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-describe("Dismissible project errors", () => {
-  it("shows a ROM warning while displaying the new trace through Hack", async () => {
+describe("Project diagnostics dialogs", () => {
+  it("shows a ROM warning and keeps the new trace through Hack after dismissal", async () => {
     const repository: WorkspaceRepository = {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
@@ -47,9 +49,11 @@ describe("Dismissible project errors", () => {
       fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
     });
 
-    const notice = view.getByRole("alert");
-    expect(notice.textContent).toContain("Binary output is unavailable.");
-    expect(notice.textContent).not.toContain("Could not open project");
+    const warningDialog = view.getByRole("dialog", { name: "Compilation completed with warnings" });
+    expect(warningDialog.textContent).toContain("Binary output is unavailable.");
+    fireEvent(warningDialog, new Event("close"));
+
+    expect(view.queryByRole("dialog")).toBeNull();
     const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
     expect(within(workbench).getAllByText("Hack").length).toBeGreaterThan(0);
     expect(within(workbench).queryByText("Binary")).toBeNull();
@@ -102,14 +106,19 @@ describe("Dismissible project errors", () => {
       await act(async () => {
         fireEvent.change(fileInput, { target: { files: [brokenSourceFile] } });
       });
-      const errorNotice = view.getByRole("alert");
-      expect(errorNotice.textContent).toContain(message);
+      const errorDialog = view.getByRole("dialog", { name: "Compilation error" });
+      expect(errorDialog.textContent).toContain(message);
+      const dismissButton = within(errorDialog).getByRole<HTMLButtonElement>("button", {
+        name: "Dismiss",
+      });
+      expect(dismissButton.type).toBe("submit");
+      expect(dismissButton.form?.method).toBe("dialog");
 
       // Act
-      fireEvent.click(within(errorNotice).getByRole("button", { name: "Dismiss" }));
+      fireEvent(errorDialog, new Event("close"));
 
       // Assert
-      expect(view.queryByRole("alert")).toBeNull();
+      expect(view.queryByRole("dialog")).toBeNull();
       expect(view.getByRole("region", { name: "Compiler Pipeline Workbench" })).toBe(
         displayedWorkbench,
       );
@@ -121,10 +130,9 @@ describe("Dismissible project errors", () => {
       await act(async () => {
         fireEvent.change(fileInput, { target: { files: [brokenSourceFile] } });
       });
-      expect(view.getByRole("alert").textContent).toContain(message);
-      expect(
-        within(view.getByRole("alert")).getAllByRole("button", { name: "Dismiss" }),
-      ).toHaveLength(1);
+      expect(view.getByRole("dialog", { name: "Compilation error" }).textContent).toContain(
+        message,
+      );
     },
   );
 });

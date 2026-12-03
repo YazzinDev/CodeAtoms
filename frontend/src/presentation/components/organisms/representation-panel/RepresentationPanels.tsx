@@ -157,6 +157,10 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
         return;
       }
       const focusedElement = document.activeElement;
+      // A focused dialog owns keyboard input while it covers the workbench.
+      if (focusedElement?.closest("dialog[open]")) {
+        return;
+      }
       if (
         focusedElement instanceof HTMLElement &&
         panels.contains(focusedElement) &&

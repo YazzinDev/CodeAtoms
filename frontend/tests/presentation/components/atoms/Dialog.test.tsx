@@ -2,7 +2,8 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Button } from "../../../../src/presentation/components/atoms/Button";
-import { Dialog } from "../../../../src/presentation/components/organisms/Dialog";
+import { Dialog } from "../../../../src/presentation/components/atoms/Dialog";
+import { stubShowModal } from "../../support/dialog";
 
 afterEach(() => {
   cleanup();
@@ -12,12 +13,7 @@ afterEach(() => {
 describe("Dialog", () => {
   it("opens a labelled modal with supplied content and actions and reports native closing", () => {
     // Arrange
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", {
-      configurable: true,
-      value: function (this: HTMLDialogElement) {
-        this.setAttribute("open", "");
-      },
-    });
+    stubShowModal();
     const onClose = vi.fn();
     const onConfirm = vi.fn();
     const view = render(

@@ -131,6 +131,23 @@ describe("Representation panel navigation", () => {
     expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
     expect(view.scrollTo).not.toHaveBeenCalled();
   });
+
+  it("leaves page keys to an open dialog while it has focus", () => {
+    const view = renderPanels();
+    const modal = render(
+      <dialog open aria-label="Compilation error">
+        <button type="button">Dismiss</button>
+      </dialog>,
+    );
+    const dismissButton = modal.getByRole("button", { name: "Dismiss" });
+    dismissButton.focus();
+
+    fireEvent.keyDown(dismissButton, { key: "PageDown", altKey: true });
+
+    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
+    expect(view.scrollTo).not.toHaveBeenCalled();
+  });
+
   it("keeps navigation clicks from reaching document selection clearing", () => {
     const view = renderPanels();
     const clearFragmentSelection = vi.fn();

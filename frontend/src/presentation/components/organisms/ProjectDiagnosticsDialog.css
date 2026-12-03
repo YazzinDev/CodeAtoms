@@ -1,0 +1,46 @@
+.ui-dialog.project-diagnostics-dialog--error {
+  background: var(--ui-danger-soft);
+}
+.ui-dialog.project-diagnostics-dialog--warning {
+  background: #fef3c7;
+}
+.project-diagnostics-dialog--warning .project-diagnostics__dismiss:enabled {
+  background: #fde68a;
+  border-color: #b45309;
+  color: #78350f;
+}
+.project-diagnostics-dialog--warning .project-diagnostics__dismiss:enabled:hover,
+.project-diagnostics-dialog--warning .project-diagnostics__dismiss:enabled:active {
+  background: #fcd34d;
+}
+.project-diagnostics__messages {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+  max-height: min(45dvh, 24rem);
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.project-diagnostics__messages li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 8px;
+}
+.project-diagnostics__messages li + li {
+  margin-top: 8px;
+}
+.project-diagnostics__icon {
+  margin-top: 2px;
+}
+.project-diagnostics__icon--error {
+  color: var(--ui-danger-text);
+}
+.project-diagnostics__icon--warning {
+  color: #a16207;
+}
+.project-diagnostics__messages strong {
+  font: var(--ui-text-label);
+}
+.project-diagnostics__messages small {
+  font: var(--ui-text-caption);
+}

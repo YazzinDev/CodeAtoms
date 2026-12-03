@@ -33,7 +33,6 @@ interface CompilerExplorerPageProps {
   readonly mappingWorkbench?: ReactNode;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
-  readonly notice?: ReactNode;
   readonly onDisplayTrace?: (trace: CompilationTrace) => void;
   readonly trace?: CompilationTrace;
 }
@@ -190,7 +189,6 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         </div>
       ) : (
         <>
-          {props.notice}
           {/* Keep trace views mounted so their state survives the mapping editor. */}
           <div
             className="compiler-explorer__trace-content"

@@ -6,7 +6,7 @@ import { MappingWorkbench } from "../organisms/MappingWorkbench";
 import { useCompilationProject } from "../../hooks/useCompilationProject";
 import { CompilationControls } from "../organisms/CompilationControls";
 import { CompilationStatus } from "../molecules/CompilationStatus";
-import { ProjectDiagnostics } from "../molecules/ProjectDiagnostics";
+import { ProjectDiagnosticsDialog } from "../organisms/ProjectDiagnosticsDialog";
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
 
@@ -73,14 +73,12 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
             />
           ) : undefined
         }
-        notice={
-          <ProjectDiagnostics
-            errorMessage={project.errorMessage}
-            diagnostics={project.diagnostics}
-            warnings={project.warnings}
-            onDismiss={project.dismissCompilationMessages}
-          />
-        }
+      />
+      <ProjectDiagnosticsDialog
+        errorMessage={project.errorMessage}
+        diagnostics={project.diagnostics}
+        warnings={project.warnings}
+        onDismiss={project.dismissCompilationMessages}
       />
       {showDeleteDialog && (
         <MappingConfirmationDialog
