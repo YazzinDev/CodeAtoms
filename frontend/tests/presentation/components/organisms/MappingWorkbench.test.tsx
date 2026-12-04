@@ -55,6 +55,82 @@ afterEach(() => {
 });
 
 describe("Mapping editor", () => {
+  it("lists all mappings under the command groups in introduction order", () => {
+    const view = render(<MappingWorkbenchHarness />);
+    const mappingList = within(view.getByRole("listbox", { name: "VM commands" }));
+    const expectedGroups: ReadonlyArray<readonly [string, readonly string[]]> = [
+      ["Arithmetic", ["add", "sub", "neg"]],
+      ["Logic", ["and", "or", "not", "eq", "lt", "gt"]],
+      [
+        "Memory Access",
+        [
+          "push constant {value}",
+          "push local {index}",
+          "push argument {index}",
+          "push this {index}",
+          "push that {index}",
+          "push temp {index}",
+          "push pointer 0",
+          "push pointer 1",
+          "push static {index}",
+          "pop local {index}",
+          "pop argument {index}",
+          "pop this {index}",
+          "pop that {index}",
+          "pop temp {index}",
+          "pop pointer 0",
+          "pop pointer 1",
+          "pop static {index}",
+        ],
+      ],
+      ["Control Flow", ["label {label}", "goto {label}", "if-goto {label}"]],
+      ["Function Calls", ["function {name} {count}", "call {name} {count}", "return"]],
+    ];
+
+    expect(mappingList.getAllByRole("group")).toEqual(
+      expectedGroups.map(([label]) => mappingList.getByRole("group", { name: label })),
+    );
+    for (const [label, commands] of expectedGroups) {
+      const group = within(mappingList.getByRole("group", { name: label }));
+      expect(group.getByText(label)).toBeDefined();
+      expect(group.getAllByRole("option")).toEqual(
+        commands.map((command) => group.getByRole("option", { name: `${command} Empty` })),
+      );
+    }
+    expect(mappingList.getAllByRole("option")).toHaveLength(32);
+  });
+
+  it("moves selection across group labels with the same mouse and arrow controls", () => {
+    const view = render(<MappingWorkbenchHarness />);
+    const mappingList = view.getByRole("listbox", { name: "VM commands" });
+
+    function expectSelectedMapping(vmPattern: string): void {
+      const selectedOption = within(mappingList).getByRole("option", { selected: true });
+      expect(selectedOption.getAttribute("aria-label")).toBe(`${vmPattern} Empty`);
+      expect(mappingList.getAttribute("aria-activedescendant")).toBe(selectedOption.id);
+      expect(view.getByRole("textbox", { name: `Hack template for ${vmPattern}` })).toBeDefined();
+    }
+
+    expectSelectedMapping(VM_PATTERN);
+    fireEvent.click(within(mappingList).getByText("Logic"));
+    expectSelectedMapping(VM_PATTERN);
+
+    fireEvent.click(within(mappingList).getByRole("option", { name: "neg Empty" }));
+    expect(document.activeElement).toBe(mappingList);
+    expectSelectedMapping("neg");
+    fireEvent.keyDown(mappingList, { key: "ArrowDown" });
+    expectSelectedMapping("and");
+    fireEvent.keyDown(mappingList, { key: "ArrowUp" });
+    expectSelectedMapping("neg");
+
+    fireEvent.click(within(mappingList).getByRole("option", { name: "add Empty" }));
+    fireEvent.keyDown(mappingList, { key: "ArrowLeft" });
+    expectSelectedMapping("add");
+    fireEvent.click(within(mappingList).getByRole("option", { name: "return Empty" }));
+    fireEvent.keyDown(mappingList, { key: "ArrowRight" });
+    expectSelectedMapping("return");
+  });
+
   it("keeps the selected mapping in place when Space is pressed", () => {
     const view = render(<MappingWorkbenchHarness />);
     const mappingList = view.getByRole("listbox", { name: "VM commands" });

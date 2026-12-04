@@ -20,7 +20,11 @@ export function MappingValidationPanel(validationInputs: MappingValidationInputs
     <section className="mapping-workbench__validation" aria-label="Mapping validations">
       <h3>Mapping Validations</h3>
       <div className="mapping-workbench__validation-actions">
-        <Button onClick={() => void validateSelectedDraft()} disabled={!canValidateSelectedDraft}>
+        <Button
+          appearance="primary"
+          onClick={() => void validateSelectedDraft()}
+          disabled={!canValidateSelectedDraft}
+        >
           Validate mapping
         </Button>
         <Button onClick={() => void validateAllDrafts()} disabled={!canValidateAllDrafts}>

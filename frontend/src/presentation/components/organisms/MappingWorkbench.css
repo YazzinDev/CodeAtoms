@@ -56,6 +56,17 @@
   padding: 10px 12px 2px;
   font: var(--ui-text-heading);
 }
+.mapping-workbench__group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: inherit;
+}
+.mapping-workbench__group-label {
+  padding: 2px 4px 0;
+  color: var(--ui-text-high-contrast);
+  font: var(--ui-text-label);
+}
 .mapping-workbench__command strong {
   font-family: var(--code-font-family);
 }

@@ -1,4 +1,21 @@
-import { useRef, type KeyboardEvent } from "react";
+import { useRef, type FocusEvent, type KeyboardEvent } from "react";
+
+function scrollOptionIntoView(listbox: HTMLDivElement, optionIndex: number): void {
+  const option = listbox.querySelectorAll<HTMLElement>('[role="option"]')[optionIndex];
+  if (option === undefined) {
+    return;
+  }
+
+  const listBounds = listbox.getBoundingClientRect();
+  const optionBounds = option.getBoundingClientRect();
+
+  // Leave room for the focus ring when scrolling the selected option into view.
+  if (optionBounds.top - 4 < listBounds.top) {
+    listbox.scrollTop -= listBounds.top - optionBounds.top + 4;
+  } else if (optionBounds.bottom + 4 > listBounds.bottom) {
+    listbox.scrollTop += optionBounds.bottom - listBounds.bottom + 4;
+  }
+}
 
 /** Keeps listbox selection and focus aligned for pointer and arrow-key navigation. */
 export function useListboxNavigation(
@@ -11,6 +28,14 @@ export function useListboxNavigation(
   function selectWithPointer(targetIndex: number): void {
     onSelectIndex(targetIndex);
     listboxRef.current?.focus({ preventScroll: true });
+  }
+
+  function handleListboxFocus(event: FocusEvent<HTMLDivElement>): void {
+    const listbox = event.currentTarget;
+    // Reveal the current option on keyboard entry. Pointer selection already targets a visible row.
+    if (listbox.matches(":focus-visible")) {
+      scrollOptionIntoView(listbox, selectedIndex);
+    }
   }
 
   function handleListboxKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
@@ -38,18 +63,8 @@ export function useListboxNavigation(
     event.preventDefault();
     const targetIndex = Math.max(0, Math.min(optionCount - 1, selectedIndex + direction));
     onSelectIndex(targetIndex);
-    const targetOption =
-      event.currentTarget.querySelectorAll<HTMLElement>('[role="option"]')[targetIndex];
-    const listBounds = event.currentTarget.getBoundingClientRect();
-    const optionBounds = targetOption.getBoundingClientRect();
-
-    // Leave room for the focus ring when scrolling the selected option into view.
-    if (optionBounds.top - 4 < listBounds.top) {
-      event.currentTarget.scrollTop -= listBounds.top - optionBounds.top + 4;
-    } else if (optionBounds.bottom + 4 > listBounds.bottom) {
-      event.currentTarget.scrollTop += optionBounds.bottom - listBounds.bottom + 4;
-    }
+    scrollOptionIntoView(event.currentTarget, targetIndex);
   }
 
-  return { listboxRef, selectWithPointer, handleListboxKeyDown };
+  return { listboxRef, selectWithPointer, handleListboxFocus, handleListboxKeyDown };
 }

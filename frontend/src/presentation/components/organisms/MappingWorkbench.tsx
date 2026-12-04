@@ -19,6 +19,19 @@ import "./OptimizationStepList.css";
 import "../molecules/OptimizationStepOption.css";
 import "./MappingWorkbench.css";
 
+const mappingGroups = [
+  { label: "Arithmetic", commands: ["add", "sub", "neg"] },
+  { label: "Logic", commands: ["and", "or", "not", "eq", "lt", "gt"] },
+  { label: "Memory Access", commands: ["push", "pop"] },
+  { label: "Control Flow", commands: ["label", "goto", "if-goto"] },
+  { label: "Function Calls", commands: ["function", "call", "return"] },
+].map(({ label, commands }) => ({
+  label,
+  vmPatterns: VM_HACK_PATTERNS.filter((vmPattern) => commands.includes(vmPattern.split(" ", 1)[0])),
+}));
+
+const mappingOptions = mappingGroups.flatMap(({ vmPatterns }) => vmPatterns);
+
 interface MappingWorkbenchProps {
   readonly mappingDrafts: Readonly<Record<string, string>>;
   readonly approvedVmPatterns: ReadonlySet<string>;
@@ -36,15 +49,39 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
   const [selectedVmPattern, setSelectedVmPattern] = useState(VM_HACK_PATTERNS[0]);
   const [importError, setImportError] = useState<string | null>(null);
   const [pendingImportedDrafts, setPendingImportedDrafts] = useState<MappingDrafts | null>(null);
-  const selectedPatternIndex = VM_HACK_PATTERNS.indexOf(selectedVmPattern);
+  const selectedPatternIndex = mappingOptions.indexOf(selectedVmPattern);
   const selectedHackText = props.mappingDrafts[selectedVmPattern] ?? "";
   const listboxId = useId();
   const hintId = useId();
-  const { listboxRef, selectWithPointer, handleListboxKeyDown } = useListboxNavigation(
-    selectedPatternIndex,
-    VM_HACK_PATTERNS.length,
-    (patternIndex) => setSelectedVmPattern(VM_HACK_PATTERNS[patternIndex]),
-  );
+  const { listboxRef, selectWithPointer, handleListboxFocus, handleListboxKeyDown } =
+    useListboxNavigation(selectedPatternIndex, mappingOptions.length, (patternIndex) =>
+      setSelectedVmPattern(mappingOptions[patternIndex]),
+    );
+
+  function renderMappingOption(vmPattern: string) {
+    const patternIndex = mappingOptions.indexOf(vmPattern);
+    const mappingStatus = !props.mappingDrafts[vmPattern]?.trim()
+      ? "Empty"
+      : props.approvedVmPatterns.has(vmPattern)
+        ? "Approved"
+        : "Unapproved";
+    return (
+      <div
+        key={vmPattern}
+        id={`${listboxId}-${patternIndex}`}
+        role="option"
+        className="optimization-comparison__step mapping-workbench__command"
+        aria-label={`${vmPattern} ${mappingStatus}`}
+        aria-selected={selectedPatternIndex === patternIndex}
+        onClick={() => selectWithPointer(patternIndex)}
+      >
+        <strong>{vmPattern}</strong>
+        <span className="mapping-workbench__status" data-status={mappingStatus.toLowerCase()}>
+          {mappingStatus}
+        </span>
+      </div>
+    );
+  }
 
   async function importMappingFile(mappingFile: File): Promise<void> {
     setImportError(null);
@@ -105,31 +142,22 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
             aria-activedescendant={`${listboxId}-${selectedPatternIndex}`}
             tabIndex={0}
             className="optimization-comparison__step-list mapping-workbench__options"
+            onFocus={handleListboxFocus}
             onKeyDown={handleListboxKeyDown}
           >
-            {VM_HACK_PATTERNS.map((vmPattern, patternIndex) => {
-              const mappingStatus = !props.mappingDrafts[vmPattern]?.trim()
-                ? "Empty"
-                : props.approvedVmPatterns.has(vmPattern)
-                  ? "Approved"
-                  : "Unapproved";
+            {mappingGroups.map(({ label, vmPatterns }, groupIndex) => {
+              const labelId = `${listboxId}-group-${groupIndex}`;
               return (
                 <div
-                  key={vmPattern}
-                  id={`${listboxId}-${patternIndex}`}
-                  role="option"
-                  className="optimization-comparison__step mapping-workbench__command"
-                  aria-label={`${vmPattern} ${mappingStatus}`}
-                  aria-selected={selectedPatternIndex === patternIndex}
-                  onClick={() => selectWithPointer(patternIndex)}
+                  key={label}
+                  role="group"
+                  aria-labelledby={labelId}
+                  className="mapping-workbench__group"
                 >
-                  <strong>{vmPattern}</strong>
-                  <span
-                    className="mapping-workbench__status"
-                    data-status={mappingStatus.toLowerCase()}
-                  >
-                    {mappingStatus}
+                  <span id={labelId} className="mapping-workbench__group-label">
+                    {label}
                   </span>
+                  {vmPatterns.map(renderMappingOption)}
                 </div>
               );
             })}
