@@ -11,6 +11,7 @@ interface ProjectDiagnosticsDialogProps {
   readonly errorMessage: string | null;
   readonly diagnostics: readonly CompilationDiagnostic[];
   readonly warnings: readonly CompilationDiagnostic[];
+  readonly secondaryAction?: ReactNode;
   readonly onDismiss: () => void;
 }
 
@@ -38,6 +39,7 @@ export function ProjectDiagnosticsDialog({
   errorMessage,
   diagnostics,
   warnings,
+  secondaryAction,
   onDismiss,
 }: ProjectDiagnosticsDialogProps) {
   const hasErrors = Boolean(errorMessage) || diagnostics.length > 0;
@@ -53,6 +55,7 @@ export function ProjectDiagnosticsDialog({
       title={title}
       className={`project-diagnostics-dialog--${severity}`}
       onClose={onDismiss}
+      secondaryActions={secondaryAction}
       actions={
         <form method="dialog">
           <Button

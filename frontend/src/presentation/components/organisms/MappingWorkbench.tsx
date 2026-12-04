@@ -1,4 +1,4 @@
-import { useId, useState } from "react";
+import { useId, useState, type Ref } from "react";
 import { VM_HACK_PATTERNS } from "../../../application/model/VmHackMapping";
 import { useListboxNavigation } from "../../hooks/useListboxNavigation";
 import { Button } from "../atoms/Button";
@@ -40,12 +40,13 @@ interface MappingWorkbenchProps {
   readonly onImportMappings: (importedDrafts: MappingDrafts) => boolean;
   readonly onRequestDeleteMappings: () => void;
   readonly onExportMappings: () => void;
+  readonly backButtonRef?: Ref<HTMLButtonElement>;
   readonly onClose: () => void;
   readonly storageError: boolean;
 }
 
 /** Edits user-owned Hack templates for the supported VM patterns. */
-export function MappingWorkbench(props: MappingWorkbenchProps) {
+export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchProps) {
   const [selectedVmPattern, setSelectedVmPattern] = useState(VM_HACK_PATTERNS[0]);
   const [importError, setImportError] = useState<string | null>(null);
   const [pendingImportedDrafts, setPendingImportedDrafts] = useState<MappingDrafts | null>(null);
@@ -105,7 +106,7 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
     <section className="mapping-workbench" aria-label="Mapping Editor">
       <header className="mapping-workbench__header">
         <div className="mapping-workbench__navigation">
-          <Button onClick={props.onClose}>
+          <Button ref={backButtonRef} onClick={props.onClose}>
             <SvgIcon iconUrl={arrowLeftIconUrl} size={14} /> Back to compiler
           </Button>
           <h2>Mapping Editor</h2>

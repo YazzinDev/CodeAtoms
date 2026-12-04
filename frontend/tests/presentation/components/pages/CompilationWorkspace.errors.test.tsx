@@ -2,14 +2,17 @@
 import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { createElement, forwardRef } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
 import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
-import { responseWithoutBinary } from "../../../fixtures/live-compilation/two-files/responseWithoutBinary";
+import {
+  responseWithIncompleteMappings,
+  responseWithoutBinary,
+} from "../../../fixtures/live-compilation/two-files/partialResponses";
 
 vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
   ...(await importOriginal()),
@@ -51,6 +54,11 @@ describe("Project diagnostics dialogs", () => {
 
     const warningDialog = view.getByRole("dialog", { name: "Compilation completed with warnings" });
     expect(warningDialog.textContent).toContain("Binary output is unavailable.");
+    expect(
+      within(warningDialog)
+        .getAllByRole("button")
+        .map((button) => button.textContent),
+    ).toEqual(["Dismiss"]);
     fireEvent(warningDialog, new Event("close"));
 
     expect(view.queryByRole("dialog")).toBeNull();
@@ -58,6 +66,80 @@ describe("Project diagnostics dialogs", () => {
     expect(within(workbench).getAllByText("Hack").length).toBeGreaterThan(0);
     expect(within(workbench).queryByText("Binary")).toBeNull();
   });
+
+  it("opens the mapping editor from a mapping error and keeps the current trace", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(
+        Response.json(
+          {
+            diagnostics: [{ code: "INVALID_VM_HACK_MAPPING", message: "Invalid mapping for add." }],
+          },
+          { status: 422 },
+        ),
+      ),
+    );
+    const sourceFile = new File(["class Main {}"], "Main.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
+    const view = render(<CompilationWorkspace repository={repository} />);
+    const workbench = await view.findByRole("region", { name: "Compiler Pipeline Workbench" });
+    await act(async () => {
+      fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
+    });
+
+    const errorDialog = view.getByRole("dialog", { name: "Compilation error" });
+    const openMappingsButton = within(errorDialog).getByRole("button", { name: "Open mappings" });
+    expect(within(errorDialog).getByRole("button", { name: "Dismiss" })).toBeDefined();
+    fireEvent.click(openMappingsButton);
+
+    expect(view.queryByRole("dialog")).toBeNull();
+    const mappingEditor = view.getByRole("region", { name: "Mapping Editor" });
+    const backButton = within(mappingEditor).getByRole("button", { name: "Back to compiler" });
+    await waitFor(() => expect(document.activeElement).toBe(backButton));
+
+    fireEvent.click(backButton);
+    expect(view.getByRole("region", { name: "Compiler Pipeline Workbench" })).toBe(workbench);
+    expect(view.queryByRole("dialog")).toBeNull();
+  });
+
+  it("opens the mapping editor from an incomplete mappings warning and keeps the VM trace", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValue(Response.json(responseWithIncompleteMappings)),
+    );
+    const sourceFile = new File(["class Main {}"], "Main.jack");
+    Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+
+    await act(async () => {
+      fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
+    });
+    const warningDialog = view.getByRole("dialog", { name: "Compilation completed with warnings" });
+    const openMappingsButton = within(warningDialog).getByRole("button", { name: "Open mappings" });
+    expect(within(warningDialog).getByRole("button", { name: "Dismiss" })).toBeDefined();
+    fireEvent.click(openMappingsButton);
+
+    expect(view.queryByRole("dialog")).toBeNull();
+    const mappingEditor = view.getByRole("region", { name: "Mapping Editor" });
+    fireEvent.click(within(mappingEditor).getByRole("button", { name: "Back to compiler" }));
+
+    const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
+    expect(within(workbench).getAllByText("VM").length).toBeGreaterThan(0);
+    expect(within(workbench).queryByText("Hack")).toBeNull();
+    expect(within(workbench).queryByText("Binary")).toBeNull();
+  });
+
   it.each([
     { failureKind: "compiler", message: "Missing closing brace." },
     { failureKind: "connection", message: "Spring backend is unreachable." },
@@ -111,6 +193,7 @@ describe("Project diagnostics dialogs", () => {
       const dismissButton = within(errorDialog).getByRole<HTMLButtonElement>("button", {
         name: "Dismiss",
       });
+      expect(within(errorDialog).getAllByRole("button")).toEqual([dismissButton]);
       expect(dismissButton.type).toBe("submit");
       expect(dismissButton.form?.method).toBe("dialog");
 

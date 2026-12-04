@@ -4,7 +4,7 @@ import {
   compilePascalSource,
 } from "../../../src/infrastructure/CompilationClient";
 import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
-import { responseWithoutBinary } from "../../fixtures/live-compilation/two-files/responseWithoutBinary";
+import { responseWithoutBinary } from "../../fixtures/live-compilation/two-files/partialResponses";
 import requestPayload from "../../fixtures/live-compilation/two-files/request.json";
 import malformedResponse from "../../fixtures/http-contract/invalid-responses/malformed.txt?raw";
 

@@ -1,14 +1,22 @@
 import { downloadMappingDrafts } from "../../../infrastructure/serialization/downloadMappingDrafts";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useVmHackMappings } from "../../hooks/useVmHackMappings";
 import { MappingConfirmationDialog } from "../organisms/MappingConfirmationDialog";
 import { MappingWorkbench } from "../organisms/MappingWorkbench";
 import { useCompilationProject } from "../../hooks/useCompilationProject";
 import { CompilationControls } from "../organisms/CompilationControls";
 import { CompilationStatus } from "../molecules/CompilationStatus";
+import { Button } from "../atoms/Button";
 import { ProjectDiagnosticsDialog } from "../organisms/ProjectDiagnosticsDialog";
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
+
+type CompilationDialogAction = "openMappings";
+
+const dialogActionByDiagnosticCode: ReadonlyMap<string, CompilationDialogAction> = new Map([
+  ["INVALID_VM_HACK_MAPPING", "openMappings"],
+  ["INCOMPLETE_VM_HACK_MAPPINGS", "openMappings"],
+]);
 
 /**
  * Connects source compilation and workspace restoration to the explorer.
@@ -17,8 +25,24 @@ import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRe
 export function CompilationWorkspace({ repository }: { readonly repository: WorkspaceRepository }) {
   const [showMappings, setShowMappings] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const mappingBackButtonRef = useRef<HTMLButtonElement>(null);
   const mappingSettings = useVmHackMappings();
   const project = useCompilationProject(repository, mappingSettings.vmHackMappings);
+  const diagnosticDialogAction = [...project.diagnostics, ...project.warnings]
+    .map(({ code }) => dialogActionByDiagnosticCode.get(code))
+    .find((action) => action !== undefined);
+
+  function openMappings(): void {
+    setShowMappings(true);
+  }
+
+  function openMappingsFromDiagnostics(): void {
+    project.dismissCompilationMessages();
+    openMappings();
+    // Focus the editor after the modal releases the page.
+    requestAnimationFrame(() => mappingBackButtonRef.current?.focus());
+  }
+
   function exportMappings(): void {
     downloadMappingDrafts(mappingSettings.mappingDrafts);
   }
@@ -45,6 +69,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
               onRequestDeleteMappings={() => setShowDeleteDialog(true)}
               onExportMappings={exportMappings}
               storageError={mappingSettings.storageError}
+              backButtonRef={mappingBackButtonRef}
               onClose={() => setShowMappings(false)}
             />
           ) : undefined
@@ -54,7 +79,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
         fileActions={
           <CompilationControls
             isRestoring={project.isRestoring}
-            onShowMappings={() => setShowMappings(true)}
+            onShowMappings={openMappings}
             selectedCompiler={project.selectedCompiler}
             selectedOptimizationRules={project.selectedOptimizationRules}
             onSelectOptimizationRules={project.setSelectedOptimizationRules}
@@ -78,6 +103,11 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
         errorMessage={project.errorMessage}
         diagnostics={project.diagnostics}
         warnings={project.warnings}
+        secondaryAction={
+          diagnosticDialogAction === "openMappings" ? (
+            <Button onClick={openMappingsFromDiagnostics}>Open mappings</Button>
+          ) : undefined
+        }
         onDismiss={project.dismissCompilationMessages}
       />
       {showDeleteDialog && (
