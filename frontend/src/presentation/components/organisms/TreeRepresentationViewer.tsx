@@ -12,8 +12,10 @@ import {
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import { TreeHighlightLayer } from "../molecules/TreeHighlightLayer";
 import { indexTreeSubtreeRowRanges } from "../../model/TreeHighlightRowRanges";
+import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { useTreeHighlightLayout } from "../../hooks/useTreeHighlightLayout";
-import { describeFragmentRelations } from "../../model/fragmentRelationDescription";
+import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
+import { describeTreeFragment } from "../../model/fragmentSpeechLabels";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
@@ -27,8 +29,8 @@ interface TreeRepresentationViewerProps {
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly title?: string;
   readonly content: TreeContent;
-  readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
-  readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly parentByFragmentId: ReadonlyMap<FragmentId, FragmentId>;
+  readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly fragmentById?: ReadonlyMap<FragmentId, Fragment>;
@@ -45,11 +47,18 @@ interface TreeRepresentationViewerProps {
  * scaling smoothly to 10,000+ AST nodes without DOM bloat.
  */
 export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
+  const {
+    directFragmentIds: selectedDirectFragmentIds,
+    contextualFragmentIds: selectedContextualFragmentIds,
+  } = props.selectedRelatedFragments;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const revealFocusedRow = useRef(false);
   const [focusedFragmentId, setFocusedFragmentId] = useState<FragmentId | null>(null);
+  const [navigationAnnouncement, setNavigationAnnouncement] = useState<{
+    readonly fragmentId: FragmentId;
+    readonly text: string;
+  } | null>(null);
   const treeId = useId();
-  const hintId = `${treeId}-hint`;
 
   useEffect(() => {
     const scrollContainer = scrollContainerRef.current;
@@ -93,17 +102,14 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       return;
     }
 
-    if (
-      props.selectedDirectFragmentIds.size === 0 &&
-      props.selectedContextualFragmentIds.size === 0
-    ) {
+    if (selectedDirectFragmentIds.size === 0 && selectedContextualFragmentIds.size === 0) {
       return;
     }
 
     const treeScrollTarget = calculateTreeScrollTarget(
       projectedTreeRows,
-      props.selectedDirectFragmentIds,
-      props.selectedContextualFragmentIds,
+      selectedDirectFragmentIds,
+      selectedContextualFragmentIds,
       {
         clientHeight: scrollContainerElement.clientHeight,
         scrollHeight: scrollContainerElement.scrollHeight,
@@ -121,13 +127,24 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     }
   }, [
     projectedTreeRows,
-    props.selectedDirectFragmentIds,
-    props.selectedContextualFragmentIds,
+    selectedDirectFragmentIds,
+    selectedContextualFragmentIds,
     props.isSelectionOrigin,
   ]);
 
   const focusTreeRow = (targetRowIndex: number): void => {
-    const targetFragmentId = projectedTreeRows[targetRowIndex].node.fragmentId;
+    const targetNode = projectedTreeRows[targetRowIndex].node;
+    const targetFragmentId = targetNode.fragmentId;
+    const fragmentLabel = describeTreeFragment(targetNode.label);
+    const relationDescription = describeFragmentRelation(
+      targetFragmentId,
+      props.selectedRelatedFragments,
+      props.parentByFragmentId,
+    );
+    setNavigationAnnouncement({
+      fragmentId: targetFragmentId,
+      text: `${fragmentLabel}. ${relationDescription}.`,
+    });
     setFocusedFragmentId(targetFragmentId);
     props.onFragmentKeyboardPreview(targetFragmentId);
     rowVirtualizer.scrollToIndex(targetRowIndex, { align: "auto" });
@@ -146,7 +163,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     const markedRow = findMarkedFocusTarget(
       projectedTreeRows,
       projectedTreeRows[focusedRowIndex],
-      props,
+      props.selectedRelatedFragments,
       (treeRow) => treeRow.node.fragmentId,
     );
     // Without a marked row, resume at the last node or the tree root.
@@ -163,6 +180,11 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
     }
+
+    // The shared selection status announces confirmed fragments.
+    if (event.key === " " || event.key === "Enter") {
+      setNavigationAnnouncement(null);
+    }
     handleTreeKeyboardNavigation(
       event,
       projectedTreeRows,
@@ -170,6 +192,11 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       focusTreeRow,
       props.onFragmentClick,
     );
+  };
+
+  const focusClickedFragment = (targetFragmentId: FragmentId): void => {
+    setFocusedFragmentId(targetFragmentId);
+    setNavigationAnnouncement(null);
   };
 
   const virtualTreeRows = rowVirtualizer.getVirtualItems();
@@ -197,22 +224,25 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
         ref={scrollContainerRef}
         className="representation-tree representation-tree-viewport"
         style={{ "--tree-row-height": `${TREE_ROW_HEIGHT_PX}px` } as CSSProperties}
-        role="listbox"
-        aria-multiselectable="true"
+        role="application"
         tabIndex={0}
         aria-label={props.title ?? "Abstract Syntax Tree"}
-        aria-describedby={hintId}
-        aria-activedescendant={
+        data-focused-fragment={
           virtualTreeRows.some((treeRow) => treeRow.index === focusedRowIndex)
-            ? `${treeId}-row-${focusedRowIndex}`
+            ? focusedFragmentId
             : undefined
         }
         onFocus={handleTreeFocus}
-        onBlur={() => props.onFragmentKeyboardPreview(null)}
+        onBlur={() => {
+          setNavigationAnnouncement(null);
+          props.onFragmentKeyboardPreview(null);
+        }}
         onKeyDown={handleTreeKeyDown}
       >
+        {/* The live region owns node announcements for this visual tree. */}
         <div
           className="representation-tree__virtual-container"
+          aria-hidden="true"
           style={{
             height: `${rowVirtualizer.getTotalSize()}px`,
             // Skipped rows reserve their height while rendered rows determine the shared content width.
@@ -239,12 +269,12 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
           />
           <TreeHighlightLayer
             {...highlightLayout}
-            highlightedFragmentIds={props.selectedDirectFragmentIds}
+            highlightedFragmentIds={selectedDirectFragmentIds}
             highlightKind="direct"
           />
           <TreeHighlightLayer
             {...highlightLayout}
-            highlightedFragmentIds={props.selectedContextualFragmentIds}
+            highlightedFragmentIds={selectedContextualFragmentIds}
             highlightKind="contextual"
           />
           {virtualTreeRows.map((virtualTreeRow) => {
@@ -264,26 +294,19 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
                 projectedTreeRow={projectedTreeRow}
                 rowId={`${treeId}-row-${virtualTreeRow.index}`}
                 isFocused={projectedTreeRow.node.fragmentId === focusedFragmentId}
-                isSelected={props.selectedDirectFragmentIds.has(projectedTreeRow.node.fragmentId)}
-                positionInSet={virtualTreeRow.index + 1}
-                setSize={projectedTreeRows.length}
-                relationDescription={describeFragmentRelations(
-                  projectedTreeRow.node.fragmentId,
-                  props,
-                  true,
-                )}
                 fragmentType={fragmentType}
                 onFragmentClick={props.onFragmentClick}
                 onFragmentHover={props.onFragmentHover}
-                onFocusFragment={setFocusedFragmentId}
+                onFocusFragment={focusClickedFragment}
               />
             );
           })}
         </div>
-      </div>
-      <div id={hintId} className="ui-accessible-text">
-        Up and down: nodes. Space: select. Page Up and Page Down: scroll vertically. Alt and Page Up
-        or Page Down: scroll horizontally.
+        <div className="ui-accessible-text" aria-live="polite" aria-atomic="true">
+          {navigationAnnouncement && (
+            <span key={navigationAnnouncement.fragmentId}>{navigationAnnouncement.text}</span>
+          )}
+        </div>
       </div>
     </div>
   );

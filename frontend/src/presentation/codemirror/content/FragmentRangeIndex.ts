@@ -1,9 +1,7 @@
 import type { Range } from "@uiw/react-codemirror";
 import { RangeSet, RangeValue } from "@uiw/react-codemirror";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
-import { resolveFragmentNavigationMappings } from "./resolveFragmentNavigationMappings";
 
 class FragmentRangeValue extends RangeValue {
   readonly fragmentId: FragmentId;
@@ -21,10 +19,9 @@ export interface MatchedFragmentRange {
 }
 
 /**
- * Indexes text ranges for efficient fragment lookup by document offset.
+ * Indexes selectable text ranges for pointer and keyboard navigation.
  */
 export class FragmentRangeIndex {
-  readonly navigationMappings: readonly FragmentTextMapping[];
   private readonly ranges: RangeSet<FragmentRangeValue>;
 
   constructor(
@@ -33,10 +30,10 @@ export class FragmentRangeIndex {
   ) {
     const fragmentRanges: Range<FragmentRangeValue>[] = [];
 
-    this.navigationMappings = resolveFragmentNavigationMappings(content);
-    for (const mapping of this.navigationMappings) {
+    // Line-number references are scroll targets and do not select characters in the text.
+    for (const mapping of content.fragmentTextMappings) {
       for (const range of mapping.ranges) {
-        // An empty final line has a scroll position but no character to select.
+        // Only ranges containing document characters can be selected.
         if (range.endOffset >= content.text.length) {
           continue;
         }
@@ -49,7 +46,7 @@ export class FragmentRangeIndex {
     this.ranges = RangeSet.of(fragmentRanges, true);
   }
 
-  /** Provides navigable occurrences in text order, including fragments with the same start. */
+  /** Orders occurrences by their start, with outer fragments before nested fragments. */
   rangesInDocumentOrder(): MatchedFragmentRange[] {
     const fragmentRanges: MatchedFragmentRange[] = [];
     for (
@@ -63,7 +60,13 @@ export class FragmentRangeIndex {
         endOffset: indexedRange.to - 1,
       });
     }
-    return fragmentRanges;
+    return fragmentRanges.sort(
+      (leftFragmentRange, rightFragmentRange) =>
+        leftFragmentRange.startOffset - rightFragmentRange.startOffset ||
+        rightFragmentRange.endOffset - leftFragmentRange.endOffset ||
+        (this.fragmentDepths.get(leftFragmentRange.fragmentId) ?? 0) -
+          (this.fragmentDepths.get(rightFragmentRange.fragmentId) ?? 0),
+    );
   }
 
   /** Enters a block with multiple children at its first mapped child in this occurrence. */

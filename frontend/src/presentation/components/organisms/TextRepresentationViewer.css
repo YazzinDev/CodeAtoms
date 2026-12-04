@@ -9,7 +9,7 @@
   pointer-events: none;
 }
 
-.representation-editor .cm-focused .fragment-navigation-target {
+.representation-editor .cm-editor:focus .fragment-navigation-target {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -37,7 +37,7 @@
   user-select: none;
 }
 
-.representation-editor .cm-editor.cm-focused {
+.representation-editor .cm-editor:focus {
   outline: none;
 }
 

@@ -2,11 +2,11 @@ import { Text } from "@codemirror/state";
 import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
-/** Resolves line-only fragments to editor positions for scrolling and text navigation. */
+/** Resolves line-only references to editor positions for scrolling. */
 export function resolveFragmentNavigationMappings(
   content: TextContent,
 ): readonly FragmentTextMapping[] {
-  // Text-only content already has all navigation targets.
+  // Text-only content already has all scroll targets.
   if (content.lineNumberMappings.length === 0) {
     return content.fragmentTextMappings;
   }

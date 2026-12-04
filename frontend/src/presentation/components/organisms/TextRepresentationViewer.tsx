@@ -1,13 +1,14 @@
 import "./TextRepresentationViewer.css";
 import { representationSyntaxExtension } from "../../codemirror/syntax/representationSyntaxExtension";
 import { projectEditorTextContent } from "../../codemirror/content/projectEditorTextContent";
+import { resolveFragmentNavigationMappings } from "../../codemirror/content/resolveFragmentNavigationMappings";
 import { FragmentRangeIndex } from "../../codemirror/content/FragmentRangeIndex";
 import {
   setSourceFileDecorations,
   sourceFileFocusExtension,
 } from "../../codemirror/highlighting/sourceFileFocusExtension";
 import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
-import { useEffect, useId, useLayoutEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
@@ -21,6 +22,7 @@ import {
 } from "../../codemirror/highlighting/fragmentHighlightExtension";
 import { calculateTextScrollTarget } from "../../../application/services/RepresentationScrollService";
 import { optimizationChangeHighlightExtension } from "../../codemirror/highlighting/optimizationChangeHighlightExtension";
+import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import {
   fragmentKeyboardNavigation,
@@ -40,13 +42,14 @@ const editorBasicSetup = {
 
 interface TextRepresentationViewerProps {
   readonly title: string;
+  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
   readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
+  readonly parentByFragmentId: GraphIndices["parentByFragmentId"];
   readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
   readonly sourceFileDecorations?: DecorationSet;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly content: TextContent;
-  readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
-  readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly hoveredFragmentId?: FragmentId | null;
@@ -62,8 +65,7 @@ interface TextRepresentationViewerProps {
 export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   const {
     content: sourceContent,
-    selectedDirectFragmentIds,
-    selectedContextualFragmentIds,
+    selectedRelatedFragments,
     previewDirectFragmentIds,
     previewContextualFragmentIds,
     hoveredFragmentId,
@@ -72,51 +74,30 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     onFragmentHover,
     onFragmentKeyboardPreview,
   } = props;
+  const {
+    directFragmentIds: selectedDirectFragmentIds,
+    contextualFragmentIds: selectedContextualFragmentIds,
+  } = selectedRelatedFragments;
   const content = useMemo(() => projectEditorTextContent(sourceContent), [sourceContent]);
   const [editorView, setEditorView] = useState<EditorView | null>(null);
-  const keyboardHintId = useId();
-  const relationSummaryId = useId();
   const representationLabel = props.title;
   const rangeIndex = useMemo(
     () => new FragmentRangeIndex(content, props.fragmentDepths),
     [content, props.fragmentDepths],
   );
-  const navigationMappings = rangeIndex.navigationMappings;
-  const mappedFragments = useMemo(
-    () => new Set(navigationMappings.map((mapping) => mapping.fragmentId)),
-    [navigationMappings],
-  );
-  const relationSummary = useMemo(() => {
-    const countMapped = (fragmentIds: ReadonlySet<FragmentId>): number =>
-      [...fragmentIds].filter((fragmentId) => mappedFragments.has(fragmentId)).length;
-    const directCount = countMapped(selectedDirectFragmentIds);
-    const contextualCount = countMapped(selectedContextualFragmentIds);
-    const previewDirectCount = countMapped(previewDirectFragmentIds);
-    const previewContextualCount = countMapped(previewContextualFragmentIds);
-    if (directCount + contextualCount + previewDirectCount + previewContextualCount === 0) {
-      return "";
-    }
-    return `In this representation: ${directCount} directly related fragments, ${contextualCount} contextually related fragments. Preview: ${previewDirectCount} direct, ${previewContextualCount} contextual.`;
-  }, [
-    mappedFragments,
-    selectedDirectFragmentIds,
-    selectedContextualFragmentIds,
-    previewDirectFragmentIds,
-    previewContextualFragmentIds,
-  ]);
+  const scrollMappings = useMemo(() => resolveFragmentNavigationMappings(content), [content]);
   const keyboardExtension = useMemo(
     () => [
-      EditorView.contentAttributes.of({
-        tabindex: "0",
+      EditorView.editorAttributes.of({
         "aria-label": representationLabel,
-        "aria-describedby": `${keyboardHintId} ${relationSummaryId}`,
       }),
       fragmentKeyboardNavigation(
         rangeIndex,
         onFragmentClick,
-        representationLabel,
+        props.labelByFragmentId,
         onFragmentKeyboardPreview,
         props.childrenByFragmentId,
+        props.parentByFragmentId,
       ),
     ],
     [
@@ -124,9 +105,9 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       onFragmentClick,
       onFragmentKeyboardPreview,
       representationLabel,
-      keyboardHintId,
-      relationSummaryId,
+      props.labelByFragmentId,
       props.childrenByFragmentId,
+      props.parentByFragmentId,
     ],
   );
 
@@ -146,26 +127,20 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       editorView.dispatch({
         effects: [
           setFragmentHighlights.of({
-            selectedDirectFragmentIds,
-            selectedContextualFragmentIds,
+            selectedDirectFragmentIds: selectedRelatedFragments.directFragmentIds,
+            selectedContextualFragmentIds: selectedRelatedFragments.contextualFragmentIds,
             previewDirectFragmentIds,
             previewContextualFragmentIds,
             hoveredFragmentId: hoveredFragmentId ?? null,
           }),
-          setKeyboardFragmentRelations.of({
-            selectedDirectFragmentIds,
-            selectedContextualFragmentIds,
-            previewDirectFragmentIds,
-            previewContextualFragmentIds,
-          }),
+          setKeyboardFragmentRelations.of(selectedRelatedFragments),
         ],
       });
     }
   }, [
     editorView,
     highlightExtension,
-    selectedDirectFragmentIds,
-    selectedContextualFragmentIds,
+    selectedRelatedFragments,
     previewDirectFragmentIds,
     previewContextualFragmentIds,
     hoveredFragmentId,
@@ -182,7 +157,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     }
 
     const textScrollTarget = calculateTextScrollTarget(
-      navigationMappings,
+      scrollMappings,
       selectedDirectFragmentIds,
       selectedContextualFragmentIds,
       {
@@ -206,7 +181,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     }
   }, [
     editorView,
-    navigationMappings,
+    scrollMappings,
     selectedDirectFragmentIds,
     selectedContextualFragmentIds,
     isSelectionOrigin,
@@ -267,14 +242,6 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
         basicSetup={editorBasicSetup}
         onCreateEditor={setEditorView}
       />
-      <div id={keyboardHintId} className="ui-accessible-text">
-        Left and right: fragments. Up and down: nearest fragment on the next mapped line. Space:
-        select. Page Up and Page Down: scroll vertically. Alt and Page Up or Page Down: scroll
-        horizontally.
-      </div>
-      <div id={relationSummaryId} className="ui-accessible-text">
-        {relationSummary}
-      </div>
     </div>
   );
 }

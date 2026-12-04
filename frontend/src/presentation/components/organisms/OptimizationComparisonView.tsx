@@ -1,6 +1,7 @@
 import { memo, useMemo, useState } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import { OptimizationStepList } from "./OptimizationStepList";
 import { OptimizationComparisonPanels } from "./OptimizationComparisonPanels";
 import "./OptimizationComparisonView.css";
@@ -9,6 +10,7 @@ interface OptimizationComparisonViewProps {
   readonly trace: CompilationTrace;
   readonly sourceFile: string;
   readonly graphIndices: GraphIndices;
+  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
   readonly hidden?: boolean;
 }
 
@@ -17,6 +19,7 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
   trace,
   sourceFile,
   graphIndices,
+  labelByFragmentId,
   hidden = false,
 }: OptimizationComparisonViewProps) {
   const [selectedChangeRelationId, selectOptimizationStep] = useState<string>();
@@ -57,6 +60,7 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
           trace={trace}
           optimizationStep={optimizationStep}
           graphIndices={graphIndices}
+          labelByFragmentId={labelByFragmentId}
           hidden={hidden || optimizationStep !== selectedStep}
         />
       ))}

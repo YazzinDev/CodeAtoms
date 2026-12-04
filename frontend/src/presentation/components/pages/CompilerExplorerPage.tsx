@@ -24,6 +24,7 @@ import "./CompilerExplorerPage.css";
 import "../organisms/representation-panel/representationPanels.css";
 
 import { prepareTracePanels } from "../../model/prepareTracePanels";
+import { buildFragmentLabels } from "../../model/buildFragmentLabels";
 import { resolveFragmentDepths } from "../../../application/services/TraceFocusService";
 
 import { resolveFragmentTraceTabKey } from "../../../application/services/TraceTabService";
@@ -39,6 +40,10 @@ interface CompilerExplorerPageProps {
 
 const NO_PANEL_CHOICES = [] as const;
 const NO_FRAGMENTS: ReadonlySet<FragmentId> = new Set();
+const NO_RELATED_FRAGMENTS: RelatedFragments = {
+  directFragmentIds: NO_FRAGMENTS,
+  contextualFragmentIds: NO_FRAGMENTS,
+};
 const EMPTY_TRACE: CompilationTrace = { representations: [], relations: [], optimizationSteps: [] };
 
 function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSelectionKey {
@@ -81,6 +86,10 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     reopenTraceTab,
   } = useTraceTabs(activeTrace);
   const graphIndices: GraphIndices = useMemo(() => buildGraphIndices(activeTrace), [activeTrace]);
+  const labelByFragmentId = useMemo(
+    () => buildFragmentLabels(activeTrace.representations),
+    [activeTrace],
+  );
 
   const preparedPanels = useMemo(
     () => prepareTracePanels(activeTrace, traceTabs, graphIndices),
@@ -171,8 +180,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       {!props.mappingWorkbench && !activeTraceTab?.optimizationSourceFile && (
         <FragmentSelectionStatus
           selectedFragmentId={fragmentSelection.selectedFragmentId}
-          relatedFragments={relatedFragments}
-          graphIndices={graphIndices}
+          labelByFragmentId={labelByFragmentId}
         />
       )}
       <ExplorerHeader
@@ -235,7 +243,9 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                           hidden={hidden}
                           representation={representation}
                           fragmentById={graphIndices.fragmentById}
+                          labelByFragmentId={labelByFragmentId}
                           childrenByFragmentId={graphIndices.childrenByFragmentId}
+                          parentByFragmentId={graphIndices.parentByFragmentId}
                           fragmentDepths={fragmentDepths}
                           sourceFileFragments={
                             representation.sources.length > 1
@@ -243,11 +253,8 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                               : undefined
                           }
                           sourceFileDecorations={sourceTab?.textDecorations.get(representation.id)}
-                          selectedDirectFragmentIds={
-                            hidden ? NO_FRAGMENTS : relatedFragments.directFragmentIds
-                          }
-                          selectedContextualFragmentIds={
-                            hidden ? NO_FRAGMENTS : relatedFragments.contextualFragmentIds
+                          selectedRelatedFragments={
+                            hidden ? NO_RELATED_FRAGMENTS : relatedFragments
                           }
                           previewDirectFragmentIds={
                             hidden ? NO_FRAGMENTS : previewRelatedFragments.directFragmentIds
@@ -274,6 +281,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                           trace={activeTrace}
                           sourceFile={tab.optimizationSourceFile}
                           graphIndices={graphIndices}
+                          labelByFragmentId={labelByFragmentId}
                           hidden={tab !== activeTraceTab}
                         />
                       ),

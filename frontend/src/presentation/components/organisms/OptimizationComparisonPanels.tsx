@@ -2,6 +2,7 @@ import { memo, useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
+import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
@@ -20,11 +21,13 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
   trace,
   optimizationStep,
   graphIndices,
+  labelByFragmentId,
   hidden,
 }: {
   readonly trace: CompilationTrace;
   readonly optimizationStep: OptimizationStep;
   readonly graphIndices: GraphIndices;
+  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
   readonly hidden: boolean;
 }) {
   // Resolve the states and changed fragments recorded for this step.
@@ -78,8 +81,7 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
     <div className="optimization-comparison__panels" hidden={hidden}>
       <FragmentSelectionStatus
         selectedFragmentId={comparisonSelection.selectedFragmentId}
-        relatedFragments={scopedComparisonRelatedFragments}
-        graphIndices={scopedComparisonGraphIndices}
+        labelByFragmentId={labelByFragmentId}
       />
       <RepresentationPanels label="Before and after comparison" choices={comparisonPanels}>
         {(comparisonPanel, headingId) => (
@@ -88,12 +90,13 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
             headingId={headingId}
             representation={comparisonPanel.representation}
             fragmentById={scopedComparisonGraphIndices.fragmentById}
+            labelByFragmentId={labelByFragmentId}
             childrenByFragmentId={scopedComparisonGraphIndices.childrenByFragmentId}
+            parentByFragmentId={scopedComparisonGraphIndices.parentByFragmentId}
             title={comparisonPanel.label}
             optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
             fragmentDepths={fragmentDepths}
-            selectedDirectFragmentIds={scopedComparisonRelatedFragments.directFragmentIds}
-            selectedContextualFragmentIds={scopedComparisonRelatedFragments.contextualFragmentIds}
+            selectedRelatedFragments={scopedComparisonRelatedFragments}
             previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
             previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
             hoveredFragmentId={comparisonSelection.hoveredFragmentId}

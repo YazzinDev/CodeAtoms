@@ -52,8 +52,53 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
   }
 
   function row(label) {
-    return page.getByRole("option", { name: new RegExp(`^${label}, depth`) });
+    return page
+      .locator(".representation-tree__row")
+      .filter({ has: page.getByText(label, { exact: true }) });
   }
+
+  it("announces fragments without row roles and keeps the viewer name on the viewport", async () => {
+    const root = node("root", "Class Main", [node("return", "Return")]);
+    await mount(root, "contextual", ["return"]);
+
+    await page.keyboard.press("Tab");
+    const viewport = page.getByRole("application", { name: "AST" });
+    const announcement = page.locator('[aria-live="polite"]');
+    assert.equal(await announcement.textContent(), "Return. Related context.");
+
+    const accessibility = await page.context().newCDPSession(page);
+    try {
+      const { nodes } = await accessibility.send("Accessibility.getFullAXTree");
+      assert.equal(
+        nodes.some(({ role }) => role?.value === "group"),
+        false,
+      );
+      assert.equal(
+        nodes.some(({ name }) => name?.value === "Return. Related context."),
+        true,
+      );
+      const tree = nodes.find(({ role }) => role?.value === "application");
+      assert.equal(tree?.name?.value, "AST");
+      assert.equal(tree?.description?.value, undefined);
+    } finally {
+      await accessibility.detach();
+    }
+
+    await page.keyboard.press("ArrowUp");
+    assert.equal(await announcement.textContent(), "Class Main. No match.");
+    assert.equal(await viewport.evaluate((element) => document.activeElement === element), true);
+    assert.equal(await viewport.getAttribute("aria-label"), "AST");
+    await row("Return").click();
+    assert.equal(await announcement.textContent(), "");
+  });
+
+  it("announces the inherited direct match when entering a highlighted block", async () => {
+    const root = node("root", "Class Main", [node("return", "Return"), node("let", "Let")]);
+    await mount(root, "direct", ["root"]);
+    await page.keyboard.press("Tab");
+
+    assert.equal(await page.locator('[aria-live="polite"]').textContent(), "Return. Direct match.");
+  });
 
   it("joins selected subtrees at their icon and label bounds and keeps other rows free", async () => {
     const root = node("root", "Class Main", [
@@ -90,7 +135,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     assert.equal(await longest.count(), 0);
     const initialBox = await boxes.first().boundingBox();
 
-    await page.getByRole("listbox").evaluate((viewport) => {
+    await page.getByRole("application").evaluate((viewport) => {
       viewport.scrollTop = viewport.scrollHeight;
     });
     await longest.waitFor();
@@ -100,7 +145,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     closeTo(scrolledBox.x + scrolledBox.width, labelBounds.x + labelBounds.width + 3);
     closeTo(scrolledBox.width, initialBox.width);
 
-    const scrollLeft = await page.getByRole("listbox").evaluate((viewport) => {
+    const scrollLeft = await page.getByRole("application").evaluate((viewport) => {
       viewport.scrollLeft = 35;
       return viewport.scrollLeft;
     });
@@ -134,10 +179,23 @@ function treeFixture() {
 
         export async function mount(root, kind, ids) {
           await document.fonts.load('13px "JetBrains Mono"');
+          const parentByFragmentId = new Map();
+          const pendingNodes = [root];
+          while (pendingNodes.length > 0) {
+            const parent = pendingNodes.pop();
+            for (const child of parent.children) {
+              parentByFragmentId.set(child.fragmentId, parent.fragmentId);
+              pendingNodes.push(child);
+            }
+          }
           createRoot(document.querySelector("#fixture")).render(createElement(TreeRepresentationViewer, {
+            parentByFragmentId,
+            title: "AST",
             content: { root: root },
-            selectedDirectFragmentIds: new Set(kind === "direct" ? ids : []),
-            selectedContextualFragmentIds: new Set(kind === "contextual" ? ids : []),
+            selectedRelatedFragments: {
+              directFragmentIds: new Set(kind === "direct" ? ids : []),
+              contextualFragmentIds: new Set(kind === "contextual" ? ids : []),
+            },
             previewDirectFragmentIds: new Set(),
             previewContextualFragmentIds: new Set(),
             isSelectionOrigin: true,

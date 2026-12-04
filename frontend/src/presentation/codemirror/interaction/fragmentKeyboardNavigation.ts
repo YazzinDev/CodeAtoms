@@ -5,25 +5,22 @@ import {
   StateField,
   type SelectionRange,
 } from "@codemirror/state";
-import { EditorView, layer, RectangleMarker, ViewPlugin, type ViewUpdate } from "@codemirror/view";
+import { EditorView, layer, RectangleMarker, ViewPlugin } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
 import type { FragmentRangeIndex, MatchedFragmentRange } from "../content/FragmentRangeIndex";
+import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
-import {
-  describeFragmentRelations,
-  type FragmentRelationStates,
-} from "../../model/fragmentRelationDescription";
+import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
+import { fallbackFragmentLabel } from "../../model/fragmentSpeechLabels";
 
-export const setKeyboardFragmentRelations = StateEffect.define<FragmentRelationStates>();
-const keyboardFragmentRelations = StateField.define<FragmentRelationStates>({
+export const setKeyboardFragmentRelations = StateEffect.define<RelatedFragments>();
+const keyboardFragmentRelations = StateField.define<RelatedFragments>({
   create: () => ({
-    selectedDirectFragmentIds: new Set(),
-    selectedContextualFragmentIds: new Set(),
-    previewDirectFragmentIds: new Set(),
-    previewContextualFragmentIds: new Set(),
+    directFragmentIds: new Set(),
+    contextualFragmentIds: new Set(),
   }),
   update(relations, transaction) {
     for (const effect of transaction.effects) {
@@ -103,28 +100,29 @@ const navigationOutlineLayer = layer({
   },
 });
 
-/** Adds keyboard navigation using the same fragment lookup as pointer selection. */
+/** Navigates individual fragment occurrences from outer ranges to their children. */
 export function fragmentKeyboardNavigation(
   rangeIndex: FragmentRangeIndex,
   onFragmentClick: (targetFragmentId: FragmentId) => void,
-  representationLabel: string,
+  labelByFragmentId: ReadonlyMap<FragmentId, string>,
   onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void,
   childrenByFragmentId: GraphIndices["childrenByFragmentId"],
+  parentByFragmentId: GraphIndices["parentByFragmentId"],
 ): Extension {
   const fragmentRanges = rangeIndex.rangesInDocumentOrder();
-  const startOffsets = [
-    ...new Set(fragmentRanges.map((fragmentRange) => fragmentRange.startOffset)),
-  ];
 
   return [
+    EditorView.editorAttributes.of({ role: "application", tabindex: "0" }),
     navigationOutline,
     navigationOutlineLayer,
     keyboardFragmentRelations,
     Prec.high(
       ViewPlugin.define(
         (view) => {
-          let navigationOffset: number | null = null;
-          let focusedFragment: MatchedFragmentRange | undefined;
+          let focusedRangeIndex: number | null = null;
+          const rangeLineNumbers = fragmentRanges.map(
+            (fragmentRange) => view.state.doc.lineAt(fragmentRange.startOffset).number,
+          );
           // Show focus when keyboard input controls this representation.
           const showKeyboardFocus = (event: KeyboardEvent): void => {
             const isFragmentNavigationKey =
@@ -143,9 +141,8 @@ export function fragmentKeyboardNavigation(
             }
             view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
           };
-          view.contentDOM.addEventListener("keydown", showKeyboardFocus, true);
           const removeKeyboardViewportScrolling = installKeyboardViewportScrolling(
-            view.contentDOM,
+            view.dom,
             view.scrollDOM,
           );
           const announcement = document.createElement("div");
@@ -154,43 +151,27 @@ export function fragmentKeyboardNavigation(
           announcement.setAttribute("aria-atomic", "true");
           view.dom.appendChild(announcement);
 
-          const announceNavigationTarget = (
-            targetFragment: MatchedFragmentRange,
-            offset: number,
-            includePreview: boolean,
-          ): void => {
-            const targetLine = view.state.doc.lineAt(offset);
-            const fragmentText = view.state
-              .sliceDoc(targetFragment.startOffset, targetFragment.endOffset + 1)
-              .replace(/\s+/g, " ")
-              .trim();
-            const shortFragmentText =
-              fragmentText.length > 100 ? `${fragmentText.slice(0, 97)}...` : fragmentText;
-            const relationDescription = describeFragmentRelations(
+          const announceNavigationTarget = (targetFragment: MatchedFragmentRange): void => {
+            const fragmentLabel =
+              labelByFragmentId.get(targetFragment.fragmentId) ?? fallbackFragmentLabel;
+            const relationDescription = describeFragmentRelation(
               targetFragment.fragmentId,
               view.state.field(keyboardFragmentRelations),
-              includePreview,
+              parentByFragmentId,
             );
-            announcement.textContent = `${representationLabel}, line ${targetLine.number}, column ${offset - targetLine.from + 1}: ${shortFragmentText}${relationDescription ? `. ${relationDescription}` : ""}`;
+            announcement.textContent = `${fragmentLabel}. ${relationDescription}.`;
           };
 
-          const focusFragmentRange = (
-            targetFragment: MatchedFragmentRange,
-            targetOffset: number,
-          ): void => {
-            announceNavigationTarget(
-              targetFragment,
-              targetOffset,
-              focusedFragment?.fragmentId === targetFragment.fragmentId,
-            );
-            focusedFragment = targetFragment;
-            navigationOffset = targetOffset;
+          const focusFragmentRange = (targetRangeIndex: number): void => {
+            const targetFragment = fragmentRanges[targetRangeIndex];
+            announceNavigationTarget(targetFragment);
+            focusedRangeIndex = targetRangeIndex;
             view.dispatch({
               effects: [
                 setNavigationRange.of(
                   EditorSelection.range(targetFragment.startOffset, targetFragment.endOffset + 1),
                 ),
-                EditorView.scrollIntoView(targetOffset, {
+                EditorView.scrollIntoView(targetFragment.startOffset, {
                   y: "nearest",
                   x: "nearest",
                   yMargin: 12,
@@ -201,37 +182,14 @@ export function fragmentKeyboardNavigation(
             onFragmentKeyboardPreview(targetFragment.fragmentId);
           };
 
-          return {
-            update(update: ViewUpdate): void {
-              // Only the editor receiving keyboard input announces preview changes.
-              if (!view.hasFocus || focusedFragment === undefined || navigationOffset === null) {
-                return;
-              }
-              const previousRelations = update.startState.field(keyboardFragmentRelations);
-              const currentRelations = update.state.field(keyboardFragmentRelations);
-              // Selection announcements are handled by the shared live region.
-              if (
-                previousRelations.selectedDirectFragmentIds !==
-                  currentRelations.selectedDirectFragmentIds ||
-                previousRelations.selectedContextualFragmentIds !==
-                  currentRelations.selectedContextualFragmentIds
-              ) {
-                return;
-              }
-              if (
-                previousRelations.previewDirectFragmentIds !==
-                  currentRelations.previewDirectFragmentIds ||
-                previousRelations.previewContextualFragmentIds !==
-                  currentRelations.previewContextualFragmentIds
-              ) {
-                announceNavigationTarget(focusedFragment, navigationOffset, true);
-              }
-            },
+          const navigation = {
             handleKey(event: KeyboardEvent): boolean {
               if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
                 return false;
               }
               if (event.key === " ") {
+                const focusedFragment =
+                  focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex];
                 if (focusedFragment !== undefined) {
                   event.stopPropagation();
                   announcement.textContent = "";
@@ -242,20 +200,16 @@ export function fragmentKeyboardNavigation(
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
                 return false;
               }
-              const targetOffset = resolveNavigationOffset(
-                view,
-                startOffsets,
-                navigationOffset,
+              const targetRangeIndex = resolveNavigationRangeIndex(
+                rangeLineNumbers,
+                focusedRangeIndex,
                 event.key,
               );
               // At the document edge the current fragment keeps focus.
-              if (targetOffset === undefined) {
+              if (targetRangeIndex === undefined) {
                 return true;
               }
-              const targetFragment = rangeIndex.findMostSpecificFragmentRangeAt(targetOffset);
-              if (targetFragment !== undefined) {
-                focusFragmentRange(targetFragment, targetOffset);
-              }
+              focusFragmentRange(targetRangeIndex);
               return true;
             },
             focusRepresentation(): void {
@@ -267,59 +221,78 @@ export function fragmentKeyboardNavigation(
               }
               const markedFragment = findMarkedFocusTarget(
                 fragmentRanges,
-                focusedFragment,
+                focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex],
                 view.state.field(keyboardFragmentRelations),
                 (fragmentRange) => fragmentRange.fragmentId,
               );
               // A marked occurrence sets the starting point for navigation in this editor.
               if (markedFragment !== undefined) {
                 const childFragmentIds = childrenByFragmentId.get(markedFragment.fragmentId) ?? [];
-                const initialFocusRange = rangeIndex.resolveBlockFocusRange(
-                  markedFragment,
-                  childFragmentIds,
+                // Single-line instructions remain available before their operands.
+                const spansMultipleLines =
+                  view.state.doc.lineAt(markedFragment.startOffset).number !==
+                  view.state.doc.lineAt(markedFragment.endOffset).number;
+                const initialFocusRange = spansMultipleLines
+                  ? rangeIndex.resolveBlockFocusRange(markedFragment, childFragmentIds)
+                  : markedFragment;
+                const initialRangeIndex = fragmentRanges.findIndex(
+                  (fragmentRange) =>
+                    fragmentRange.fragmentId === initialFocusRange.fragmentId &&
+                    fragmentRange.startOffset === initialFocusRange.startOffset &&
+                    fragmentRange.endOffset === initialFocusRange.endOffset,
                 );
-                focusFragmentRange(initialFocusRange, initialFocusRange.startOffset);
+                if (initialRangeIndex >= 0) {
+                  focusFragmentRange(initialRangeIndex);
+                }
                 return;
               }
               // Resume manual navigation when the selection has no target in this editor.
-              if (focusedFragment !== undefined && navigationOffset !== null) {
-                focusFragmentRange(focusedFragment, navigationOffset);
+              if (focusedRangeIndex !== null) {
+                focusFragmentRange(focusedRangeIndex);
               }
             },
             clearPreview(): void {
-              if (focusedFragment !== undefined) {
+              if (focusedRangeIndex !== null) {
                 announcement.textContent = "";
                 onFragmentKeyboardPreview(null);
               }
             },
             usePointer(): void {
-              if (focusedFragment !== undefined) {
-                focusedFragment = undefined;
-                navigationOffset = null;
+              if (focusedRangeIndex !== null) {
+                focusedRangeIndex = null;
                 announcement.textContent = "";
                 onFragmentKeyboardPreview(null);
                 view.dispatch({ effects: setNavigationRange.of(null) });
               }
             },
             destroy(): void {
-              view.contentDOM.removeEventListener("keydown", showKeyboardFocus, true);
+              view.dom.removeEventListener("keydown", showKeyboardFocus, true);
+              view.dom.removeEventListener("keydown", handleKeyDown);
+              view.dom.removeEventListener("focus", navigation.focusRepresentation);
+              view.dom.removeEventListener("blur", handleBlur);
               removeKeyboardViewportScrolling();
               announcement.remove();
             },
           };
+
+          // Fragment navigation focuses the viewport so the text cursor has no keyboard focus.
+          const handleKeyDown = (event: KeyboardEvent): void => {
+            if (navigation.handleKey(event)) {
+              event.preventDefault();
+            }
+          };
+          const handleBlur = (): void => {
+            view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
+            navigation.clearPreview();
+          };
+          view.dom.addEventListener("keydown", showKeyboardFocus, true);
+          view.dom.addEventListener("keydown", handleKeyDown);
+          view.dom.addEventListener("focus", navigation.focusRepresentation);
+          view.dom.addEventListener("blur", handleBlur);
+          return navigation;
         },
         {
           eventHandlers: {
-            keydown(event) {
-              return this.handleKey(event);
-            },
-            focus() {
-              this.focusRepresentation();
-            },
-            blur(_event, view) {
-              view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
-              this.clearPreview();
-            },
             mousemove() {
               this.usePointer();
             },
@@ -333,57 +306,46 @@ export function fragmentKeyboardNavigation(
   ];
 }
 
-/** Finds the next start in document order or the nearest start on the next mapped line. */
-function resolveNavigationOffset(
-  view: EditorView,
-  offsets: readonly number[],
-  currentOffset: number | null,
+/** Moves between occurrences horizontally and enters mapped lines at their first fragment. */
+function resolveNavigationRangeIndex(
+  rangeLineNumbers: readonly number[],
+  currentRangeIndex: number | null,
   key: string,
 ): number | undefined {
-  if (offsets.length === 0) {
+  if (rangeLineNumbers.length === 0) {
     return undefined;
   }
-  if (currentOffset === null) {
-    return key === "ArrowUp" || key === "ArrowLeft" ? offsets[offsets.length - 1] : offsets[0];
+  if (currentRangeIndex === null) {
+    return key === "ArrowUp" || key === "ArrowLeft"
+      ? rangeLineNumbers.indexOf(rangeLineNumbers[rangeLineNumbers.length - 1])
+      : 0;
   }
-  if (key === "ArrowRight") {
-    return offsets.find((offset) => offset > currentOffset);
+
+  const direction = key === "ArrowLeft" || key === "ArrowUp" ? -1 : 1;
+  let targetRangeIndex = currentRangeIndex + direction;
+  if (key === "ArrowRight" || key === "ArrowLeft") {
+    return targetRangeIndex >= 0 && targetRangeIndex < rangeLineNumbers.length
+      ? targetRangeIndex
+      : undefined;
   }
-  if (key === "ArrowLeft") {
-    return offsets.findLast((offset) => offset < currentOffset);
-  }
-  const currentLine = view.state.doc.lineAt(currentOffset);
-  const currentColumn = currentOffset - currentLine.from;
-  const direction = key === "ArrowDown" ? 1 : -1;
-  const currentIndex = offsets.indexOf(currentOffset);
-  let targetIndex = currentIndex + direction;
+
+  // Skip all nested occurrences on the current line and any unmapped or empty lines.
+  const currentLine = rangeLineNumbers[currentRangeIndex];
   while (
-    targetIndex >= 0 &&
-    targetIndex < offsets.length &&
-    view.state.doc.lineAt(offsets[targetIndex]).number === currentLine.number
+    targetRangeIndex >= 0 &&
+    targetRangeIndex < rangeLineNumbers.length &&
+    rangeLineNumbers[targetRangeIndex] === currentLine
   ) {
-    targetIndex += direction;
+    targetRangeIndex += direction;
   }
-  if (targetIndex < 0 || targetIndex >= offsets.length) {
+  if (targetRangeIndex < 0 || targetRangeIndex >= rangeLineNumbers.length) {
     return undefined;
   }
-  const targetLine = view.state.doc.lineAt(offsets[targetIndex]);
-  let closestOffset = offsets[targetIndex];
-  while (
-    targetIndex >= 0 &&
-    targetIndex < offsets.length &&
-    view.state.doc.lineAt(offsets[targetIndex]).number === targetLine.number
-  ) {
-    const candidateOffset = offsets[targetIndex];
-    const candidateDistance = Math.abs(candidateOffset - targetLine.from - currentColumn);
-    const closestDistance = Math.abs(closestOffset - targetLine.from - currentColumn);
-    if (
-      candidateDistance < closestDistance ||
-      (candidateDistance === closestDistance && candidateOffset < closestOffset)
-    ) {
-      closestOffset = candidateOffset;
-    }
-    targetIndex += direction;
+
+  // The first occurrence on the destination line is its outermost fragment at that start.
+  const targetLine = rangeLineNumbers[targetRangeIndex];
+  while (targetRangeIndex > 0 && rangeLineNumbers[targetRangeIndex - 1] === targetLine) {
+    targetRangeIndex--;
   }
-  return closestOffset;
+  return targetRangeIndex;
 }

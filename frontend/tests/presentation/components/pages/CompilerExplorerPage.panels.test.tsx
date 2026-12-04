@@ -43,7 +43,7 @@ describe("Representation restoration", () => {
     const view = render(<CompilerExplorerPage trace={projectTrace} />);
     const secondFileEditor = view.container.querySelector("section[hidden] pre");
     const sharedEditor = view.getByRole("region", { name: "HACK" }).querySelector("pre");
-    const firstFileTree = view.getByRole("listbox", { name: "AST_0" });
+    const firstFileTree = view.getByRole("application", { name: "AST_0" });
     expect(secondFileEditor).not.toBeNull();
     expect(sharedEditor).not.toBeNull();
 
@@ -52,9 +52,9 @@ describe("Representation restoration", () => {
       secondFileEditor,
     );
     expect(view.getByRole("region", { name: "HACK" }).querySelector("pre")).toBe(sharedEditor);
-    expect(view.queryByRole("listbox", { name: "AST_0" })).toBeNull();
+    expect(view.queryByRole("application", { name: "AST_0" })).toBeNull();
     fireEvent.click(view.getByRole("tab", { name: "First.unit" }));
-    expect(view.getByRole("listbox", { name: "AST_0" })).toBe(firstFileTree);
+    expect(view.getByRole("application", { name: "AST_0" })).toBe(firstFileTree);
 
     view.rerender(<CompilerExplorerPage trace={{ ...projectTrace }} />);
     expect(sharedEditor?.isConnected).toBe(false);

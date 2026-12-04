@@ -31,7 +31,7 @@ function renderPanels(onHideRepresentation?: (representationId: string) => void)
     >
       {(choice, headingId) => (
         <section key={choice.value} aria-labelledby={headingId}>
-          <div role="listbox" aria-label={choice.label} tabIndex={0} />
+          <div role="application" aria-label={choice.label} tabIndex={0} />
         </section>
       )}
     </RepresentationPanels>,
@@ -95,9 +95,9 @@ describe("Representation panel navigation", () => {
     document.addEventListener("click", clearFragmentSelection);
     try {
       fireEvent.click(view.getByRole("button", { name: "Hide AST panel" }));
-      expect(document.activeElement).toBe(view.getByRole("listbox", { name: "VM" }));
+      expect(document.activeElement).toBe(view.getByRole("application", { name: "VM" }));
       fireEvent.click(view.getByRole("button", { name: "Hide VM panel" }));
-      expect(document.activeElement).toBe(view.getByRole("listbox", { name: "AST" }));
+      expect(document.activeElement).toBe(view.getByRole("application", { name: "AST" }));
       expect(onHideRepresentation.mock.calls).toEqual([["ast"], ["vm"]]);
       expect(clearFragmentSelection).not.toHaveBeenCalled();
     } finally {
@@ -122,12 +122,9 @@ describe("Representation panel navigation", () => {
 
   it("leaves page keys to the focused representation", () => {
     const view = renderPanels();
-    const tree = document.createElement("div");
-    tree.className = "representation-tree-viewport";
-    tree.tabIndex = 0;
-    view.panels.firstElementChild!.append(tree);
-    tree.focus();
-    fireEvent.keyDown(tree, { key: "PageDown", altKey: true });
+    const representation = view.getByRole("application", { name: "JACK" });
+    representation.focus();
+    fireEvent.keyDown(representation, { key: "PageDown", altKey: true });
     expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
     expect(view.scrollTo).not.toHaveBeenCalled();
   });

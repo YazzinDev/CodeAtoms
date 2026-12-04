@@ -164,7 +164,7 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
       if (
         focusedElement instanceof HTMLElement &&
         panels.contains(focusedElement) &&
-        focusedElement.closest(".representation-tree-viewport, .cm-content") !== null
+        focusedElement.matches('[role="application"][tabindex]')
       ) {
         return;
       }
@@ -187,7 +187,7 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
     );
     const adjacentPanel = panelElements?.[panelIndex + 1] ?? panelElements?.[panelIndex - 1];
     const adjacentViewer = adjacentPanel?.querySelector<HTMLElement>(
-      '[role="listbox"], .cm-content[tabindex]',
+      '[role="application"][tabindex]',
     );
     const explorer = clickEvent.currentTarget.closest("main");
     const activeFileTab = explorer?.querySelector<HTMLElement>(

@@ -7,6 +7,7 @@ import { AstFragmentType } from "../../../../../src/domain/model/fragment/AstFra
 import type { Representation } from "../../../../../src/domain/model/representation/Representation";
 import * as syntaxExtensions from "../../../../../src/presentation/codemirror/syntax/representationSyntaxExtension";
 import { RepresentationPanel } from "../../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
+import { buildFragmentLabels } from "../../../../../src/presentation/model/buildFragmentLabels";
 import { renderStatic } from "../../../support/renderStatic";
 
 function textRepresentation(): Representation {
@@ -42,9 +43,10 @@ function panelProps(
     representation,
     headingId: "panel-heading",
     fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
+    labelByFragmentId: buildFragmentLabels([representation]),
     childrenByFragmentId: new Map(),
-    selectedDirectFragmentIds: new Set(),
-    selectedContextualFragmentIds: new Set(),
+    parentByFragmentId: new Map(),
+    selectedRelatedFragments: { directFragmentIds: new Set(), contextualFragmentIds: new Set() },
     previewDirectFragmentIds: new Set(),
     previewContextualFragmentIds: new Set(),
     onFragmentClick: vi.fn(),
@@ -81,7 +83,7 @@ describe("Representation panel", () => {
     const representation = { ...treeRepresentation(), displayName: "PASCAL_PARSE_TREE" };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
 
-    expect(panel.getByRole("listbox", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
+    expect(panel.getByRole("application", { name: "PASCAL_PARSE_TREE" })).toBeDefined();
   });
 
   it("renders hierarchical content as a tree with its class label", () => {
@@ -92,13 +94,13 @@ describe("Representation panel", () => {
     const panel = renderStatic(createElement(RepresentationPanel, props));
 
     // Assert
-    expect(panel.getByRole("listbox", { name: "AST" })).toBeDefined();
-    expect(panel.getByRole("option").textContent).toContain("Class Main");
+    expect(panel.getByRole("application", { name: "AST" })).toBeDefined();
+    expect(panel.getByText("Class Main")).toBeDefined();
   });
 
   it("names the optimized AST separately", () => {
     const representation = { ...treeRepresentation(), displayName: "Optimized AST" };
     const panel = renderStatic(createElement(RepresentationPanel, panelProps(representation)));
-    expect(panel.getByRole("listbox", { name: "Optimized AST" })).toBeDefined();
+    expect(panel.getByRole("application", { name: "Optimized AST" })).toBeDefined();
   });
 });

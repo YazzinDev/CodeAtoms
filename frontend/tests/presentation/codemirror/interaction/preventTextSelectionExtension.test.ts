@@ -5,9 +5,15 @@ import { describe, expect, it } from "vitest";
 import { preventTextSelectionExtension } from "../../../../src/presentation/codemirror/interaction/preventTextSelectionExtension";
 
 describe("preventTextSelectionExtension", () => {
-  it("focuses the editor without moving the text cursor on a mouse press", () => {
+  it("focuses the viewport without moving the text cursor on a mouse press", () => {
     const editor = new EditorView({
-      state: EditorState.create({ doc: "example", extensions: [preventTextSelectionExtension] }),
+      state: EditorState.create({
+        doc: "example",
+        extensions: [
+          EditorView.editorAttributes.of({ tabindex: "0" }),
+          preventTextSelectionExtension,
+        ],
+      }),
       parent: document.body,
     });
     const mousePress = new MouseEvent("mousedown", { bubbles: true, cancelable: true, button: 0 });
@@ -21,7 +27,7 @@ describe("preventTextSelectionExtension", () => {
     editor.contentDOM.dispatchEvent(fragmentClick);
 
     expect(mousePress.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(editor.contentDOM);
+    expect(document.activeElement).toBe(editor.dom);
     expect(editor.state.selection.main.head).toBe(0);
     expect(clickReceived).toBe(true);
     editor.destroy();

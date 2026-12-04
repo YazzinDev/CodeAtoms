@@ -6,6 +6,7 @@ import type { GraphIndices } from "../../../../domain/services/GraphIndices";
 import type { Representation } from "../../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
+import type { RelatedFragments } from "../../../hooks/useRelatedFragmentIds";
 import type { OptimizationChangeHighlight } from "../../../model/OptimizationChangeHighlight";
 import { TextRepresentationViewer } from "../TextRepresentationViewer";
 import { TreeRepresentationViewer } from "../TreeRepresentationViewer";
@@ -19,9 +20,10 @@ interface RepresentationPanelProps {
   readonly hidden?: boolean;
   readonly representation: Representation;
   readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
+  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
   readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
-  readonly selectedDirectFragmentIds: ReadonlySet<FragmentId>;
-  readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly parentByFragmentId: GraphIndices["parentByFragmentId"];
+  readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly hoveredFragmentId?: FragmentId | null;
@@ -82,12 +84,13 @@ export const RepresentationPanel = memo(function RepresentationPanel(
             key={content.text}
             title={displayName}
             content={content}
+            labelByFragmentId={props.labelByFragmentId}
             childrenByFragmentId={props.childrenByFragmentId}
+            parentByFragmentId={props.parentByFragmentId}
             fragmentDepths={props.fragmentDepths}
             sourceFileDecorations={props.sourceFileDecorations}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
-            selectedDirectFragmentIds={props.selectedDirectFragmentIds}
-            selectedContextualFragmentIds={props.selectedContextualFragmentIds}
+            selectedRelatedFragments={props.selectedRelatedFragments}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
             previewContextualFragmentIds={props.previewContextualFragmentIds}
             hoveredFragmentId={props.hoveredFragmentId ?? null}
@@ -98,12 +101,12 @@ export const RepresentationPanel = memo(function RepresentationPanel(
           />
         ) : (
           <TreeRepresentationViewer
+            parentByFragmentId={props.parentByFragmentId}
             title={displayName}
             sourceFileFragments={props.sourceFileFragments}
             content={content}
             optimizationChangeHighlight={props.optimizationChangeHighlight}
-            selectedDirectFragmentIds={props.selectedDirectFragmentIds}
-            selectedContextualFragmentIds={props.selectedContextualFragmentIds}
+            selectedRelatedFragments={props.selectedRelatedFragments}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
             previewContextualFragmentIds={props.previewContextualFragmentIds}
             fragmentById={props.fragmentById}

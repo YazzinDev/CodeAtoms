@@ -7,6 +7,7 @@ import { stubResizeObserver } from "../../support/resizeObserver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlFlowTrace } from "../../../fixtures/live-compilation/compilationTraces";
 import { buildGraphIndices } from "../../../../src/domain/services/GraphIndexBuilder";
+import { buildFragmentLabels } from "../../../../src/presentation/model/buildFragmentLabels";
 import { OptimizationComparisonView } from "../../../../src/presentation/components/organisms/OptimizationComparisonView";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
@@ -24,6 +25,7 @@ function ComparisonHarness({ trace }: { readonly trace: CompilationTrace }) {
     trace,
     sourceFile: "Main.jack",
     graphIndices: buildGraphIndices(trace),
+    labelByFragmentId: buildFragmentLabels(trace.representations),
   });
 }
 
@@ -114,15 +116,13 @@ describe("Optimization comparison view", () => {
     ]);
   });
 
-  it("announces fragment relationships within the optimization comparison", () => {
+  it("announces the confirmed fragment within the optimization comparison", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
-    const ast = view.getByRole("listbox", { name: "AST before" });
+    const ast = view.getByRole("application", { name: "AST before" });
     fireEvent.focus(ast);
     fireEvent.keyDown(ast, { key: " " });
     const announcement = view.container.querySelector('[aria-live="polite"]');
-    expect(announcement?.textContent).toContain("selected.");
-    expect(announcement?.textContent).toContain("directly related");
-    expect(announcement?.textContent).toContain("contextually related");
+    expect(announcement?.textContent).toBe("Class Main. Direct match.");
   });
   it("selects steps with arrow keys while focus stays on the list", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
@@ -214,8 +214,8 @@ describe("Optimization comparison view", () => {
 
     // Act
     const view = renderStatic(<ComparisonHarness trace={trace} />);
-    const beforeAst = view.getByRole("listbox", { name: "AST before" });
-    const afterAst = view.getByRole("listbox", { name: "Optimized AST after" });
+    const beforeAst = view.getByRole("application", { name: "AST before" });
+    const afterAst = view.getByRole("application", { name: "Optimized AST after" });
     const beforeChangedLabels = collectOptimizationChangedAstLabels(
       beforeAst,
       "optimization-change--before",

@@ -3,7 +3,50 @@ import type { TextContent } from "../../../../src/domain/model/representation/co
 import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 
 describe("FragmentRangeIndex", () => {
-  it("only enters mapped children inside the marked occurrence of a block", () => {
+  it("orders an instruction before operands that share its start", () => {
+    const index = new FragmentRangeIndex({
+      text: "D=A\n0;JMP",
+      fragmentTextMappings: [
+        { fragmentId: "destination", ranges: [{ startOffset: 0, endOffset: 0 }] },
+        { fragmentId: "compute", ranges: [{ startOffset: 0, endOffset: 2 }] },
+        { fragmentId: "block", ranges: [{ startOffset: 0, endOffset: 8 }] },
+        { fragmentId: "source", ranges: [{ startOffset: 2, endOffset: 2 }] },
+      ],
+      lineNumberMappings: [],
+    });
+
+    expect(index.rangesInDocumentOrder().map((range) => range.fragmentId)).toEqual([
+      "block",
+      "compute",
+      "destination",
+      "source",
+    ]);
+    expect(index.findMostSpecificFragmentIdAt(0)).toBe("destination");
+  });
+
+  it("orders equal spans from the outer fragment to its nested fragment", () => {
+    const index = new FragmentRangeIndex(
+      {
+        text: "return;",
+        fragmentTextMappings: [
+          { fragmentId: "statement", ranges: [{ startOffset: 0, endOffset: 6 }] },
+          { fragmentId: "block", ranges: [{ startOffset: 0, endOffset: 6 }] },
+        ],
+        lineNumberMappings: [],
+      },
+      new Map([
+        ["block", 1],
+        ["statement", 2],
+      ]),
+    );
+
+    expect(index.rangesInDocumentOrder().map((range) => range.fragmentId)).toEqual([
+      "block",
+      "statement",
+    ]);
+  });
+
+  it("only enters text-mapped children inside the marked occurrence of a block", () => {
     const rangeIndex = new FragmentRangeIndex({
       text: "A B\nC D",
       fragmentTextMappings: [
@@ -15,34 +58,36 @@ describe("FragmentRangeIndex", () => {
           ],
         },
         { fragmentId: "overlapping", ranges: [{ startOffset: 0, endOffset: 2 }] },
+        { fragmentId: "second-child", ranges: [{ startOffset: 4, endOffset: 6 }] },
       ],
       lineNumberMappings: [{ fragmentId: "second-line", lineNumber: 2 }],
     });
     const firstOccurrence = { fragmentId: "block", startOffset: 0, endOffset: 2 };
     const secondOccurrence = { fragmentId: "block", startOffset: 4, endOffset: 6 };
-    const childFragmentIds = ["unmapped-child", "second-line"];
+    const childFragmentIds = ["unmapped-child", "second-child", "second-line"];
 
     expect(rangeIndex.resolveBlockFocusRange(firstOccurrence, childFragmentIds)).toEqual(
       firstOccurrence,
     );
     expect(rangeIndex.resolveBlockFocusRange(secondOccurrence, childFragmentIds)).toEqual({
-      fragmentId: "second-line",
+      fragmentId: "second-child",
       startOffset: 4,
       endOffset: 6,
     });
-    expect(rangeIndex.resolveBlockFocusRange(secondOccurrence, ["second-line"])).toEqual(
+    expect(rangeIndex.resolveBlockFocusRange(secondOccurrence, ["second-child"])).toEqual(
       secondOccurrence,
     );
   });
 
-  it("resolves a line-number-only fragment at the text on that line", () => {
+  it("keeps line-number references out of selectable text ranges", () => {
     const index = new FragmentRangeIndex({
       text: "first\nsecond",
       fragmentTextMappings: [],
       lineNumberMappings: [{ fragmentId: "line-target", lineNumber: 2 }],
     });
 
-    expect(index.findMostSpecificFragmentIdAt(7)).toBe("line-target");
+    expect(index.rangesInDocumentOrder()).toEqual([]);
+    expect(index.findMostSpecificFragmentIdAt(7)).toBeUndefined();
     expect(index.findMostSpecificFragmentIdAt(1)).toBeUndefined();
   });
 

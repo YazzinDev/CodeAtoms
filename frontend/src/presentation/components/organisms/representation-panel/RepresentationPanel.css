@@ -42,10 +42,10 @@
 }
 
 .representation-panel__content:has(
-    .representation-editor:not(.representation-editor--pointer-focused) .cm-content:focus
+    .representation-editor:not(.representation-editor--pointer-focused) .cm-editor:focus
   ):not(:has(.fragment-navigation-target))::after,
 .representation-panel__content:has(
-    .representation-tree-viewport:focus-visible:not([aria-activedescendant])
+    .representation-tree-viewport:focus-visible:not([data-focused-fragment])
   )::after {
   content: "";
   position: absolute;

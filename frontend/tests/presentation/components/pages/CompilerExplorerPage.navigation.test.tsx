@@ -35,7 +35,7 @@ vi.mock(
             <button
               key={fragment.id}
               aria-label={`Select ${fragment.id}`}
-              aria-pressed={props.selectedDirectFragmentIds.has(fragment.id)}
+              aria-pressed={props.selectedRelatedFragments.directFragmentIds.has(fragment.id)}
               onClick={(clickEvent) => {
                 clickEvent.stopPropagation();
                 props.onFragmentClick(fragment.id, props.representation.id);
@@ -167,9 +167,15 @@ describe("Machine fragment tab navigation", () => {
     },
   );
 
-  it.each([osFixtureFragments.callerHack, osFixtureFragments.callerBinary])(
-    "reopens the owning source tab and preserves the selected fragment %s",
-    (fragmentId) => {
+  it.each([
+    { fragmentId: osFixtureFragments.callerHack, announcement: "A. Direct match." },
+    {
+      fragmentId: osFixtureFragments.callerBinary,
+      announcement: "000000000000000. Direct match.",
+    },
+  ])(
+    "reopens the owning source tab and preserves the selected fragment $fragmentId",
+    ({ fragmentId, announcement }) => {
       // Arrange
       const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
       fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
@@ -188,10 +194,8 @@ describe("Machine fragment tab navigation", () => {
       expect(
         view.getByRole("button", { name: `Select ${fragmentId}` }).getAttribute("aria-pressed"),
       ).toBe("true");
-      const announcement = view.container.querySelector('main > [aria-live="polite"]');
-      expect(announcement?.textContent).toContain("selected.");
-      expect(announcement?.textContent).toContain("directly related");
-      expect(announcement?.textContent).toContain("contextually related");
+      const liveRegion = view.container.querySelector('main > [aria-live="polite"]');
+      expect(liveRegion?.textContent).toBe(announcement);
     },
   );
 

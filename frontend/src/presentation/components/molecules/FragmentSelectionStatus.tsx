@@ -1,39 +1,25 @@
-import { useMemo } from "react";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { GraphIndices } from "../../../domain/services/GraphIndices";
-import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
-import { describeSelectedFragment } from "../../model/fragmentRelationDescription";
+import { fallbackFragmentLabel } from "../../model/fragmentSpeechLabels";
 
 interface FragmentSelectionStatusProps {
   readonly selectedFragmentId: FragmentId | null;
-  readonly relatedFragments: RelatedFragments;
-  readonly graphIndices: GraphIndices;
+  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
 }
 
-/** Announces a confirmed selection and its related fragments. */
+/** Announces the fragment that becomes the reference for related matches. */
 export function FragmentSelectionStatus({
   selectedFragmentId,
-  relatedFragments,
-  graphIndices,
+  labelByFragmentId,
 }: FragmentSelectionStatusProps) {
-  const selectedDescription = useMemo(
-    () =>
-      selectedFragmentId === null ? "" : describeSelectedFragment(selectedFragmentId, graphIndices),
-    [selectedFragmentId, graphIndices],
-  );
-  const directCount =
-    selectedFragmentId === null
-      ? 0
-      : relatedFragments.directFragmentIds.size -
-        Number(relatedFragments.directFragmentIds.has(selectedFragmentId));
-  const contextualCount = relatedFragments.contextualFragmentIds.size;
-  const message =
+  const selectedDescription =
     selectedFragmentId === null
       ? ""
-      : `${selectedDescription} selected. ${directCount} directly related ${directCount === 1 ? "fragment" : "fragments"}. ${contextualCount} contextually related ${contextualCount === 1 ? "fragment" : "fragments"}.`;
+      : (labelByFragmentId.get(selectedFragmentId) ?? fallbackFragmentLabel);
   return (
     <div className="ui-accessible-text" aria-live="polite" aria-atomic="true">
-      {message}
+      {selectedDescription && (
+        <span key={selectedFragmentId}>{selectedDescription}. Direct match.</span>
+      )}
     </div>
   );
 }
