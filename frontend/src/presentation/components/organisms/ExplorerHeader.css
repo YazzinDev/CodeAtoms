@@ -44,6 +44,8 @@
   justify-content: flex-start;
 }
 
+.compiler-explorer__header[data-compact="false"]:has(.compiler-explorer__file-actions:not(:empty))
+  .compiler-explorer__brand::after,
 .compiler-explorer__controls:has(.compiler-explorer__compiler-settings)
   .compiler-explorer__toolbar-actions::before {
   content: "";
