@@ -67,7 +67,7 @@ describe("Project diagnostics dialogs", () => {
     expect(within(workbench).queryByText("Binary")).toBeNull();
   });
 
-  it("opens the mapping editor from a mapping error and keeps the current trace", async () => {
+  it("shows one action for repeated mapping errors and keeps the current trace when opening mappings", async () => {
     const repository: WorkspaceRepository = {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
@@ -77,7 +77,10 @@ describe("Project diagnostics dialogs", () => {
       vi.fn().mockResolvedValue(
         Response.json(
           {
-            diagnostics: [{ code: "INVALID_VM_HACK_MAPPING", message: "Invalid mapping for add." }],
+            diagnostics: [
+              { code: "INVALID_VM_HACK_MAPPING", message: "Invalid mapping for add." },
+              { code: "INVALID_VM_HACK_MAPPING", message: "Invalid mapping for sub." },
+            ],
           },
           { status: 422 },
         ),

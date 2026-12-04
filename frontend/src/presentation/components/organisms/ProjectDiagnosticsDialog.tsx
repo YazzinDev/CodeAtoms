@@ -7,11 +7,17 @@ import { SvgIcon } from "../atoms/SvgIcon";
 import { DialogTemplate } from "../templates/DialogTemplate";
 import "./ProjectDiagnosticsDialog.css";
 
+export interface ProjectDiagnosticsAction {
+  readonly id: string;
+  readonly label: string;
+  readonly onClick: () => void;
+}
+
 interface ProjectDiagnosticsDialogProps {
   readonly errorMessage: string | null;
   readonly diagnostics: readonly CompilationDiagnostic[];
   readonly warnings: readonly CompilationDiagnostic[];
-  readonly secondaryAction?: ReactNode;
+  readonly secondaryActions: readonly ProjectDiagnosticsAction[];
   readonly onDismiss: () => void;
 }
 
@@ -39,7 +45,7 @@ export function ProjectDiagnosticsDialog({
   errorMessage,
   diagnostics,
   warnings,
-  secondaryAction,
+  secondaryActions,
   onDismiss,
 }: ProjectDiagnosticsDialogProps) {
   const hasErrors = Boolean(errorMessage) || diagnostics.length > 0;
@@ -49,13 +55,18 @@ export function ProjectDiagnosticsDialog({
   }
   const severity = hasErrors ? "error" : "warning";
   const title = hasErrors ? "Compilation error" : "Compilation completed with warnings";
+  const secondaryButtons = secondaryActions.map(({ id, label, onClick }) => (
+    <Button key={id} onClick={onClick}>
+      {label}
+    </Button>
+  ));
 
   return (
     <DialogTemplate
       title={title}
       className={`project-diagnostics-dialog--${severity}`}
       onClose={onDismiss}
-      secondaryActions={secondaryAction}
+      secondaryActions={secondaryButtons.length > 0 ? secondaryButtons : undefined}
       actions={
         <form method="dialog">
           <Button

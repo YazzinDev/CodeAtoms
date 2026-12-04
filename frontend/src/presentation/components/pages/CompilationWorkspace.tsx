@@ -6,17 +6,20 @@ import { MappingWorkbench } from "../organisms/MappingWorkbench";
 import { useCompilationProject } from "../../hooks/useCompilationProject";
 import { CompilationControls } from "../organisms/CompilationControls";
 import { CompilationStatus } from "../molecules/CompilationStatus";
-import { Button } from "../atoms/Button";
-import { ProjectDiagnosticsDialog } from "../organisms/ProjectDiagnosticsDialog";
+import {
+  ProjectDiagnosticsDialog,
+  type ProjectDiagnosticsAction,
+} from "../organisms/ProjectDiagnosticsDialog";
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
 
-type CompilationDialogAction = "openMappings";
-
-const dialogActionByDiagnosticCode: ReadonlyMap<string, CompilationDialogAction> = new Map([
-  ["INVALID_VM_HACK_MAPPING", "openMappings"],
-  ["INCOMPLETE_VM_HACK_MAPPINGS", "openMappings"],
-]);
+const diagnosticDialogActions = [
+  {
+    id: "openMappings",
+    label: "Open mappings",
+    codes: ["INVALID_VM_HACK_MAPPING", "INCOMPLETE_VM_HACK_MAPPINGS"],
+  },
+] as const;
 
 /**
  * Connects source compilation and workspace restoration to the explorer.
@@ -28,9 +31,6 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
   const mappingBackButtonRef = useRef<HTMLButtonElement>(null);
   const mappingSettings = useVmHackMappings();
   const project = useCompilationProject(repository, mappingSettings.vmHackMappings);
-  const diagnosticDialogAction = [...project.diagnostics, ...project.warnings]
-    .map(({ code }) => dialogActionByDiagnosticCode.get(code))
-    .find((action) => action !== undefined);
 
   function openMappings(): void {
     setShowMappings(true);
@@ -53,6 +53,14 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
       setShowDeleteDialog(false);
     }
   }
+
+  const actionHandlers = { openMappings: openMappingsFromDiagnostics };
+  const reportedCodes = new Set(
+    [...project.diagnostics, ...project.warnings].map(({ code }) => code),
+  );
+  const secondaryActions: readonly ProjectDiagnosticsAction[] = diagnosticDialogActions
+    .filter(({ codes }) => codes.some((code) => reportedCodes.has(code)))
+    .map(({ id, label }) => ({ id, label, onClick: actionHandlers[id] }));
 
   return (
     <>
@@ -103,11 +111,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
         errorMessage={project.errorMessage}
         diagnostics={project.diagnostics}
         warnings={project.warnings}
-        secondaryAction={
-          diagnosticDialogAction === "openMappings" ? (
-            <Button onClick={openMappingsFromDiagnostics}>Open mappings</Button>
-          ) : undefined
-        }
+        secondaryActions={secondaryActions}
         onDismiss={project.dismissCompilationMessages}
       />
       {showDeleteDialog && (
