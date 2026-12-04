@@ -32,6 +32,7 @@
 
 .compiler-explorer__legend-box--removed {
   background-color: #fecaca;
+  background-image: var(--code-removed-pattern);
   border: 1px solid #ef4444;
 }
 

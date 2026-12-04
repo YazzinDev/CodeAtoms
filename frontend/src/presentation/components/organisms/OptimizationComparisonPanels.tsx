@@ -54,27 +54,33 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
     scopedComparisonGraphIndices,
     comparisonSelection.previewFragmentId,
   );
+  // Text comparisons precede trees while each kind keeps its before/after order.
   const comparisonPanels = useMemo(
-    () => [
-      ...optimizationComparison.beforeRepresentations.map((representation) => ({
-        representation,
-        value: `before:${representation.id}`,
-        label: `${representation.displayName} before`,
-        optimizationChangeHighlight: {
-          changedFragmentIds: optimizationComparison.beforeFragments,
-          className: "optimization-change--before",
-        },
-      })),
-      ...optimizationComparison.afterRepresentations.map((representation) => ({
-        representation,
-        value: `after:${representation.id}`,
-        label: `${representation.displayName} after`,
-        optimizationChangeHighlight: {
-          changedFragmentIds: optimizationComparison.afterFragments,
-          className: "optimization-change--after",
-        },
-      })),
-    ],
+    () =>
+      [
+        ...optimizationComparison.beforeRepresentations.map((representation) => ({
+          representation,
+          value: `before:${representation.id}`,
+          label: `${representation.displayName} before`,
+          optimizationChangeHighlight: {
+            changedFragmentIds: optimizationComparison.beforeFragments,
+            className: "optimization-change--before",
+          },
+        })),
+        ...optimizationComparison.afterRepresentations.map((representation) => ({
+          representation,
+          value: `after:${representation.id}`,
+          label: `${representation.displayName} after`,
+          optimizationChangeHighlight: {
+            changedFragmentIds: optimizationComparison.afterFragments,
+            className: "optimization-change--after",
+          },
+        })),
+      ].sort(
+        (firstPanel, secondPanel) =>
+          Number("root" in firstPanel.representation.content) -
+          Number("root" in secondPanel.representation.content),
+      ),
     [optimizationComparison],
   );
   return (

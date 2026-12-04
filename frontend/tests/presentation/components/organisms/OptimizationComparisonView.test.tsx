@@ -110,8 +110,8 @@ describe("Optimization comparison view", () => {
     ).toEqual([
       "Optimizations",
       "JACK_0 before",
-      "AST_0 before",
       "VM_0 before",
+      "AST_0 before",
       "OPTIMIZED_AST_0 after",
     ]);
   });
@@ -173,8 +173,8 @@ describe("Optimization comparison view", () => {
     ).toEqual([
       "Optimizations",
       "Jack before",
-      "AST before",
       "Optimized Jack after",
+      "AST before",
       "Optimized AST after",
     ]);
     const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));

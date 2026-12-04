@@ -1,6 +1,7 @@
 /* Changed fragments use the same before/after colors in text and AST views. */
 .optimization-comparison__panels .optimization-change--before {
   background-color: var(--code-removed);
+  background-image: var(--code-removed-pattern);
 }
 
 .optimization-comparison__panels .optimization-change--after {
