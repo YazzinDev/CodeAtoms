@@ -54,6 +54,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   } = props.selectedRelatedFragments;
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const revealFocusedRow = useRef(false);
+  const [isPointerFocused, setIsPointerFocused] = useState(false);
   const [focusedFragmentId, setFocusedFragmentId] = useState<FragmentId | null>(null);
   const [navigationAnnouncement, setNavigationAnnouncement] = useState<{
     readonly fragmentId: FragmentId;
@@ -182,6 +183,23 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     focusTreeRow(markedRow.node.children.length > 1 ? markedRowIndex + 1 : markedRowIndex);
   };
 
+  function showKeyboardFocus(event: KeyboardEvent<HTMLDivElement>): void {
+    const isTreeNavigationKey =
+      !event.altKey && ["ArrowUp", "ArrowDown", "Enter", " "].includes(event.key);
+    const isViewportScrollKey = event.key === "PageUp" || event.key === "PageDown";
+
+    // Only keys that navigate, select or scroll in the tree show its keyboard focus.
+    if (
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      (!isTreeNavigationKey && !isViewportScrollKey)
+    ) {
+      return;
+    }
+    setIsPointerFocused(false);
+  }
+
   const handleTreeKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
       return;
@@ -234,11 +252,15 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
         tabIndex={0}
         aria-label={props.title ?? "Abstract Syntax Tree"}
         data-keyboard-navigation={props.keyboardPreviewFragmentId !== null || undefined}
+        data-pointer-focused={isPointerFocused || undefined}
+        onPointerDown={() => setIsPointerFocused(true)}
         onFocus={handleTreeFocus}
         onBlur={() => {
+          setIsPointerFocused(false);
           setNavigationAnnouncement(null);
           props.onFragmentKeyboardPreview(null);
         }}
+        onKeyDownCapture={showKeyboardFocus}
         onKeyDown={handleTreeKeyDown}
       >
         {/* The live region owns node announcements for this visual tree. */}

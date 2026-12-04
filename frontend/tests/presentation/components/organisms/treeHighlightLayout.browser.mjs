@@ -70,6 +70,14 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     await page.locator(".fragment-navigation-target").first().waitFor();
   }
 
+  async function mountWorkbench(root) {
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tree-highlight-test`);
+    await page.evaluate(
+      async ({ modulePath, root: rootNode }) => (await import(modulePath)).mountWorkbench(rootNode),
+      { modulePath: fixtureModule, root },
+    );
+  }
+
   async function confirmKeyboardSelection(fragmentId) {
     assert.equal(
       await page
@@ -258,11 +266,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
       node("block", "If", [node("statement", "Let x = 1")]),
       node("return", "Return"),
     ]);
-    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tree-highlight-test`);
-    await page.evaluate(
-      async ({ modulePath, root: rootNode }) => (await import(modulePath)).mountWorkbench(rootNode),
-      { modulePath: fixtureModule, root },
-    );
+    await mountWorkbench(root);
     const explorer = page.getByRole("application", { name: "AST", exact: true });
     await explorer.waitFor();
     for (const viewer of [
@@ -301,6 +305,53 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
       await page.locator(".optimization-comparison__panels .fragment-navigation-target").count(),
       0,
     );
+  });
+
+  it("clears a clicked AST operator and its optimized AST context with Escape", async () => {
+    await mountWorkbench(node("root", "Class Main", [node("operator", "Operator Add")]));
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    const optimizedAst = page.getByRole("application", { name: "Optimized AST", exact: true });
+    const selection = ast.locator(".tree-highlight-layer--direct .tree-highlight-layer__region");
+    const context = optimizedAst.locator(
+      ".tree-highlight-layer--contextual .tree-highlight-layer__region",
+    );
+    await ast.getByText("Operator Add", { exact: true }).click();
+    await selection.waitFor();
+    await context.waitFor();
+
+    await page.keyboard.press("Escape");
+
+    await selection.waitFor({ state: "detached" });
+    await context.waitFor({ state: "detached" });
+    assert.equal(await page.locator('main > [aria-live="polite"]').textContent(), "");
+  });
+
+  it("shows the AST panel focus after Escape only when the tree was used with the keyboard", async () => {
+    await mountWorkbench(node("root", "Class Main", [node("operator", "Operator Add")]));
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    const selection = ast.locator(".tree-highlight-layer--direct .tree-highlight-layer__region");
+    const focusBorderStyle = () =>
+      ast.evaluate(
+        (tree) =>
+          getComputedStyle(tree.closest(".representation-panel__content"), "::after")
+            .borderTopStyle,
+      );
+
+    await ast.getByText("Operator Add", { exact: true }).click();
+    await selection.waitFor();
+    await page.keyboard.press("Escape");
+    await selection.waitFor({ state: "detached" });
+
+    assert.equal(await focusBorderStyle(), "none");
+    assert.equal(await ast.evaluate((tree) => tree === document.activeElement), true);
+
+    await page.keyboard.press("ArrowUp");
+    await page.keyboard.press("Space");
+    await selection.waitFor();
+    await page.keyboard.press("Escape");
+    await selection.waitFor({ state: "detached" });
+
+    assert.equal(await focusBorderStyle(), "solid");
   });
 
   it("keeps subtree keyboard geometry stable while its widest row is virtualized", async () => {

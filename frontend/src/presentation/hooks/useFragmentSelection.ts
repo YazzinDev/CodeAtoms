@@ -117,27 +117,47 @@ export function useFragmentSelection(
     setKeyboardPreviewFragmentId(null);
   }
 
-  /**
-   * Clears the selection when a click reaches the document.
-   * Valid fragment clicks stop event propagation before reaching this.
-   */
   useEffect(() => {
-    const clearFragmentSelectionOnDocumentClick = (): void => {
+    function clearFragmentSelection(): void {
       setSelectedFragmentId(null);
       setOriginRepresentationId(null);
       setHoveredFragmentId(null);
       setKeyboardPreviewFragmentId(null);
-    };
+    }
+
+    function handleEscape(keyboardEvent: KeyboardEvent): void {
+      // Menus and editors can handle Escape before it reaches the document.
+      if (
+        keyboardEvent.key !== "Escape" ||
+        keyboardEvent.defaultPrevented ||
+        keyboardEvent.isComposing ||
+        keyboardEvent.repeat ||
+        keyboardEvent.altKey ||
+        keyboardEvent.ctrlKey ||
+        keyboardEvent.metaKey ||
+        keyboardEvent.shiftKey
+      ) {
+        return;
+      }
+      // Native dialogs close through the browser's default Escape action.
+      if (document.querySelector("dialog[open]")) {
+        return;
+      }
+      clearFragmentSelection();
+    }
 
     // Hidden comparisons start with a fresh selection when they are shown again.
     if (!isViewVisible) {
-      clearFragmentSelectionOnDocumentClick();
+      clearFragmentSelection();
       return;
     }
-    document.addEventListener("click", clearFragmentSelectionOnDocumentClick);
+    // Clicks on fragments stop propagation before reaching the document.
+    document.addEventListener("click", clearFragmentSelection);
+    document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener("click", clearFragmentSelectionOnDocumentClick);
+      document.removeEventListener("click", clearFragmentSelection);
+      document.removeEventListener("keydown", handleEscape);
     };
   }, [isViewVisible]);
 

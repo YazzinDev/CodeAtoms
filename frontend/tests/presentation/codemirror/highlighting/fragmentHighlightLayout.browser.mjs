@@ -157,6 +157,27 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     closeTo(boxes[1].x, textBounds[1].left - 3);
   });
 
+  it("keeps the selection while Escape closes a dialog and clears it on the next press", async () => {
+    await mountKeyboard("return;", [["return", ["return;"]]], "jack");
+    await confirmKeyboardSelection("return");
+    const viewer = page.getByRole("application", { name: "Code" });
+    await page.evaluate(() => {
+      const dialog = document.createElement("dialog");
+      dialog.textContent = "Compilation warning";
+      document.body.append(dialog);
+      dialog.showModal();
+    });
+
+    await page.keyboard.press("Escape");
+    await page.locator("dialog[open]").waitFor({ state: "detached" });
+    assert.equal(await page.locator(markerSelector).count(), 1);
+
+    await page.keyboard.press("Escape");
+    await page.locator(markerSelector).waitFor({ state: "detached" });
+    await page.locator(navigationSelector).waitFor({ state: "detached" });
+    assert.equal(await viewer.evaluate((element) => element === document.activeElement), true);
+  });
+
   it("outlines only the previewed VM return while its enclosing instructions are context", async () => {
     const instructions = "push constant 15\nreturn";
     const text = `function OptimizationDemo.value 0\n${instructions}`;

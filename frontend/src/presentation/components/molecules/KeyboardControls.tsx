@@ -30,6 +30,10 @@ export function KeyboardControls() {
         </span>
       </span>
       <span className="keyboard-controls__item">
+        <kbd className="keyboard-controls__key keyboard-controls__key--text">Esc</kbd>
+        <span>Clear selection</span>
+      </span>
+      <span className="keyboard-controls__item">
         <kbd className="keyboard-controls__key keyboard-controls__key--text">Alt</kbd>
         <span>+</span>
         <kbd className="keyboard-controls__key keyboard-controls__key--text">PgUp</kbd>
