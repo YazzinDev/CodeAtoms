@@ -1,5 +1,9 @@
 /* Footer Bottom Dock */
 .compiler-explorer__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
   padding: 8px 20px;
   background-color: var(--ui-surface);
   border-top: 1px solid var(--ui-border);
@@ -8,89 +12,8 @@
   color: var(--ui-text-muted);
 }
 
-.compiler-explorer__footer-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.compiler-explorer__footer-toggle.ui-icon-button {
-  display: none;
-}
-
-@media (max-width: 900px) {
-  .compiler-explorer__footer-content {
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-}
-
-@media (max-height: 480px) {
+@media (max-width: 900px), (max-height: 480px) {
   .compiler-explorer__footer {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    bottom: 8px;
-    z-index: 110;
-    padding: 0;
-    border: 0;
-    background: transparent;
-  }
-
-  .compiler-explorer__footer-toggle.ui-icon-button {
-    position: absolute;
-    right: 12px;
-    bottom: calc(100% - 1px);
-    z-index: 1;
-    display: inline-flex;
-    width: 36px;
-    height: 36px;
-    border-radius: var(--ui-radius);
-    background: var(--ui-surface);
-  }
-
-  .compiler-explorer__footer-arrow {
-    transform: rotate(180deg);
-  }
-
-  .compiler-explorer__footer:has([data-expanded="true"]) .compiler-explorer__footer-toggle {
-    border-bottom: 0;
-    border-radius: var(--ui-radius) var(--ui-radius) 0 0;
-  }
-
-  .compiler-explorer__footer:has([data-expanded="true"]) .compiler-explorer__footer-arrow {
-    transform: none;
-  }
-
-  .compiler-explorer__footer-content {
-    box-sizing: border-box;
-    width: 100%;
-    max-height: min(60vh, 400px);
-    overflow: auto;
-    padding: 12px;
-    border: 1px solid var(--ui-border);
-    border-radius: var(--ui-radius);
-    background: var(--ui-surface);
-    box-shadow: var(--ui-shadow);
-  }
-
-  .compiler-explorer__footer-content[data-expanded="false"] {
     display: none;
-  }
-
-  .compiler-explorer__footer-content .compiler-explorer__legend {
-    flex-wrap: wrap;
-  }
-
-  .compiler-explorer__footer-content .keyboard-controls {
-    justify-content: flex-start;
-    max-width: 100%;
-    margin-left: 0;
-  }
-
-  .compiler-explorer__footer-content .keyboard-controls__item {
-    flex-wrap: wrap;
-    white-space: normal;
   }
 }
