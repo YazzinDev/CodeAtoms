@@ -38,6 +38,7 @@ function highlights(overrides: Partial<FragmentHighlights> = {}): FragmentHighli
     selectedContextualFragmentIds: new Set(),
     previewDirectFragmentIds: new Set(),
     previewContextualFragmentIds: new Set(),
+    keyboardPreviewFragmentId: null,
     ...overrides,
   };
 }
@@ -272,7 +273,7 @@ describe("fragmentHighlightExtension", () => {
     expect(ranges).toEqual(expected);
   });
 
-  it("draws selection above previews and all highlight layers behind text", () => {
+  it("draws highlights behind text and keyboard outlines above them", () => {
     // Arrange
     const editor = createHighlightEditor();
     const view = new codemirrorView.EditorView({ state: editor.state });
@@ -284,9 +285,11 @@ describe("fragmentHighlightExtension", () => {
       const previewContext = view.scrollDOM.querySelector<HTMLElement>(
         ".fragment-preview-contextual-layer",
       )!;
+      const navigation = view.scrollDOM.querySelector<HTMLElement>(".fragment-navigation-layer")!;
 
       // Assert
       expect(Number(selection.style.zIndex)).toBeLessThan(0);
+      expect(Number(navigation.style.zIndex)).toBeGreaterThan(0);
       expect(Number(selection.style.zIndex)).toBeGreaterThan(Number(context.style.zIndex));
       expect(Number(context.style.zIndex)).toBeGreaterThan(Number(preview.style.zIndex));
       expect(Number(preview.style.zIndex)).toBeGreaterThan(Number(previewContext.style.zIndex));

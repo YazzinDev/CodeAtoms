@@ -216,6 +216,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
         selectedContextualFragmentIds: new Set(),
         previewDirectFragmentIds: new Set(),
         previewContextualFragmentIds: new Set(),
+        keyboardPreviewFragmentId: null,
       }),
     }).state;
     expect(

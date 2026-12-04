@@ -17,6 +17,7 @@ interface TreeHighlightLayerProps {
     | "contextual"
     | "preview-direct"
     | "preview-contextual"
+    | "navigation"
     | "optimization-change";
   readonly optimizationChangeClassName?: string;
   readonly renderedTreeRowRange: TreeRowRange;
@@ -26,8 +27,15 @@ interface TreeHighlightLayerProps {
 
 const HORIZONTAL_PADDING_PX = 3;
 
-/** Draws connected AST ranges behind the rows without changing their hit targets. */
+/** Draws connected AST regions for highlights and keyboard outlines without changing hit targets. */
 export function TreeHighlightLayer(props: TreeHighlightLayerProps) {
+  const regionClassName = [
+    "tree-highlight-layer__region",
+    props.highlightKind === "navigation" ? "fragment-navigation-target" : "",
+    props.optimizationChangeClassName,
+  ]
+    .filter(Boolean)
+    .join(" ");
   const highlightRegions = useMemo(() => {
     const highlightRowRanges = collectTreeHighlightRowRanges(
       props.subtreeRowRangesByFragmentId,
@@ -59,7 +67,7 @@ export function TreeHighlightLayer(props: TreeHighlightLayerProps) {
       {visibleHighlightRegions.map((region) => (
         <div
           key={region.startRowIndex}
-          className={`tree-highlight-layer__region ${props.optimizationChangeClassName ?? ""}`.trim()}
+          className={regionClassName}
           // Full region bounds stay stable when some of the rows scroll out of view.
           style={{
             top: region.startRowIndex * TREE_ROW_HEIGHT_PX,

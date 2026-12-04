@@ -6,6 +6,7 @@ import { TreeRepresentationViewer } from "../../../../src/presentation/component
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
 import { AstFragmentType } from "../../../../src/domain/model/fragment/AstFragmentType";
 import { renderStatic } from "../../support/renderStatic";
+import * as treeLayout from "../../../../src/presentation/hooks/useTreeHighlightLayout";
 
 type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
 
@@ -31,6 +32,7 @@ function treeProps(overrides: Partial<TreeProps> = {}): TreeProps {
     },
     previewDirectFragmentIds: new Set(),
     previewContextualFragmentIds: new Set(),
+    keyboardPreviewFragmentId: null,
     onFragmentKeyboardPreview: vi.fn(),
     ...overrides,
   };
@@ -75,6 +77,44 @@ afterEach(() => {
 });
 
 describe("Tree representation", () => {
+  it("outlines the navigated subtree independently of the broader selection preview", () => {
+    vi.spyOn(treeLayout, "useTreeHighlightLayout").mockReturnValue(() => ({ left: 20, right: 80 }));
+    const props = treeProps({
+      previewDirectFragmentIds: new Set(["parent"]),
+      keyboardPreviewFragmentId: "child",
+    });
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+
+    expectHighlightRows(view.container, "navigation", [{ startRow: 1, rowCount: 1 }]);
+    const outline = view.container.querySelector<HTMLElement>(".fragment-navigation-target")!;
+    expect(outline.style.left).toBe("17px");
+    expect(outline.style.width).toBe("66px");
+
+    const mousePreview = renderStatic(
+      createElement(TreeRepresentationViewer, { ...props, keyboardPreviewFragmentId: null }),
+    );
+    expect(mousePreview.container.querySelector(".fragment-navigation-target")).toBeNull();
+    expectHighlightRows(mousePreview.container, "preview-direct", [{ startRow: 0, rowCount: 3 }]);
+  });
+
+  it("outlines the direct target while its enclosing subtree keeps the context style", () => {
+    vi.spyOn(treeLayout, "useTreeHighlightLayout").mockReturnValue(() => ({ left: 20, right: 80 }));
+    const view = renderStatic(
+      createElement(
+        TreeRepresentationViewer,
+        treeProps({
+          previewDirectFragmentIds: new Set(["child"]),
+          previewContextualFragmentIds: new Set(["parent"]),
+          keyboardPreviewFragmentId: "child",
+        }),
+      ),
+    );
+
+    expectHighlightRows(view.container, "navigation", [{ startRow: 1, rowCount: 1 }]);
+    expectHighlightRows(view.container, "preview-contextual", [{ startRow: 0, rowCount: 3 }]);
+    expect(view.container.querySelectorAll(".fragment-navigation-target")).toHaveLength(1);
+  });
+
   it("displays the complete AST labels", () => {
     const labels = [
       { id: "method", label: "Method UPPER.RUN", type: AstFragmentType.SUBROUTINE_NODE },

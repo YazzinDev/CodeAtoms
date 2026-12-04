@@ -262,6 +262,9 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                           previewContextualFragmentIds={
                             hidden ? NO_FRAGMENTS : previewRelatedFragments.contextualFragmentIds
                           }
+                          keyboardPreviewFragmentId={
+                            hidden ? null : fragmentSelection.keyboardPreviewFragmentId
+                          }
                           hoveredFragmentId={hidden ? null : fragmentSelection.hoveredFragmentId}
                           originRepresentationId={
                             hidden ? null : fragmentSelection.originRepresentationId

@@ -105,6 +105,9 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
             selectedRelatedFragments={scopedComparisonRelatedFragments}
             previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
             previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
+            keyboardPreviewFragmentId={
+              hidden ? null : comparisonSelection.keyboardPreviewFragmentId
+            }
             hoveredFragmentId={comparisonSelection.hoveredFragmentId}
             originRepresentationId={comparisonSelection.originRepresentationId}
             onFragmentClick={comparisonSelection.onFragmentClick}

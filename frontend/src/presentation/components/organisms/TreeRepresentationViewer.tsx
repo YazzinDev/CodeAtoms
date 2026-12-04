@@ -33,6 +33,7 @@ interface TreeRepresentationViewerProps {
   readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly fragmentById?: ReadonlyMap<FragmentId, Fragment>;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly isSelectionOrigin?: boolean;
@@ -81,6 +82,11 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   const measureTreeRow = useTreeHighlightLayout(scrollContainerRef);
   const focusedRowIndex = projectedTreeRows.findIndex(
     (treeRow) => treeRow.node.fragmentId === focusedFragmentId,
+  );
+  const navigationFragmentIds = useMemo(
+    () =>
+      new Set(props.keyboardPreviewFragmentId === null ? [] : [props.keyboardPreviewFragmentId]),
+    [props.keyboardPreviewFragmentId],
   );
 
   const rowVirtualizer = useVirtualizer({
@@ -227,11 +233,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
         role="application"
         tabIndex={0}
         aria-label={props.title ?? "Abstract Syntax Tree"}
-        data-focused-fragment={
-          virtualTreeRows.some((treeRow) => treeRow.index === focusedRowIndex)
-            ? focusedFragmentId
-            : undefined
-        }
+        data-keyboard-navigation={props.keyboardPreviewFragmentId !== null || undefined}
         onFocus={handleTreeFocus}
         onBlur={() => {
           setNavigationAnnouncement(null);
@@ -277,6 +279,13 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
             highlightedFragmentIds={selectedContextualFragmentIds}
             highlightKind="contextual"
           />
+          {props.keyboardPreviewFragmentId !== null && measureTreeRow !== null && (
+            <TreeHighlightLayer
+              {...highlightLayout}
+              highlightedFragmentIds={navigationFragmentIds}
+              highlightKind="navigation"
+            />
+          )}
           {virtualTreeRows.map((virtualTreeRow) => {
             const projectedTreeRow: ProjectedTreeNode = projectedTreeRows[virtualTreeRow.index];
 

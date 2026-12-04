@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import { FragmentRangeIndex } from "../../../../src/presentation/codemirror/content/FragmentRangeIndex";
 import { EditorState } from "@codemirror/state";
-import { Decoration, EditorView, RectangleMarker } from "@codemirror/view";
-import { waitFor } from "@testing-library/react";
+import { Decoration, EditorView } from "@codemirror/view";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   fragmentKeyboardNavigation,
@@ -36,8 +35,6 @@ afterEach(() => {
   editorView?.destroy();
   document.body.replaceChildren();
   vi.restoreAllMocks();
-  Reflect.deleteProperty(Range.prototype, "getClientRects");
-  Reflect.deleteProperty(Range.prototype, "getBoundingClientRect");
 });
 
 function createEditor(
@@ -96,14 +93,6 @@ function createEditor(
     );
   };
   return { onFragmentClick, onFragmentKeyboardPreview, sendKey };
-}
-
-function stubTextGeometry() {
-  Object.defineProperty(Range.prototype, "getClientRects", { configurable: true, value: () => [] });
-  Object.defineProperty(Range.prototype, "getBoundingClientRect", {
-    configurable: true,
-    value: () => new DOMRect(),
-  });
 }
 
 function markFragments(directFragmentIds: string[], contextualFragmentIds: string[]) {
@@ -353,62 +342,6 @@ describe("fragment keyboard navigation", () => {
     sendKey("ArrowRight");
     expect(announcement.textContent).toBe("x. Related context.");
     expect(editorView!.state.selection.main.head).toBe(0);
-  });
-
-  it("outlines the complete active range in one box and removes it on pointer use", async () => {
-    stubTextGeometry();
-    const measureRange = vi
-      .spyOn(RectangleMarker, "forRange")
-      .mockReturnValue([
-        new RectangleMarker("fragment-navigation-target", 30, 20, 50, 20),
-        new RectangleMarker("fragment-navigation-target", 10, 40, 80, 20),
-      ]);
-    const { onFragmentKeyboardPreview, sendKey } = createEditor();
-    sendKey("ArrowRight");
-    sendKey("ArrowRight");
-    sendKey("ArrowRight");
-    await waitFor(() => {
-      expect(measureRange).toHaveBeenLastCalledWith(
-        editorView,
-        "fragment-navigation-target",
-        expect.objectContaining({ from: 2, to: 4 }),
-      );
-      const target = editorView!.dom.querySelector<HTMLElement>(".fragment-navigation-target");
-      expect(target?.style.left).toBe("10px");
-      expect(target?.style.top).toBe("20px");
-      expect(target?.style.width).toBe("80px");
-      expect(target?.style.height).toBe("40px");
-      expect(editorView!.dom.querySelectorAll(".fragment-navigation-target")).toHaveLength(1);
-    });
-    editorView!.contentDOM.dispatchEvent(new MouseEvent("mousemove", { bubbles: true }));
-    await waitFor(() =>
-      expect(editorView!.dom.querySelector(".fragment-navigation-target")).toBeNull(),
-    );
-    expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith(null);
-  });
-
-  it("measures multiline fragments by their text, without extending lines to the viewport edge", async () => {
-    stubTextGeometry();
-    const measureRange = vi
-      .spyOn(RectangleMarker, "forRange")
-      .mockReturnValue([new RectangleMarker("fragment-navigation-target", 10, 20, 50, 20)]);
-    const { sendKey } = createEditor({
-      text: "abc\ndefg\nz",
-      lineNumberMappings: [],
-      fragmentTextMappings: [
-        { fragmentId: "multiline", ranges: [{ startOffset: 0, endOffset: 9 }] },
-      ],
-    });
-    sendKey("ArrowRight");
-    await waitFor(() => {
-      expect(measureRange.mock.calls.map(([, , range]) => [range.from, range.to])).toEqual(
-        expect.arrayContaining([
-          [0, 3],
-          [4, 8],
-          [9, 10],
-        ]),
-      );
-    });
   });
 
   it("previews the same fragment that Space selects and clears preview on blur", () => {

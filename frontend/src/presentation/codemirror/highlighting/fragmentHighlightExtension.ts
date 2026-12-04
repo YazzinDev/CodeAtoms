@@ -36,6 +36,7 @@ export interface FragmentHighlights {
   readonly selectedContextualFragmentIds: ReadonlySet<FragmentId>;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly hoveredFragmentId?: FragmentId | null;
 }
 
@@ -44,6 +45,7 @@ type HighlightState = Readonly<{
   selectedContextualBoxes: readonly FragmentHighlightBox[];
   previewDirectBoxes: readonly FragmentHighlightBox[];
   previewContextualBoxes: readonly FragmentHighlightBox[];
+  navigationBoxes: readonly FragmentHighlightBox[];
   hoverLinkDecorations: DecorationSet;
   lineNumberHighlights: RangeSet<GutterMarker>;
 }>;
@@ -66,7 +68,10 @@ const commentRangesByDocument = new WeakMap<
   { language: Language; ranges: CommentRangesByLine }
 >();
 
-type HighlightBoxKey = keyof Omit<HighlightState, "hoverLinkDecorations" | "lineNumberHighlights">;
+type HighlightBoxKey = keyof Omit<
+  HighlightState,
+  "hoverLinkDecorations" | "lineNumberHighlights" | "navigationBoxes"
+>;
 
 /** Maps each highlight layer to its CSS class. Order = draw priority (earlier = on top). */
 const LAYER_CONFIG: readonly {
@@ -84,6 +89,7 @@ const EMPTY_HIGHLIGHT_STATE: HighlightState = {
   selectedContextualBoxes: [],
   previewDirectBoxes: [],
   previewContextualBoxes: [],
+  navigationBoxes: [],
   hoverLinkDecorations: Decoration.none,
   lineNumberHighlights: RangeSet.empty,
 };
@@ -96,6 +102,7 @@ export const setFragmentHighlights: StateEffectType<FragmentHighlights> =
 /**
  * Highlights selected and previewed text and line numbers, and decorates hovered text.
  * Selection layers draw above preview layers, all behind text.
+ * Keyboard outlines use the navigated fragment's own text ranges.
  * Recreate when the representation's content changes.
  *
  * Returns a StateField, which is itself an Extension. It bundles
@@ -133,6 +140,7 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
         ...LAYER_CONFIG.map(({ boxKey, className }) =>
           createHighlightLayer(highlightState, boxKey, className),
         ),
+        createNavigationLayer(highlightState),
 
         EditorView.decorations.from(
           highlightState,
@@ -209,7 +217,7 @@ function readCommentRangesByLine(state: EditorState): CommentRangesByLine {
 
 // --- State Resolution ---
 
-/** Resolves the selected fragment IDs to text highlights, line numbers and hover links. */
+/** Builds highlight and navigation boxes, line numbers and hover decorations from fragment IDs. */
 function buildHighlightState(
   rangesByFragmentId: FragmentRanges,
   fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>,
@@ -218,7 +226,7 @@ function buildHighlightState(
 ): HighlightState {
   const documentText = editorState.doc;
   const boxesForFragments = (
-    fragmentIds: ReadonlySet<FragmentId>,
+    fragmentIds: Iterable<FragmentId>,
   ): readonly FragmentHighlightBox[] => {
     const collectedRanges = [...fragmentIds].flatMap(
       (fragmentId) => rangesByFragmentId.get(fragmentId) ?? [],
@@ -234,18 +242,30 @@ function buildHighlightState(
     // and only a trailing comment falls outside the selection.
     return buildFragmentHighlightBoxes(documentText, ranges, readCommentRangesByLine(editorState));
   };
-  // Check whether the hovered fragment belongs to this representation.
+  // Keyboard navigation and pointer hover decorate the current fragment's own text.
   // Because fragment IDs are specific to each representation, other panels
   // find no entry in their lookup map and receive an empty range list.
-  const hoveredCharacterRanges: readonly SelectionRange[] = highlights.hoveredFragmentId
-    ? (rangesByFragmentId.get(highlights.hoveredFragmentId) ?? [])
+  const hoveredFragmentId = highlights.keyboardPreviewFragmentId ?? highlights.hoveredFragmentId;
+  const hoveredCharacterRanges: readonly SelectionRange[] = hoveredFragmentId
+    ? (rangesByFragmentId.get(hoveredFragmentId) ?? [])
     : [];
 
   return {
-    selectedDirectBoxes: boxesForFragments(highlights.selectedDirectFragmentIds),
-    selectedContextualBoxes: boxesForFragments(highlights.selectedContextualFragmentIds),
-    previewDirectBoxes: boxesForFragments(highlights.previewDirectFragmentIds),
-    previewContextualBoxes: boxesForFragments(highlights.previewContextualFragmentIds),
+    selectedDirectBoxes: boxesForFragments(
+      highlights.selectedDirectFragmentIds,
+    ),
+    selectedContextualBoxes: boxesForFragments(
+      highlights.selectedContextualFragmentIds,
+    ),
+    previewDirectBoxes: boxesForFragments(
+      highlights.previewDirectFragmentIds,
+    ),
+    previewContextualBoxes: boxesForFragments(
+      highlights.previewContextualFragmentIds,
+    ),
+    navigationBoxes: boxesForFragments(
+      highlights.keyboardPreviewFragmentId === null ? [] : [highlights.keyboardPreviewFragmentId],
+    ),
     hoverLinkDecorations: buildHoverLinkDecorations(hoveredCharacterRanges, editorState),
     lineNumberHighlights: buildLineNumberHighlights(
       fragmentLineNumberMapping,
@@ -367,6 +387,27 @@ function buildLineNumberHighlights(
 }
 
 // --- Layer Rendering ---
+
+/** Draws the navigated fragment with the same box measurements as fragment highlights. */
+function createNavigationLayer(highlightState: StateField<HighlightState>): Extension {
+  return layer({
+    above: true,
+    class: "fragment-navigation-layer",
+    update: (update: ViewUpdate): boolean => {
+      const previous = update.startState.field(highlightState);
+      const current = update.state.field(highlightState);
+      return update.viewportChanged || previous.navigationBoxes !== current.navigationBoxes;
+    },
+    markers(view) {
+      const current = view.state.field(highlightState);
+      return drawFragmentHighlightBoxes(
+        view,
+        "fragment-navigation-target",
+        current.navigationBoxes,
+      );
+    },
+  });
+}
 
 /** Creates a behind-text layer for one highlight style. */
 function createHighlightLayer(

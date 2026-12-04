@@ -44,8 +44,8 @@
 .representation-panel__content:has(
     .representation-editor:not(.representation-editor--pointer-focused) .cm-editor:focus
   ):not(:has(.fragment-navigation-target))::after,
-.representation-panel__content:has(
-    .representation-tree-viewport:focus-visible:not([data-focused-fragment])
+.representation-panel__content:has(.representation-tree-viewport:focus-visible):not(
+    :has(.fragment-navigation-target)
   )::after {
   content: "";
   position: absolute;

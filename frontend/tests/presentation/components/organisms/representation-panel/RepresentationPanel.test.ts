@@ -49,6 +49,7 @@ function panelProps(
     selectedRelatedFragments: { directFragmentIds: new Set(), contextualFragmentIds: new Set() },
     previewDirectFragmentIds: new Set(),
     previewContextualFragmentIds: new Set(),
+    keyboardPreviewFragmentId: null,
     onFragmentClick: vi.fn(),
     onFragmentHover: vi.fn(),
     onFragmentKeyboardPreview: vi.fn(),

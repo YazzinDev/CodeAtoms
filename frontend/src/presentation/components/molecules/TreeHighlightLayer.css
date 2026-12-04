@@ -47,3 +47,12 @@
 .tree-highlight-layer--contextual .tree-highlight-layer__region {
   border: 2px dashed var(--code-context);
 }
+
+.tree-highlight-layer--navigation {
+  z-index: 6;
+}
+
+.representation-tree-viewport:focus-visible .fragment-navigation-target {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}

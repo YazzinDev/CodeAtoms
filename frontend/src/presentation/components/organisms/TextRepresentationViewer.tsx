@@ -52,6 +52,7 @@ interface TextRepresentationViewerProps {
   readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly hoveredFragmentId?: FragmentId | null;
   readonly isSelectionOrigin?: boolean;
   readonly onFragmentClick: (targetFragmentId: FragmentId) => void;
@@ -68,6 +69,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     selectedRelatedFragments,
     previewDirectFragmentIds,
     previewContextualFragmentIds,
+    keyboardPreviewFragmentId,
     hoveredFragmentId,
     isSelectionOrigin,
     onFragmentClick,
@@ -131,6 +133,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
             selectedContextualFragmentIds: selectedRelatedFragments.contextualFragmentIds,
             previewDirectFragmentIds,
             previewContextualFragmentIds,
+            keyboardPreviewFragmentId,
             hoveredFragmentId: hoveredFragmentId ?? null,
           }),
           setKeyboardFragmentRelations.of(selectedRelatedFragments),
@@ -143,6 +146,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     selectedRelatedFragments,
     previewDirectFragmentIds,
     previewContextualFragmentIds,
+    keyboardPreviewFragmentId,
     hoveredFragmentId,
   ]);
 

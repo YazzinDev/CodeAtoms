@@ -26,15 +26,12 @@
   color: var(--code-muted);
 }
 
-.representation-tree-viewport:focus-visible
+.representation-tree-viewport[data-keyboard-navigation]:focus-visible
   .representation-tree__row--focused
+  .representation-tree__label,
+.representation-tree-viewport:not([data-keyboard-navigation])
+  .representation-tree__row:hover
   .representation-tree__label {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: 1px;
-}
-
-.representation-tree__row:hover .representation-tree__label,
-.representation-tree__label:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

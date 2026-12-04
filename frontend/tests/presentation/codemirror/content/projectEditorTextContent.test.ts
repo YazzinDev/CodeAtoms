@@ -34,6 +34,7 @@ it("keeps CRLF source fragments aligned for editor selection and highlighting", 
       selectedContextualFragmentIds: new Set(),
       previewDirectFragmentIds: new Set(),
       previewContextualFragmentIds: new Set(),
+      keyboardPreviewFragmentId: null,
     }),
   }).state;
 

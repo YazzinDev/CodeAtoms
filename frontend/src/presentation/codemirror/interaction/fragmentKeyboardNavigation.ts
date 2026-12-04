@@ -1,11 +1,5 @@
-import {
-  EditorSelection,
-  Prec,
-  StateEffect,
-  StateField,
-  type SelectionRange,
-} from "@codemirror/state";
-import { EditorView, layer, RectangleMarker, ViewPlugin } from "@codemirror/view";
+import { Prec, StateEffect, StateField } from "@codemirror/state";
+import { EditorView, ViewPlugin } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
@@ -32,74 +26,6 @@ const keyboardFragmentRelations = StateField.define<RelatedFragments>({
   },
 });
 
-const setNavigationRange = StateEffect.define<SelectionRange | null>();
-const navigationOutline = StateField.define<SelectionRange | null>({
-  create: () => null,
-  update(outline, transaction) {
-    for (const effect of transaction.effects) {
-      if (effect.is(setNavigationRange)) {
-        return effect.value;
-      }
-    }
-    return outline;
-  },
-});
-
-const navigationOutlineLayer = layer({
-  above: true,
-  class: "fragment-navigation-layer",
-  update: (update) =>
-    update.startState.field(navigationOutline) !== update.state.field(navigationOutline),
-  markers(view) {
-    const targetRange = view.state.field(navigationOutline);
-    if (targetRange === null) {
-      return [];
-    }
-    const rangeMarkers: RectangleMarker[] = [];
-    // Measure text on each visible line without extending the box to the viewport edge.
-    for (const visibleRange of view.visibleRanges) {
-      const visibleStart = Math.max(targetRange.from, visibleRange.from);
-      const visibleEnd = Math.min(targetRange.to, visibleRange.to);
-      if (visibleStart >= visibleEnd) {
-        continue;
-      }
-      let line = view.state.doc.lineAt(visibleStart);
-      while (line.from < visibleEnd) {
-        const lineStart = Math.max(line.from, visibleStart);
-        const lineEnd = Math.min(line.to, visibleEnd);
-        if (lineStart < lineEnd) {
-          rangeMarkers.push(
-            ...RectangleMarker.forRange(
-              view,
-              "fragment-navigation-target",
-              EditorSelection.range(lineStart, lineEnd),
-            ),
-          );
-        }
-        if (line.number === view.state.doc.lines) {
-          break;
-        }
-        line = view.state.doc.line(line.number + 1);
-      }
-    }
-    // A range containing only line breaks still needs a visible navigation target.
-    if (rangeMarkers.length === 0) {
-      return RectangleMarker.forRange(view, "fragment-navigation-target", targetRange);
-    }
-    if (rangeMarkers.length === 1) {
-      return rangeMarkers;
-    }
-    // Enclose all visible line segments in one outer frame.
-    const left = Math.min(...rangeMarkers.map((marker) => marker.left));
-    const top = Math.min(...rangeMarkers.map((marker) => marker.top));
-    const right = Math.max(...rangeMarkers.map((marker) => marker.left + (marker.width ?? 0)));
-    const bottom = Math.max(...rangeMarkers.map((marker) => marker.top + marker.height));
-    return [
-      new RectangleMarker("fragment-navigation-target", left, top, right - left, bottom - top),
-    ];
-  },
-});
-
 /** Navigates individual fragment occurrences from outer ranges to their children. */
 export function fragmentKeyboardNavigation(
   rangeIndex: FragmentRangeIndex,
@@ -113,8 +39,6 @@ export function fragmentKeyboardNavigation(
 
   return [
     EditorView.editorAttributes.of({ role: "application", tabindex: "0" }),
-    navigationOutline,
-    navigationOutlineLayer,
     keyboardFragmentRelations,
     Prec.high(
       ViewPlugin.define(
@@ -168,9 +92,6 @@ export function fragmentKeyboardNavigation(
             focusedRangeIndex = targetRangeIndex;
             view.dispatch({
               effects: [
-                setNavigationRange.of(
-                  EditorSelection.range(targetFragment.startOffset, targetFragment.endOffset + 1),
-                ),
                 EditorView.scrollIntoView(targetFragment.startOffset, {
                   y: "nearest",
                   x: "nearest",
@@ -262,7 +183,6 @@ export function fragmentKeyboardNavigation(
                 focusedRangeIndex = null;
                 announcement.textContent = "";
                 onFragmentKeyboardPreview(null);
-                view.dispatch({ effects: setNavigationRange.of(null) });
               }
             },
             destroy(): void {

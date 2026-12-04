@@ -9,6 +9,8 @@ export interface FragmentSelection {
   readonly selectedFragmentId: FragmentId | null;
   readonly originRepresentationId: RepresentationId | null;
   readonly previewFragmentId: FragmentId | null;
+  /** The current keyboard target before resolving selection expansion. */
+  readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly hoveredFragmentId: FragmentId | null;
   readonly onFragmentClick: (
     clickedFragmentId: FragmentId,
@@ -143,6 +145,7 @@ export function useFragmentSelection(
     selectedFragmentId,
     originRepresentationId,
     previewFragmentId,
+    keyboardPreviewFragmentId,
     hoveredFragmentId: previewSourceFragmentId,
     onFragmentClick: handleFragmentClick,
     onFragmentHover: handleFragmentHover,

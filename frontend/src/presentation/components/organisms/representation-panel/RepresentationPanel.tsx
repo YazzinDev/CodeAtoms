@@ -26,6 +26,7 @@ interface RepresentationPanelProps {
   readonly selectedRelatedFragments: RelatedFragments;
   readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
   readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
+  readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly hoveredFragmentId?: FragmentId | null;
   readonly originRepresentationId?: RepresentationId | null;
   readonly headingId: string;
@@ -93,6 +94,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
             selectedRelatedFragments={props.selectedRelatedFragments}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
             previewContextualFragmentIds={props.previewContextualFragmentIds}
+            keyboardPreviewFragmentId={props.keyboardPreviewFragmentId}
             hoveredFragmentId={props.hoveredFragmentId ?? null}
             isSelectionOrigin={isSelectionOrigin}
             onFragmentClick={handleFragmentClick}
@@ -109,6 +111,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
             selectedRelatedFragments={props.selectedRelatedFragments}
             previewDirectFragmentIds={props.previewDirectFragmentIds}
             previewContextualFragmentIds={props.previewContextualFragmentIds}
+            keyboardPreviewFragmentId={props.keyboardPreviewFragmentId}
             fragmentById={props.fragmentById}
             isSelectionOrigin={isSelectionOrigin}
             onFragmentClick={handleFragmentClick}

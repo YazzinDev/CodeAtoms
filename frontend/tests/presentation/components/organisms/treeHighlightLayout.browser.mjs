@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { after, before, describe, it } from "node:test";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
+import { assertSameBoxes, measureBoxes } from "../../support/selectionGeometry.mjs";
 
 const fixtureModule = "/tree-highlight-fixture.mjs";
 
@@ -56,6 +57,274 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
       .locator(".representation-tree__row")
       .filter({ has: page.getByText(label, { exact: true }) });
   }
+
+  async function mountKeyboard(root, contextParentId = null) {
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tree-highlight-test`);
+    await page.evaluate(
+      async ({ modulePath, root: rootNode, contextParentId: mappedParentId }) =>
+        (await import(modulePath)).mountKeyboard(rootNode, mappedParentId),
+      { modulePath: fixtureModule, root, contextParentId },
+    );
+    await page.getByRole("application", { name: "AST" }).waitFor();
+    await page.keyboard.press("Tab");
+    await page.locator(".fragment-navigation-target").first().waitFor();
+  }
+
+  async function confirmKeyboardSelection(fragmentId) {
+    assert.equal(
+      await page
+        .locator(".representation-tree-viewport .fragment-navigation-target")
+        .first()
+        .evaluate((element) => getComputedStyle(element).outlineStyle),
+      "solid",
+    );
+    const direct = await measureBoxes(
+      page.locator(".tree-highlight-layer--navigation .fragment-navigation-target"),
+    );
+    const previewBoxes = await measureBoxes(
+      page.locator(".tree-highlight-layer--preview-direct .tree-highlight-layer__region"),
+    );
+    const contextual = await measureBoxes(
+      page.locator(".tree-highlight-layer--preview-contextual .tree-highlight-layer__region"),
+    );
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      (id) => document.querySelector("[data-selected-fragment]").dataset.selectedFragment === id,
+      fragmentId,
+    );
+    const selection = page.locator(".tree-highlight-layer--direct .tree-highlight-layer__region");
+    await selection.first().waitFor();
+    assertSameBoxes(previewBoxes, await measureBoxes(selection));
+    assertSameBoxes(
+      direct,
+      await measureBoxes(
+        page.locator(".tree-highlight-layer--navigation .fragment-navigation-target"),
+      ),
+    );
+    assertSameBoxes(
+      contextual,
+      await measureBoxes(
+        page.locator(".tree-highlight-layer--contextual .tree-highlight-layer__region"),
+      ),
+    );
+    return direct;
+  }
+
+  it("outlines the selected subtree at its icon and label bounds", async () => {
+    const root = node("root", "Class Main", [
+      node("if", "If", [node("string", 'String "a much longer value"')]),
+      node("return", "Return"),
+    ]);
+    await mountKeyboard(root);
+    await page.keyboard.press("ArrowDown");
+    await page.waitForFunction(
+      () => document.querySelector("[data-preview-fragment]").dataset.previewFragment === "if",
+    );
+    const boxes = await confirmKeyboardSelection("if");
+    const icon = await row("If").locator(".representation-tree__icon").boundingBox();
+    const label = await row('String "a much longer value"')
+      .locator(".representation-tree__label")
+      .boundingBox();
+    const firstRow = await row("If").boundingBox();
+    const nextRow = await row("Return").boundingBox();
+    assert.equal(boxes.length, 1);
+    closeTo(boxes[0].x, icon.x - 3);
+    closeTo(boxes[0].x + boxes[0].width, label.x + label.width + 3);
+    closeTo(boxes[0].y, firstRow.y);
+    closeTo(boxes[0].y + boxes[0].height, nextRow.y);
+    assert.equal(
+      await row("If")
+        .locator(".representation-tree__label")
+        .evaluate((element) => getComputedStyle(element).outlineStyle),
+      "none",
+    );
+  });
+
+  it("shows every keyboard step inside a selected statement before reaching If", async () => {
+    const root = node("root", "Function value", [
+      node(
+        "local",
+        "Local int result",
+      ),
+      node("statements", "Statements", [
+        node("let", "Let", [
+          node(
+            "target",
+            "Target result",
+          ),
+          node("expression", "Binary expression", [
+            node("one", "Integer 1"),
+            node("operator", "Operator Add"),
+            node("two", "Integer 2"),
+            node("three", "Integer 3"),
+            node("four", "Integer 4"),
+          ]),
+        ]),
+        node(
+          "if",
+          "If",
+          [node("true", "Keyword True")],
+        ),
+      ]),
+    ]);
+    await mountKeyboard(root);
+    for (let step = 0; step < 3; step++) {
+      await page.keyboard.press("ArrowDown");
+    }
+    await page.keyboard.press("Space");
+    await page.waitForFunction(
+      () => document.querySelector("[data-selected-fragment]").dataset.selectedFragment === "let",
+    );
+    for (const label of [
+      "Target result",
+      "Binary expression",
+      "Integer 1",
+      "Operator Add",
+      "Integer 2",
+      "Integer 3",
+      "Integer 4",
+      "If",
+    ]) {
+      await page.keyboard.press("ArrowDown");
+      const focusedLabel = page.locator(
+        ".representation-tree__row--focused .representation-tree__label",
+      );
+      assert.equal(await focusedLabel.textContent(), label);
+      assert.equal(
+        await focusedLabel.evaluate((element) => getComputedStyle(element).textDecorationLine),
+        "underline",
+      );
+      const [outline] = await measureBoxes(
+        page.locator(".tree-highlight-layer--navigation .fragment-navigation-target"),
+      );
+      closeTo(outline.y, (await row(label).boundingBox()).y);
+      assert.equal(
+        await page.locator("[data-selected-fragment]").getAttribute("data-selected-fragment"),
+        "let",
+      );
+    }
+  });
+
+  it("follows successive parent selections and removes keyboard outlines for a mouse preview", async () => {
+    const root = node("root", "Class Main", [
+      node("block", "If", [node("statement", "Let x = 1")]),
+      node("return", "Return"),
+    ]);
+    await mountKeyboard(root);
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await confirmKeyboardSelection("statement");
+    await page.waitForFunction(
+      () => document.querySelector("[data-preview-fragment]").dataset.previewFragment === "block",
+    );
+    await confirmKeyboardSelection("block");
+    await page.waitForFunction(
+      () => document.querySelector("[data-preview-fragment]").dataset.previewFragment === "root",
+    );
+    await confirmKeyboardSelection("root");
+    await row("Return").locator(".representation-tree__label").hover();
+    await page.waitForFunction(() => !document.querySelector(".fragment-navigation-target"));
+    await page.keyboard.press("ArrowUp");
+    await page.locator(".fragment-navigation-target").first().waitFor();
+    await page.keyboard.press("Tab");
+    await page.waitForFunction(() => !document.querySelector(".fragment-navigation-target"));
+  });
+
+  it("keeps enclosing tree context out of the keyboard target", async () => {
+    const root = node("root", "Class Main", [
+      node("block", "If", [node("statement", "Let x = 1")]),
+      node("return", "Return"),
+    ]);
+    await mountKeyboard(root, "root");
+    await page.keyboard.press("ArrowDown");
+    const contextual = page.locator(
+      ".tree-highlight-layer--preview-contextual .tree-highlight-layer__region",
+    );
+    await contextual.waitFor();
+    const contextBoxes = await measureBoxes(contextual);
+    const boxes = await confirmKeyboardSelection("block");
+    assert.equal(boxes.length, 1);
+    assert.equal(contextBoxes.length, 1);
+    const first = await row("If").boundingBox();
+    const rootRow = await row("Class Main").boundingBox();
+    const last = await row("Return").boundingBox();
+    closeTo(boxes[0].y, first.y);
+    closeTo(contextBoxes[0].y, rootRow.y);
+    closeTo(contextBoxes[0].y + contextBoxes[0].height, last.y + last.height);
+  });
+
+  it("uses keyboard selection boxes in the explorer and its optimization comparison", async () => {
+    const root = node("root", "Class Main", [
+      node("block", "If", [node("statement", "Let x = 1")]),
+      node("return", "Return"),
+    ]);
+    await page.goto(`http://127.0.0.1:${server.httpServer.address().port}/tree-highlight-test`);
+    await page.evaluate(
+      async ({ modulePath, root: rootNode }) => (await import(modulePath)).mountWorkbench(rootNode),
+      { modulePath: fixtureModule, root },
+    );
+    const explorer = page.getByRole("application", { name: "AST", exact: true });
+    await explorer.waitFor();
+    for (const viewer of [
+      explorer,
+      page.getByRole("application", { name: "AST before", exact: true }),
+    ]) {
+      if (viewer !== explorer) {
+        await page.getByRole("tab", { name: "Optimizations: Main.jack", exact: true }).click();
+        await viewer.waitFor();
+      }
+      await page.keyboard.press("Tab");
+      await viewer.focus();
+      await page.keyboard.press("ArrowDown");
+      await viewer.locator(".fragment-navigation-target").first().waitFor();
+      const direct = await measureBoxes(
+        viewer.locator(".tree-highlight-layer--navigation .fragment-navigation-target"),
+      );
+      const contextual = await measureBoxes(
+        viewer.locator(".tree-highlight-layer--preview-contextual .tree-highlight-layer__region"),
+      );
+      await page.keyboard.press("Space");
+      const selection = viewer.locator(
+        ".tree-highlight-layer--direct .tree-highlight-layer__region",
+      );
+      await selection.first().waitFor();
+      assertSameBoxes(direct, await measureBoxes(selection));
+      assertSameBoxes(
+        contextual,
+        await measureBoxes(
+          viewer.locator(".tree-highlight-layer--contextual .tree-highlight-layer__region"),
+        ),
+      );
+    }
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).click();
+    assert.equal(
+      await page.locator(".optimization-comparison__panels .fragment-navigation-target").count(),
+      0,
+    );
+  });
+
+  it("keeps subtree keyboard geometry stable while its widest row is virtualized", async () => {
+    const longestLabel = `String ${"value ".repeat(12)}end`;
+    const root = node("root", "Class Main", [
+      ...Array.from({ length: 100 }, (_, index) => node(`short-${index}`, `Node ${index}`)),
+      node("long", longestLabel),
+    ]);
+    await mountKeyboard(root);
+    assert.equal(await row(longestLabel).count(), 0);
+    const initial = await measureBoxes(page.locator(".fragment-navigation-target"));
+    const scrollLeft = await page.getByRole("application").evaluate((viewport) => {
+      viewport.scrollTo({ top: viewport.scrollHeight, left: 35 });
+      return viewport.scrollLeft;
+    });
+    await row(longestLabel).waitFor();
+    const boxes = await confirmKeyboardSelection("root");
+    assert.equal(await row("Class Main").count(), 0);
+    const label = await row(longestLabel).locator(".representation-tree__label").boundingBox();
+    closeTo(boxes[0].x + boxes[0].width, label.x + label.width + 3);
+    closeTo(boxes[0].width, initial[0].width);
+    closeTo(boxes[0].x, initial[0].x - scrollLeft);
+    assert.ok(scrollLeft > 0);
+  });
 
   it("announces fragments without row roles and keeps the viewer name on the viewport", async () => {
     const root = node("root", "Class Main", [node("return", "Return")]);
@@ -174,8 +443,60 @@ function treeFixture() {
         import { createElement } from "react";
         import { createRoot } from "react-dom/client";
         import { TreeRepresentationViewer } from "/src/presentation/components/organisms/TreeRepresentationViewer.tsx";
+        import { FragmentSelectionHarness } from "/tests/presentation/support/FragmentSelectionHarness.tsx";
+        import { CompilerExplorerPage } from "/src/presentation/components/pages/CompilerExplorerPage.tsx";
         import "@fontsource/jetbrains-mono/latin-400.css";
         import "/src/index.css";
+
+        function treeTrace(root) {
+          const fragments = [];
+          const relations = [];
+          const pending = [root];
+          while (pending.length > 0) {
+            const node = pending.pop();
+            fragments.push({ id: node.fragmentId, type: "CLASS_NODE" });
+            if (node.children.length > 0) {
+              relations.push({
+                id: "contains-" + node.fragmentId, type: "CONTAINS",
+                sources: new Set([node.fragmentId]),
+                targets: new Set(node.children.map(child => child.fragmentId)),
+              });
+              pending.push(...node.children);
+            }
+          }
+          return {
+            representations: [{ id: "tree", sources: ["Main.jack"], displayName: "AST", content: { root }, fragments }],
+            relations, optimizationSteps: [],
+          };
+        }
+
+        export async function mountKeyboard(root, contextParentId) {
+          await document.fonts.load('13px "JetBrains Mono"');
+          const trace = treeTrace(root);
+          if (contextParentId) {
+            trace.representations.push({
+              id: "mapped", sources: [], displayName: "Mapped",
+              content: { text: "@0", fragmentTextMappings: [{ fragmentId: "mapped-text", ranges: [{ startOffset: 0, endOffset: 1 }] }], lineNumberMappings: [] },
+              fragments: [{ id: "mapped-text", type: "A_INSTRUCTION" }],
+            });
+            trace.relations.push({ id: "mapping", type: "MAPS_TO", sources: new Set([contextParentId]), targets: new Set(["mapped-text"]) });
+          }
+          createRoot(document.querySelector("#fixture")).render(createElement(FragmentSelectionHarness, { trace }));
+          await document.fonts.ready;
+        }
+
+        export async function mountWorkbench(root) {
+          await document.fonts.load('13px "JetBrains Mono"');
+          const trace = treeTrace(root);
+          const after = { fragmentId: "after", label: "Optimized Main", children: [] };
+          trace.representations.push({ id: "optimized", sources: ["Main.jack"], displayName: "Optimized AST", content: { root: after }, fragments: [{ id: "after", type: "CLASS_NODE" }] });
+          trace.relations.push({ id: "optimization", type: "OPTIMIZED_TO", sources: new Set([root.fragmentId]), targets: new Set(["after"]) });
+          trace.optimizationSteps.push({ rule: "CONSTANT_FOLDING", explanation: "Fold expression", sourceFile: "Main.jack", beforeRepresentationIds: ["tree"], afterRepresentationIds: ["optimized"], changeRelationId: "optimization" });
+          const parent = document.querySelector("#fixture");
+          parent.style.cssText = "display:flex;width:900px;height:600px";
+          createRoot(parent).render(createElement(CompilerExplorerPage, { trace }));
+          await document.fonts.ready;
+        }
 
         export async function mount(root, kind, ids) {
           await document.fonts.load('13px "JetBrains Mono"');
@@ -198,6 +519,7 @@ function treeFixture() {
             },
             previewDirectFragmentIds: new Set(),
             previewContextualFragmentIds: new Set(),
+            keyboardPreviewFragmentId: null,
             isSelectionOrigin: true,
             onFragmentKeyboardPreview: () => {},
           }));
