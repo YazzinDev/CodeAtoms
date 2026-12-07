@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { createElement, forwardRef } from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -45,7 +46,7 @@ describe("Compiler selection", () => {
     };
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     const header = view.getByRole("heading", { name: "Compiler Explorer" }).closest("header")!;
     expect(
@@ -116,7 +117,7 @@ describe("Compiler selection", () => {
     vi.stubGlobal("fetch", fetchRequest);
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
 
     fireEvent.click(view.getByRole("button", { name: "Open example" }));
@@ -160,7 +161,7 @@ describe("Compiler selection", () => {
     localStorage.setItem("compiler-explorer.vm-hack-mappings", JSON.stringify(approvedDrafts));
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Open example" }));
     await act(async () => fireEvent.click(view.getByRole("button", { name: "Array assignment" })));
@@ -175,7 +176,7 @@ describe("Compiler selection", () => {
     expect(view.queryByRole("button", { name: "Hide Binary panel" })).toBeNull();
     view.unmount();
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     expect(view.getByRole("tab", { name: "Update.jack" })).toBeDefined();
     expect(view.queryByRole("heading", { name: "Hack" })).toBeNull();
@@ -198,7 +199,7 @@ describe("Compiler selection", () => {
     vi.stubGlobal("fetch", fetchRequest);
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
@@ -230,7 +231,7 @@ describe("Compiler selection", () => {
     expect(requestBody.mappings).toEqual([]);
     view.unmount();
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     fireEvent.click(view.getByRole("option", { name: "push constant {value} Unapproved" }));
@@ -263,7 +264,7 @@ describe("Compiler selection", () => {
     vi.stubGlobal("fetch", fetchRequest);
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     expect(view.getByRole("option", { name: "push constant {value} Approved" })).toBeDefined();
@@ -298,7 +299,7 @@ describe("Compiler selection", () => {
     expect(JSON.parse(fetchRequest.mock.calls[1][1].body).mappings).toEqual([]);
     view.unmount();
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
@@ -321,7 +322,7 @@ describe("Compiler selection", () => {
     );
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     fireEvent.click(view.getByRole("option", { name: "push constant {value} Empty" }));
@@ -414,7 +415,7 @@ describe("Compiler selection", () => {
     vi.stubGlobal("fetch", fetchRequest);
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
     fireEvent.click(view.getByRole("button", { name: "Pascal" }));

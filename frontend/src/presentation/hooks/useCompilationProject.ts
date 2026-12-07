@@ -4,41 +4,39 @@ import type { CompilationDiagnostic } from "../../application/model/CompilationD
 import type { CompilationSource } from "../../application/model/CompilationSource";
 import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import { omitMachineOutput } from "../../domain/services/omitMachineOutput";
-import { compileTargetSources } from "../../infrastructure/CompilationClient";
+import type { Compiler } from "../../application/ports/Compiler";
+import type { ExampleRepository } from "../../application/ports/ExampleRepository";
 import { TARGET_COMPILERS, type TargetCompiler } from "../../application/model/TargetCompiler";
-import {
-  compilationExamples,
-  loadExampleTrace,
-  resolveLegacyExampleId,
-  startExample,
-} from "../../infrastructure/examples/compilationExamples";
 import type { SavedWorkspace } from "../../application/model/SavedWorkspace";
 import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepository";
 import { useWorkspacePersistence } from "./useWorkspacePersistence";
 
-const startWorkspace: SavedWorkspace = {
-  sources: startExample.sources,
-  selectedCompiler: startExample.compiler,
-  selectedOptimizationRules: startExample.rules,
-  exampleId: startExample.id,
-  trace: null,
-};
-
 /** Opening files compiles the complete project. Failed requests leave the displayed trace intact. */
 export function useCompilationProject(
   repository: WorkspaceRepository,
+  compiler: Compiler,
+  exampleRepository: ExampleRepository,
   vmHackMappings: readonly VmHackMapping[],
 ) {
-  const [workspace, setWorkspace] = useState(startWorkspace);
+  const { startExample } = exampleRepository;
+  const [workspace, setWorkspace] = useState<SavedWorkspace>(() => ({
+    sources: startExample.sources,
+    selectedCompiler: startExample.compiler,
+    selectedOptimizationRules: startExample.rules,
+    exampleId: startExample.id,
+    trace: null,
+  }));
   const { selectedOptimizationRules, selectedCompiler } = workspace;
   const legacyExampleId =
-    workspace.exampleId === undefined ? resolveLegacyExampleId(workspace.trace) : undefined;
+    workspace.exampleId === undefined
+      ? exampleRepository.resolveLegacyExampleId(workspace.trace)
+      : undefined;
   const hasSavedSources = workspace.sources.length > 0;
   // Example snapshots in older workspaces are restored through the current catalog.
   const savedTrace = legacyExampleId || !hasSavedSources ? null : workspace.trace;
   const savedExampleId = workspace.exampleId ?? legacyExampleId;
   const selectedExample =
-    compilationExamples.find((example) => example.id === savedExampleId) ??
+    exampleRepository.examples.find((example) => example.id === savedExampleId) ??
     (savedTrace === null ? startExample : undefined);
   const selectedExampleId = selectedExample?.id;
   const currentSources = hasSavedSources
@@ -47,9 +45,17 @@ export function useCompilationProject(
   const mappingsAreComplete = vmHackMappings.length === VM_HACK_PATTERNS.length;
   const isExampleTrace = selectedExampleId !== undefined || savedExampleId !== undefined;
   const trace = useMemo(() => {
-    const activeTrace = savedTrace ?? loadExampleTrace(selectedExampleId ?? startExample.id);
+    const activeTrace =
+      savedTrace ?? exampleRepository.loadExampleTrace(selectedExampleId ?? startExample.id);
     return isExampleTrace && !mappingsAreComplete ? omitMachineOutput(activeTrace) : activeTrace;
-  }, [savedTrace, selectedExampleId, isExampleTrace, mappingsAreComplete]);
+  }, [
+    savedTrace,
+    selectedExampleId,
+    isExampleTrace,
+    mappingsAreComplete,
+    exampleRepository,
+    startExample.id,
+  ]);
 
   const compilerDefinition = TARGET_COMPILERS[selectedCompiler];
   const allSourcesMatchCompiler: boolean = currentSources.every((source) =>
@@ -89,20 +95,20 @@ export function useCompilationProject(
 
   /** Changes the next compiler while retaining the displayed trace and Jack settings. */
   const selectCompiler = useCallback(
-    (compiler: TargetCompiler): void => {
+    (targetCompiler: TargetCompiler): void => {
       // Reselecting the active compiler must not cancel its current compilation.
-      if (compiler === selectedCompiler) {
+      if (targetCompiler === selectedCompiler) {
         return;
       }
       cancelCompilation();
-      setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedCompiler: compiler }));
+      setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedCompiler: targetCompiler }));
     },
     [cancelCompilation, selectedCompiler],
   );
 
   const selectExample = useCallback(
     (exampleId: string): void => {
-      const example = compilationExamples.find((candidate) => candidate.id === exampleId);
+      const example = exampleRepository.examples.find((candidate) => candidate.id === exampleId);
       if (!example) {
         return;
       }
@@ -115,20 +121,20 @@ export function useCompilationProject(
         trace: null,
       });
     },
-    [cancelCompilation],
+    [cancelCompilation, exampleRepository],
   );
 
   /** Compiles sources with the selected rules and displays the resulting trace or diagnostics. */
   const compileSources = useCallback(
     async (
       sources: readonly CompilationSource[],
-      compiler: TargetCompiler,
+      targetCompiler: TargetCompiler,
       enabledOptimizationRules: readonly OptimizationRule[],
       compilationRequest: AbortController,
       exampleId: string | undefined,
     ): Promise<void> => {
-      const compilationResult = await compileTargetSources(
-        compiler,
+      const compilationResult = await compiler.compile(
+        targetCompiler,
         sources,
         compilationRequest.signal,
         enabledOptimizationRules,
@@ -150,7 +156,7 @@ export function useCompilationProject(
         setDiagnostics(compilationResult.diagnostics);
       }
     },
-    [vmHackMappings],
+    [compiler, vmHackMappings],
   );
 
   /** File reading and recompilation share cancellation and error handling. */

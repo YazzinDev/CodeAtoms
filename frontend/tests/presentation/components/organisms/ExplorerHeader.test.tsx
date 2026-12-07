@@ -45,6 +45,12 @@ function renderHeader() {
   const headerProps = {
     fileActions: <Button>Open JACK files</Button>,
     compilationStatus: <Button>Cancel</Button>,
+    exampleChoices: [
+      { value: "jack-two-classes", label: "Two classes", group: "Jack" },
+      { value: "jack-optimization-steps", label: "Optimization steps", group: "Jack" },
+      { value: "jack-add-one", label: "Add one", group: "Jack" },
+      { value: "jack-array-assignment", label: "Array assignment", group: "Jack" },
+    ],
     selectedExampleId: "jack-add-one",
     onSelectExample: selectExample,
   };

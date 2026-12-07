@@ -1,11 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { VM_HACK_PATTERNS } from "../../application/model/VmHackMapping";
-import {
-  validateVmHackMapping,
-  type MappingValidationResponse,
-} from "../../infrastructure/VmHackMappingValidationClient";
+import type { MappingValidator } from "../../application/ports/MappingValidator";
+import type { MappingTestCaseResult } from "../../application/model/MappingValidationResult";
 
 export interface MappingValidationInputs {
+  readonly mappingValidator: MappingValidator;
   readonly selectedVmPattern: string;
   readonly mappingDrafts: Readonly<Record<string, string>>;
   readonly approvedVmPatterns: ReadonlySet<string>;
@@ -16,8 +15,6 @@ interface DraftToValidate {
   readonly vmPattern: string;
   readonly hackText: string;
 }
-
-export type MappingTestCaseResult = MappingValidationResponse["cases"][number];
 
 export type DraftValidationFailure =
   | { readonly kind: "test-case"; readonly testCase: MappingTestCaseResult }
@@ -41,6 +38,7 @@ interface ActiveValidationRequest {
 
 /** Owns the queue and applies results only to the submitted draft text. */
 export function useMappingValidation({
+  mappingValidator,
   selectedVmPattern,
   mappingDrafts,
   approvedVmPatterns,
@@ -101,7 +99,7 @@ export function useMappingValidation({
       return { kind: "skipped" };
     }
     try {
-      const validationReport = await validateVmHackMapping(
+      const validationReport = await mappingValidator.validate(
         { vm: draft.vmPattern, hack: draft.hackText.split(/\r?\n/) },
         signal,
       );

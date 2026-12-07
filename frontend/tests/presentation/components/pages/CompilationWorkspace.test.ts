@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { createElement } from "react";
 import { act, cleanup, render } from "@testing-library/react";
@@ -36,7 +37,7 @@ it("keeps the header visible and workspace controls unavailable during restorati
 
   // Act
   await act(async () => {
-    view = render(createElement(CompilationWorkspace, { repository }));
+    view = render(createElement(CompilationWorkspace, { ...workspaceAdapters, repository }));
   });
 
   // Assert
@@ -61,7 +62,12 @@ it.each(["saved", "empty", "failure"] as const)(
     const restoration = pendingWorkspaceRestoration();
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(createElement(CompilationWorkspace, { repository: restoration.repository }));
+      view = render(
+        createElement(CompilationWorkspace, {
+          ...workspaceAdapters,
+          repository: restoration.repository,
+        }),
+      );
     });
     const header = view
       .getByRole("heading", { name: "Compiler Explorer", level: 1 })
@@ -119,7 +125,7 @@ it("opens the example in named file tabs when browser storage has no project", a
     loadWorkspace: async () => ({ workspace: null }),
     saveWorkspace: async () => {},
   };
-  const workspace = createElement(CompilationWorkspace, { repository });
+  const workspace = createElement(CompilationWorkspace, { ...workspaceAdapters, repository });
 
   // Act
   let view!: ReturnType<typeof render>;

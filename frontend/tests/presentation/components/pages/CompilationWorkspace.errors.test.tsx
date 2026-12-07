@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { createElement, forwardRef } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
@@ -45,7 +46,7 @@ describe("Project diagnostics dialogs", () => {
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
 
     await act(async () => {
@@ -88,7 +89,7 @@ describe("Project diagnostics dialogs", () => {
     );
     const sourceFile = new File(["class Main {}"], "Main.jack");
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
-    const view = render(<CompilationWorkspace repository={repository} />);
+    const view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     const workbench = await view.findByRole("region", { name: "Compiler Pipeline Workbench" });
     await act(async () => {
       fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
@@ -122,7 +123,7 @@ describe("Project diagnostics dialogs", () => {
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
     let view!: ReturnType<typeof render>;
     await act(async () => {
-      view = render(<CompilationWorkspace repository={repository} />);
+      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
 
     await act(async () => {
@@ -181,7 +182,7 @@ describe("Project diagnostics dialogs", () => {
       Object.defineProperty(brokenSourceFile, "text", { value: async () => "class Broken {" });
       let view!: ReturnType<typeof render>;
       await act(async () => {
-        view = render(<CompilationWorkspace repository={repository} />);
+        view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
       });
       const displayedWorkbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
       const stageTitles = within(displayedWorkbench)

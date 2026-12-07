@@ -1,6 +1,4 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import { TARGET_COMPILERS } from "../../../application/model/TargetCompiler";
-import { compilationExamples } from "../../../infrastructure/examples/compilationExamples";
 import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { LabeledSelect } from "../molecules/LabeledSelect";
 import { IconButton } from "../atoms/IconButton";
@@ -14,15 +12,10 @@ interface ExplorerHeaderProps {
   readonly isBusy?: boolean;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
+  readonly exampleChoices?: readonly SelectChoice<string>[];
   readonly selectedExampleId?: string;
   readonly onSelectExample?: (exampleId: string) => void;
 }
-
-const EXAMPLE_CHOICES: readonly SelectChoice<string>[] = compilationExamples.map((example) => ({
-  value: example.id,
-  label: example.label,
-  group: TARGET_COMPILERS[example.compiler].displayName,
-}));
 
 /** Groups file actions and example selection without owning the project state. */
 export function ExplorerHeader(props: ExplorerHeaderProps) {
@@ -84,7 +77,7 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
               accessibleLabel="Open example"
               value={props.selectedExampleId ?? ""}
               placeholder="None"
-              choices={EXAMPLE_CHOICES}
+              choices={props.exampleChoices ?? []}
               onValueChange={(exampleId) => props.onSelectExample?.(exampleId)}
             />
           </div>

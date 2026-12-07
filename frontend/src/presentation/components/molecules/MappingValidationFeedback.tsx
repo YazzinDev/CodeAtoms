@@ -1,7 +1,7 @@
 import { useId } from "react";
+import type { MappingTestCaseResult } from "../../../application/model/MappingValidationResult";
 import type {
   DraftValidationFailure,
-  MappingTestCaseResult,
   MappingValidationRun,
 } from "../../hooks/useMappingValidation";
 import { RamValueComparisonTable, type RamValueComparison } from "../atoms/RamValueComparisonTable";

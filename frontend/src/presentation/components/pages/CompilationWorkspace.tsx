@@ -1,5 +1,10 @@
-import { downloadMappingDrafts } from "../../../infrastructure/serialization/downloadMappingDrafts";
-import { useRef, useState } from "react";
+import type { Compiler } from "../../../application/ports/Compiler";
+import type { ExampleRepository } from "../../../application/ports/ExampleRepository";
+import type { MappingDraftRepository } from "../../../application/ports/MappingDraftRepository";
+import type { MappingFileService } from "../../../application/ports/MappingFileService";
+import type { MappingValidator } from "../../../application/ports/MappingValidator";
+import { TARGET_COMPILERS } from "../../../application/model/TargetCompiler";
+import { useMemo, useRef, useState } from "react";
 import { useVmHackMappings } from "../../hooks/useVmHackMappings";
 import { MappingConfirmationDialog } from "../organisms/MappingConfirmationDialog";
 import { MappingWorkbench } from "../organisms/MappingWorkbench";
@@ -13,6 +18,15 @@ import {
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 import type { WorkspaceRepository } from "../../../application/ports/WorkspaceRepository";
 
+interface CompilationWorkspaceProps {
+  readonly repository: WorkspaceRepository;
+  readonly compiler: Compiler;
+  readonly exampleRepository: ExampleRepository;
+  readonly mappingDraftRepository: MappingDraftRepository;
+  readonly mappingFileService: MappingFileService;
+  readonly mappingValidator: MappingValidator;
+}
+
 const diagnosticDialogActions = [
   {
     id: "openMappings",
@@ -25,12 +39,33 @@ const diagnosticDialogActions = [
  * Connects source compilation and workspace restoration to the explorer.
  * Keeps compilation controls, status and errors separate from the trace display.
  */
-export function CompilationWorkspace({ repository }: { readonly repository: WorkspaceRepository }) {
+export function CompilationWorkspace({
+  repository,
+  compiler,
+  exampleRepository,
+  mappingDraftRepository,
+  mappingFileService,
+  mappingValidator,
+}: CompilationWorkspaceProps) {
   const [showMappings, setShowMappings] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const mappingBackButtonRef = useRef<HTMLButtonElement>(null);
-  const mappingSettings = useVmHackMappings();
-  const project = useCompilationProject(repository, mappingSettings.vmHackMappings);
+  const mappingSettings = useVmHackMappings(mappingDraftRepository);
+  const project = useCompilationProject(
+    repository,
+    compiler,
+    exampleRepository,
+    mappingSettings.vmHackMappings,
+  );
+  const exampleChoices = useMemo(
+    () =>
+      exampleRepository.examples.map((example) => ({
+        value: example.id,
+        label: example.label,
+        group: TARGET_COMPILERS[example.compiler].displayName,
+      })),
+    [exampleRepository],
+  );
 
   function openMappings(): void {
     setShowMappings(true);
@@ -44,7 +79,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
   }
 
   function exportMappings(): void {
-    downloadMappingDrafts(mappingSettings.mappingDrafts);
+    mappingFileService.download(mappingSettings.mappingDrafts);
   }
 
   function confirmDeleteMappings(): void {
@@ -66,9 +101,12 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
     <>
       <CompilerExplorerPage
         trace={project.trace}
+        exampleChoices={exampleChoices}
         mappingWorkbench={
           showMappings ? (
             <MappingWorkbench
+              mappingValidator={mappingValidator}
+              parseMappingDrafts={(text) => mappingFileService.parse(text)}
               mappingDrafts={mappingSettings.mappingDrafts}
               approvedVmPatterns={mappingSettings.approvedVmPatterns}
               onEditMapping={mappingSettings.setMappingDraft}

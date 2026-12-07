@@ -1,17 +1,10 @@
-import type { CompilationSource } from "../../application/model/CompilationSource";
+import type { ExampleRepository } from "../../application/ports/ExampleRepository";
+import type { CompilationExample } from "../../application/model/CompilationExample";
 import { TargetCompiler } from "../../application/model/TargetCompiler";
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
 import { deserializeCompilationTrace } from "../serialization/CompilationTraceSerializer";
 import catalog from "./catalog.json";
-
-interface CompilationExample {
-  readonly id: string;
-  readonly label: string;
-  readonly compiler: TargetCompiler;
-  readonly sources: readonly CompilationSource[];
-  readonly rules: readonly OptimizationRule[];
-}
 
 const sourceFiles = import.meta.glob<string>("./sources/**/*.{jack,pas}", {
   eager: true,
@@ -25,25 +18,24 @@ const traceFiles = import.meta.glob<string>("./traces/*.json", {
 });
 const tracesByExampleId = new Map<string, CompilationTrace>();
 
-export const compilationExamples: readonly CompilationExample[] = Object.values(
-  TargetCompiler,
-).flatMap((compiler) =>
-  catalog[compiler].map((example) => ({
-    id: example.id,
-    label: example.label,
-    compiler,
-    sources: example.sources.map((sourceFileName) => ({
-      sourceFileName,
-      sourceCode: sourceFiles[`./sources/${compiler}/${sourceFileName}`].replaceAll("\r\n", "\n"),
+const compilationExamples: readonly CompilationExample[] = Object.values(TargetCompiler).flatMap(
+  (compiler) =>
+    catalog[compiler].map((example) => ({
+      id: example.id,
+      label: example.label,
+      compiler,
+      sources: example.sources.map((sourceFileName) => ({
+        sourceFileName,
+        sourceCode: sourceFiles[`./sources/${compiler}/${sourceFileName}`].replaceAll("\r\n", "\n"),
+      })),
+      rules: "rules" in example ? (example.rules as readonly OptimizationRule[]) : [],
     })),
-    rules: "rules" in example ? (example.rules as readonly OptimizationRule[]) : [],
-  })),
 );
 
-export const startExample = compilationExamples[0];
+const startExample = compilationExamples[0];
 
 /** Identifies example snapshots saved by workspaces whose traces had no example ID. */
-export function resolveLegacyExampleId(trace: CompilationTrace | null): string | undefined {
+function resolveLegacyExampleId(trace: CompilationTrace | null): string | undefined {
   const source = trace?.representations.find(
     (representation) => representation.displayName === "Jack",
   );
@@ -72,7 +64,7 @@ export function resolveLegacyExampleId(trace: CompilationTrace | null): string |
 }
 
 /** Reads the compiler snapshot when its example is first opened. */
-export function loadExampleTrace(exampleId: string): CompilationTrace {
+function loadExampleTrace(exampleId: string): CompilationTrace {
   const cachedTrace = tracesByExampleId.get(exampleId);
   if (cachedTrace) {
     return cachedTrace;
@@ -81,3 +73,10 @@ export function loadExampleTrace(exampleId: string): CompilationTrace {
   tracesByExampleId.set(exampleId, trace);
   return trace;
 }
+
+export const exampleRepository: ExampleRepository = {
+  startExample,
+  examples: compilationExamples,
+  loadExampleTrace,
+  resolveLegacyExampleId,
+};

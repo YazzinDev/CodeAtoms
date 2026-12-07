@@ -1,25 +1,11 @@
+import type { MappingValidator } from "../application/ports/MappingValidator";
+import type { MappingValidationResult } from "../application/model/MappingValidationResult";
 import { z } from "zod";
 import type { VmHackMapping } from "../application/model/VmHackMapping";
 import { requestCompiler } from "./CompilerTransport";
 
-export interface MappingValidationResponse {
+interface MappingValidationResponse extends MappingValidationResult {
   readonly vmPattern: string;
-  readonly passed: boolean;
-  readonly cases: readonly {
-    readonly name: string;
-    readonly passed: boolean;
-    readonly stopReason: "COMPLETED" | "INVALID_PC" | "CYCLE_LIMIT_EXCEEDED" | "PROGRAM_ERROR";
-    readonly expectedProgramCounter: number;
-    readonly actualProgramCounter: number;
-    readonly executedCycles: number;
-    readonly ramChecks: readonly {
-      readonly address: number;
-      readonly initialValue: number;
-      readonly expectedValue: number | null;
-      readonly actualValue: number;
-      readonly passed: boolean | null;
-    }[];
-  }[];
 }
 
 const diagnosticResponseSchema = z.object({
@@ -27,10 +13,10 @@ const diagnosticResponseSchema = z.object({
 });
 
 /** Checks one draft and keeps emulator diagnostics separate from completed test reports. */
-export async function validateVmHackMapping(
+async function validateVmHackMapping(
   submittedMapping: VmHackMapping,
   signal: AbortSignal,
-): Promise<MappingValidationResponse> {
+): Promise<MappingValidationResult> {
   const validationResponse: Response = await requestCompiler(
     "validateMapping",
     { mapping: submittedMapping },
@@ -52,5 +38,7 @@ export async function validateVmHackMapping(
   if (validationReport?.vmPattern !== submittedMapping.vm) {
     throw new Error("The backend returned an invalid mapping validation report.");
   }
-  return validationReport;
+  return { passed: validationReport.passed, cases: validationReport.cases };
 }
+
+export const mappingValidator: MappingValidator = { validate: validateVmHackMapping };

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { EditorView } from "@codemirror/view";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,9 +12,11 @@ const VM_PATTERN = "push constant {value}";
 const HACK_DRAFT = "@{value}\nD=A";
 
 function MappingWorkbenchHarness() {
-  const mappingSettings = useVmHackMappings();
+  const mappingSettings = useVmHackMappings(workspaceAdapters.mappingDraftRepository);
   return (
     <MappingWorkbench
+      mappingValidator={workspaceAdapters.mappingValidator}
+      parseMappingDrafts={workspaceAdapters.mappingFileService.parse}
       mappingDrafts={mappingSettings.mappingDrafts}
       approvedVmPatterns={mappingSettings.approvedVmPatterns}
       onMappingValidated={mappingSettings.recordMappingValidation}

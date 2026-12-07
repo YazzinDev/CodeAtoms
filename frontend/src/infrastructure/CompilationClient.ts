@@ -1,3 +1,4 @@
+import type { Compiler } from "../application/ports/Compiler";
 import { z } from "zod";
 import type { CompilationDiagnostic } from "../application/model/CompilationDiagnostic";
 import type { CompilationResult } from "../application/model/CompilationResult";
@@ -62,7 +63,7 @@ const compilerRequests: Readonly<
 };
 
 /** Routes source files to the selected compiler's request contract. */
-export function compileTargetSources(
+function compileTargetSources(
   compiler: TargetCompiler,
   sources: readonly CompilationSource[],
   signal: AbortSignal,
@@ -103,3 +104,5 @@ function toCompilationFailure(responsePayload: unknown, status: number): Compila
   }
   return { kind: "failure", diagnostics: diagnosticResponse.data.diagnostics };
 }
+
+export const compilerClient: Compiler = { compile: compileTargetSources };

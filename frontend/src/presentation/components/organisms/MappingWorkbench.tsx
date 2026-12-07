@@ -6,10 +6,8 @@ import { MappingEditor } from "../atoms/MappingEditor";
 import { SvgIcon } from "../atoms/SvgIcon";
 import { FilePickerButton } from "../molecules/FilePickerButton";
 import { MappingValidationPanel } from "../molecules/MappingValidationPanel";
-import {
-  parseMappingDrafts,
-  type MappingDrafts,
-} from "../../../infrastructure/serialization/VmHackMappingFile";
+import type { MappingDrafts } from "../../../application/model/MappingDraft";
+import type { MappingValidator } from "../../../application/ports/MappingValidator";
 import arrowLeftIconUrl from "../../assets/icons/navigation/arrow-left.svg";
 import exportIconUrl from "../../assets/icons/controls/export.svg";
 import importFileIconUrl from "../../assets/icons/controls/import-file.svg";
@@ -33,7 +31,9 @@ const mappingGroups = [
 const mappingOptions = mappingGroups.flatMap(({ vmPatterns }) => vmPatterns);
 
 interface MappingWorkbenchProps {
-  readonly mappingDrafts: Readonly<Record<string, string>>;
+  readonly mappingDrafts: MappingDrafts;
+  readonly mappingValidator: MappingValidator;
+  readonly parseMappingDrafts: (fileText: string) => MappingDrafts;
   readonly approvedVmPatterns: ReadonlySet<string>;
   readonly onEditMapping: (vmPattern: string, hackText: string) => void;
   readonly onMappingValidated: (vmPattern: string, hackText: string, passed: boolean) => void;
@@ -88,7 +88,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
     setImportError(null);
     try {
       // Confirm every valid import so the file selection receives visible feedback.
-      const importedDrafts = parseMappingDrafts(await mappingFile.text());
+      const importedDrafts = props.parseMappingDrafts(await mappingFile.text());
       setPendingImportedDrafts(importedDrafts);
     } catch (error) {
       setImportError(error instanceof Error ? error.message : "Could not read the mapping file.");
@@ -181,6 +181,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
         </div>
         <aside className="mapping-workbench__sidebar">
           <MappingValidationPanel
+            mappingValidator={props.mappingValidator}
             selectedVmPattern={selectedVmPattern}
             mappingDrafts={props.mappingDrafts}
             approvedVmPatterns={props.approvedVmPatterns}

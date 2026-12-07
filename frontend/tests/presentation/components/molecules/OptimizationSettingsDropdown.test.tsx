@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { useLayoutEffect } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -36,7 +37,12 @@ async function renderSettings() {
   const fetchRequest = vi.fn().mockImplementation(async () => successfulResponse());
   vi.stubGlobal("fetch", fetchRequest);
   function ProjectHarness() {
-    const compilationProject = useCompilationProject(workspaceRepository, []);
+    const compilationProject = useCompilationProject(
+      workspaceRepository,
+      workspaceAdapters.compiler,
+      workspaceAdapters.exampleRepository,
+      [],
+    );
     useLayoutEffect(() => {
       project = compilationProject;
     });

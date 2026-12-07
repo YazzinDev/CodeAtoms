@@ -1,7 +1,9 @@
-import { serializeMappingDrafts, type MappingDrafts } from "./VmHackMappingFile";
+import type { MappingFileService } from "../../application/ports/MappingFileService";
+import type { MappingDrafts } from "../../application/model/MappingDraft";
+import { parseMappingDrafts, serializeMappingDrafts } from "./VmHackMappingFile";
 
 /** Downloads drafts as a JSON file that can be imported again. */
-export function downloadMappingDrafts(mappingDrafts: MappingDrafts): void {
+function downloadMappingDrafts(mappingDrafts: MappingDrafts): void {
   const fileUrl = URL.createObjectURL(
     new Blob([serializeMappingDrafts(mappingDrafts)], { type: "application/json" }),
   );
@@ -13,3 +15,8 @@ export function downloadMappingDrafts(mappingDrafts: MappingDrafts): void {
   // Let the browser start the download before releasing the temporary URL.
   setTimeout(() => URL.revokeObjectURL(fileUrl), 0);
 }
+
+export const mappingFileService: MappingFileService = {
+  parse: parseMappingDrafts,
+  download: downloadMappingDrafts,
+};

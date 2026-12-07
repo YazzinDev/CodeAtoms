@@ -1,6 +1,5 @@
 import { VM_HACK_PATTERNS } from "../../application/model/VmHackMapping";
-
-export type MappingDrafts = Readonly<Record<string, string>>;
+import type { MappingDrafts } from "../../application/model/MappingDraft";
 
 /** Exports all nonempty drafts without requiring valid or complete Hack templates. */
 export function serializeMappingDrafts(mappingDrafts: MappingDrafts): string {

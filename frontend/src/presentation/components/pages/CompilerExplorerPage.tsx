@@ -1,3 +1,4 @@
+import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { useCallback, useId, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace.ts";
 import type { RepresentationId } from "../../../domain/model/representation/RepresentationId.ts";
@@ -31,6 +32,7 @@ interface CompilerExplorerPageProps {
   readonly mappingWorkbench?: ReactNode;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
+  readonly exampleChoices?: readonly SelectChoice<string>[];
   readonly selectedExampleId?: string;
   readonly onSelectExample?: (exampleId: string) => void;
   readonly trace: CompilationTrace;
@@ -157,6 +159,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         fileActions={props.fileActions}
         compilationStatus={props.compilationStatus}
         isBusy={Boolean(props.loadingMessage)}
+        exampleChoices={props.exampleChoices}
         selectedExampleId={props.selectedExampleId}
         onSelectExample={props.onSelectExample}
       />

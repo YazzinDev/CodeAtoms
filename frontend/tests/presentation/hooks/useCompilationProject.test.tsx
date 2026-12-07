@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { workspaceAdapters } from "../support/workspaceAdapters";
 import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import { act, useLayoutEffect, StrictMode } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -22,7 +23,12 @@ let storedWorkspace: SavedWorkspace | null;
 let repository: WorkspaceRepository;
 
 function WorkspaceHarness() {
-  const compilationProject = useCompilationProject(repository, []);
+  const compilationProject = useCompilationProject(
+    repository,
+    workspaceAdapters.compiler,
+    workspaceAdapters.exampleRepository,
+    [],
+  );
   useLayoutEffect(() => {
     project = compilationProject;
   });
