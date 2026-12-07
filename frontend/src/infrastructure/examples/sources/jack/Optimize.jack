@@ -1,0 +1,12 @@
+class Optimize {
+    function int compute(int input) {
+        var int offset, value;
+        let offset = 2 + 3;
+        let value = input;
+        if (false) {
+            let value = input + 99;
+        }
+        let value = input + offset;
+        return value;
+    }
+}

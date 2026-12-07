@@ -1,15 +1,15 @@
-import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { Fragment } from "../../domain/model/fragment/Fragment";
-import type { FragmentType } from "../../domain/model/fragment/FragmentType";
-import { JackFragmentType } from "../../domain/model/fragment/JackFragmentType";
-import { AstFragmentType } from "../../domain/model/fragment/AstFragmentType";
-import { VmFragmentType } from "../../domain/model/fragment/VmFragmentType";
-import { HackFragmentType } from "../../domain/model/fragment/HackFragmentType";
-import { BinaryFragmentType } from "../../domain/model/fragment/BinaryFragmentType";
-import type { Relation } from "../../domain/model/relation/Relation";
-import { RelationType } from "../../domain/model/relation/RelationType";
-import type { FragmentTextMapping } from "../../domain/model/representation/content/FragmentTextMapping";
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
+import type { Fragment } from "../../../src/domain/model/fragment/Fragment";
+import type { FragmentType } from "../../../src/domain/model/fragment/FragmentType";
+import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
+import { VmFragmentType } from "../../../src/domain/model/fragment/VmFragmentType";
+import { HackFragmentType } from "../../../src/domain/model/fragment/HackFragmentType";
+import { BinaryFragmentType } from "../../../src/domain/model/fragment/BinaryFragmentType";
+import type { Relation } from "../../../src/domain/model/relation/Relation";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
+import type { FragmentTextMapping } from "../../../src/domain/model/representation/content/FragmentTextMapping";
 
 const machineTrace = createArrayAssignmentMachineTrace();
 

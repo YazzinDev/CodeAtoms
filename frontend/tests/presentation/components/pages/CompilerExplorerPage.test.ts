@@ -3,8 +3,8 @@ import { createElement } from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
-import { demoTraceFull } from "../../../../src/infrastructure/demo/demoTraceFull";
+import { demoTrace } from "../../../fixtures/demo/demoTrace";
+import { demoTraceFull } from "../../../fixtures/demo/demoTraceFull";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import optimizationResponse from "../../../fixtures/live-compilation/optimization-states/response.json";
 import { deserializeCompilationTrace } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
@@ -86,21 +86,6 @@ describe("Compiler explorer page", () => {
 
     // Assert
     expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
-  });
-
-  it("defaults to the saved two-file example", () => {
-    // Arrange
-    const page = createElement(CompilerExplorerPage);
-
-    // Act
-    const view = renderStatic(page);
-
-    // Assert
-    expect(view.getByRole("tab", { name: "Main.jack" })).toBeDefined();
-    expect(view.getByRole("tab", { name: "Helper.jack" })).toBeDefined();
-    expect(
-      view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(["Jack", "AST", "VM", "Hack", "Binary"]);
   });
 
   it.each([

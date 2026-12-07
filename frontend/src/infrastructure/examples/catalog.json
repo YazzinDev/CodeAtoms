@@ -1,0 +1,30 @@
+{
+  "jack": [
+    { "id": "jack-add-one", "label": "Add one", "sources": ["AddOne.jack"] },
+    { "id": "jack-sum-loop", "label": "Sum in a loop", "sources": ["Sum.jack"] },
+    { "id": "jack-array-assignment", "label": "Array assignment", "sources": ["Update.jack"] },
+    { "id": "jack-two-classes", "label": "Two classes", "sources": ["Caller.jack", "Helper.jack"] },
+    {
+      "id": "jack-optimization-steps",
+      "label": "Optimization steps",
+      "sources": ["Optimize.jack"],
+      "rules": [
+        "CONSTANT_FOLDING",
+        "CONSTANT_PROPAGATION",
+        "UNREACHABLE_CODE_ELIMINATION",
+        "DEAD_ASSIGNMENT_ELIMINATION",
+        "UNUSED_VARIABLE_ELIMINATION"
+      ]
+    }
+  ],
+  "pascal": [
+    { "id": "pascal-hello", "label": "Hello, world", "sources": ["Hello.pas"] },
+    { "id": "pascal-sum-loop", "label": "Sum in a loop", "sources": ["SumLoop.pas"] },
+    { "id": "pascal-function-call", "label": "Function call", "sources": ["FunctionCall.pas"] },
+    {
+      "id": "pascal-type-conversion",
+      "label": "Type conversion",
+      "sources": ["TypeConversion.pas"]
+    }
+  ]
+}

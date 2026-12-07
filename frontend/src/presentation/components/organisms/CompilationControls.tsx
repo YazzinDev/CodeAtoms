@@ -2,7 +2,7 @@ import type { OptimizationRule } from "../../../domain/model/compilation/Optimiz
 import { TARGET_COMPILERS, TargetCompiler } from "../../../application/model/TargetCompiler";
 import { FilePickerButton } from "../molecules/FilePickerButton";
 import { LabeledSelect } from "../molecules/LabeledSelect";
-import type { SelectChoice } from "../molecules/dropdown/SelectionDropdown";
+import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../molecules/OptimizationSettingsDropdown";
 import { Button } from "../atoms/Button";
 import plusIconUrl from "../../assets/icons/controls/plus.svg";

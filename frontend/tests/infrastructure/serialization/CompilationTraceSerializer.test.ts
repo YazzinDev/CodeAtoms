@@ -14,8 +14,8 @@ import unknownTreeFragmentTrace from "../../fixtures/trace-validation/content/un
 import repeatedTreeAncestorTrace from "../../fixtures/trace-validation/content/repeated-tree-ancestor.json?raw";
 import { captureThrownError } from "../support/captureThrownError";
 import { describe, expect, it } from "vitest";
-import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
-import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
+import { demoTrace } from "../../fixtures/demo/demoTrace";
+import { demoTraceFull } from "../../fixtures/demo/demoTraceFull";
 import {
   deserializeCompilationTrace,
   serializeCompilationTrace,

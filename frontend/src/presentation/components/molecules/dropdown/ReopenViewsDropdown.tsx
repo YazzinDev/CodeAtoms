@@ -2,6 +2,7 @@ import type { TraceTab } from "../../../../application/services/TraceTabService"
 import type { Representation } from "../../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import { Dropdown } from "./Dropdown";
+import { DropdownGroup } from "./DropdownGroup";
 import { DropdownRow } from "./DropdownRow";
 import { SvgIcon } from "../../atoms/SvgIcon";
 import plusIconUrl from "../../../assets/icons/controls/plus.svg";
@@ -30,10 +31,7 @@ export function ReopenViewsDropdown(props: ReopenViewsDropdownProps) {
       {(closeDropdown) => (
         <>
           {props.closedTabs.length > 0 && (
-            <div className="ui-dropdown__group" role="group" aria-label="Tabs">
-              <div className="ui-dropdown__group-label" aria-hidden="true">
-                Tabs
-              </div>
+            <DropdownGroup label="Tabs">
               {props.closedTabs.map((traceTab) => (
                 <DropdownRow
                   key={traceTab.key}
@@ -44,13 +42,10 @@ export function ReopenViewsDropdown(props: ReopenViewsDropdownProps) {
                   }}
                 />
               ))}
-            </div>
+            </DropdownGroup>
           )}
           {props.hiddenRepresentations.length > 0 && (
-            <div className="ui-dropdown__group" role="group" aria-label="Representations">
-              <div className="ui-dropdown__group-label" aria-hidden="true">
-                Representations
-              </div>
+            <DropdownGroup label="Representations">
               {props.hiddenRepresentations.map((representation) => (
                 <DropdownRow
                   key={representation.id}
@@ -61,7 +56,7 @@ export function ReopenViewsDropdown(props: ReopenViewsDropdownProps) {
                   }}
                 />
               ))}
-            </div>
+            </DropdownGroup>
           )}
         </>
       )}

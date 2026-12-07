@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { demoTraceFull } from "../../../../src/infrastructure/demo/demoTraceFull";
+import { demoTraceFull } from "../../../fixtures/demo/demoTraceFull";
 import { CompilationTraceDbDtoSchema } from "../../../../src/infrastructure/persistence/dto/CompilationTraceDbDto";
 import { CompilationTraceDbMapper } from "../../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { WorkspaceDbMapper } from "../../../../src/infrastructure/persistence/mapper/WorkspaceDbMapper";
-import compiledExampleTrace from "../../../../src/infrastructure/demo/compiledExample.trace.json";
+import compiledExampleTrace from "../../../fixtures/demo/compiledExample.trace.json";
 import { deserializeCompilationTrace } from "../../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { RepresentationContentDbMapper } from "../../../../src/infrastructure/persistence/mapper/RepresentationContentDbMapper";
 import { RepresentationContentApiMapper } from "../../../../src/infrastructure/contract/mapper/RepresentationContentApiMapper";

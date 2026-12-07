@@ -3,6 +3,7 @@
   text-align: left;
 }
 
+/* The labels share a cell so its width follows the longest label. */
 .selection-dropdown__value > * {
   grid-area: 1 / 1;
 }

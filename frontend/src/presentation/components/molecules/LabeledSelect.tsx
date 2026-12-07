@@ -1,6 +1,6 @@
 import { useContext, useId } from "react";
 import { DropdownLayoutContext } from "./dropdown/DropdownLayoutContext";
-import { SelectionDropdown, type SelectChoice } from "./dropdown/SelectionDropdown";
+import { SelectionDropdown, type SelectChoice } from "./dropdown/selection/SelectionDropdown";
 import "./LabeledSelect.css";
 
 interface LabeledSelectProps<ChoiceValue extends string> {

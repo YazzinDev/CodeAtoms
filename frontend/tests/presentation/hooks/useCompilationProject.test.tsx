@@ -9,8 +9,11 @@ import type {
   WorkspaceRepository,
   WorkspaceRestoreResult,
 } from "../../../src/application/ports/WorkspaceRepository";
-import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
+import { demoTrace } from "../../fixtures/demo/demoTrace";
 import responsePayload from "../../fixtures/live-compilation/two-files/response.json";
+
+const compiledExampleTrace = deserializeCompilationTrace(JSON.stringify(responsePayload.trace));
 
 let root: Root;
 let container: HTMLDivElement;
@@ -152,7 +155,7 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.applyOptimizationRules());
+    await act(async () => project.recompileSources());
 
     expect(project.canApplyOptimizationRules).toBe(false);
     expect(fetchRequest).not.toHaveBeenCalled();
@@ -170,7 +173,7 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.applyOptimizationRules());
+    await act(async () => project.recompileSources());
 
     expect(project.canApplyOptimizationRules).toBe(false);
     expect(fetchRequest).not.toHaveBeenCalled();
@@ -198,6 +201,7 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
     const sourceFile = new File(["class New {}"], "New.jack");
+    const displayedTrace = project.trace;
     Object.defineProperty(sourceFile, "text", { value: async () => "class New {}" });
     let compilation!: Promise<void>;
     await act(async () => {
@@ -211,7 +215,7 @@ describe("Workspace restoration and saving", () => {
     });
 
     expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
-    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.trace).toBe(displayedTrace);
     expect(project.busyMessage).toBeNull();
     expect(
       (fetchRequest.mock.calls[0] as unknown as [string, RequestInit])[1].signal?.aborted,
@@ -291,9 +295,27 @@ describe("Workspace restoration and saving", () => {
 
     await act(async () => root.render(<WorkspaceHarness />));
 
-    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.selectedExampleId).toBe("jack-add-one");
+    expect(
+      project.trace.representations.map((representation) => representation.displayName),
+    ).toEqual(["Jack", "AST", "VM"]);
     expect(project.canApplyOptimizationRules).toBe(true);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("replaces a legacy example trace while retaining sources from a failed upload", async () => {
+    const sources = earlierWorkspace().sources;
+    storedWorkspace = { ...earlierWorkspace(), trace: demoTrace };
+
+    await act(async () => root.render(<WorkspaceHarness />));
+
+    expect(project.selectedExampleId).toBe("jack-array-assignment");
+    expect(project.trace.representations[0].sources).toEqual(["Update.jack"]);
+    expect(
+      project.trace.representations.map((representation) => representation.displayName),
+    ).toEqual(["Jack", "AST", "VM"]);
+    await act(async () => project.setSelectedOptimizationRules(["CONSTANT_FOLDING"]));
+    expect(storedWorkspace?.sources).toEqual(sources);
   });
 
   it("restores sources, trace and selected rules without compiling", async () => {

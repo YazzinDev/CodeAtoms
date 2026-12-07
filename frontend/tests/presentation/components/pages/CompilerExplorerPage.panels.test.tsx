@@ -3,7 +3,7 @@ import { createElement, forwardRef } from "react";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
+import { demoTrace } from "../../../fixtures/demo/demoTrace";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import { osModuleTrace } from "../../../fixtures/live-compilation/compilationTraces";
 import { stubResizeObserver } from "../../support/resizeObserver";

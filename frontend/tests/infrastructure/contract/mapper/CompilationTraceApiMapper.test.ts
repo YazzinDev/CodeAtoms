@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
-import { demoTraceFull } from "../../../../src/infrastructure/demo/demoTraceFull";
+import { demoTrace } from "../../../fixtures/demo/demoTrace";
+import { demoTraceFull } from "../../../fixtures/demo/demoTraceFull";
 import { CompilationTraceApiMapper } from "../../../../src/infrastructure/contract/mapper/CompilationTraceApiMapper";
 import { RelationApiMapper } from "../../../../src/infrastructure/contract/mapper/RelationApiMapper";
 import { FragmentApiMapper } from "../../../../src/infrastructure/contract/mapper/FragmentApiMapper";

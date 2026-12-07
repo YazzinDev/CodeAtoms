@@ -10,5 +10,5 @@
   // A .grammar import points to a grammar file, which the Lezer plugin turns into a parser.
   // TypeScript needs grammar.d.ts to know that this import provides a parser and what type it has.
   // Since no file imports grammar.d.ts directly, include it explicitly through src/**/*.d.ts.
-  "include": ["tests", "src/**/*.d.ts", "benchmarks", "scripts"]
+  "include": ["tests", "src/**/*.d.ts", "scripts"]
 }

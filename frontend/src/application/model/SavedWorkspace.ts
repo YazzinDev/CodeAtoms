@@ -8,5 +8,6 @@ export interface SavedWorkspace {
   readonly sources: readonly CompilationSource[];
   readonly selectedCompiler: TargetCompiler;
   readonly selectedOptimizationRules: readonly OptimizationRule[];
+  readonly exampleId?: string;
   readonly trace: CompilationTrace | null;
 }

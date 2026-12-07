@@ -4,9 +4,6 @@ import type { RepresentationId } from "../../../domain/model/representation/Repr
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import { buildGraphIndices } from "../../../domain/services/GraphIndexBuilder.ts";
 import type { GraphIndices } from "../../../domain/services/GraphIndices.ts";
-import { compiledExampleTrace } from "../../../infrastructure/demo/compiledExampleTrace";
-import { demoTrace } from "../../../infrastructure/demo/demoTrace.ts";
-import { demoTraceFull } from "../../../infrastructure/demo/demoTraceFull.ts";
 import { useTraceTabs } from "../../hooks/useTraceTabs";
 import { useFragmentSelection } from "../../hooks/useFragmentSelection.ts";
 import type { FragmentSelection } from "../../hooks/useFragmentSelection.ts";
@@ -15,7 +12,7 @@ import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds.ts";
 import { RepresentationPanel } from "../organisms/representation-panel/RepresentationPanel.tsx";
 import { RepresentationPanels } from "../organisms/representation-panel/RepresentationPanels";
 import { Throbber } from "../atoms/Throbber";
-import { ExplorerHeader, type ExampleSelectionKey } from "../organisms/ExplorerHeader";
+import { ExplorerHeader } from "../organisms/ExplorerHeader";
 import { TraceTabBar } from "../organisms/TraceTabBar";
 import { ExplorerFooter } from "../organisms/ExplorerFooter";
 import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
@@ -34,8 +31,9 @@ interface CompilerExplorerPageProps {
   readonly mappingWorkbench?: ReactNode;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
-  readonly onDisplayTrace?: (trace: CompilationTrace) => void;
-  readonly trace?: CompilationTrace;
+  readonly selectedExampleId?: string;
+  readonly onSelectExample?: (exampleId: string) => void;
+  readonly trace: CompilationTrace;
 }
 
 const NO_PANEL_CHOICES = [] as const;
@@ -46,27 +44,12 @@ const NO_RELATED_FRAGMENTS: RelatedFragments = {
 };
 const EMPTY_TRACE: CompilationTrace = { representations: [], relations: [], optimizationSteps: [] };
 
-function resolveExampleSelectionKey(candidateTrace: CompilationTrace): ExampleSelectionKey {
-  // Known examples are identified by their shared trace references.
-  if (candidateTrace === compiledExampleTrace) {
-    return "example";
-  }
-  if (candidateTrace === demoTrace) {
-    return "demo-array";
-  }
-  if (candidateTrace === demoTraceFull) {
-    return "demo-folding";
-  }
-  return "custom";
-}
-
 /**
  * Coordinates compiler representations, hierarchical selection, and preview
  * within a full-height workbench with independently scrolling representations.
  */
 export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
-  const activeTrace = props.loadingMessage ? EMPTY_TRACE : (props.trace ?? compiledExampleTrace);
-  const selectedExampleKey = resolveExampleSelectionKey(activeTrace);
+  const activeTrace = props.loadingMessage ? EMPTY_TRACE : props.trace;
   const [hiddenRepresentationIds, setHiddenRepresentationIds] = useState<
     ReadonlySet<RepresentationId>
   >(new Set());
@@ -121,19 +104,6 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
     fragmentSelection.previewFragmentId,
   );
 
-  function handleExampleSelection(exampleKey: ExampleSelectionKey): void {
-    // Custom labels an existing compiled trace and does not select an example.
-    if (exampleKey === "custom") {
-      return;
-    }
-    const exampleTraces: Record<Exclude<ExampleSelectionKey, "custom">, CompilationTrace> = {
-      example: compiledExampleTrace,
-      "demo-array": demoTrace,
-      "demo-folding": demoTraceFull,
-    };
-    props.onDisplayTrace?.(exampleTraces[exampleKey]);
-  }
-
   const handleToggleRepresentationVisibility = useCallback(
     (representationId: RepresentationId): void => {
       setHiddenRepresentationIds((previousHiddenIds) => {
@@ -187,8 +157,8 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         fileActions={props.fileActions}
         compilationStatus={props.compilationStatus}
         isBusy={Boolean(props.loadingMessage)}
-        selectedExampleKey={selectedExampleKey}
-        onSelectExample={handleExampleSelection}
+        selectedExampleId={props.selectedExampleId}
+        onSelectExample={props.onSelectExample}
       />
       {props.loadingMessage ? (
         <div className="compiler-explorer__loading" aria-busy="true" aria-label="Workspace">

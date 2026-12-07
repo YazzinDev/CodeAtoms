@@ -14,7 +14,7 @@ import { IndexedDbWorkspaceRepository } from "../../../src/infrastructure/persis
 import { openWorkspaceDatabase } from "../../../src/infrastructure/persistence/workspaceDatabase";
 import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspace";
 import type { WorkspaceRestoreResult } from "../../../src/application/ports/WorkspaceRepository";
-import { compiledExampleTrace } from "../../../src/infrastructure/demo/compiledExampleTrace";
+import { compiledExampleTrace } from "../../fixtures/demo/compiledExampleTrace";
 import type { CompilationTraceDbDto } from "../../../src/infrastructure/persistence/dto/CompilationTraceDbDto";
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
@@ -69,6 +69,22 @@ describe("Browser workspace repository", () => {
 
     expect(restored.workspace?.selectedCompiler).toBe(TargetCompiler.JACK);
     expect(restored.workspace?.sources).toEqual(previousProject.sources);
+  });
+
+  it("restores the selected example with its sources when its trace is bundled", async () => {
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace: SavedWorkspace = {
+      sources: [{ sourceFileName: "Hello.pas", sourceCode: "program Hello; begin end." }],
+      selectedCompiler: TargetCompiler.PASCAL,
+      selectedOptimizationRules: [],
+      exampleId: "pascal-hello",
+      trace: null,
+    };
+    await repository.saveWorkspace(workspace);
+
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    expect(restored.workspace).toEqual(workspace);
   });
 
   it.each(["saved", "restored"])(

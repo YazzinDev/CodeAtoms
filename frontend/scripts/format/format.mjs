@@ -5,7 +5,7 @@ import { format } from "oxfmt";
 import { consistentCalls } from "./consistent-calls.mjs";
 import { memberChains } from "./member-chains.mjs";
 
-const root = fileURLToPath(new URL("../", import.meta.url));
+const root = fileURLToPath(new URL("../../", import.meta.url));
 const { $schema: _schema, ...options } = JSON.parse(
   await readFile(path.join(root, ".oxfmtrc.json"), "utf8"),
 );
@@ -34,7 +34,7 @@ async function* files(directory) {
 
 async function main() {
   let changed = 0;
-  for (const directory of ["src", "tests", "scripts", "benchmarks"]) {
+  for (const directory of ["src", "tests", "scripts"]) {
     for await (const fileName of files(path.join(root, directory))) {
       const source = await readFile(fileName, "utf8");
       const formatted = await formatSource(fileName, source);

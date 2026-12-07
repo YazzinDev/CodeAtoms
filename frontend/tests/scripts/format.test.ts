@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import ts from "typescript";
-import { formatSource } from "../../scripts/format.mjs";
-import { memberChains } from "../../scripts/member-chains.mjs";
+import { formatSource } from "../../scripts/format/format.mjs";
+import { memberChains } from "../../scripts/format/member-chains.mjs";
 
 /** Returns the source text of every call to the named function in a TypeScript or TSX snippet. */
 function collectFunctionCallSourceTexts(sourceText: string, functionName: string): string[] {

@@ -5,6 +5,8 @@ import { resolve } from "node:path";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
 import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { SavedWorkspace } from "../../../../src/application/model/SavedWorkspace";
+import { VM_HACK_PATTERNS } from "../../../../src/application/model/VmHackMapping";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
 import { stubShowModal } from "../../support/dialog";
@@ -64,7 +66,7 @@ describe("Compiler selection", () => {
     expect(
       view.getByRole("button", { name: "Open example" }).querySelector("[data-desktop-label]")
         ?.textContent,
-    ).toBe("Example: Two classes");
+    ).toBe("Example: Add one");
     expect((view.getByRole("button", { name: "Mappings" }) as HTMLButtonElement).disabled).toBe(
       false,
     );
@@ -72,6 +74,8 @@ describe("Compiler selection", () => {
     const originalHeadings = within(workbench)
       .getAllByRole("heading")
       .map((heading) => heading.textContent);
+    expect(originalHeadings).toEqual(["Jack", "AST", "VM"]);
+    expect(view.getByRole("tab", { name: "AddOne.jack" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
     fireEvent.click(view.getByLabelText("Constant Folding"));
     fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
@@ -103,6 +107,81 @@ describe("Compiler selection", () => {
     expect(jackInput.multiple).toBe(true);
   });
 
+  it("opens a precompiled Pascal example from the language groups", async () => {
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: async () => {},
+    };
+    const fetchRequest = vi.fn();
+    vi.stubGlobal("fetch", fetchRequest);
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+
+    fireEvent.click(view.getByRole("button", { name: "Open example" }));
+    const jack = within(view.getByRole("group", { name: "Jack" }));
+    const pascal = within(view.getByRole("group", { name: "Pascal" }));
+    expect(jack.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Add one",
+      "Sum in a loop",
+      "Array assignment",
+      "Two classes",
+      "Optimization steps",
+    ]);
+    expect(pascal.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      "Hello, world",
+      "Sum in a loop",
+      "Function call",
+      "Type conversion",
+    ]);
+    fireEvent.click(pascal.getByRole("button", { name: "Hello, world" }));
+
+    expect(view.getByRole("tab", { name: "Hello.pas" })).toBeDefined();
+    expect(view.getByLabelText("Open Pascal file")).toBeDefined();
+    expect(
+      view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(["Pascal", "Parse Tree", "Jasmin"]);
+    expect(view.queryByRole("button", { name: "Recompile" })).toBeNull();
+    expect(fetchRequest).not.toHaveBeenCalled();
+  });
+
+  it("removes the machine views when a saved example loses a mapping approval", async () => {
+    let savedWorkspace: SavedWorkspace | null = null;
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: savedWorkspace }),
+      saveWorkspace: async (workspace) => {
+        savedWorkspace = workspace;
+      },
+    };
+    const approvedDrafts = Object.fromEntries(
+      VM_HACK_PATTERNS.map((pattern) => [pattern, { hackText: "D=A", approvedHackText: "D=A" }]),
+    );
+    localStorage.setItem("compiler-explorer.vm-hack-mappings", JSON.stringify(approvedDrafts));
+    let view!: ReturnType<typeof render>;
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    fireEvent.click(view.getByRole("button", { name: "Open example" }));
+    await act(async () => fireEvent.click(view.getByRole("button", { name: "Array assignment" })));
+    expect(view.getByRole("heading", { name: "Hack" })).toBeDefined();
+    expect(view.getByRole("heading", { name: "Binary" })).toBeDefined();
+
+    fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.change(view.getByLabelText("Hack template editor"), { target: { value: "D=M" } });
+    fireEvent.click(view.getByRole("button", { name: "Back to compiler" }));
+
+    expect(view.queryByRole("button", { name: "Hide Hack panel" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Hide Binary panel" })).toBeNull();
+    view.unmount();
+    await act(async () => {
+      view = render(<CompilationWorkspace repository={repository} />);
+    });
+    expect(view.getByRole("tab", { name: "Update.jack" })).toBeDefined();
+    expect(view.queryByRole("heading", { name: "Hack" })).toBeNull();
+    expect(view.queryByRole("heading", { name: "Binary" })).toBeNull();
+  });
+
   it("retains untested mapping drafts without sending them with JACK compilations", async () => {
     const repository: WorkspaceRepository = {
       loadWorkspace: async () => ({ workspace: null }),
@@ -123,6 +202,8 @@ describe("Compiler selection", () => {
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    expect(view.getByRole("heading", { name: "Hack template for add" })).toBeDefined();
+    fireEvent.click(view.getByRole("option", { name: "push constant {value} Empty" }));
     fireEvent.keyDown(mappingList, { key: "ArrowDown" });
     expect(
       view.getByRole("option", { name: "push local {index} Empty" }).getAttribute("aria-selected"),
@@ -152,6 +233,7 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.click(view.getByRole("option", { name: "push constant {value} Unapproved" }));
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
       "@{value}\nD=A",
     );
@@ -202,6 +284,7 @@ describe("Compiler selection", () => {
     ]);
     fireEvent(view.getByRole("dialog", { name: "Compilation error" }), new Event("close"));
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.click(view.getByRole("option", { name: "push constant {value} Approved" }));
     fireEvent.change(view.getByLabelText("Hack template editor"), {
       target: { value: "@{value}\nD=M" },
     });
@@ -241,6 +324,7 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace repository={repository} />);
     });
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
+    fireEvent.click(view.getByRole("option", { name: "push constant {value} Empty" }));
     fireEvent.change(view.getByLabelText("Hack template editor"), { target: { value: "@7" } });
     const importedFile = new File([], "mappings.json", { type: "application/json" });
     Object.defineProperty(importedFile, "text", {

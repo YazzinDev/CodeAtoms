@@ -45,7 +45,7 @@ function renderHeader() {
   const headerProps = {
     fileActions: <Button>Open JACK files</Button>,
     compilationStatus: <Button>Cancel</Button>,
-    selectedExampleKey: "example" as const,
+    selectedExampleId: "jack-add-one",
     onSelectExample: selectExample,
   };
   const view = render(<ExplorerHeader {...headerProps} />);
@@ -94,8 +94,8 @@ describe("Compact explorer header", () => {
     fireEvent.blur(examples, { relatedTarget: fileAction });
     fireEvent.pointerDown(fileAction);
     expect(examples.getAttribute("aria-expanded")).toBe("true");
-    fireEvent.click(view.getByRole("button", { name: "Constant folding" }));
-    expect(view.selectExample).toHaveBeenCalledExactlyOnceWith("demo-folding");
+    fireEvent.click(view.getByRole("button", { name: "Optimization steps" }));
+    expect(view.selectExample).toHaveBeenCalledExactlyOnceWith("jack-optimization-steps");
     expect(document.activeElement).toBe(examples);
   });
 
@@ -133,7 +133,9 @@ describe("Compact explorer header", () => {
     const view = renderHeader();
     expect(view.queryByRole("button", { name: "Header menu" })).toBeNull();
 
-    view.rerender(<ExplorerHeader {...view.headerProps} selectedExampleKey="demo-array" />);
+    view.rerender(
+      <ExplorerHeader {...view.headerProps} selectedExampleId="jack-array-assignment" />,
+    );
     await waitFor(() => {
       expect(view.getByRole("button", { name: "Header menu" })).toBeDefined();
     });

@@ -12,8 +12,8 @@
     "benchmark": "vitest bench --run",
     "lint": "oxlint && npm run format:check",
     "lint:fix": "oxlint --fix && npm run format",
-    "format": "node scripts/format.mjs",
-    "format:check": "node scripts/format.mjs --check",
+    "format": "node scripts/format/format.mjs",
+    "format:check": "node scripts/format/format.mjs --check",
     "preview": "vite preview"
   },
   "dependencies": {

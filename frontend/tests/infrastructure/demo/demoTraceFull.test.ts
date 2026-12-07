@@ -5,7 +5,7 @@ import type { TreeNode } from "../../../src/domain/model/representation/content/
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { checkCompilationTrace } from "../../../src/domain/services/TraceValidator";
-import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
+import { demoTraceFull } from "../../fixtures/demo/demoTraceFull";
 import {
   expectMappedTextFragments,
   expectBinaryFieldsPartitionWords,

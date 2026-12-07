@@ -111,9 +111,9 @@ describe("Mapping editor", () => {
       expect(view.getByRole("textbox", { name: `Hack template for ${vmPattern}` })).toBeDefined();
     }
 
-    expectSelectedMapping(VM_PATTERN);
+    expectSelectedMapping("add");
     fireEvent.click(within(mappingList).getByText("Logic"));
-    expectSelectedMapping(VM_PATTERN);
+    expectSelectedMapping("add");
 
     fireEvent.click(within(mappingList).getByRole("option", { name: "neg Empty" }));
     expect(document.activeElement).toBe(mappingList);
@@ -134,20 +134,19 @@ describe("Mapping editor", () => {
   it("keeps the selected mapping in place when Space is pressed", () => {
     const view = render(<MappingWorkbenchHarness />);
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    const mapping = within(mappingList).getByRole("option", { name: `${VM_PATTERN} Empty` });
+    fireEvent.click(mapping);
     const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });
 
     fireEvent(mappingList, spaceKey);
 
     expect(spaceKey.defaultPrevented).toBe(true);
-    expect(
-      view
-        .getByRole("option", { name: "push constant {value} Empty" })
-        .getAttribute("aria-selected"),
-    ).toBe("true");
+    expect(mapping.getAttribute("aria-selected")).toBe("true");
   });
 
   it("keeps a draft visible after switching away and back while CodeMirror is typing", async () => {
     const view = render(<MappingWorkbenchHarness />);
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Empty` }));
     const firstEditor = view.getByRole("textbox", {
       name: "Hack template for push constant {value}",
     });
@@ -178,6 +177,7 @@ describe("Mapping editor", () => {
     vi.stubGlobal("fetch", fetchValidation);
     const view = render(<MappingWorkbenchHarness />);
 
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
 
     await view.findByText("Passed all 2 test cases.");
@@ -198,7 +198,7 @@ describe("Mapping editor", () => {
     view.unmount();
 
     const restored = render(<MappingWorkbenchHarness />);
-    expect(restored.getByRole("option", { name: `${VM_PATTERN} Approved` })).toBeDefined();
+    fireEvent.click(restored.getByRole("option", { name: `${VM_PATTERN} Approved` }));
     const restoredValidateButton = restored.getByRole("button", {
       name: "Validate mapping",
     });
@@ -235,6 +235,7 @@ describe("Mapping editor", () => {
     const view = render(<MappingWorkbenchHarness />);
     const validationPanel = view.getByRole("region", { name: "Mapping validations" });
 
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     fireEvent.click(within(validationPanel).getByRole("button", { name: "Validate mapping" }));
 
     const failureAlert = await within(validationPanel).findByRole("alert");
@@ -273,6 +274,7 @@ describe("Mapping editor", () => {
     );
     const view = render(<MappingWorkbenchHarness />);
 
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
 
     const failureAlert = await view.findByRole("alert");
@@ -291,6 +293,7 @@ describe("Mapping editor", () => {
     const fetchValidation = vi.fn<typeof fetch>(() => pendingValidation);
     vi.stubGlobal("fetch", fetchValidation);
     const view = render(<MappingWorkbenchHarness />);
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     const editor = view.getByRole("textbox", { name: `Hack template for ${VM_PATTERN}` });
     const codeMirror = EditorView.findFromDOM(editor);
     expect(codeMirror).not.toBeNull();
@@ -368,6 +371,7 @@ describe("Mapping editor", () => {
       .mockResolvedValueOnce(Response.json({ ...successfulReport, vmPattern: "sub" }));
     vi.stubGlobal("fetch", fetchValidation);
     const view = render(<MappingWorkbenchHarness />);
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     const editor = view.getByRole("textbox", { name: `Hack template for ${VM_PATTERN}` });
     const codeMirror = EditorView.findFromDOM(editor);
     expect(codeMirror).not.toBeNull();

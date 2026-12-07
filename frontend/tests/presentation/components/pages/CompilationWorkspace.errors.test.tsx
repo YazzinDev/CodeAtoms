@@ -5,7 +5,7 @@ import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemi
 import { act, cleanup, fireEvent, render, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
-import { demoTrace } from "../../../../src/infrastructure/demo/demoTrace";
+import { demoTrace } from "../../../fixtures/demo/demoTrace";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
 import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";

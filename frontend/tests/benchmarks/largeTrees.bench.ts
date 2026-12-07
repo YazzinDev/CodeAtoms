@@ -1,10 +1,10 @@
 import { describe, it } from "vitest";
-import { projectTreeRows } from "../src/application/services/TreeRowProjectionService";
+import { projectTreeRows } from "../../src/application/services/TreeRowProjectionService";
 import {
   collectTreeHighlightRowRanges,
   indexTreeSubtreeRowRanges,
-} from "../src/presentation/model/TreeHighlightRowRanges";
-import { deepTree, wideTree } from "../tests/fixtures/tree/largeTrees";
+} from "../../src/presentation/model/TreeHighlightRowRanges";
+import { deepTree, wideTree } from "../fixtures/tree/largeTrees";
 
 const wideRoot = wideTree(1000, 9);
 const largeRoot = wideTree(10000, 9);

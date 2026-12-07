@@ -1,0 +1,6 @@
+class Update {
+    function int update(Array a, int i, int value) {
+        let a[i] = value;
+        return a[i];
+    }
+}

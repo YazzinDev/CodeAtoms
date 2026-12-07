@@ -2,7 +2,7 @@ import { getRepresentationTextContent } from "../support/traceText";
 import { describe, expect, it } from "vitest";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
-import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
+import { demoTrace } from "../../fixtures/demo/demoTrace";
 
 import { checkCompilationTrace } from "../../../src/domain/services/TraceValidator";
 import {

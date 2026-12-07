@@ -1,5 +1,7 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import type { SelectChoice } from "../molecules/dropdown/SelectionDropdown";
+import { TARGET_COMPILERS } from "../../../application/model/TargetCompiler";
+import { compilationExamples } from "../../../infrastructure/examples/compilationExamples";
+import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { LabeledSelect } from "../molecules/LabeledSelect";
 import { IconButton } from "../atoms/IconButton";
 import { SvgIcon } from "../atoms/SvgIcon";
@@ -8,21 +10,19 @@ import { DropdownLayoutContext } from "../molecules/dropdown/DropdownLayoutConte
 import { useCompactHeader } from "../../hooks/useCompactHeader";
 import "./ExplorerHeader.css";
 
-export type ExampleSelectionKey = "example" | "demo-array" | "demo-folding" | "custom";
-
 interface ExplorerHeaderProps {
   readonly isBusy?: boolean;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
-  readonly selectedExampleKey: ExampleSelectionKey;
-  readonly onSelectExample: (chosenExample: ExampleSelectionKey) => void;
+  readonly selectedExampleId?: string;
+  readonly onSelectExample?: (exampleId: string) => void;
 }
 
-const EXAMPLE_CHOICES: readonly SelectChoice<ExampleSelectionKey>[] = [
-  { value: "example", label: "Two classes" },
-  { value: "demo-array", label: "Array assignment" },
-  { value: "demo-folding", label: "Constant folding" },
-];
+const EXAMPLE_CHOICES: readonly SelectChoice<string>[] = compilationExamples.map((example) => ({
+  value: example.id,
+  label: example.label,
+  group: TARGET_COMPILERS[example.compiler].displayName,
+}));
 
 /** Groups file actions and example selection without owning the project state. */
 export function ExplorerHeader(props: ExplorerHeaderProps) {
@@ -82,10 +82,10 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
               labelInButton
               sectionLabel="Examples"
               accessibleLabel="Open example"
-              value={props.selectedExampleKey}
+              value={props.selectedExampleId ?? ""}
               placeholder="None"
               choices={EXAMPLE_CHOICES}
-              onValueChange={props.onSelectExample}
+              onValueChange={(exampleId) => props.onSelectExample?.(exampleId)}
             />
           </div>
         </div>

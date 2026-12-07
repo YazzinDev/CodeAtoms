@@ -18,6 +18,7 @@ export const WorkspaceDbMapper = {
       })),
       selectedCompiler: workspace.selectedCompiler,
       selectedOptimizationRules: [...workspace.selectedOptimizationRules],
+      ...(workspace.exampleId === undefined ? {} : { exampleId: workspace.exampleId }),
     };
   },
 

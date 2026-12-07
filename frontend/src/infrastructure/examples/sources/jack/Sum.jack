@@ -1,0 +1,11 @@
+class Sum {
+    function int sumTo(int n) {
+        var int total;
+        let total = 0;
+        while (n > 0) {
+            let total = total + n;
+            let n = n - 1;
+        }
+        return total;
+    }
+}

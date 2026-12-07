@@ -1,0 +1,5 @@
+class AddOne {
+    function int addOne(int n) {
+        return n + 1;
+    }
+}

@@ -5,7 +5,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { useCompilationProject } from "../../../../src/presentation/hooks/useCompilationProject";
 import { OptimizationSettingsDropdown } from "../../../../src/presentation/components/molecules/OptimizationSettingsDropdown";
-import { compiledExampleTrace } from "../../../../src/infrastructure/demo/compiledExampleTrace";
 import responsePayload from "../../../fixtures/live-compilation/two-files/response.json";
 import { TARGET_COMPILERS } from "../../../../src/application/model/TargetCompiler";
 import { OptimizationRule } from "../../../../src/domain/model/compilation/OptimizationStep";
@@ -50,7 +49,7 @@ async function renderSettings() {
         onSelectOptimizationRules={compilationProject.setSelectedOptimizationRules}
         canApplyOptimizationRules={compilationProject.canApplyOptimizationRules}
         isBusy={compilationProject.busyMessage !== null}
-        onApplyOptimizationRules={compilationProject.applyOptimizationRules}
+        onApplyOptimizationRules={compilationProject.recompileSources}
       />
     );
   }
@@ -102,7 +101,7 @@ describe("Optimization settings and explicit project compilation", () => {
     ).toBe(false);
   });
 
-  it("shows all optimization rules unchecked by default and disables Apply for examples", async () => {
+  it("shows all rules unchecked and allows recompiling the start example", async () => {
     // Arrange
     const expectedLabels = [
       "Constant Folding",
@@ -120,7 +119,7 @@ describe("Optimization settings and explicit project compilation", () => {
     for (const label of expectedLabels) {
       expect((view.getByRole("checkbox", { name: label }) as HTMLInputElement).checked).toBe(false);
     }
-    expect((view.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
+    expect((view.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("keeps checkbox changes as a draft without submitting a request", async () => {
@@ -189,7 +188,7 @@ describe("Optimization settings and explicit project compilation", () => {
     );
 
     // Act
-    await act(async () => view.project.applyOptimizationRules());
+    await act(async () => view.project.recompileSources());
 
     // Assert
     expect(view.project.trace).toBe(successfulTrace);
@@ -198,7 +197,7 @@ describe("Optimization settings and explicit project compilation", () => {
     expect(view.project.canApplyOptimizationRules).toBe(true);
   });
 
-  it("discards obsolete responses and clears sources when showing an example", async () => {
+  it("discards obsolete responses and uses the selected example's sources", async () => {
     // Arrange
     const view = await renderSettings();
     await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
@@ -206,12 +205,12 @@ describe("Optimization settings and explicit project compilation", () => {
     view.fetchRequest.mockReturnValueOnce(pending.promise);
     let applying!: Promise<void>;
     await act(async () => {
-      applying = view.project.applyOptimizationRules();
+      applying = view.project.recompileSources();
     });
     const requestSignal: AbortSignal = view.fetchRequest.mock.calls[1][1].signal;
 
     // Act
-    act(() => view.project.displayTrace(compiledExampleTrace));
+    act(() => view.project.selectExample("jack-add-one"));
     await act(async () => {
       pending.resolve(successfulResponse());
       await applying;
@@ -219,9 +218,13 @@ describe("Optimization settings and explicit project compilation", () => {
 
     // Assert
     expect(requestSignal.aborted).toBe(true);
-    expect(view.project.trace).toBe(compiledExampleTrace);
-    expect(view.project.canApplyOptimizationRules).toBe(false);
-    expect((view.getByRole("button", { name: "Apply" }) as HTMLButtonElement).disabled).toBe(true);
+    expect(view.project.selectedExampleId).toBe("jack-add-one");
+    expect(view.project.trace.representations[0].sources).toEqual(["AddOne.jack"]);
+    await act(async () => view.project.recompileSources());
+    const submittedBody = JSON.parse(view.fetchRequest.mock.calls[2][1].body);
+    expect(submittedBody.sources).toEqual([
+      { sourceFileName: "AddOne.jack", sourceCode: expect.stringContaining("return n + 1;") },
+    ]);
   });
 
   it("keeps submitted rules fixed while the draft changes during compilation", async () => {
@@ -233,7 +236,7 @@ describe("Optimization settings and explicit project compilation", () => {
     view.fetchRequest.mockReturnValueOnce(pending.promise);
     let applying!: Promise<void>;
     await act(async () => {
-      applying = view.project.applyOptimizationRules();
+      applying = view.project.recompileSources();
     });
 
     // Act

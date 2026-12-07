@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { SelectionDropdown } from "../../../../../src/presentation/components/molecules/dropdown/SelectionDropdown";
+import { SelectionDropdown } from "../../../../../src/presentation/components/molecules/dropdown/selection/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../../../../../src/presentation/components/molecules/OptimizationSettingsDropdown";
 import { OptimizationRule } from "../../../../../src/domain/model/compilation/OptimizationStep";
 
@@ -79,7 +79,7 @@ describe("Shared dropdown choices", () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it("moves focus between choices and dismisses with Escape or an outside pointer", () => {
+  it("moves focus across choice groups and dismisses with Escape or an outside pointer", () => {
     // Arrange
     const view = render(
       <SelectionDropdown
@@ -87,8 +87,8 @@ describe("Shared dropdown choices", () => {
         accessibleLabel="Example"
         value="classes"
         choices={[
-          { value: "classes", label: "Two classes" },
-          { value: "array", label: "Array assignment" },
+          { value: "classes", label: "Two classes", group: "Jack" },
+          { value: "hello", label: "Hello, world", group: "Pascal" },
         ]}
         onValueChange={vi.fn()}
       />,
@@ -105,7 +105,7 @@ describe("Shared dropdown choices", () => {
     fireEvent.pointerDown(document.body);
 
     // Assert
-    expect(focusedChoice).toBe("Array assignment");
+    expect(focusedChoice).toBe("Hello, world");
     expect(focusAfterEscape).toBe(trigger);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
   });

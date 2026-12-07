@@ -1,0 +1,5 @@
+class Helper {
+    function int twice(int n) {
+        return n + n;
+    }
+}

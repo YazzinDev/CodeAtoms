@@ -1,37 +1,65 @@
-import type { VmHackMapping } from "../../application/model/VmHackMapping";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { VM_HACK_PATTERNS, type VmHackMapping } from "../../application/model/VmHackMapping";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CompilationDiagnostic } from "../../application/model/CompilationDiagnostic";
 import type { CompilationSource } from "../../application/model/CompilationSource";
-import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationRule } from "../../domain/model/compilation/OptimizationStep";
+import { omitMachineOutput } from "../../domain/services/omitMachineOutput";
 import { compileTargetSources } from "../../infrastructure/CompilationClient";
-import { TARGET_COMPILERS, TargetCompiler } from "../../application/model/TargetCompiler";
-import { compiledExampleTrace } from "../../infrastructure/demo/compiledExampleTrace";
+import { TARGET_COMPILERS, type TargetCompiler } from "../../application/model/TargetCompiler";
+import {
+  compilationExamples,
+  loadExampleTrace,
+  resolveLegacyExampleId,
+  startExample,
+} from "../../infrastructure/examples/compilationExamples";
 import type { SavedWorkspace } from "../../application/model/SavedWorkspace";
 import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepository";
 import { useWorkspacePersistence } from "./useWorkspacePersistence";
+
+const startWorkspace: SavedWorkspace = {
+  sources: startExample.sources,
+  selectedCompiler: startExample.compiler,
+  selectedOptimizationRules: startExample.rules,
+  exampleId: startExample.id,
+  trace: null,
+};
 
 /** Opening files compiles the complete project. Failed requests leave the displayed trace intact. */
 export function useCompilationProject(
   repository: WorkspaceRepository,
   vmHackMappings: readonly VmHackMapping[],
 ) {
-  const [workspace, setWorkspace] = useState<SavedWorkspace>({
-    sources: [],
-    selectedCompiler: TargetCompiler.JACK,
-    selectedOptimizationRules: [],
-    trace: compiledExampleTrace,
-  });
-  const { sources: currentSources, selectedOptimizationRules, selectedCompiler } = workspace;
+  const [workspace, setWorkspace] = useState(startWorkspace);
+  const { selectedOptimizationRules, selectedCompiler } = workspace;
+  const legacyExampleId =
+    workspace.exampleId === undefined ? resolveLegacyExampleId(workspace.trace) : undefined;
+  const hasSavedSources = workspace.sources.length > 0;
+  // Example snapshots in older workspaces are restored through the current catalog.
+  const savedTrace = legacyExampleId || !hasSavedSources ? null : workspace.trace;
+  const savedExampleId = workspace.exampleId ?? legacyExampleId;
+  const selectedExample =
+    compilationExamples.find((example) => example.id === savedExampleId) ??
+    (savedTrace === null ? startExample : undefined);
+  const selectedExampleId = selectedExample?.id;
+  const currentSources = hasSavedSources
+    ? workspace.sources
+    : (selectedExample ?? startExample).sources;
+  const mappingsAreComplete = vmHackMappings.length === VM_HACK_PATTERNS.length;
+  const isExampleTrace = selectedExampleId !== undefined || savedExampleId !== undefined;
+  const trace = useMemo(() => {
+    const activeTrace = savedTrace ?? loadExampleTrace(selectedExampleId ?? startExample.id);
+    return isExampleTrace && !mappingsAreComplete ? omitMachineOutput(activeTrace) : activeTrace;
+  }, [savedTrace, selectedExampleId, isExampleTrace, mappingsAreComplete]);
+
   const compilerDefinition = TARGET_COMPILERS[selectedCompiler];
   const allSourcesMatchCompiler: boolean = currentSources.every((source) =>
     source.sourceFileName.toLowerCase().endsWith(compilerDefinition.sourceExtension),
   );
-  const canApplyOptimizationRules: boolean =
+  const canApplyOptimizationRules =
     compilerDefinition.supportedOptimizations.length > 0 &&
     currentSources.length > 0 &&
-    allSourcesMatchCompiler;
-  const trace = workspace.trace ?? compiledExampleTrace;
+    allSourcesMatchCompiler &&
+    (compilerDefinition.allowsMultipleSources || currentSources.length === 1);
   const persistence = useWorkspacePersistence(repository, workspace, setWorkspace);
   const setSelectedOptimizationRules = useCallback((rules: readonly OptimizationRule[]): void => {
     // Changing checkboxes keeps the loaded sources and displayed trace. Only Apply recompiles them.
@@ -72,14 +100,20 @@ export function useCompilationProject(
     [cancelCompilation, selectedCompiler],
   );
 
-  const displayTrace = useCallback(
-    (selectedTrace: CompilationTrace): void => {
+  const selectExample = useCallback(
+    (exampleId: string): void => {
+      const example = compilationExamples.find((candidate) => candidate.id === exampleId);
+      if (!example) {
+        return;
+      }
       cancelCompilation();
-      setWorkspace((savedWorkspace) => ({
-        ...savedWorkspace,
-        sources: [],
-        trace: selectedTrace,
-      }));
+      setWorkspace({
+        sources: example.sources,
+        selectedCompiler: example.compiler,
+        selectedOptimizationRules: example.rules,
+        exampleId,
+        trace: null,
+      });
     },
     [cancelCompilation],
   );
@@ -91,6 +125,7 @@ export function useCompilationProject(
       compiler: TargetCompiler,
       enabledOptimizationRules: readonly OptimizationRule[],
       compilationRequest: AbortController,
+      exampleId: string | undefined,
     ): Promise<void> => {
       const compilationResult = await compileTargetSources(
         compiler,
@@ -107,6 +142,8 @@ export function useCompilationProject(
         setWarnings(compilationResult.warnings);
         setWorkspace((savedWorkspace) => ({
           ...savedWorkspace,
+          sources,
+          exampleId,
           trace: compilationResult.trace,
         }));
       } else {
@@ -142,11 +179,20 @@ export function useCompilationProject(
         if (replacesSources) {
           setWorkspace((savedWorkspace) => ({ ...savedWorkspace, sources }));
         }
+        const recompilesExample =
+          !replacesSources &&
+          selectedExample?.sources.length === sources.length &&
+          sources.every(
+            (source, index) =>
+              source.sourceFileName === selectedExample.sources[index].sourceFileName &&
+              source.sourceCode === selectedExample.sources[index].sourceCode,
+          );
         await compileSources(
           sources,
           selectedCompiler,
           enabledOptimizationRules,
           compilationRequest,
+          recompilesExample ? selectedExample.id : undefined,
         );
       } catch (compilationError) {
         // Cancelled work must not overwrite messages belonging to a newer request.
@@ -170,6 +216,7 @@ export function useCompilationProject(
       compileSources,
       selectedCompiler,
       compilerDefinition,
+      selectedExample,
       selectedOptimizationRules,
       persistence.isRestoring,
     ],
@@ -212,9 +259,8 @@ export function useCompilationProject(
     [runCompilation, compilerDefinition],
   );
 
-  /** Applies the selected optimization rules to the retained source project. */
-  const applyOptimizationRules = useCallback(async (): Promise<void> => {
-    // Optimization requires supported rules and sources for the selected compiler.
+  /** Applies the selected optimization rules to the retained sources. */
+  const recompileSources = useCallback(async (): Promise<void> => {
     if (!canApplyOptimizationRules) {
       return;
     }
@@ -225,11 +271,13 @@ export function useCompilationProject(
     ...persistence,
     trace,
     canApplyOptimizationRules,
+    selectedExampleId,
+    selectExample,
     selectedCompiler,
     selectCompiler,
     selectedOptimizationRules,
     setSelectedOptimizationRules,
-    applyOptimizationRules,
+    recompileSources,
     diagnostics,
     warnings,
     errorMessage,
@@ -237,6 +285,5 @@ export function useCompilationProject(
     busyMessage,
     cancelCompilation,
     compileFiles,
-    displayTrace,
   };
 }

@@ -10,8 +10,8 @@ import {
   validateCompilationTrace,
   ValidationErrorCode,
 } from "../../../src/domain/services/TraceValidator";
-import { demoTrace } from "../../../src/infrastructure/demo/demoTrace";
-import { demoTraceFull } from "../../../src/infrastructure/demo/demoTraceFull";
+import { demoTrace } from "../../fixtures/demo/demoTrace";
+import { demoTraceFull } from "../../fixtures/demo/demoTraceFull";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
 /** Keeps invalid relation scenarios explicit while supplying fresh endpoint sets. */

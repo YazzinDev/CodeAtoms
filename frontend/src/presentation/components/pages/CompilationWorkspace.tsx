@@ -83,7 +83,11 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
           ) : undefined
         }
         loadingMessage={project.isRestoring ? "Restoring workspace…" : undefined}
-        onDisplayTrace={project.displayTrace}
+        selectedExampleId={project.selectedExampleId}
+        onSelectExample={(exampleId) => {
+          setShowMappings(false);
+          project.selectExample(exampleId);
+        }}
         fileActions={
           <CompilationControls
             isRestoring={project.isRestoring}
@@ -95,7 +99,7 @@ export function CompilationWorkspace({ repository }: { readonly repository: Work
             isBusy={project.busyMessage !== null}
             onSelectCompiler={project.selectCompiler}
             onCompileFiles={project.compileFiles}
-            onApplyOptimizationRules={project.applyOptimizationRules}
+            onApplyOptimizationRules={project.recompileSources}
           />
         }
         compilationStatus={

@@ -13,8 +13,10 @@ import { IconButton } from "../../atoms/IconButton";
 import { SvgIcon } from "../../atoms/SvgIcon";
 import chevronLeftIconUrl from "../../../assets/icons/navigation/chevron-left.svg";
 import chevronRightIconUrl from "../../../assets/icons/navigation/chevron-right.svg";
-import { SelectionDropdown } from "../../molecules/dropdown/SelectionDropdown";
-import type { SelectChoice } from "../../molecules/dropdown/SelectionDropdown";
+import {
+  SelectionDropdown,
+  type SelectChoice,
+} from "../../molecules/dropdown/selection/SelectionDropdown";
 import "./representationPanels.css";
 
 interface RepresentationPanelsProps<PanelChoice extends SelectChoice<string>> {

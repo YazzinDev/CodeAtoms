@@ -130,8 +130,7 @@ it("opens the example in named file tabs when browser storage has no project", a
   // Assert
   expect(view.getByRole("button", { name: "Open files" })).toBeDefined();
   expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();
-  expect(view.getByRole("tab", { name: "Main.jack" })).toBeDefined();
-  expect(view.getByRole("tab", { name: "Helper.jack" })).toBeDefined();
+  expect(view.getByRole("tab", { name: "AddOne.jack" })).toBeDefined();
   expect(view.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
 

@@ -47,7 +47,7 @@ interface MappingWorkbenchProps {
 
 /** Edits user-owned Hack templates for the supported VM patterns. */
 export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchProps) {
-  const [selectedVmPattern, setSelectedVmPattern] = useState(VM_HACK_PATTERNS[0]);
+  const [selectedVmPattern, setSelectedVmPattern] = useState(mappingOptions[0]);
   const [importError, setImportError] = useState<string | null>(null);
   const [pendingImportedDrafts, setPendingImportedDrafts] = useState<MappingDrafts | null>(null);
   const selectedPatternIndex = mappingOptions.indexOf(selectedVmPattern);
