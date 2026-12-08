@@ -37,7 +37,7 @@ interface MappingWorkbenchProps {
   readonly approvedVmPatterns: ReadonlySet<string>;
   readonly onEditMapping: (vmPattern: string, hackText: string) => void;
   readonly onMappingValidated: (vmPattern: string, hackText: string, passed: boolean) => void;
-  readonly onImportMappings: (importedDrafts: MappingDrafts) => boolean;
+  readonly onImportMappings: (importedDrafts: MappingDrafts) => Promise<boolean>;
   readonly onRequestDeleteMappings: () => void;
   readonly onExportMappings: () => void;
   readonly backButtonRef?: Ref<HTMLButtonElement>;
@@ -95,9 +95,9 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
     }
   }
 
-  function confirmMappingImport(): void {
+  async function confirmMappingImport(): Promise<void> {
     // Keep the pending import available when browser storage cannot be updated.
-    if (pendingImportedDrafts !== null && props.onImportMappings(pendingImportedDrafts)) {
+    if (pendingImportedDrafts !== null && (await props.onImportMappings(pendingImportedDrafts))) {
       setPendingImportedDrafts(null);
     }
   }
@@ -130,7 +130,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
           </div>
         </div>
       </header>
-      {props.storageError && <p role="alert">Mappings could not be saved in this browser.</p>}
+      {props.storageError && <p role="alert">Could not load or save mappings in this browser.</p>}
       {importError && <p role="alert">{importError}</p>}
       <div className="mapping-workbench__content">
         <aside className="mapping-workbench__list" aria-label="Mappings">

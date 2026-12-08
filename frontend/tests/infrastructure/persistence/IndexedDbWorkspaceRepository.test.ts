@@ -199,7 +199,7 @@ describe("Browser workspace repository", () => {
     expect(restored.workspace).toEqual(workspace);
   });
 
-  it("creates an empty version-one database with project and trace stores", async () => {
+  it("creates separate stores for projects, traces and mappings", async () => {
     // Arrange
     const repository = new IndexedDbWorkspaceRepository();
 
@@ -209,8 +209,8 @@ describe("Browser workspace repository", () => {
 
     // Assert
     expect(restored.workspace).toBeNull();
-    expect(database.version).toBe(1);
-    expect([...database.objectStoreNames]).toEqual(["projects", "traces"]);
+    expect(database.version).toBe(2);
+    expect([...database.objectStoreNames]).toEqual(["mappings", "projects", "traces"]);
   });
 
   it("restores every saved workspace field through a new repository instance", async () => {

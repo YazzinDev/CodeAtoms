@@ -1,3 +1,4 @@
+import { useState } from "react";
 import exportIconUrl from "../../assets/icons/controls/export.svg";
 import { Button } from "../atoms/Button";
 import { SvgIcon } from "../atoms/SvgIcon";
@@ -24,7 +25,7 @@ interface MappingConfirmationDialogProps {
   readonly operation: keyof typeof mappingConfirmations;
   readonly storageError: boolean;
   readonly onExportMappings: () => void;
-  readonly onConfirm: () => void;
+  readonly onConfirm: () => Promise<void>;
   readonly onClose: () => void;
 }
 
@@ -36,11 +37,25 @@ export function MappingConfirmationDialog({
   onConfirm,
   onClose,
 }: MappingConfirmationDialogProps) {
+  const [saving, setSaving] = useState(false);
+  async function confirm(): Promise<void> {
+    setSaving(true);
+    try {
+      await onConfirm();
+    } finally {
+      setSaving(false);
+    }
+  }
+
   const confirmation = mappingConfirmations[operation];
   return (
     <DialogTemplate
       title={confirmation.title}
-      onClose={onClose}
+      onClose={() => {
+        if (!saving) {
+          onClose();
+        }
+      }}
       secondaryActions={
         <Button onClick={onExportMappings}>
           <SvgIcon iconUrl={exportIconUrl} size={14} /> Export mappings
@@ -48,8 +63,10 @@ export function MappingConfirmationDialog({
       }
       actions={
         <>
-          <Button onClick={onClose}>Cancel</Button>
-          <Button appearance="danger" onClick={onConfirm}>
+          <Button disabled={saving} onClick={onClose}>
+            Cancel
+          </Button>
+          <Button appearance="danger" disabled={saving} onClick={confirm}>
             {confirmation.confirmLabel}
           </Button>
         </>

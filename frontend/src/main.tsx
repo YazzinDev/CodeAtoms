@@ -11,9 +11,9 @@ import { compilerClient } from "./infrastructure/CompilationClient";
 import { exampleRepository } from "./infrastructure/examples/compilationExamples";
 import { mappingValidator } from "./infrastructure/VmHackMappingValidationClient";
 import { mappingFileService } from "./infrastructure/serialization/BrowserMappingFileService";
-import { LocalStorageMappingDraftRepository } from "./infrastructure/persistence/LocalStorageMappingDraftRepository";
+import { IndexedDbMappingDraftRepository } from "./infrastructure/persistence/IndexedDbMappingDraftRepository";
 
-const mappingDraftRepository = new LocalStorageMappingDraftRepository();
+const mappingDraftRepository = new IndexedDbMappingDraftRepository();
 const workspaceRepository = new IndexedDbWorkspaceRepository();
 
 // Start Java while the explorer renders so the first compilation can reuse it.

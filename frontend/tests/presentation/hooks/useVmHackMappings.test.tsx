@@ -1,49 +1,51 @@
 // @vitest-environment jsdom
-import { LocalStorageMappingDraftRepository } from "../../../src/infrastructure/persistence/LocalStorageMappingDraftRepository";
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { workspaceAdapters } from "../support/workspaceAdapters";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { useVmHackMappings } from "../../../src/presentation/hooks/useVmHackMappings";
 
-const repository = new LocalStorageMappingDraftRepository();
-const STORAGE_KEY = "compiler-explorer.vm-hack-mappings";
+const repository = workspaceAdapters.mappingDraftRepository;
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => repository.clear());
 afterEach(cleanup);
 
 describe("VM mapping drafts", () => {
-  it("preserves older drafts and keeps them untested when saving another mapping", () => {
+  it("preserves unapproved drafts and keeps them untested when saving another mapping", async () => {
     // Arrange
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ add: "D=M", sub: "D=A" }));
+    await repository.save({
+      add: { hackText: "D=M", approvedHackText: null },
+      sub: { hackText: "D=A", approvedHackText: null },
+    });
     const hook = renderHook(() => useVmHackMappings(repository));
+    await waitFor(() => expect(hook.result.current.isRestoring).toBe(false));
     expect(hook.result.current.mappingDrafts).toEqual({ add: "D=M", sub: "D=A" });
     expect(hook.result.current.vmHackMappings).toEqual([]);
 
     // Act
-    act(() => hook.result.current.setMappingDraft("add", "D=D+M"));
+    await act(() => hook.result.current.setMappingDraft("add", "D=D+M"));
     hook.unmount();
     const restored = renderHook(() => useVmHackMappings(repository));
+    await waitFor(() => expect(restored.result.current.isRestoring).toBe(false));
 
     // Assert
     expect(restored.result.current.mappingDrafts).toEqual({ add: "D=D+M", sub: "D=A" });
     expect(restored.result.current.vmHackMappings).toEqual([]);
   });
 
-  it("keeps matching and unrelated approvals when importing new and changed drafts", () => {
+  it("keeps matching and unrelated approvals when importing new and changed drafts", async () => {
     // Arrange
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        add: { hackText: "D=M", approvedHackText: "D=M" },
-        sub: { hackText: "D=A", approvedHackText: "D=A" },
-        or: { hackText: "D=D|M", approvedHackText: "D=D|M" },
-      }),
-    );
+    await repository.save({
+      add: { hackText: "D=M", approvedHackText: "D=M" },
+      sub: { hackText: "D=A", approvedHackText: "D=A" },
+      or: { hackText: "D=D|M", approvedHackText: "D=D|M" },
+    });
     const hook = renderHook(() => useVmHackMappings(repository));
+    await waitFor(() => expect(hook.result.current.isRestoring).toBe(false));
 
     // Act
-    act(() => {
+    await act(async () => {
       expect(
-        hook.result.current.importMappingDrafts({ add: "D=M", sub: "D=D-M", neg: "M=-M" }),
+        await hook.result.current.importMappingDrafts({ add: "D=M", sub: "D=D-M", neg: "M=-M" }),
       ).toBe(true);
     });
 
@@ -54,6 +56,7 @@ describe("VM mapping drafts", () => {
     ]);
     hook.unmount();
     const restored = renderHook(() => useVmHackMappings(repository));
+    await waitFor(() => expect(restored.result.current.isRestoring).toBe(false));
     expect(restored.result.current.mappingDrafts).toEqual({
       add: "D=M",
       sub: "D=D-M",
@@ -63,19 +66,22 @@ describe("VM mapping drafts", () => {
     expect(restored.result.current.approvedVmPatterns).toEqual(new Set(["add", "or"]));
   });
 
-  it("keeps edits in memory but rejects an import or deletion when storage fails", () => {
-    const unavailable = () => {
+  it("keeps edits in memory but rejects an import or deletion when storage fails", async () => {
+    const unavailable = async () => {
       throw new Error("Storage unavailable");
     };
-    const drafts = { load: () => ({}), save: unavailable, clear: unavailable };
+    const drafts = { load: async () => ({}), save: unavailable, clear: unavailable };
     const hook = renderHook(() => useVmHackMappings(drafts));
+    await waitFor(() => expect(hook.result.current.isRestoring).toBe(false));
 
-    act(() => hook.result.current.setMappingDraft("add", "D=M"));
+    await act(async () => {
+      await hook.result.current.setMappingDraft("add", "D=M");
+    });
     expect(hook.result.current.storageError).toBe(true);
 
-    act(() => {
-      expect(hook.result.current.importMappingDrafts({ add: "D=A" })).toBe(false);
-      expect(hook.result.current.clearMappingDrafts()).toBe(false);
+    await act(async () => {
+      expect(await hook.result.current.importMappingDrafts({ add: "D=A" })).toBe(false);
+      expect(await hook.result.current.clearMappingDrafts()).toBe(false);
     });
     expect(hook.result.current.mappingDrafts).toEqual({ add: "D=M" });
   });

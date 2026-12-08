@@ -7,27 +7,34 @@ import { MappingWorkbench } from "../../../../src/presentation/components/organi
 import { useVmHackMappings } from "../../../../src/presentation/hooks/useVmHackMappings";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
-const STORAGE_KEY = "compiler-explorer.vm-hack-mappings";
 const VM_PATTERN = "push constant {value}";
 const HACK_DRAFT = "@{value}\nD=A";
 
 function MappingWorkbenchHarness() {
-  const mappingSettings = useVmHackMappings(workspaceAdapters.mappingDraftRepository);
+  const mappings = useVmHackMappings(workspaceAdapters.mappingDraftRepository);
   return (
     <MappingWorkbench
       mappingValidator={workspaceAdapters.mappingValidator}
       parseMappingDrafts={workspaceAdapters.mappingFileService.parse}
-      mappingDrafts={mappingSettings.mappingDrafts}
-      approvedVmPatterns={mappingSettings.approvedVmPatterns}
-      onMappingValidated={mappingSettings.recordMappingValidation}
+      mappingDrafts={mappings.mappingDrafts}
+      approvedVmPatterns={mappings.approvedVmPatterns}
+      onMappingValidated={mappings.recordMappingValidation}
       storageError={false}
       onClose={() => {}}
-      onImportMappings={() => true}
+      onImportMappings={mappings.importMappingDrafts}
       onRequestDeleteMappings={() => {}}
       onExportMappings={() => {}}
-      onEditMapping={mappingSettings.setMappingDraft}
+      onEditMapping={mappings.setMappingDraft}
     />
   );
+}
+
+async function renderWorkbench() {
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(<MappingWorkbenchHarness />);
+  });
+  return view;
 }
 
 const completedCase = {
@@ -45,8 +52,8 @@ const successfulReport = {
   cases: [completedCase, { ...completedCase, name: "Push 0 onto the stack" }],
 };
 
-beforeEach(() => {
-  localStorage.clear();
+beforeEach(async () => {
+  await workspaceAdapters.mappingDraftRepository.clear();
   stubResizeObserver();
   Object.defineProperty(Range.prototype, "getClientRects", { configurable: true, value: () => [] });
 });
@@ -58,8 +65,8 @@ afterEach(() => {
 });
 
 describe("Mapping editor", () => {
-  it("lists all mappings under the command groups in introduction order", () => {
-    const view = render(<MappingWorkbenchHarness />);
+  it("lists all mappings under the command groups in introduction order", async () => {
+    const view = await renderWorkbench();
     const mappingList = within(view.getByRole("listbox", { name: "VM commands" }));
     const expectedGroups: ReadonlyArray<readonly [string, readonly string[]]> = [
       ["Arithmetic", ["add", "sub", "neg"]],
@@ -103,8 +110,8 @@ describe("Mapping editor", () => {
     expect(mappingList.getAllByRole("option")).toHaveLength(32);
   });
 
-  it("moves selection across group labels with the same mouse and arrow controls", () => {
-    const view = render(<MappingWorkbenchHarness />);
+  it("moves selection across group labels with the same mouse and arrow controls", async () => {
+    const view = await renderWorkbench();
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
 
     function expectSelectedMapping(vmPattern: string): void {
@@ -134,8 +141,8 @@ describe("Mapping editor", () => {
     expectSelectedMapping("return");
   });
 
-  it("keeps the selected mapping in place when Space is pressed", () => {
-    const view = render(<MappingWorkbenchHarness />);
+  it("keeps the selected mapping in place when Space is pressed", async () => {
+    const view = await renderWorkbench();
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
     const mapping = within(mappingList).getByRole("option", { name: `${VM_PATTERN} Empty` });
     fireEvent.click(mapping);
@@ -148,7 +155,7 @@ describe("Mapping editor", () => {
   });
 
   it("keeps a draft visible after switching away and back while CodeMirror is typing", async () => {
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Empty` }));
     const firstEditor = view.getByRole("textbox", {
       name: "Hack template for push constant {value}",
@@ -175,10 +182,12 @@ describe("Mapping editor", () => {
   });
 
   it("validates the selected draft and persists approval for the tested text", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT }));
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+    });
     const fetchValidation = vi.fn().mockResolvedValue(Response.json(successfulReport));
     vi.stubGlobal("fetch", fetchValidation);
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
 
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
@@ -200,7 +209,7 @@ describe("Mapping editor", () => {
     expect(fetchValidation).toHaveBeenCalledTimes(1);
     view.unmount();
 
-    const restored = render(<MappingWorkbenchHarness />);
+    const restored = await renderWorkbench();
     fireEvent.click(restored.getByRole("option", { name: `${VM_PATTERN} Approved` }));
     const restoredValidateButton = restored.getByRole("button", {
       name: "Validate mapping",
@@ -219,7 +228,9 @@ describe("Mapping editor", () => {
   });
 
   it("shows the first RAM mismatch and leaves the draft unapproved", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT }));
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+    });
     const failedCase = {
       ...completedCase,
       passed: false,
@@ -235,7 +246,7 @@ describe("Mapping editor", () => {
           Response.json({ vmPattern: VM_PATTERN, passed: false, cases: [failedCase] }),
         ),
     );
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
     const validationPanel = view.getByRole("region", { name: "Mapping validations" });
 
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
@@ -262,7 +273,9 @@ describe("Mapping editor", () => {
   });
 
   it("shows the program counter message when the CPU leaves the test path", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT }));
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+    });
     vi.stubGlobal(
       "fetch",
       vi.fn().mockResolvedValue(
@@ -275,7 +288,7 @@ describe("Mapping editor", () => {
         }),
       ),
     );
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
 
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
@@ -288,14 +301,16 @@ describe("Mapping editor", () => {
   });
 
   it("discards a pending approval when the submitted draft is edited", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT }));
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+    });
     let finishValidation!: (validationResponse: Response) => void;
     const pendingValidation = new Promise<Response>((resolveValidation) => {
       finishValidation = resolveValidation;
     });
     const fetchValidation = vi.fn<typeof fetch>(() => pendingValidation);
     vi.stubGlobal("fetch", fetchValidation);
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     const editor = view.getByRole("textbox", { name: `Hack template for ${VM_PATTERN}` });
     const codeMirror = EditorView.findFromDOM(editor);
@@ -315,16 +330,13 @@ describe("Mapping editor", () => {
   });
 
   it("validates each nonempty unapproved draft and reports the first failure", async () => {
-    localStorage.setItem(
-      STORAGE_KEY,
-      JSON.stringify({
-        [VM_PATTERN]: HACK_DRAFT,
-        "push local {index}": " ",
-        add: { hackText: "D=D+M", approvedHackText: "D=D+M" },
-        sub: "D=D-M",
-        or: "D=D|M",
-      }),
-    );
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+      "push local {index}": { hackText: " ", approvedHackText: null },
+      add: { hackText: "D=D+M", approvedHackText: "D=D+M" },
+      sub: { hackText: "D=D-M", approvedHackText: null },
+      or: { hackText: "D=D|M", approvedHackText: null },
+    });
     const fetchValidation = vi
       .fn()
       .mockResolvedValueOnce(
@@ -341,7 +353,7 @@ describe("Mapping editor", () => {
       )
       .mockResolvedValueOnce(Response.json({ ...successfulReport, vmPattern: "or" }));
     vi.stubGlobal("fetch", fetchValidation);
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
 
     fireEvent.click(view.getByRole("button", { name: "Validate All" }));
 
@@ -363,7 +375,10 @@ describe("Mapping editor", () => {
   });
 
   it("continues the batch when a draft changes and skips approval for the old text", async () => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ [VM_PATTERN]: HACK_DRAFT, sub: "D=D-M" }));
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+      sub: { hackText: "D=D-M", approvedHackText: null },
+    });
     let finishValidation!: (validationResponse: Response) => void;
     const pendingValidation = new Promise<Response>((resolveValidation) => {
       finishValidation = resolveValidation;
@@ -373,7 +388,7 @@ describe("Mapping editor", () => {
       .mockReturnValueOnce(pendingValidation)
       .mockResolvedValueOnce(Response.json({ ...successfulReport, vmPattern: "sub" }));
     vi.stubGlobal("fetch", fetchValidation);
-    const view = render(<MappingWorkbenchHarness />);
+    const view = await renderWorkbench();
     fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
     const editor = view.getByRole("textbox", { name: `Hack template for ${VM_PATTERN}` });
     const codeMirror = EditorView.findFromDOM(editor);

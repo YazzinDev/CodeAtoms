@@ -1,21 +1,25 @@
 import { openDB, type DBSchema, type IDBPDatabase } from "idb";
 
 const WORKSPACE_DATABASE_NAME = "compiler-explorer";
-const WORKSPACE_DATABASE_VERSION = 1;
+const WORKSPACE_DATABASE_VERSION = 2;
 
 export interface WorkspaceDatabase extends DBSchema {
   projects: { key: string; value: unknown };
+  mappings: { key: string; value: unknown };
   traces: { key: string; value: unknown };
 }
 
 /** Applies ordered schema upgrades for both new installations and existing browser data. */
-export function upgradeWorkspaceDatabase(
+function upgradeWorkspaceDatabase(
   database: IDBPDatabase<WorkspaceDatabase>,
   oldVersion: number,
 ): void {
   if (oldVersion < 1) {
     database.createObjectStore("projects");
     database.createObjectStore("traces");
+  }
+  if (oldVersion < 2) {
+    database.createObjectStore("mappings");
   }
 }
 

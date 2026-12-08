@@ -50,13 +50,14 @@ export function CompilationWorkspace({
   const [showMappings, setShowMappings] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const mappingBackButtonRef = useRef<HTMLButtonElement>(null);
-  const mappingSettings = useVmHackMappings(mappingDraftRepository);
+  const mappings = useVmHackMappings(mappingDraftRepository);
   const project = useCompilationProject(
     repository,
     compiler,
     exampleRepository,
-    mappingSettings.vmHackMappings,
+    mappings.vmHackMappings,
   );
+  const isRestoring = project.isRestoring || mappings.isRestoring;
   const exampleChoices = useMemo(
     () =>
       exampleRepository.examples.map((example) => ({
@@ -79,12 +80,12 @@ export function CompilationWorkspace({
   }
 
   function exportMappings(): void {
-    mappingFileService.download(mappingSettings.mappingDrafts);
+    mappingFileService.download(mappings.mappingDrafts);
   }
 
-  function confirmDeleteMappings(): void {
+  async function confirmDeleteMappings(): Promise<void> {
     // Keep the dialog open when browser storage cannot be cleared.
-    if (mappingSettings.clearMappingDrafts()) {
+    if (await mappings.clearMappingDrafts()) {
       setShowDeleteDialog(false);
     }
   }
@@ -107,20 +108,20 @@ export function CompilationWorkspace({
             <MappingWorkbench
               mappingValidator={mappingValidator}
               parseMappingDrafts={(text) => mappingFileService.parse(text)}
-              mappingDrafts={mappingSettings.mappingDrafts}
-              approvedVmPatterns={mappingSettings.approvedVmPatterns}
-              onEditMapping={mappingSettings.setMappingDraft}
-              onMappingValidated={mappingSettings.recordMappingValidation}
-              onImportMappings={mappingSettings.importMappingDrafts}
+              mappingDrafts={mappings.mappingDrafts}
+              approvedVmPatterns={mappings.approvedVmPatterns}
+              onEditMapping={mappings.setMappingDraft}
+              onMappingValidated={mappings.recordMappingValidation}
+              onImportMappings={mappings.importMappingDrafts}
               onRequestDeleteMappings={() => setShowDeleteDialog(true)}
               onExportMappings={exportMappings}
-              storageError={mappingSettings.storageError}
+              storageError={mappings.storageError}
               backButtonRef={mappingBackButtonRef}
               onClose={() => setShowMappings(false)}
             />
           ) : undefined
         }
-        loadingMessage={project.isRestoring ? "Restoring workspace…" : undefined}
+        loadingMessage={isRestoring ? "Restoring workspace…" : undefined}
         selectedExampleId={project.selectedExampleId}
         onSelectExample={(exampleId) => {
           setShowMappings(false);
@@ -128,7 +129,7 @@ export function CompilationWorkspace({
         }}
         fileActions={
           <CompilationControls
-            isRestoring={project.isRestoring}
+            isRestoring={isRestoring}
             onShowMappings={openMappings}
             selectedCompiler={project.selectedCompiler}
             selectedOptimizationRules={project.selectedOptimizationRules}
@@ -159,7 +160,7 @@ export function CompilationWorkspace({
       {showDeleteDialog && (
         <MappingConfirmationDialog
           operation="delete"
-          storageError={mappingSettings.storageError}
+          storageError={mappings.storageError}
           onExportMappings={exportMappings}
           onConfirm={confirmDeleteMappings}
           onClose={() => setShowDeleteDialog(false)}

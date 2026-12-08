@@ -28,8 +28,8 @@ vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
   ),
 }));
 
-beforeEach(() => {
-  localStorage.clear();
+beforeEach(async () => {
+  await workspaceAdapters.mappingDraftRepository.clear();
   stubShowModal();
   stubResizeObserver();
 });
@@ -158,7 +158,7 @@ describe("Compiler selection", () => {
     const approvedDrafts = Object.fromEntries(
       VM_HACK_PATTERNS.map((pattern) => [pattern, { hackText: "D=A", approvedHackText: "D=A" }]),
     );
-    localStorage.setItem("compiler-explorer.vm-hack-mappings", JSON.stringify(approvedDrafts));
+    await workspaceAdapters.mappingDraftRepository.save(approvedDrafts);
     let view!: ReturnType<typeof render>;
     await act(async () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
@@ -245,14 +245,11 @@ describe("Compiler selection", () => {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
     };
-    localStorage.setItem(
-      "compiler-explorer.vm-hack-mappings",
-      JSON.stringify({
-        "push constant {value}": { hackText: "@{value}\nD=A", approvedHackText: "@{value}\nD=A" },
-        add: { hackText: "D=M", approvedHackText: null },
-        sub: { hackText: "D=A", approvedHackText: "D=M" },
-      }),
-    );
+    await workspaceAdapters.mappingDraftRepository.save({
+      "push constant {value}": { hackText: "@{value}\nD=A", approvedHackText: "@{value}\nD=A" },
+      add: { hackText: "D=M", approvedHackText: null },
+      sub: { hackText: "D=A", approvedHackText: "D=M" },
+    });
     const fetchRequest = vi.fn().mockResolvedValue(
       new Response(
         JSON.stringify({
@@ -316,10 +313,9 @@ describe("Compiler selection", () => {
     });
     Object.defineProperty(URL, "revokeObjectURL", { configurable: true, value: vi.fn() });
     const download = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
-    localStorage.setItem(
-      "compiler-explorer.vm-hack-mappings",
-      JSON.stringify({ sub: { hackText: "D=D-M", approvedHackText: "D=D-M" } }),
-    );
+    await workspaceAdapters.mappingDraftRepository.save({
+      sub: { hackText: "D=D-M", approvedHackText: "D=D-M" },
+    });
     let view!: ReturnType<typeof render>;
     await act(async () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
@@ -361,7 +357,9 @@ describe("Compiler selection", () => {
       view.getByRole("dialog", { name: "Replace mappings?" }),
     ).getByRole("button", { name: "Yes, replace" });
     expect(confirmReplaceButton.classList.contains("ui-button--danger")).toBe(true);
-    fireEvent.click(confirmReplaceButton);
+    await act(async () => {
+      fireEvent.click(confirmReplaceButton);
+    });
     expect(view.queryByRole("dialog", { name: "Replace mappings?" })).toBeNull();
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
       "@{value}",
@@ -369,7 +367,9 @@ describe("Compiler selection", () => {
     expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
     await chooseMappingFile();
     const identicalImportDialog = view.getByRole("dialog", { name: "Replace mappings?" });
-    fireEvent.click(within(identicalImportDialog).getByRole("button", { name: "Yes, replace" }));
+    await act(async () => {
+      fireEvent.click(within(identicalImportDialog).getByRole("button", { name: "Yes, replace" }));
+    });
     expect(view.queryByRole("dialog", { name: "Replace mappings?" })).toBeNull();
     expect(view.getByRole("option", { name: "sub Approved" })).toBeDefined();
     const invalidFile = new File([], "invalid.json");
@@ -388,11 +388,13 @@ describe("Compiler selection", () => {
     fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
     expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
     fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
-    fireEvent.click(
-      within(view.getByRole("dialog")).getByRole("button", { name: "Confirm delete" }),
-    );
+    await act(async () => {
+      fireEvent.click(
+        within(view.getByRole("dialog")).getByRole("button", { name: "Confirm delete" }),
+      );
+    });
     expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
-    expect(localStorage.getItem("compiler-explorer.vm-hack-mappings")).toBeNull();
+    expect(await workspaceAdapters.mappingDraftRepository.load()).toEqual({});
     download.mockRestore();
     Reflect.deleteProperty(URL, "createObjectURL");
     Reflect.deleteProperty(URL, "revokeObjectURL");
