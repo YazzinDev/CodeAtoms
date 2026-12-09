@@ -41,7 +41,6 @@ function panelProps(
 ): ComponentProps<typeof RepresentationPanel> {
   return {
     representation,
-    headingId: "panel-heading",
     fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
     labelByFragmentId: buildFragmentLabels([representation]),
     childrenByFragmentId: new Map(),

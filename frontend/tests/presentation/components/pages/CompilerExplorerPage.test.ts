@@ -85,7 +85,7 @@ describe("Compiler explorer page", () => {
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
     // Assert
-    expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
+    expect(view.getByRole("button", { name: /^Example:/ })).toBeDefined();
   });
 
   it.each([

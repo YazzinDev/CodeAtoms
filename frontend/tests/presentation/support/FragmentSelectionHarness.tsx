@@ -24,7 +24,6 @@ export function FragmentSelectionHarness({ trace }: { readonly trace: Compilatio
         <RepresentationPanel
           key={representation.id}
           representation={representation}
-          headingId={`heading-${representation.id}`}
           title={representation.displayName}
           fragmentById={graphIndices.fragmentById}
           labelByFragmentId={labelByFragmentId}
@@ -33,7 +32,7 @@ export function FragmentSelectionHarness({ trace }: { readonly trace: Compilatio
           selectedRelatedFragments={relatedFragments}
           previewDirectFragmentIds={previewFragments.directFragmentIds}
           previewContextualFragmentIds={previewFragments.contextualFragmentIds}
-          keyboardPreviewFragmentId={selection.keyboardPreviewFragmentId}
+          keyboardPreviewFragmentId={selection.keyboardTargetFor(representation.id)}
           hoveredFragmentId={selection.hoveredFragmentId}
           originRepresentationId={selection.originRepresentationId}
           onFragmentClick={selection.onFragmentClick}

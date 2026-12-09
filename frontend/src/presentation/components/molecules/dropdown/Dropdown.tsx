@@ -177,7 +177,7 @@ export function Dropdown({
           <span className="ui-dropdown__label">{trigger}</span>
         </IconButton>
       ) : (
-        <Button {...triggerButtonProps} aria-label={label}>
+        <Button {...triggerButtonProps}>
           <span className="ui-dropdown__label">{trigger}</span>
           <SvgIcon className="ui-dropdown__arrow" iconUrl={chevronDownIconUrl} size={14} />
         </Button>

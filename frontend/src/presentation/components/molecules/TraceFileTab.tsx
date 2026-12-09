@@ -1,6 +1,7 @@
 import type { KeyboardEventHandler, MouseEvent } from "react";
 import { Button } from "../atoms/Button";
-import { CloseButton } from "../atoms/CloseButton";
+import { SvgIcon } from "../atoms/SvgIcon";
+import closeIconUrl from "../../assets/icons/controls/close.svg";
 import "./TraceFileTab.css";
 
 interface TraceFileTabProps {
@@ -14,7 +15,7 @@ interface TraceFileTabProps {
   readonly onKeyDown: KeyboardEventHandler<HTMLButtonElement>;
 }
 
-/** Selecting and closing are separate controls so closing a tab cannot activate it. */
+/** The tab has one keyboard stop and a separate pointer target for closing it. */
 export function TraceFileTab({
   label,
   tabId,
@@ -26,7 +27,7 @@ export function TraceFileTab({
   onKeyDown,
 }: TraceFileTabProps) {
   /** Closes the tab without clearing the selected fragment. */
-  function handleCloseTraceTab(clickEvent: MouseEvent<HTMLButtonElement>): void {
+  function handleCloseTraceTab(clickEvent: MouseEvent<HTMLSpanElement>): void {
     clickEvent.stopPropagation();
     onCloseTraceTab();
   }
@@ -39,6 +40,9 @@ export function TraceFileTab({
         id={tabId}
         aria-controls={panelId}
         aria-selected={selected}
+        tabIndex={selected ? 0 : -1}
+        aria-keyshortcuts={canClose ? "Delete" : undefined}
+        aria-description={canClose ? "Press Delete to close this tab." : undefined}
         onClick={(clickEvent) => {
           // Changing files keeps the selected fragment available in shared output.
           clickEvent.stopPropagation();
@@ -47,13 +51,17 @@ export function TraceFileTab({
         onKeyDown={onKeyDown}
       >
         {label}
+        {canClose && (
+          <span
+            className="compiler-explorer__file-close"
+            aria-hidden="true"
+            title={`Close ${label} tab`}
+            onClick={handleCloseTraceTab}
+          >
+            <SvgIcon iconUrl={closeIconUrl} size={12} />
+          </span>
+        )}
       </Button>
-      <CloseButton
-        className="compiler-explorer__file-close"
-        label={`Close ${label} tab`}
-        disabled={!canClose}
-        onClose={handleCloseTraceTab}
-      />
     </div>
   );
 }

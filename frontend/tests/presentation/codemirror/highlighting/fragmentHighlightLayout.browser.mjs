@@ -349,8 +349,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     const text = `@${"longSymbol".repeat(15)}\n${"D=M\n".repeat(300)}@LCL`;
     await mountKeyboard(text, [["block", [text]]], "hack");
     const initial = await measureBoxes(page.locator(navigationSelector));
-    await page.getByRole("application").evaluate((editor) => {
-      const scroller = editor.querySelector(".cm-scroller");
+    await page.getByRole("application").evaluate((scroller) => {
       scroller.scrollTo({ top: scroller.scrollHeight, left: 35 });
     });
     await page.waitForFunction(() => window.highlightEditor.viewport.from > 0);
@@ -384,7 +383,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     );
     assert.equal(await page.locator(navigationSelector).count(), 0);
     const panelOutline = await page
-      .locator(".representation-panel__content")
+      .locator(".representation-panel")
       .evaluate((content) => getComputedStyle(content, "::after").borderTopStyle);
     assert.equal(panelOutline, "solid");
     await page.keyboard.press("Space");

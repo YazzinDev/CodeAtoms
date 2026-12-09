@@ -207,12 +207,11 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                       label="Compiler Pipeline Workbench"
                       choices={visibleChoices}
                       preparedChoices={preparedPanels.choices}
-                      onHideRepresentation={handleToggleRepresentationVisibility}
                     >
-                      {({ representation }, headingId, hidden) => (
+                      {({ representation }, hidden) => (
                         <RepresentationPanel
                           key={representation.id}
-                          headingId={headingId}
+                          onHideRepresentation={handleToggleRepresentationVisibility}
                           hidden={hidden}
                           representation={representation}
                           fragmentById={graphIndices.fragmentById}
@@ -236,7 +235,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
                             hidden ? NO_FRAGMENTS : previewRelatedFragments.contextualFragmentIds
                           }
                           keyboardPreviewFragmentId={
-                            hidden ? null : fragmentSelection.keyboardPreviewFragmentId
+                            hidden ? null : fragmentSelection.keyboardTargetFor(representation.id)
                           }
                           hoveredFragmentId={hidden ? null : fragmentSelection.hoveredFragmentId}
                           originRepresentationId={

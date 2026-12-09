@@ -63,13 +63,13 @@ describe("Compact explorer header", () => {
     const view = renderHeader();
     const menu = view.getByRole("button", { name: "Header menu" });
     expect(menu.getAttribute("aria-expanded")).toBe("false");
-    expect(view.queryByRole("button", { name: "Examples" })).toBeNull();
+    expect(view.queryByRole("button", { name: /^Example:/ })).toBeNull();
     expect(view.getByRole("button", { name: "Cancel" })).toBeDefined();
 
     fireEvent.click(menu);
 
     expect(menu.getAttribute("aria-expanded")).toBe("true");
-    expect(view.getByRole("button", { name: "Examples" })).toBeDefined();
+    expect(view.getByRole("button", { name: /^Example:/ })).toBeDefined();
     expect(view.getByRole("button", { name: "Open JACK files" })).toBeDefined();
   });
 
@@ -77,7 +77,7 @@ describe("Compact explorer header", () => {
     const view = renderHeader();
     const menu = view.getByRole("button", { name: "Header menu" });
     fireEvent.click(menu);
-    const examples = view.getByRole("button", { name: "Examples" });
+    const examples = view.getByRole("button", { name: /^Example:/ });
     examples.focus();
     fireEvent.click(examples);
     expect(document.activeElement).toBe(examples);
@@ -94,7 +94,7 @@ describe("Compact explorer header", () => {
   it("keeps examples open when focusing a file action and selects an example", () => {
     const view = renderHeader();
     fireEvent.click(view.getByRole("button", { name: "Header menu" }));
-    const examples = view.getByRole("button", { name: "Examples" });
+    const examples = view.getByRole("button", { name: /^Example:/ });
     fireEvent.click(examples);
     const fileAction = view.getByRole("button", { name: "Open JACK files" });
     fireEvent.blur(examples, { relatedTarget: fileAction });
@@ -112,7 +112,7 @@ describe("Compact explorer header", () => {
       notifyResize();
     });
     expect(view.queryByRole("button", { name: "Header menu" })).toBeNull();
-    expect(view.getByRole("button", { name: "Open example" })).toBeDefined();
+    expect(view.getByRole("button", { name: /^Example:/ })).toBeDefined();
     expect(view.container.querySelector(".ui-dropdown--inline")).toBeNull();
   });
 
@@ -155,7 +155,7 @@ describe("Compact explorer header", () => {
   it("preserves focused controls and expanded sections while measuring a resize", () => {
     const view = renderHeader();
     fireEvent.click(view.getByRole("button", { name: "Header menu" }));
-    const examples = view.getByRole("button", { name: "Examples" });
+    const examples = view.getByRole("button", { name: /^Example:/ });
     fireEvent.click(examples);
     const exampleChoice = view.getByRole("button", { name: "Two classes" });
     exampleChoice.focus();

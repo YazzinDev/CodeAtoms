@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SelectionDropdown } from "../../../../../src/presentation/components/molecules/dropdown/selection/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../../../../../src/presentation/components/molecules/OptimizationSettingsDropdown";
@@ -24,12 +24,20 @@ describe("Shared dropdown choices", () => {
         onValueChange={selectExample}
       />,
     );
-    const trigger = view.getByRole("button", { name: "Example" });
+    const trigger = view.getByRole("button", { name: "Constant folding" });
     fireEvent.click(trigger);
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Constant folding" }));
+    expect(document.activeElement).toBe(
+      within(view.getByRole("group", { name: "Example" })).getByRole("button", {
+        name: "Constant folding",
+      }),
+    );
     expect(selectExample).not.toHaveBeenCalled();
     fireEvent.keyDown(document.activeElement!, { key: "ArrowUp" });
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Array assignment" }));
+    expect(document.activeElement).toBe(
+      within(view.getByRole("group", { name: "Example" })).getByRole("button", {
+        name: "Array assignment",
+      }),
+    );
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     view.rerender(
       <SelectionDropdown
@@ -41,7 +49,11 @@ describe("Shared dropdown choices", () => {
       />,
     );
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    expect(document.activeElement).toBe(view.getByRole("button", { name: "Array assignment" }));
+    expect(document.activeElement).toBe(
+      within(view.getByRole("group", { name: "Example" })).getByRole("button", {
+        name: "Array assignment",
+      }),
+    );
   });
 
   it("shows a placeholder only on the trigger and selects a complete choice row", () => {
@@ -60,7 +72,7 @@ describe("Shared dropdown choices", () => {
         onValueChange={selectExample}
       />,
     );
-    const trigger = view.getByRole("button", { name: "Open example" });
+    const trigger = view.getByRole("button", { name: "Choose example" });
 
     // Act
     fireEvent.click(trigger);
@@ -93,11 +105,16 @@ describe("Shared dropdown choices", () => {
         onValueChange={vi.fn()}
       />,
     );
-    const trigger = view.getByRole("button", { name: "Example" });
+    const trigger = view.getByRole("button", { name: "Two classes" });
 
     // Act
     fireEvent.keyDown(trigger, { key: "ArrowDown" });
-    fireEvent.keyDown(view.getByRole("button", { name: "Two classes" }), { key: "ArrowDown" });
+    fireEvent.keyDown(
+      within(view.getByRole("group", { name: "Example" })).getByRole("button", {
+        name: "Two classes",
+      }),
+      { key: "ArrowDown" },
+    );
     const focusedChoice = document.activeElement?.textContent;
     fireEvent.keyDown(document.activeElement!, { key: "Escape" });
     const focusAfterEscape = document.activeElement;
@@ -124,7 +141,7 @@ describe("Shared dropdown choices", () => {
         onApplyOptimizationRules={applyRules}
       />,
     );
-    fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
+    fireEvent.click(view.getByRole("button", { name: "Optimizations" }));
 
     // Act
     fireEvent.click(view.getByText("Constant Folding"));
@@ -132,8 +149,8 @@ describe("Shared dropdown choices", () => {
     // Assert
     expect(selectRules).toHaveBeenCalledExactlyOnceWith(["CONSTANT_FOLDING"]);
     expect(applyRules).not.toHaveBeenCalled();
-    expect(
-      view.getByRole("button", { name: "Toggle optimizations" }).getAttribute("aria-expanded"),
-    ).toBe("true");
+    expect(view.getByRole("button", { name: "Optimizations" }).getAttribute("aria-expanded")).toBe(
+      "true",
+    );
   });
 });

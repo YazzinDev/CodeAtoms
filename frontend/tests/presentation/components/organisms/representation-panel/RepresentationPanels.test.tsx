@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepresentationPanels } from "../../../../../src/presentation/components/organisms/representation-panel/RepresentationPanels";
 import { stubResizeObserver } from "../../../support/resizeObserver";
 
+import { RepresentationPanel } from "../../../../../src/presentation/components/organisms/representation-panel/RepresentationPanel";
+
 const choices = [
   { value: "jack", label: "JACK" },
   { value: "ast", label: "AST" },
@@ -24,15 +26,34 @@ afterEach(() => {
 
 function renderPanels(onHideRepresentation?: (representationId: string) => void) {
   const view = render(
-    <RepresentationPanels
-      label="Workbench"
-      choices={choices}
-      onHideRepresentation={onHideRepresentation}
-    >
-      {(choice, headingId) => (
-        <section key={choice.value} aria-labelledby={headingId}>
-          <div role="application" aria-label={choice.label} tabIndex={0} />
-        </section>
+    <RepresentationPanels label="Workbench" choices={choices}>
+      {(choice, hidden) => (
+        <RepresentationPanel
+          key={choice.value}
+          hidden={hidden}
+          onHideRepresentation={onHideRepresentation}
+          representation={{
+            id: choice.value,
+            displayName: choice.label,
+            sources: [],
+            fragments: [],
+            content: { root: { fragmentId: "root", label: "Root", children: [] } },
+          }}
+          fragmentById={new Map()}
+          labelByFragmentId={new Map()}
+          childrenByFragmentId={new Map()}
+          parentByFragmentId={new Map()}
+          selectedRelatedFragments={{
+            directFragmentIds: new Set(),
+            contextualFragmentIds: new Set(),
+          }}
+          previewDirectFragmentIds={new Set()}
+          previewContextualFragmentIds={new Set()}
+          keyboardPreviewFragmentId={null}
+          onFragmentClick={vi.fn()}
+          onFragmentHover={vi.fn()}
+          onFragmentKeyboardPreview={vi.fn()}
+        />
       )}
     </RepresentationPanels>,
   );
@@ -56,19 +77,12 @@ function renderPanels(onHideRepresentation?: (representationId: string) => void)
 }
 
 describe("Representation panel navigation", () => {
-  it("places each viewer and then each close button in the native tab order", () => {
+  it("keeps one keyboard stop per representation", () => {
     const view = renderPanels(vi.fn());
-    const tabStops = Array.from(view.panels.querySelectorAll<HTMLElement>("[tabindex], button"));
-
-    expect(tabStops.map((control) => control.getAttribute("aria-label"))).toEqual([
-      "JACK",
-      "AST",
-      "VM",
-      "Hide JACK panel",
-      "Hide AST panel",
-      "Hide VM panel",
-    ]);
-    expect(tabStops.every((control) => control.tabIndex === 0)).toBe(true);
+    expect(view.getAllByRole("application").map((viewer) => viewer.tabIndex)).toEqual([0, 0, 0]);
+    expect(
+      view.getAllByRole("button", { name: /^Hide / }).map((button) => button.tabIndex),
+    ).toEqual([-1, -1, -1]);
   });
 
   it("offers close buttons only when representations can be hidden", () => {
@@ -107,7 +121,7 @@ describe("Representation panel navigation", () => {
 
   it("switches to adjacent representations with Alt and page keys", () => {
     const view = renderPanels();
-    const selection = view.getByRole("button", { name: "Show representation" });
+    const selection = view.getByTitle("Show representation");
     fireEvent.keyDown(document.body, { key: "PageDown", altKey: true });
     expect(selection.textContent).toBe("AST");
     expect(view.scrollTo).toHaveBeenLastCalledWith({ left: 308, behavior: "instant" });
@@ -125,7 +139,7 @@ describe("Representation panel navigation", () => {
     const representation = view.getByRole("application", { name: "JACK" });
     representation.focus();
     fireEvent.keyDown(representation, { key: "PageDown", altKey: true });
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
+    expect(view.getByRole("button", { name: "JACK" }).title).toBe("Show representation");
     expect(view.scrollTo).not.toHaveBeenCalled();
   });
 
@@ -141,7 +155,7 @@ describe("Representation panel navigation", () => {
 
     fireEvent.keyDown(dismissButton, { key: "PageDown", altKey: true });
 
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
+    expect(view.getByRole("button", { name: "JACK" }).title).toBe("Show representation");
     expect(view.scrollTo).not.toHaveBeenCalled();
   });
 
@@ -152,17 +166,17 @@ describe("Representation panel navigation", () => {
 
     try {
       fireEvent.click(view.getByRole("button", { name: "Next representation" }));
-      expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("AST");
+      expect(view.getByRole("button", { name: "AST" }).title).toBe("Show representation");
       expect(clearFragmentSelection).not.toHaveBeenCalled();
 
       fireEvent.click(view.getByRole("button", { name: "Previous representation" }));
-      expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("JACK");
+      expect(view.getByRole("button", { name: "JACK" }).title).toBe("Show representation");
       expect(clearFragmentSelection).not.toHaveBeenCalled();
 
-      fireEvent.click(view.getByRole("button", { name: "Show representation" }));
+      fireEvent.click(view.getByTitle("Show representation"));
       expect(clearFragmentSelection).not.toHaveBeenCalled();
       fireEvent.click(view.getByRole("button", { name: "VM" }));
-      expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("VM");
+      expect(view.getByRole("button", { name: "VM" }).title).toBe("Show representation");
       expect(clearFragmentSelection).not.toHaveBeenCalled();
 
       fireEvent.click(view.panels);
@@ -176,7 +190,7 @@ describe("Representation panel navigation", () => {
     const view = renderPanels();
     Object.defineProperty(view.panels, "clientWidth", { value: 800 });
     act(notifyResize);
-    const selection = view.getByRole("button", { name: "Show representation" });
+    const selection = view.getByTitle("Show representation");
     const next = view.getByRole("button", { name: "Next representation" });
     const previous = view.getByRole("button", { name: "Previous representation" });
 
@@ -201,14 +215,14 @@ describe("Representation panel navigation", () => {
 
   it("keeps the requested stage selected during animation and follows later manual scrolling", () => {
     const view = renderPanels();
-    fireEvent.click(view.getByRole("button", { name: "Show representation" }));
+    fireEvent.click(view.getByTitle("Show representation"));
     fireEvent.click(view.getByRole("button", { name: "VM" }));
     view.panels.scrollLeft = 308;
     fireEvent.scroll(view.panels);
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("VM");
+    expect(view.getByRole("button", { name: "VM" }).title).toBe("Show representation");
     fireEvent.wheel(view.panels);
     fireEvent.scroll(view.panels);
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("AST");
+    expect(view.getByRole("button", { name: "AST" }).title).toBe("Show representation");
   });
 
   it("moves between readable panels and reflects the selected stage", () => {
@@ -218,8 +232,8 @@ describe("Representation panel navigation", () => {
     ).toBe(true);
     fireEvent.click(view.getByRole("button", { name: "Next representation" }));
     expect(view.scrollTo).toHaveBeenCalledWith({ left: 308, behavior: "instant" });
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("AST");
-    fireEvent.click(view.getByRole("button", { name: "Show representation" }));
+    expect(view.getByRole("button", { name: "AST" }).title).toBe("Show representation");
+    fireEvent.click(view.getByTitle("Show representation"));
     fireEvent.click(view.getByRole("button", { name: "VM" }));
     expect(view.scrollTo).toHaveBeenLastCalledWith({ left: 616, behavior: "instant" });
     expect(
@@ -231,7 +245,7 @@ describe("Representation panel navigation", () => {
     const view = renderPanels();
     view.panels.scrollLeft = 308;
     fireEvent.scroll(view.panels);
-    expect(view.getByRole("button", { name: "Show representation" }).textContent).toBe("AST");
+    expect(view.getByRole("button", { name: "AST" }).title).toBe("Show representation");
     Object.defineProperty(view.panels, "clientWidth", { value: 916 });
     act(notifyResize);
     expect(view.queryByRole("group", { name: "Representations" })).toBeNull();

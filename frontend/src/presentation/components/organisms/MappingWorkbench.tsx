@@ -72,11 +72,10 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
         id={`${listboxId}-${patternIndex}`}
         role="option"
         className="optimization-comparison__step mapping-workbench__command"
-        aria-label={`${vmPattern} ${mappingStatus}`}
         aria-selected={selectedPatternIndex === patternIndex}
         onClick={() => selectWithPointer(patternIndex)}
       >
-        <strong>{vmPattern}</strong>
+        <strong>{vmPattern}</strong>{" "}
         <span className="mapping-workbench__status" data-status={mappingStatus.toLowerCase()}>
           {mappingStatus}
         </span>

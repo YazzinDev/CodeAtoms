@@ -1,10 +1,12 @@
 import { Prec, StateEffect, StateField } from "@codemirror/state";
-import { EditorView, ViewPlugin } from "@codemirror/view";
+import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
 import type { FragmentRangeIndex, MatchedFragmentRange } from "../content/FragmentRangeIndex";
 import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
+import { setFragmentHighlights } from "../highlighting/fragmentHighlightExtension";
+import { installTabFocus } from "../../interaction/tabFocus";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
 import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
@@ -38,11 +40,14 @@ export function fragmentKeyboardNavigation(
   const fragmentRanges = rangeIndex.rangesInDocumentOrder();
 
   return [
-    EditorView.editorAttributes.of({ role: "application", tabindex: "0" }),
     keyboardFragmentRelations,
     Prec.high(
       ViewPlugin.define(
         (view) => {
+          // The scrollable viewport is the single keyboard target for this representation.
+          view.scrollDOM.tabIndex = 0;
+          view.scrollDOM.setAttribute("role", "application");
+          let navigating = false;
           let focusedRangeIndex: number | null = null;
           const rangeLineNumbers = fragmentRanges.map(
             (fragmentRange) => view.state.doc.lineAt(fragmentRange.startOffset).number,
@@ -63,17 +68,17 @@ export function fragmentKeyboardNavigation(
             ) {
               return;
             }
-            view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
+            view.scrollDOM.removeAttribute("data-pointer-focused");
           };
           const removeKeyboardViewportScrolling = installKeyboardViewportScrolling(
-            view.dom,
+            view.scrollDOM,
             view.scrollDOM,
           );
           const announcement = document.createElement("div");
           announcement.className = "fragment-navigation-announcement";
           announcement.setAttribute("aria-live", "polite");
           announcement.setAttribute("aria-atomic", "true");
-          view.dom.appendChild(announcement);
+          view.scrollDOM.appendChild(announcement);
 
           const announceNavigationTarget = (targetFragment: MatchedFragmentRange): void => {
             const fragmentLabel =
@@ -89,6 +94,7 @@ export function fragmentKeyboardNavigation(
           const focusFragmentRange = (targetRangeIndex: number): void => {
             const targetFragment = fragmentRanges[targetRangeIndex];
             announceNavigationTarget(targetFragment);
+            navigating = true;
             focusedRangeIndex = targetRangeIndex;
             view.dispatch({
               effects: [
@@ -103,12 +109,58 @@ export function fragmentKeyboardNavigation(
             onFragmentKeyboardPreview(targetFragment.fragmentId);
           };
 
+          // Only a matching selection moves focus into a fragment on Tab.
+          const markedIndex = (): number | null => {
+            const markedFragment = findMarkedFocusTarget(
+              fragmentRanges,
+              focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex],
+              view.state.field(keyboardFragmentRelations),
+              (fragmentRange) => fragmentRange.fragmentId,
+            );
+            // Without a match, Tab leaves focus on the whole representation.
+            if (markedFragment === undefined) {
+              return null;
+            }
+            const childFragmentIds = childrenByFragmentId.get(markedFragment.fragmentId) ?? [];
+            // Single-line instructions remain available before their operands.
+            const spansMultipleLines =
+              view.state.doc.lineAt(markedFragment.startOffset).number !==
+              view.state.doc.lineAt(markedFragment.endOffset).number;
+            const initialFocusRange = spansMultipleLines
+              ? rangeIndex.resolveBlockFocusRange(markedFragment, childFragmentIds)
+              : markedFragment;
+            const initialRangeIndex = fragmentRanges.findIndex(
+              (fragmentRange) =>
+                fragmentRange.fragmentId === initialFocusRange.fragmentId &&
+                fragmentRange.startOffset === initialFocusRange.startOffset &&
+                fragmentRange.endOffset === initialFocusRange.endOffset,
+            );
+            return initialRangeIndex < 0 ? null : initialRangeIndex;
+          };
+
+          const removeTabFocus = installTabFocus(view.scrollDOM, () => {
+            view.scrollDOM.removeAttribute("data-pointer-focused");
+            const index = markedIndex();
+            if (index !== null) {
+              focusFragmentRange(index);
+            }
+          });
+
           const navigation = {
             handleKey(event: KeyboardEvent): boolean {
               if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
                 return false;
               }
+              if (event.key === "Escape" && navigating && !event.repeat && !event.isComposing) {
+                navigation.clearPreview();
+                announcement.textContent =
+                  view.scrollDOM.getAttribute("aria-label") ?? "Representation";
+                return true;
+              }
               if (event.key === " ") {
+                if (!navigating) {
+                  return true;
+                }
                 const focusedFragment =
                   focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex];
                 if (focusedFragment !== undefined) {
@@ -121,11 +173,9 @@ export function fragmentKeyboardNavigation(
               if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) {
                 return false;
               }
-              const targetRangeIndex = resolveNavigationRangeIndex(
-                rangeLineNumbers,
-                focusedRangeIndex,
-                event.key,
-              );
+              const targetRangeIndex =
+                (!navigating ? (markedIndex() ?? focusedRangeIndex) : null) ??
+                resolveNavigationRangeIndex(rangeLineNumbers, focusedRangeIndex, event.key);
               // At the document edge the current fragment keeps focus.
               if (targetRangeIndex === undefined) {
                 return true;
@@ -133,63 +183,39 @@ export function fragmentKeyboardNavigation(
               focusFragmentRange(targetRangeIndex);
               return true;
             },
-            focusRepresentation(): void {
-              // A pointer click focuses the editor before resolving the clicked character.
-              if (
-                view.dom.parentElement?.classList.contains("representation-editor--pointer-focused")
-              ) {
-                return;
-              }
-              const markedFragment = findMarkedFocusTarget(
-                fragmentRanges,
-                focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex],
-                view.state.field(keyboardFragmentRelations),
-                (fragmentRange) => fragmentRange.fragmentId,
-              );
-              // A marked occurrence sets the starting point for navigation in this editor.
-              if (markedFragment !== undefined) {
-                const childFragmentIds = childrenByFragmentId.get(markedFragment.fragmentId) ?? [];
-                // Single-line instructions remain available before their operands.
-                const spansMultipleLines =
-                  view.state.doc.lineAt(markedFragment.startOffset).number !==
-                  view.state.doc.lineAt(markedFragment.endOffset).number;
-                const initialFocusRange = spansMultipleLines
-                  ? rangeIndex.resolveBlockFocusRange(markedFragment, childFragmentIds)
-                  : markedFragment;
-                const initialRangeIndex = fragmentRanges.findIndex(
-                  (fragmentRange) =>
-                    fragmentRange.fragmentId === initialFocusRange.fragmentId &&
-                    fragmentRange.startOffset === initialFocusRange.startOffset &&
-                    fragmentRange.endOffset === initialFocusRange.endOffset,
-                );
-                if (initialRangeIndex >= 0) {
-                  focusFragmentRange(initialRangeIndex);
-                }
-                return;
-              }
-              // Resume manual navigation when the selection has no target in this editor.
-              if (focusedRangeIndex !== null) {
-                focusFragmentRange(focusedRangeIndex);
-              }
-            },
             clearPreview(): void {
-              if (focusedRangeIndex !== null) {
-                announcement.textContent = "";
+              announcement.textContent = "";
+              if (navigating) {
+                navigating = false;
                 onFragmentKeyboardPreview(null);
               }
             },
             usePointer(): void {
-              if (focusedRangeIndex !== null) {
-                focusedRangeIndex = null;
+              focusedRangeIndex = null;
+              navigation.clearPreview();
+            },
+            update(update: ViewUpdate): void {
+              // Hovering another representation can end keyboard navigation without a blur.
+              if (
+                navigating &&
+                update.transactions.some((transaction) =>
+                  transaction.effects.some(
+                    (effect) =>
+                      effect.is(setFragmentHighlights) &&
+                      effect.value.keyboardPreviewFragmentId === null,
+                  ),
+                )
+              ) {
+                navigating = false;
                 announcement.textContent = "";
-                onFragmentKeyboardPreview(null);
               }
             },
             destroy(): void {
-              view.dom.removeEventListener("keydown", showKeyboardFocus, true);
-              view.dom.removeEventListener("keydown", handleKeyDown);
-              view.dom.removeEventListener("focus", navigation.focusRepresentation);
-              view.dom.removeEventListener("blur", handleBlur);
+              view.scrollDOM.removeEventListener("keydown", showKeyboardFocus, true);
+              view.scrollDOM.removeEventListener("keydown", handleKeyDown);
+              view.scrollDOM.removeEventListener("pointerdown", handlePointerDown, true);
+              view.scrollDOM.removeEventListener("blur", handleBlur);
+              removeTabFocus();
               removeKeyboardViewportScrolling();
               announcement.remove();
             },
@@ -201,22 +227,25 @@ export function fragmentKeyboardNavigation(
               event.preventDefault();
             }
           };
+          // Native scrollbars receive pointer events outside the editable content.
+          // Leave the default action intact so the browser can scroll and drag the thumb.
+          const handlePointerDown = (): void => {
+            view.scrollDOM.setAttribute("data-pointer-focused", "");
+            navigation.usePointer();
+          };
           const handleBlur = (): void => {
-            view.dom.parentElement?.classList.remove("representation-editor--pointer-focused");
+            view.scrollDOM.removeAttribute("data-pointer-focused");
             navigation.clearPreview();
           };
-          view.dom.addEventListener("keydown", showKeyboardFocus, true);
-          view.dom.addEventListener("keydown", handleKeyDown);
-          view.dom.addEventListener("focus", navigation.focusRepresentation);
-          view.dom.addEventListener("blur", handleBlur);
+          view.scrollDOM.addEventListener("keydown", showKeyboardFocus, true);
+          view.scrollDOM.addEventListener("keydown", handleKeyDown);
+          view.scrollDOM.addEventListener("pointerdown", handlePointerDown, true);
+          view.scrollDOM.addEventListener("blur", handleBlur);
           return navigation;
         },
         {
           eventHandlers: {
             mousemove() {
-              this.usePointer();
-            },
-            mousedown() {
               this.usePointer();
             },
           },

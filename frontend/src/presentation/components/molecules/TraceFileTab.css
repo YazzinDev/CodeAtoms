@@ -32,7 +32,16 @@
 }
 .compiler-explorer__file-close {
   position: absolute;
-  right: 8px;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
+  color: var(--ui-close-icon);
   top: 50%;
   transform: translateY(-50%);
+}
+.compiler-explorer__file-close:hover {
+  background: var(--ui-close-hover);
 }

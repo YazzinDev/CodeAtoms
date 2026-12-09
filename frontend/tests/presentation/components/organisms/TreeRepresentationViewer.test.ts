@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { createElement, type ComponentProps } from "react";
+import { useState, createElement, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
@@ -9,6 +9,18 @@ import { renderStatic } from "../../support/renderStatic";
 import * as treeLayout from "../../../../src/presentation/hooks/useTreeHighlightLayout";
 
 type TreeProps = ComponentProps<typeof TreeRepresentationViewer>;
+
+function KeyboardTree(props: TreeProps) {
+  const [target, setTarget] = useState<TreeProps["keyboardPreviewFragmentId"]>(null);
+  return createElement(TreeRepresentationViewer, {
+    ...props,
+    keyboardPreviewFragmentId: target,
+    onFragmentKeyboardPreview: (id) => {
+      setTarget(id);
+      props.onFragmentKeyboardPreview(id);
+    },
+  });
+}
 
 function treeProps(overrides: Partial<TreeProps> = {}): TreeProps {
   return {
@@ -77,6 +89,22 @@ afterEach(() => {
 });
 
 describe("Tree representation", () => {
+  it("marks only directly selected rows for the darker other-file text", () => {
+    const props = treeProps({
+      sourceFileFragments: new Set(),
+      previewDirectFragmentIds: new Set(["parent"]),
+      selectedRelatedFragments: {
+        directFragmentIds: new Set(["child"]),
+        contextualFragmentIds: new Set(["parent"]),
+      },
+    });
+    const view = renderStatic(createElement(TreeRepresentationViewer, props));
+    const selectedRows = treeRows(view.container).filter((row) =>
+      row.matches("[data-other-source-file].fragment-direct-text"),
+    );
+    expect(selectedRows).toEqual([treeRow(view.container, "Child")]);
+  });
+
   it("outlines the navigated subtree independently of the broader selection preview", () => {
     vi.spyOn(treeLayout, "useTreeHighlightLayout").mockReturnValue(() => ({ left: 20, right: 80 }));
     const props = treeProps({
@@ -232,7 +260,7 @@ describe("Tree representation", () => {
   it("announces the focused fragment and its relationship without repeating the viewer name", () => {
     const view = render(
       createElement(
-        TreeRepresentationViewer,
+        KeyboardTree,
         treeProps({
           title: "AST",
           selectedRelatedFragments: {
@@ -246,6 +274,8 @@ describe("Tree representation", () => {
     const tree = view.getByRole("application", { name: "AST" });
     const announcement = view.container.querySelector('[aria-live="polite"]')!;
     act(() => tree.focus());
+    expect(announcement.textContent).toBe("");
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
     expect(announcement.textContent).toBe("Child. Direct match.");
     fireEvent.keyDown(tree, { key: "ArrowUp" });
     expect(announcement.textContent).toBe("Parent. Related context.");
@@ -260,7 +290,7 @@ describe("Tree representation", () => {
   it("announces a child as a direct match when its parent is directly highlighted", () => {
     const view = render(
       createElement(
-        TreeRepresentationViewer,
+        KeyboardTree,
         treeProps({
           selectedRelatedFragments: {
             directFragmentIds: new Set(["parent"]),
@@ -384,7 +414,7 @@ describe("Tree representation", () => {
       },
       onFragmentClick,
     });
-    const view = render(createElement(TreeRepresentationViewer, props));
+    const view = render(createElement(KeyboardTree, props));
     const tree = view.getByRole("application");
     const enterTreeByTab = (shiftKey = false) => {
       fireEvent.keyDown(document.body, { key: "Tab", shiftKey });
@@ -404,7 +434,7 @@ describe("Tree representation", () => {
 
     act(() => tree.blur());
     view.rerender(
-      createElement(TreeRepresentationViewer, {
+      createElement(KeyboardTree, {
         ...props,
         selectedRelatedFragments: {
           ...props.selectedRelatedFragments,
@@ -425,9 +455,10 @@ describe("Tree representation", () => {
     vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(300);
     vi.spyOn(HTMLElement.prototype, "offsetWidth", "get").mockReturnValue(500);
     const onFragmentClick = vi.fn();
-    const view = render(createElement(TreeRepresentationViewer, treeProps({ onFragmentClick })));
+    const view = render(createElement(KeyboardTree, treeProps({ onFragmentClick })));
     const tree = view.getByRole("application");
     tree.focus();
+    fireEvent.keyDown(tree, { key: "ArrowDown" });
     fireEvent.keyDown(tree, { key: "ArrowDown" });
     expect(onFragmentClick).not.toHaveBeenCalled();
     expect(view.container.querySelector('[aria-live="polite"]')?.textContent).toBe(

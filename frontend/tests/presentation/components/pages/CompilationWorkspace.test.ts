@@ -47,7 +47,7 @@ it("keeps the header visible and workspace controls unavailable during restorati
   const loadingStatus = view.getByRole("status");
   expect(loadingStatus.textContent).toBe("Restoring workspace…");
   expect(header.contains(loadingStatus)).toBe(false);
-  expect(view.getByRole("button", { name: "Open example" })).toHaveProperty("disabled", true);
+  expect(view.getByRole("button", { name: /^Example:/ })).toHaveProperty("disabled", true);
   expect(view.getByLabelText("Workspace").getAttribute("aria-busy")).toBe("true");
   expect(view.getByLabelText("Workspace").querySelector(".throbber")).not.toBeNull();
   expect(view.queryByRole("tablist")).toBeNull();

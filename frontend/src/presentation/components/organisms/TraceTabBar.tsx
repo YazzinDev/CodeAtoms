@@ -36,11 +36,30 @@ export function TraceTabBar(props: TraceTabBarProps) {
     scrollTabs,
   } = useTraceTabOverflow(props.tabs, props.activeTabKey);
 
-  /** Selects and focuses tabs with the arrow, Home and End keys. */
+  /** Moves between tabs and closes the focused tab with Delete. */
   function handleTabKeyDown(
     keyboardEvent: KeyboardEvent<HTMLButtonElement>,
     tabIndex: number,
   ): void {
+    // Modified shortcuts and composition belong to the browser or input method.
+    if (
+      keyboardEvent.altKey ||
+      keyboardEvent.ctrlKey ||
+      keyboardEvent.metaKey ||
+      keyboardEvent.shiftKey ||
+      keyboardEvent.nativeEvent.isComposing
+    ) {
+      return;
+    }
+    if (keyboardEvent.key === "Delete" && props.tabs.length > 1) {
+      keyboardEvent.preventDefault();
+      // Holding Delete must not close the next tab when focus moves.
+      if (!keyboardEvent.repeat) {
+        handleCloseTraceTab(props.tabs[tabIndex].key);
+      }
+      return;
+    }
+
     const tabTargets: Readonly<Record<string, number>> = {
       // After the last tab, ArrowRight selects the first. ArrowLeft does the reverse.
       ArrowRight: (tabIndex + 1) % props.tabs.length,
@@ -64,7 +83,7 @@ export function TraceTabBar(props: TraceTabBarProps) {
       return;
     }
     const replacementIndex = props.tabs.findIndex((traceTab) => traceTab.key === replacementTabKey);
-    // Focus the surviving tab before removing the currently focused close button.
+    // Focus the surviving tab before removing the closed tab.
     const replacementButton = tabListRef.current
       ?.querySelectorAll<HTMLButtonElement>('[role="tab"]')
       .item(replacementIndex);

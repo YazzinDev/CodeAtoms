@@ -24,6 +24,7 @@
 
 .representation-tree__row[data-other-source-file] .representation-tree__label {
   color: var(--code-muted);
+  font-style: italic;
 }
 
 .representation-tree-viewport[data-keyboard-navigation]:focus-visible
@@ -34,4 +35,11 @@
   .representation-tree__label {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  .representation-tree__row.fragment-direct-text[data-other-source-file]
+    .representation-tree__label {
+    color: var(--code-muted-selected);
+  }
 }

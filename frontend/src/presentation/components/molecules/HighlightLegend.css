@@ -40,3 +40,19 @@
   background-color: #bbf7d0;
   border: 1px solid #22c55e;
 }
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .compiler-explorer__legend-box {
+    forced-color-adjust: none;
+    border-color: black;
+  }
+  .compiler-explorer__legend-box--contextual {
+    border-color: var(--code-context);
+  }
+  .compiler-explorer__legend-box--added {
+    background-color: var(--code-added);
+  }
+  .compiler-explorer__legend-box--removed {
+    background-color: var(--code-removed);
+  }
+}

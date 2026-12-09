@@ -27,7 +27,7 @@ describe("preventTextSelectionExtension", () => {
     editor.contentDOM.dispatchEvent(fragmentClick);
 
     expect(mousePress.defaultPrevented).toBe(true);
-    expect(document.activeElement).toBe(editor.dom);
+    expect(document.activeElement).toBe(editor.scrollDOM);
     expect(editor.state.selection.main.head).toBe(0);
     expect(clickReceived).toBe(true);
     editor.destroy();

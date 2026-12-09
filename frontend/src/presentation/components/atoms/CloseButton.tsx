@@ -9,10 +9,17 @@ interface CloseButtonProps {
   readonly className?: string;
   readonly onClose: MouseEventHandler<HTMLButtonElement>;
   readonly disabled?: boolean;
+  readonly tabIndex?: number;
 }
 
 /** Gives close actions a consistent symbol and a readable name. */
-export function CloseButton({ label, className = "", onClose, disabled }: CloseButtonProps) {
+export function CloseButton({
+  label,
+  className = "",
+  onClose,
+  disabled,
+  tabIndex,
+}: CloseButtonProps) {
   return (
     <IconButton
       appearance="plain"
@@ -20,6 +27,7 @@ export function CloseButton({ label, className = "", onClose, disabled }: CloseB
       label={label}
       title={label}
       disabled={disabled}
+      tabIndex={tabIndex}
       onClick={onClose}
     >
       <span className="ui-close-button__symbol">

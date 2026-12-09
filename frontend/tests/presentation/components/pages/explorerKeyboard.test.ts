@@ -1,0 +1,382 @@
+import type { Locator } from "playwright-core";
+import assert from "node:assert/strict";
+import { describe, it } from "vitest";
+import { loadCompilation, useExplorerBrowser } from "../../support/explorerBrowser";
+
+async function expectFocus(target: Locator) {
+  await target.page().waitForFunction(
+    (element) => {
+      const bounds = element.getBoundingClientRect();
+      const center = document.elementFromPoint(
+        bounds.x + bounds.width / 2,
+        bounds.y + bounds.height / 2,
+      );
+      return element.matches(":focus-visible") && element.contains(center);
+    },
+    await target.elementHandle(),
+    { timeout: 3000 },
+  );
+}
+
+async function tabTo(target: Locator) {
+  await target.page().keyboard.press("Tab");
+  await expectFocus(target);
+}
+
+function panelBorder(viewer: Locator) {
+  return viewer.evaluate(
+    (element) =>
+      getComputedStyle(element.closest(".representation-panel")!, "::after").borderTopStyle,
+  );
+}
+
+async function expectFragmentFocus(viewer: Locator, message: string) {
+  const marker = viewer.locator(".fragment-navigation-target").first();
+  await marker.waitFor({ timeout: 3000 });
+  assert.equal(await marker.evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
+  assert.equal(await viewer.locator('[aria-live="polite"]').textContent(), message);
+  assert.equal(await viewer.getAttribute("aria-keyshortcuts"), null);
+  assert.equal(await panelBorder(viewer), "none");
+}
+
+describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
+  const openExplorer = useExplorerBrowser("keyboard");
+
+  for (const name of ["Jack", "AST"]) {
+    it(
+      "leaves " + name + " fragments before clearing the selection or hiding the panel",
+      async () => {
+        const page = await openExplorer();
+        const viewer = page.getByRole("application", { name, exact: true });
+        const panel = page.getByRole("region", { name, exact: true });
+        const vm = page.getByRole("application", { name: "VM", exact: true });
+        const marker = vm.locator(".fragment-highlight").first();
+        await viewer.press("ArrowRight");
+        await viewer.press("ArrowRight");
+        await viewer.press("Space");
+        await marker.waitFor();
+        await viewer.locator(".fragment-navigation-target").first().waitFor();
+        assert.equal(await panelBorder(viewer), "none");
+        await page.keyboard.press("Delete");
+        await expectFocus(viewer);
+        await page.keyboard.press("Escape");
+        await viewer.locator(".fragment-navigation-target").first().waitFor({ state: "hidden" });
+        assert.equal(await panelBorder(viewer), "solid");
+        assert.equal(await viewer.getAttribute("aria-keyshortcuts"), "Delete");
+        assert.ok(await marker.isVisible());
+        await page.keyboard.press("Escape");
+        await marker.waitFor({ state: "hidden" });
+
+        await page.keyboard.press("ArrowRight");
+        await page.keyboard.press("Space");
+        await marker.waitFor();
+        await page.keyboard.press("Escape");
+        await page.keyboard.press("Delete");
+        await panel.waitFor({ state: "hidden" });
+        await expectFocus(
+          name === "Jack" ? page.getByRole("application", { name: "AST", exact: true }) : vm,
+        );
+        assert.ok(await marker.isVisible());
+      },
+    );
+  }
+
+  it("keeps a held Delete from hiding the next representation", async () => {
+    const page = await openExplorer();
+    await page.getByRole("application", { name: "Jack", exact: true }).focus();
+    await page.keyboard.down("Delete");
+    await page.keyboard.down("Delete");
+    await page.keyboard.up("Delete");
+    await expectFocus(page.getByRole("application", { name: "AST", exact: true }));
+  });
+
+  it("moves left when hiding the last column and returns to the file when none remain", async () => {
+    const page = await openExplorer();
+    const viewer = (name: string) => page.getByRole("application", { name, exact: true });
+    await viewer("VM").press("Delete");
+    await expectFocus(viewer("AST"));
+    await page.keyboard.press("Delete");
+    await expectFocus(viewer("Jack"));
+    await page.keyboard.press("Delete");
+    await expectFocus(page.getByRole("tab", { name: "AddOne.jack", selected: true }));
+  });
+
+  it("focuses the matching AST fragment immediately when tabbing from a selected Jack function", async () => {
+    const page = await openExplorer();
+    const jack = page.getByRole("application", { name: "Jack", exact: true });
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    await jack.press("ArrowRight");
+    await jack.press("ArrowRight");
+    await jack.press("Space");
+    // A neighboring panel still exposes its own shortcuts until focus enters it.
+    assert.equal(await ast.getAttribute("aria-keyshortcuts"), "Delete");
+    await tabTo(ast);
+    const target = ast.locator(".representation-tree__row--focused");
+    assert.equal(await target.textContent({ timeout: 3000 }), "Argument int n");
+    await expectFragmentFocus(ast, "Argument int n. Direct match.");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(jack);
+    await expectFragmentFocus(jack, "int n. Direct match.");
+  });
+
+  it("announces the selected operator directly and its folded value as context", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    await page.getByRole("tab", { name: "Helper.jack", exact: true }).press("Enter");
+    const source = page.getByRole("application", { name: "Jack", exact: true });
+    await source.focus();
+    // Visit the class, function, block, return, expression, left operand and operator.
+    for (let step = 0; step < 7; step++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    await page.keyboard.press("Space");
+    await page
+      .locator('[aria-live="polite"]')
+      .getByText("+. Direct match.", { exact: true })
+      .waitFor({ state: "attached" });
+    for (const [name, message] of [
+      ["AST", "Operator Add. Direct match."],
+      ["Optimized AST", "Integer 5. Related context."],
+      ["Optimized Jack", "5. Related context."],
+      ["VM", "push constant 5. Related context."],
+    ]) {
+      const viewer = page.getByRole("application", { name, exact: true });
+      await tabTo(viewer);
+      await expectFragmentFocus(viewer, message);
+    }
+  });
+
+  for (const name of ["Hack", "Binary"]) {
+    it("scrolls " + name + " by mouse without showing the keyboard focus frame", async () => {
+      const page = await openExplorer();
+      await loadCompilation(page, "two-files");
+      await page.evaluate(() => document.fonts.ready);
+      const viewer = page.getByRole("application", { name, exact: true });
+      await viewer.scrollIntoViewIfNeeded();
+      const track = await viewer.evaluate((element) => {
+        const bounds = element.getBoundingClientRect();
+        // Click inside the vertical track below the thumb, away from either arrow.
+        const scrollbarWidth = bounds.width - element.clientWidth;
+        return {
+          width: scrollbarWidth,
+          x: element.clientWidth + scrollbarWidth / 2,
+          y: element.clientHeight * 0.8,
+        };
+      });
+      assert.ok(track.width > 1, "The native scrollbar must be visible");
+      await viewer.click({ position: { x: track.x, y: track.y } });
+      await page.waitForFunction((element) => element.scrollTop > 0, await viewer.elementHandle());
+      assert.equal(await panelBorder(viewer), "none");
+
+      // A second mouse click must also hide a frame left by keyboard scrolling.
+      await page.keyboard.press("PageUp");
+      assert.equal(await panelBorder(viewer), "solid");
+      await viewer.click({ position: { x: track.x, y: track.y } });
+      assert.equal(await panelBorder(viewer), "none");
+    });
+  }
+
+  it("reaches and scrolls both machine views from the keyboard on a narrow screen", async () => {
+    const page = await openExplorer(320);
+    await loadCompilation(page, "two-files");
+    await page.getByRole("button", { name: "Next representation" }).focus();
+    for (const name of ["Jack", "AST", "VM"]) {
+      await tabTo(page.getByRole("application", { name, exact: true }));
+    }
+    for (const name of ["Hack", "Binary"]) {
+      const viewer = page.getByRole("application", { name, exact: true });
+      await tabTo(viewer);
+      await page.keyboard.press("PageDown");
+      await page.waitForFunction((element) => element.scrollTop > 0, await viewer.elementHandle());
+      await page.keyboard.press("PageUp");
+      await page.waitForFunction(
+        (element) => element.scrollTop === 0,
+        await viewer.elementHandle(),
+      );
+    }
+  });
+
+  it("restores keyboard focus when closing the compact menu and optimization settings", async () => {
+    const page = await openExplorer(320);
+    const menu = page.getByRole("button", { name: "Header menu" });
+    await tabTo(menu);
+    await page.keyboard.press("Enter");
+    await tabTo(page.getByRole("button", { name: "Open files" }));
+    await tabTo(page.getByRole("button", { name: /^Compiler:/ }));
+    const settings = page.getByRole("button", { name: "Optimizations" });
+    await tabTo(settings);
+    await page.keyboard.press("Enter");
+    const folding = page.getByRole("checkbox", { name: "Constant Folding" });
+    await tabTo(folding);
+    await page.keyboard.press("Space");
+    assert.equal(await folding.isChecked(), true);
+    await page.keyboard.press("Escape");
+    await expectFocus(settings);
+    await page.keyboard.press("Escape");
+    await expectFocus(menu);
+    assert.equal(await menu.getAttribute("aria-expanded"), "false");
+  });
+
+  it("reaches the source, expands a selection and clears it from the tree", async () => {
+    const page = await openExplorer();
+    for (const name of [
+      "Open files",
+      "Compiler: Jack",
+      "Optimizations",
+      "Mappings",
+      "Example: Add one",
+    ]) {
+      await tabTo(page.getByRole("button", { name, exact: true }));
+    }
+    const tab = page.getByRole("tab", { name: "AddOne.jack" });
+    await tabTo(tab);
+    assert.equal(await tab.evaluate((element) => getComputedStyle(element).outlineStyle), "solid");
+    await tabTo(page.getByRole("application", { name: "Jack" }));
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("Space");
+    await page
+      .getByText("Function addOne. Direct match.", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    const vm = page.getByRole("region", { name: "VM", exact: true });
+    await vm.locator(".fragment-highlight").first().waitFor();
+    await page.keyboard.press("Space");
+    await page
+      .getByText("Class AddOne. Direct match.", { exact: true })
+      .first()
+      .waitFor({ state: "attached" });
+    await tabTo(page.getByRole("application", { name: "AST" }));
+    await page.keyboard.press("Escape");
+    assert.ok(await vm.locator(".fragment-highlight").first().isVisible());
+    await page.keyboard.press("Escape");
+    await vm.locator(".fragment-highlight").first().waitFor({ state: "hidden" });
+    const vmViewer = page.getByRole("application", { name: "VM" });
+    await tabTo(vmViewer);
+    assert.equal(await vmViewer.getAttribute("aria-keyshortcuts"), "Delete");
+    assert.equal(await vmViewer.locator(".fragment-navigation-target").count(), 0);
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(page.getByRole("application", { name: "AST" }));
+  });
+
+  for (const width of [320, 768]) {
+    it("brings each focused representation into view at " + width + " CSS pixels", async () => {
+      const page = await openExplorer(width);
+      await tabTo(page.getByRole("button", { name: "Header menu" }));
+      await tabTo(page.getByRole("tab", { name: "AddOne.jack" }));
+      if (width === 320) {
+        await tabTo(page.getByTitle("Show representation"));
+        await tabTo(page.getByRole("button", { name: "Next representation" }));
+      }
+      for (const name of ["Jack", "AST", "VM"]) {
+        await tabTo(page.getByRole("application", { name, exact: true }));
+      }
+      await page.keyboard.press("Shift+Tab");
+      await expectFocus(page.getByRole("application", { name: "AST" }));
+    });
+  }
+
+  it("keeps one tab stop and moves focus to the surviving neighbor on Delete", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    const tabs = page.getByRole("tab");
+    await tabs.first().press("ArrowRight");
+    assert.deepEqual(
+      await tabs.evaluateAll((items) => items.map((item) => item.tabIndex)),
+      [-1, 0, -1],
+    );
+    await page.keyboard.press("Shift+Delete");
+    assert.equal(await tabs.count(), 3);
+    await page.keyboard.press("Delete");
+    await expectFocus(
+      page.getByRole("tab", { name: "Optimizations: Helper.jack", selected: true }),
+    );
+    await page.keyboard.press("Delete");
+    await expectFocus(page.getByRole("tab", { name: "Main.jack", selected: true }));
+    await page.keyboard.press("Delete");
+    assert.equal(await tabs.count(), 1);
+    assert.equal(await tabs.first().getAttribute("aria-keyshortcuts"), null);
+  });
+
+  it("closes an inactive tab through its 24 pixel pointer target", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    const close = page.getByTitle("Close Helper.jack tab", { exact: true });
+    const bounds = await close.boundingBox();
+    assert.ok(bounds && bounds.width >= 24 && bounds.height >= 24);
+    await close.click({ position: { x: 2, y: 2 } });
+    assert.equal(await page.getByRole("tab", { name: "Helper.jack", exact: true }).count(), 0);
+    await page.getByRole("tab", { name: "Main.jack", selected: true, exact: true }).waitFor();
+  });
+
+  it("switches source files in both directions and exposes the selected panel", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).focus();
+    for (const [key, name] of [
+      ["ArrowRight", "Helper.jack"],
+      ["ArrowLeft", "Main.jack"],
+    ]) {
+      await page.keyboard.press(key);
+      await expectFocus(page.getByRole("tab", { name, selected: true, exact: true }));
+      const panel = page.getByRole("tabpanel", { name, exact: true });
+      await panel.getByRole("application", { name: "Binary" }).waitFor();
+      assert.match(
+        await panel.getByRole("application", { name: "Jack", exact: true }).innerText(),
+        new RegExp("class " + name.split(".")[0]),
+      );
+    }
+  });
+
+  it("keeps the active step accessible and distinguishes replacement from removal", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "optimization-control-flow");
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).focus();
+    await page.keyboard.press("ArrowRight");
+
+    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    await tabTo(steps);
+    for (const [name, targetState] of [
+      [/2\. Constant Propagation Replace a local variable/, "visible"],
+      [/3\. Dead Assignment Elimination Remove a dead local assignment/, "hidden"],
+    ] as const) {
+      await page.keyboard.press("ArrowDown");
+      const selected = steps.getByRole("option", { name, selected: true });
+      await selected.waitFor();
+      assert.equal(
+        await steps.getAttribute("aria-activedescendant"),
+        await selected.getAttribute("id"),
+      );
+      await page
+        .getByRole("tabpanel")
+        .locator(".tree-highlight-layer__region.optimization-change--before")
+        .first()
+        .waitFor();
+      const replacement = page
+        .getByRole("tabpanel")
+        .locator(".tree-highlight-layer__region.optimization-change--after")
+        .first();
+      await replacement.waitFor({ state: targetState });
+    }
+  });
+
+  it("returns focus after cancelling deletion and lets the keyboard leave the mapping editor", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Mappings" }).press("Enter");
+    const remove = page.getByRole("button", { name: "Delete mappings" });
+    await remove.press("Enter");
+    const dialog = page.getByRole("dialog", { name: "Delete mappings?" });
+    await expectFocus(dialog.getByRole("button", { name: "Export mappings" }));
+    await tabTo(dialog.getByRole("button", { name: "Cancel" }));
+    await tabTo(dialog.getByRole("button", { name: "Confirm delete" }));
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(dialog.getByRole("button", { name: "Cancel" }));
+    await page.keyboard.press("Escape");
+    await expectFocus(remove);
+    await tabTo(page.getByRole("listbox", { name: "VM commands" }));
+    await tabTo(page.getByRole("textbox", { name: "Hack template for add" }));
+    await page.keyboard.type("@0");
+    await page.keyboard.press("Escape");
+    await tabTo(page.getByRole("button", { name: "Validate mapping", exact: true }));
+  });
+});

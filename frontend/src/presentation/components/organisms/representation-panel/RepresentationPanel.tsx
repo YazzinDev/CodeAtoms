@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo, type CSSProperties } from "react";
+import { memo, useCallback, useId, useMemo, useRef, type CSSProperties } from "react";
 import type { DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
@@ -10,6 +10,7 @@ import type { RelatedFragments } from "../../../hooks/useRelatedFragmentIds";
 import type { OptimizationChangeHighlight } from "../../../model/OptimizationChangeHighlight";
 import { TextRepresentationViewer } from "../TextRepresentationViewer";
 import { TreeRepresentationViewer } from "../TreeRepresentationViewer";
+import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHeader";
 import "./RepresentationPanel.css";
 import { representationContentWidth } from "./representationContentWidth";
 
@@ -29,7 +30,7 @@ interface RepresentationPanelProps {
   readonly keyboardPreviewFragmentId: FragmentId | null;
   readonly hoveredFragmentId?: FragmentId | null;
   readonly originRepresentationId?: RepresentationId | null;
-  readonly headingId: string;
+  readonly onHideRepresentation?: (id: string) => void;
   readonly title?: string;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
   readonly onFragmentClick: (
@@ -51,6 +52,16 @@ export const RepresentationPanel = memo(function RepresentationPanel(
   const content: RepresentationContent = representation.content;
   const displayName = props.title ?? representation.displayName;
 
+  const headingId = useId();
+  const panelRef = useRef<HTMLElement>(null);
+  const canHide = Boolean(props.onHideRepresentation);
+  const canDelete = canHide && props.keyboardPreviewFragmentId === null;
+  const navigationHint =
+    props.keyboardPreviewFragmentId !== null
+      ? "Escape returns to the representation and keeps the selection."
+      : "Arrow keys enter fragments. Escape clears the selection." +
+        (canHide ? " Delete hides this representation." : "");
+
   // Code and tree labels determine the width, including rows outside the visible area.
   const contentWidth = useMemo(() => representationContentWidth(content), [content]);
   const panelWidthStyle = {
@@ -70,13 +81,67 @@ export const RepresentationPanel = memo(function RepresentationPanel(
     [onFragmentClick, representation.id],
   );
 
+  function hidePanel(): void {
+    const panel = panelRef.current;
+    if (!panel || !props.onHideRepresentation) {
+      return;
+    }
+
+    // Prepared panels can stay mounted while hidden. Only visible neighbors can take focus.
+    const panels = Array.from(
+      panel.parentElement?.querySelectorAll<HTMLElement>(":scope > section:not([hidden])") ?? [],
+    );
+    const index = panels.indexOf(panel);
+    const neighbor = panels[index + 1] ?? panels[index - 1];
+    const viewer = neighbor?.querySelector<HTMLElement>('[role="application"][tabindex]');
+    const explorer = panel.closest("main");
+    const activeTab = explorer?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    const headerButton = explorer?.querySelector<HTMLElement>(
+      ".compiler-explorer__header button:not(:disabled)",
+    );
+    (viewer ?? activeTab ?? headerButton)?.focus();
+    props.onHideRepresentation(representation.id);
+  }
+
   return (
     <section
+      ref={panelRef}
       className="representation-panel"
       hidden={props.hidden}
       style={panelWidthStyle}
-      aria-labelledby={props.hidden ? undefined : props.headingId}
+      aria-labelledby={headingId}
+      onKeyDown={(event) => {
+        if (
+          !canDelete ||
+          event.key !== "Delete" ||
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          event.nativeEvent.isComposing
+        ) {
+          return;
+        }
+        event.preventDefault();
+        // Holding Delete must not hide the next panel when focus moves.
+        if (!event.repeat) {
+          hidePanel();
+        }
+      }}
     >
+      <RepresentationPanelHeader
+        headingId={headingId}
+        displayName={displayName}
+        onHideRepresentation={
+          canHide
+            ? (event) => {
+                event.stopPropagation();
+                hidePanel();
+              }
+            : undefined
+        }
+      />
       {/* Text viewers use source offsets, while tree viewers use node IDs for fragment highlights. */}
       <div className="representation-panel__content">
         {"text" in content ? (
@@ -84,6 +149,8 @@ export const RepresentationPanel = memo(function RepresentationPanel(
           <TextRepresentationViewer
             key={content.text}
             title={displayName}
+            navigationHint={navigationHint}
+            canDelete={canDelete}
             content={content}
             labelByFragmentId={props.labelByFragmentId}
             childrenByFragmentId={props.childrenByFragmentId}
@@ -105,6 +172,8 @@ export const RepresentationPanel = memo(function RepresentationPanel(
           <TreeRepresentationViewer
             parentByFragmentId={props.parentByFragmentId}
             title={displayName}
+            navigationHint={navigationHint}
+            canDelete={canDelete}
             sourceFileFragments={props.sourceFileFragments}
             content={content}
             optimizationChangeHighlight={props.optimizationChangeHighlight}

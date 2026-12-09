@@ -67,6 +67,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     );
     await page.getByRole("application", { name: "AST" }).waitFor();
     await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowDown");
     await page.locator(".fragment-navigation-target").first().waitFor();
   }
 
@@ -280,6 +281,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
       await page.keyboard.press("Tab");
       await viewer.focus();
       await page.keyboard.press("ArrowDown");
+      await page.keyboard.press("ArrowDown");
       await viewer.locator(".fragment-navigation-target").first().waitFor();
       const direct = await measureBoxes(
         viewer.locator(".tree-highlight-layer--navigation .fragment-navigation-target"),
@@ -332,9 +334,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     const selection = ast.locator(".tree-highlight-layer--direct .tree-highlight-layer__region");
     const focusBorderStyle = () =>
       ast.evaluate(
-        (tree) =>
-          getComputedStyle(tree.closest(".representation-panel__content"), "::after")
-            .borderTopStyle,
+        (tree) => getComputedStyle(tree.closest(".representation-panel"), "::after").borderTopStyle,
       );
 
     await ast.getByText("Operator Add", { exact: true }).click();
@@ -348,6 +348,8 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     await page.keyboard.press("ArrowUp");
     await page.keyboard.press("Space");
     await selection.waitFor();
+    await page.keyboard.press("Escape");
+    assert.equal(await focusBorderStyle(), "solid");
     await page.keyboard.press("Escape");
     await selection.waitFor({ state: "detached" });
 
@@ -491,7 +493,7 @@ function treeFixture() {
         return null;
       }
       return `
-        import { createElement } from "react";
+        import { createElement, useState } from "react";
         import { createRoot } from "react-dom/client";
         import { TreeRepresentationViewer } from "/src/presentation/components/organisms/TreeRepresentationViewer.tsx";
         import { FragmentSelectionHarness } from "/tests/presentation/support/FragmentSelectionHarness.tsx";
@@ -560,20 +562,24 @@ function treeFixture() {
               pendingNodes.push(child);
             }
           }
-          createRoot(document.querySelector("#fixture")).render(createElement(TreeRepresentationViewer, {
-            parentByFragmentId,
-            title: "AST",
-            content: { root: root },
-            selectedRelatedFragments: {
-              directFragmentIds: new Set(kind === "direct" ? ids : []),
-              contextualFragmentIds: new Set(kind === "contextual" ? ids : []),
-            },
-            previewDirectFragmentIds: new Set(),
-            previewContextualFragmentIds: new Set(),
-            keyboardPreviewFragmentId: null,
-            isSelectionOrigin: true,
-            onFragmentKeyboardPreview: () => {},
-          }));
+          function Tree() {
+            const [target, setTarget] = useState(null);
+            return createElement(TreeRepresentationViewer, {
+              parentByFragmentId,
+              title: "AST",
+              content: { root: root },
+              selectedRelatedFragments: {
+                directFragmentIds: new Set(kind === "direct" ? ids : []),
+                contextualFragmentIds: new Set(kind === "contextual" ? ids : []),
+              },
+              previewDirectFragmentIds: new Set(),
+              previewContextualFragmentIds: new Set(),
+              keyboardPreviewFragmentId: target,
+              isSelectionOrigin: true,
+              onFragmentKeyboardPreview: setTarget,
+            });
+          }
+          createRoot(document.querySelector("#fixture")).render(createElement(Tree));
         }
       `;
     },

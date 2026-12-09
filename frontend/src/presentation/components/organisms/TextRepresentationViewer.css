@@ -9,7 +9,7 @@
   pointer-events: none;
 }
 
-.representation-editor .cm-editor:focus .fragment-navigation-target {
+.representation-editor .cm-scroller:focus .fragment-navigation-target {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
 }
@@ -37,7 +37,7 @@
   user-select: none;
 }
 
-.representation-editor .cm-editor:focus {
+.representation-editor .cm-scroller:focus {
   outline: none;
 }
 
@@ -96,4 +96,43 @@
 .representation-editor .cm-other-source-file,
 .representation-editor .cm-other-source-file * {
   color: var(--code-muted);
+  font-style: italic;
+}
+
+@media (forced-colors: active) {
+  /* Browser text backplates cover CodeMirror's separate background layers. */
+  .representation-editor .cm-scroller {
+    forced-color-adjust: none;
+    background: Canvas;
+  }
+  .representation-editor .cm-content,
+  .representation-editor .cm-content *,
+  .representation-editor .cm-content .cm-other-source-file * {
+    color: CanvasText;
+  }
+  .representation-editor .cm-gutters {
+    background: Canvas;
+    color: CanvasText;
+  }
+  .representation-editor .cm-scroller:focus .fragment-navigation-target {
+    outline-color: Highlight;
+  }
+}
+
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  .representation-editor .cm-other-source-file .fragment-direct-text,
+  .representation-editor .cm-other-source-file .fragment-direct-text *,
+  .representation-editor .fragment-direct-text .cm-other-source-file,
+  .representation-editor .fragment-direct-text .cm-other-source-file * {
+    color: var(--code-muted-selected);
+  }
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .representation-editor .fragment-highlight {
+    outline: var(--code-highlight-outline);
+  }
+  .representation-editor .fragment-preview {
+    outline: var(--code-preview-outline);
+  }
 }

@@ -26,9 +26,7 @@ export function LabeledSelect<ChoiceValue extends string>({
   const isInline = useContext(DropdownLayoutContext) === "inline";
   return (
     <div className="labeled-select">
-      <label htmlFor={inputId} hidden={isInline || labelInButton}>
-        {label}
-      </label>
+      {!labelInButton && !isInline && <label htmlFor={inputId}>{label}</label>}
       <SelectionDropdown
         {...selectProps}
         valuePrefix={labelInButton ? label.replace(/:\s*$/, "") : undefined}

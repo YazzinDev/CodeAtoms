@@ -90,10 +90,9 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
         labelByFragmentId={labelByFragmentId}
       />
       <RepresentationPanels label="Before and after comparison" choices={comparisonPanels}>
-        {(comparisonPanel, headingId) => (
+        {(comparisonPanel) => (
           <RepresentationPanel
             key={comparisonPanel.value}
-            headingId={headingId}
             representation={comparisonPanel.representation}
             fragmentById={scopedComparisonGraphIndices.fragmentById}
             labelByFragmentId={labelByFragmentId}
@@ -106,7 +105,9 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
             previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
             previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
             keyboardPreviewFragmentId={
-              hidden ? null : comparisonSelection.keyboardPreviewFragmentId
+              hidden
+                ? null
+                : comparisonSelection.keyboardTargetFor(comparisonPanel.representation.id)
             }
             hoveredFragmentId={comparisonSelection.hoveredFragmentId}
             originRepresentationId={comparisonSelection.originRepresentationId}

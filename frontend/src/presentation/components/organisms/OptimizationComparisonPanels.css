@@ -13,3 +13,19 @@
   min-width: 0;
   min-height: 0;
 }
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .optimization-change--before,
+  .optimization-change--after {
+    forced-color-adjust: none;
+    outline: var(--code-highlight-outline);
+  }
+
+  /* Opaque change colors cover the yellow layer. Underline the directly selected text there. */
+  .fragment-direct-text:is(.optimization-change--before-text, .optimization-change--after-text)
+    .representation-tree__label,
+  .fragment-direct-text :is(.optimization-change--before-text, .optimization-change--after-text),
+  :is(.optimization-change--before-text, .optimization-change--after-text) .fragment-direct-text {
+    text-decoration: underline double;
+  }
+}

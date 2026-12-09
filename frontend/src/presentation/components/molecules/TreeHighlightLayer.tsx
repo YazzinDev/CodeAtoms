@@ -1,17 +1,12 @@
 import { useMemo } from "react";
-import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import { TREE_ROW_HEIGHT_PX } from "../../../application/services/RepresentationScrollService";
 import type { ProjectedTreeNode } from "../../../application/services/TreeRowProjectionService";
-import {
-  collectTreeHighlightRowRanges,
-  type TreeRowRange,
-} from "../../model/TreeHighlightRowRanges";
+import type { TreeRowRange } from "../../model/TreeHighlightRowRanges";
 import type { MeasureTreeRow, TreeRowHorizontalBounds } from "../../hooks/useTreeHighlightLayout";
 import "./TreeHighlightLayer.css";
 
 interface TreeHighlightLayerProps {
-  readonly subtreeRowRangesByFragmentId: ReadonlyMap<FragmentId, TreeRowRange>;
-  readonly highlightedFragmentIds: ReadonlySet<FragmentId>;
+  readonly ranges: readonly TreeRowRange[];
   readonly highlightKind:
     | "direct"
     | "contextual"
@@ -37,22 +32,13 @@ export function TreeHighlightLayer(props: TreeHighlightLayerProps) {
     .filter(Boolean)
     .join(" ");
   const highlightRegions = useMemo(() => {
-    const highlightRowRanges = collectTreeHighlightRowRanges(
-      props.subtreeRowRangesByFragmentId,
-      props.highlightedFragmentIds,
-    );
-    return highlightRowRanges.map((rowRange) => ({
+    return props.ranges.map((rowRange) => ({
       ...rowRange,
       horizontalBounds: props.measureTreeRow
         ? measureTreeRegion(rowRange, props.projectedTreeRows, props.measureTreeRow)
         : null,
     }));
-  }, [
-    props.subtreeRowRangesByFragmentId,
-    props.highlightedFragmentIds,
-    props.projectedTreeRows,
-    props.measureTreeRow,
-  ]);
+  }, [props.ranges, props.projectedTreeRows, props.measureTreeRow]);
   const visibleHighlightRegions = highlightRegions.filter(
     (region) =>
       region.endRowIndex > props.renderedTreeRowRange.startRowIndex &&

@@ -1,7 +1,5 @@
 .representation-panel__header {
-  grid-row: 1;
-  /* Focusing the close button scrolls to the same column as focusing its viewer. */
-  scroll-snap-align: start;
+  flex-shrink: 0;
   min-width: 0;
   contain: inline-size;
   font: var(--ui-text-heading);
@@ -10,8 +8,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 10px 14px;
-  border: 1px solid var(--ui-border);
-  border-bottom-color: var(--ui-border-subtle);
+  border-bottom: 1px solid var(--ui-border-subtle);
   border-radius: 4px 4px 0 0;
   background-color: var(--ui-surface-subtle);
 }

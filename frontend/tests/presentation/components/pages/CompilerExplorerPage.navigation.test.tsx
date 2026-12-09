@@ -178,7 +178,7 @@ describe("Machine fragment tab navigation", () => {
     ({ fragmentId, announcement }) => {
       // Arrange
       const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
-      fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
+      fireEvent.click(view.getByTitle("Close Helper.jack tab"));
       expect(view.getByRole("tab", { name: "Other.jack" }).getAttribute("aria-selected")).toBe(
         "true",
       );
@@ -201,7 +201,7 @@ describe("Machine fragment tab navigation", () => {
 
   it("focuses and keeps the active neighbor when closing an inactive tab", () => {
     const view = render(<CompilerExplorerPage trace={osModuleTrace()} />);
-    fireEvent.click(view.getByRole("button", { name: "Close Other.jack tab" }));
+    fireEvent.click(view.getByTitle("Close Other.jack tab"));
     const helperTab = view.getByRole("tab", { name: "Helper.jack" });
     expect(helperTab.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(helperTab);
@@ -209,7 +209,7 @@ describe("Machine fragment tab navigation", () => {
 
   it("keeps the active tab when closing a different tab", () => {
     const view = render(<CompilerExplorerPage trace={optimizationStatesTrace()} />);
-    fireEvent.click(view.getByRole("button", { name: "Close Optimizations: Main.jack tab" }));
+    fireEvent.click(view.getByTitle("Close Optimizations: Main.jack tab"));
     const mainTab = view.getByRole("tab", { name: "Main.jack" });
     expect(mainTab.getAttribute("aria-selected")).toBe("true");
     expect(document.activeElement).toBe(mainTab);

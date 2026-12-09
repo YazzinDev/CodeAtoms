@@ -49,23 +49,18 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     const header = view.getByRole("heading", { name: "Compiler Explorer" }).closest("header")!;
+    const actions = within(header).getAllByRole("button");
+    expect(actions).toEqual(
+      ["Open files", "Compiler: Jack", "Optimizations", "Mappings", "Example: Add one"].map(
+        (name) => within(header).getByRole("button", { name }),
+      ),
+    );
     expect(
-      within(header)
-        .getAllByRole("button")
-        .map((button) => button.getAttribute("aria-label") ?? button.textContent),
-    ).toEqual([
-      "Open files",
-      "Select compiler",
-      "Toggle optimizations",
-      "Mappings",
-      "Open example",
-    ]);
-    expect(
-      view.getByRole("button", { name: "Select compiler" }).querySelector("[data-desktop-label]")
+      view.getByRole("button", { name: /^Compiler:/ }).querySelector("[data-desktop-label]")
         ?.textContent,
     ).toBe("Compiler: Jack");
     expect(
-      view.getByRole("button", { name: "Open example" }).querySelector("[data-desktop-label]")
+      view.getByRole("button", { name: /^Example:/ }).querySelector("[data-desktop-label]")
         ?.textContent,
     ).toBe("Example: Add one");
     expect((view.getByRole("button", { name: "Mappings" }) as HTMLButtonElement).disabled).toBe(
@@ -77,17 +72,17 @@ describe("Compiler selection", () => {
       .map((heading) => heading.textContent);
     expect(originalHeadings).toEqual(["Jack", "AST", "VM"]);
     expect(view.getByRole("tab", { name: "AddOne.jack" })).toBeDefined();
-    fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
+    fireEvent.click(view.getByRole("button", { name: "Optimizations" }));
     fireEvent.click(view.getByLabelText("Constant Folding"));
-    fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
+    fireEvent.click(view.getByRole("button", { name: /^Compiler:/ }));
     expect(view.getByText("Select compiler")).toBeDefined();
 
     fireEvent.click(view.getByRole("button", { name: "Pascal" }));
 
-    expect(view.queryByRole("button", { name: "Toggle optimizations" })).toBeNull();
+    expect(view.queryByRole("button", { name: "Optimizations" })).toBeNull();
     expect(view.queryByRole("button", { name: "Mappings" })).toBeNull();
     expect(
-      view.getByRole("button", { name: "Select compiler" }).querySelector("[data-desktop-label]")
+      view.getByRole("button", { name: /^Compiler:/ }).querySelector("[data-desktop-label]")
         ?.textContent,
     ).toBe("Compiler: Pascal");
     const pascalInput = view.getByLabelText("Open Pascal file") as HTMLInputElement;
@@ -99,9 +94,9 @@ describe("Compiler selection", () => {
         .map((heading) => heading.textContent),
     ).toEqual(originalHeadings);
 
-    fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
+    fireEvent.click(view.getByRole("button", { name: /^Compiler:/ }));
     fireEvent.click(view.getByRole("button", { name: "Jack" }));
-    fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
+    fireEvent.click(view.getByRole("button", { name: "Optimizations" }));
     expect((view.getByLabelText("Constant Folding") as HTMLInputElement).checked).toBe(true);
     const jackInput = view.getByLabelText("Open JACK files") as HTMLInputElement;
     expect(jackInput.accept).toBe(".jack");
@@ -120,7 +115,7 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
 
-    fireEvent.click(view.getByRole("button", { name: "Open example" }));
+    fireEvent.click(view.getByRole("button", { name: /^Example:/ }));
     const jack = within(view.getByRole("group", { name: "Jack" }));
     const pascal = within(view.getByRole("group", { name: "Pascal" }));
     expect(jack.getAllByRole("button").map((button) => button.textContent)).toEqual([
@@ -163,7 +158,7 @@ describe("Compiler selection", () => {
     await act(async () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
-    fireEvent.click(view.getByRole("button", { name: "Open example" }));
+    fireEvent.click(view.getByRole("button", { name: /^Example:/ }));
     await act(async () => fireEvent.click(view.getByRole("button", { name: "Array assignment" })));
     expect(view.getByRole("heading", { name: "Hack" })).toBeDefined();
     expect(view.getByRole("heading", { name: "Binary" })).toBeDefined();
@@ -419,7 +414,7 @@ describe("Compiler selection", () => {
     await act(async () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
-    fireEvent.click(view.getByRole("button", { name: "Select compiler" }));
+    fireEvent.click(view.getByRole("button", { name: /^Compiler:/ }));
     fireEvent.click(view.getByRole("button", { name: "Pascal" }));
     const sourceFile = new File(["42"], "Example.pas");
     Object.defineProperty(sourceFile, "text", { value: async () => "42" });
@@ -438,7 +433,7 @@ describe("Compiler selection", () => {
     );
     expect(view.getByRole("tab", { name: "Example.pas" })).toBeDefined();
     expect(
-      view.getByRole("button", { name: "Open example" }).querySelector("[data-desktop-label]")
+      view.getByRole("button", { name: /^Example:/ }).querySelector("[data-desktop-label]")
         ?.textContent,
     ).toBe("Example: None");
     expect(

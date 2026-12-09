@@ -120,6 +120,7 @@ describe("Optimization comparison view", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
     const ast = view.getByRole("application", { name: "AST before" });
     fireEvent.focus(ast);
+    fireEvent.keyDown(ast, { key: "ArrowDown" });
     fireEvent.keyDown(ast, { key: " " });
     const announcement = view.container.querySelector('[aria-live="polite"]');
     expect(announcement?.textContent).toBe("Class Main. Direct match.");

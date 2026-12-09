@@ -20,7 +20,11 @@ export function RepresentationPanelHeader({
         {displayName}
       </h2>
       {onHideRepresentation && (
-        <CloseButton label={`Hide ${displayName} panel`} onClose={onHideRepresentation} />
+        <CloseButton
+          tabIndex={-1}
+          label={`Hide ${displayName} panel`}
+          onClose={onHideRepresentation}
+        />
       )}
     </header>
   );

@@ -88,7 +88,7 @@ function createEditor(
     parent: document.body,
   });
   const sendKey = (key: string, altKey = false) => {
-    editorView!.dom.dispatchEvent(
+    editorView!.scrollDOM.dispatchEvent(
       new KeyboardEvent("keydown", { key, altKey, bubbles: true, cancelable: true }),
     );
   };
@@ -125,9 +125,10 @@ describe("fragment keyboard navigation", () => {
       ]),
     );
     markFragments(["block"], []);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
     const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
 
+    sendKey("ArrowRight");
     sendKey("ArrowDown");
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("compute");
     expect(announcement.textContent).toBe("Compute instruction. Direct match.");
@@ -166,7 +167,8 @@ describe("fragment keyboard navigation", () => {
     );
     markFragments([], ["function-block"]);
 
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenCalledExactlyOnceWith("label");
     expect(onFragmentClick).not.toHaveBeenCalled();
     expect(editorView!.dom.querySelector(".fragment-navigation-announcement")?.textContent).toBe(
@@ -179,7 +181,7 @@ describe("fragment keyboard navigation", () => {
   });
 
   it("previews the first child in text order even when its operand starts at the same offset", () => {
-    const { onFragmentKeyboardPreview } = createEditor(
+    const { onFragmentKeyboardPreview, sendKey } = createEditor(
       {
         syntax: "ir",
         text: "X=Y\nRET",
@@ -199,17 +201,20 @@ describe("fragment keyboard navigation", () => {
     );
     markFragments(["block"], []);
 
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenCalledExactlyOnceWith("compute");
 
-    editorView!.dom.blur();
+    editorView!.scrollDOM.blur();
     markFragments(["compute"], []);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("compute");
 
-    editorView!.dom.blur();
+    editorView!.scrollDOM.blur();
     markFragments(["destination"], ["block"]);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("destination");
   });
 
@@ -217,7 +222,8 @@ describe("fragment keyboard navigation", () => {
     const { sendKey, onFragmentKeyboardPreview, onFragmentClick } = createEditor();
     markFragments(["x", "outer"], ["a"]);
 
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
 
     const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
     expect(announcement.textContent).toBe("If statement. Direct match.");
@@ -232,19 +238,22 @@ describe("fragment keyboard navigation", () => {
   it("retains the focused occurrence and follows a changed selection on re-entry", () => {
     const { sendKey, onFragmentClick } = createEditor();
     markFragments(["other-view"], ["y"]);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
     expect(announcement.textContent).toBe("y. Related context.");
 
     sendKey("ArrowRight");
-    editorView!.dom.blur();
+    editorView!.scrollDOM.blur();
     markFragments(["a", "bc"], ["y"]);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(announcement.textContent).toBe("a. Direct match.");
 
-    editorView!.dom.blur();
+    editorView!.scrollDOM.blur();
     markFragments(["x"], ["a"]);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(announcement.textContent).toBe("x. Direct match.");
     expect(onFragmentClick).not.toHaveBeenCalled();
   });
@@ -308,12 +317,12 @@ describe("fragment keyboard navigation", () => {
 
   it("announces each focused fragment relative to the confirmed selection", () => {
     const { sendKey } = createEditor();
-    editorView!.dom.focus();
-    markFragments(["bc"], ["x"]);
+    editorView!.scrollDOM.focus();
     const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
 
     sendKey("ArrowRight");
     expect(announcement.textContent).toBe("If statement. No match.");
+    markFragments(["bc"], ["x"]);
     sendKey("ArrowRight");
     expect(announcement.textContent).toBe("a. No match.");
     sendKey("ArrowRight");
@@ -332,11 +341,12 @@ describe("fragment keyboard navigation", () => {
       ],
     });
     markFragments([], ["return", "x"]);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
 
     const announcement = editorView!.dom.querySelector(".fragment-navigation-announcement")!;
-    expect(document.activeElement).toBe(editorView!.dom);
-    expect(editorView!.dom.getAttribute("role")).toBe("application");
+    expect(document.activeElement).toBe(editorView!.scrollDOM);
+    expect(editorView!.scrollDOM.getAttribute("role")).toBe("application");
     expect(announcement.textContent).toBe("Return statement. Related context.");
 
     sendKey("ArrowRight");
@@ -346,7 +356,7 @@ describe("fragment keyboard navigation", () => {
 
   it("previews the same fragment that Space selects and clears preview on blur", () => {
     const { onFragmentClick, onFragmentKeyboardPreview, sendKey } = createEditor();
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
     sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("outer");
     sendKey("ArrowRight");
@@ -355,9 +365,10 @@ describe("fragment keyboard navigation", () => {
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("bc");
     sendKey(" ");
     expect(onFragmentClick).toHaveBeenLastCalledWith("bc");
-    editorView!.dom.blur();
+    editorView!.scrollDOM.blur();
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith(null);
-    editorView!.dom.focus();
+    editorView!.scrollDOM.focus();
+    sendKey("ArrowRight");
     expect(onFragmentKeyboardPreview).toHaveBeenLastCalledWith("bc");
   });
   it("clears the keyboard target after switching to the pointer", () => {
@@ -403,7 +414,9 @@ describe("fragment keyboard navigation", () => {
     sendKey("ArrowRight");
     sendKey("PageDown", true);
     expect(editorView!.scrollDOM.scrollLeft).toBeGreaterThan(0);
-    editorView!.dom.dispatchEvent(new KeyboardEvent("keyup", { key: "PageDown", bubbles: true }));
+    editorView!.scrollDOM.dispatchEvent(
+      new KeyboardEvent("keyup", { key: "PageDown", bubbles: true }),
+    );
     expect(onFragmentClick).not.toHaveBeenCalled();
     sendKey(" ");
     expect(onFragmentClick).toHaveBeenCalledExactlyOnceWith("a");

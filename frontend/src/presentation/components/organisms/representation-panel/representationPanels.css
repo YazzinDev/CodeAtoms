@@ -24,7 +24,8 @@
   );
 
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-template-rows: minmax(0, 1fr);
   column-gap: var(--panel-gap);
   position: relative;
   flex: 1;
@@ -33,11 +34,6 @@
   overflow-x: auto;
   overflow-y: hidden;
   scroll-snap-type: x proximity;
-}
-
-/* A neighboring column can otherwise snap a focused close button out of view. */
-.representation-panels:has(> .representation-panel__header :focus-visible) > :not(:focus-within) {
-  scroll-snap-align: none;
 }
 
 /* Two 320px panels and their gap need 648px to remain side by side. */

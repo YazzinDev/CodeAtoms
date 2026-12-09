@@ -63,7 +63,7 @@ async function renderSettings() {
   await act(async () => {
     view = render(<ProjectHarness />);
   });
-  const trigger = view.getByRole("button", { name: "Toggle optimizations" });
+  const trigger = view.getByRole("button", { name: "Optimizations" });
   fireEvent.click(trigger);
   return {
     ...view,
@@ -96,7 +96,7 @@ describe("Optimization settings and explicit project compilation", () => {
       />,
     );
 
-    fireEvent.click(view.getByRole("button", { name: "Toggle optimizations" }));
+    fireEvent.click(view.getByRole("button", { name: "Optimizations" }));
 
     expect(view.getAllByRole("checkbox")).toHaveLength(2);
     expect(

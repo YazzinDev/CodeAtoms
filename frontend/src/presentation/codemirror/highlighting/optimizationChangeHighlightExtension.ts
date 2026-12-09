@@ -1,10 +1,10 @@
-import { layer, RectangleMarker } from "@codemirror/view";
+import { Decoration, EditorView, layer, RectangleMarker } from "@codemirror/view";
 import { EditorSelection, Prec, Text } from "@codemirror/state";
 import type { Extension, SelectionRange } from "@codemirror/state";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
-/** Draws translucent optimization colors over fragment backgrounds and below the code text. */
+/** Uses the same changed ranges for the text color and its background layer. */
 export function optimizationChangeHighlightExtension(
   textContent: TextContent,
   optimizationChangeHighlight: OptimizationChangeHighlight,
@@ -30,7 +30,13 @@ export function optimizationChangeHighlightExtension(
   );
 
   // Higher-precedence background layers blend over the selection and hover colors.
-  return Prec.highest(
+  const changedText = Decoration.mark({ class: optimizationChangeHighlight.className + "-text" });
+  return Prec.highest([
+    EditorView.decorations.of(
+      Decoration.set(
+        optimizationChangeLineRanges.map((range) => changedText.range(range.from, range.to)),
+      ),
+    ),
     layer({
       above: false,
       class: "optimization-change-layer",
@@ -45,7 +51,7 @@ export function optimizationChangeHighlightExtension(
           ),
         ),
     }),
-  );
+  ]);
 }
 
 /** Separate line ranges keep change colors on text instead of filling unused line space. */

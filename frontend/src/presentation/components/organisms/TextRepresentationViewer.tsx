@@ -42,6 +42,8 @@ const editorBasicSetup = {
 
 interface TextRepresentationViewerProps {
   readonly title: string;
+  readonly navigationHint?: string;
+  readonly canDelete?: boolean;
   readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
   readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
   readonly parentByFragmentId: GraphIndices["parentByFragmentId"];
@@ -88,11 +90,29 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
     [content, props.fragmentDepths],
   );
   const scrollMappings = useMemo(() => resolveFragmentNavigationMappings(content), [content]);
+  useLayoutEffect(() => {
+    if (!editorView) {
+      return;
+    }
+    editorView.scrollDOM.setAttribute("aria-label", representationLabel);
+    if (props.navigationHint) {
+      editorView.scrollDOM.setAttribute("aria-description", props.navigationHint);
+    } else {
+      editorView.scrollDOM.removeAttribute("aria-description");
+    }
+    if (props.canDelete) {
+      editorView.scrollDOM.setAttribute("aria-keyshortcuts", "Delete");
+    } else {
+      editorView.scrollDOM.removeAttribute("aria-keyshortcuts");
+    }
+    // CodeMirror supplies textbox semantics even for non-editable code.
+    editorView.contentDOM.removeAttribute("role");
+    editorView.contentDOM.removeAttribute("aria-multiline");
+    editorView.contentDOM.removeAttribute("aria-readonly");
+  }, [editorView, representationLabel, props.navigationHint, props.canDelete]);
+
   const keyboardExtension = useMemo(
     () => [
-      EditorView.editorAttributes.of({
-        "aria-label": representationLabel,
-      }),
       fragmentKeyboardNavigation(
         rangeIndex,
         onFragmentClick,
@@ -106,7 +126,6 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       rangeIndex,
       onFragmentClick,
       onFragmentKeyboardPreview,
-      representationLabel,
       props.labelByFragmentId,
       props.childrenByFragmentId,
       props.parentByFragmentId,

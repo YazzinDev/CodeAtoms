@@ -10,7 +10,7 @@
   border-radius: 3px;
 }
 
-/* Translucent optimization colors blend over selection backgrounds beneath the text. */
+/* Optimization changes sit above selection backgrounds and below the row text. */
 .tree-highlight-layer--optimization-change {
   z-index: 4;
 }
@@ -55,4 +55,16 @@
 .representation-tree-viewport:focus-visible .fragment-navigation-target {
   outline: 2px solid var(--ui-focus);
   outline-offset: 2px;
+}
+
+@media (forced-colors: active), (prefers-contrast: more) {
+  .tree-highlight-layer:not(.tree-highlight-layer--navigation) .tree-highlight-layer__region {
+    forced-color-adjust: none;
+  }
+  .tree-highlight-layer--direct .tree-highlight-layer__region {
+    outline: var(--code-highlight-outline);
+  }
+  .tree-highlight-layer--preview-direct .tree-highlight-layer__region {
+    outline: var(--code-preview-outline);
+  }
 }

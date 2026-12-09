@@ -31,7 +31,11 @@ export function KeyboardControls() {
       </span>
       <span className="keyboard-controls__item">
         <kbd className="keyboard-controls__key keyboard-controls__key--text">Esc</kbd>
-        <span>Clear selection</span>
+        <span>Leave fragment / Clear selection</span>
+      </span>
+      <span className="keyboard-controls__item">
+        <kbd className="keyboard-controls__key keyboard-controls__key--text">Del</kbd>
+        <span>Hide representation / Close tab</span>
       </span>
       <span className="keyboard-controls__item">
         <kbd className="keyboard-controls__key keyboard-controls__key--text">Alt</kbd>

@@ -9,7 +9,7 @@
   font-size: var(--code-font-size);
   display: flex;
   flex-direction: column;
-  grid-row: 2;
+  position: relative;
   /* Grid uses the full code or tree width even when the viewer only renders visible lines.
      The column includes both one-pixel borders around this content box. */
   contain: inline-size;
@@ -19,8 +19,7 @@
   scroll-snap-align: start;
   min-height: 0;
   border: 1px solid var(--ui-border);
-  border-top: 0;
-  border-radius: 0 0 4px 4px;
+  border-radius: 4px;
   background: var(--ui-surface);
   overflow: hidden;
   box-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.05);
@@ -41,17 +40,14 @@
   flex-direction: column;
 }
 
-.representation-panel__content:has(
-    .representation-editor:not(.representation-editor--pointer-focused) .cm-editor:focus
-  ):not(:has(.fragment-navigation-target))::after,
-.representation-panel__content:has(
-    .representation-tree-viewport:focus-visible:not([data-pointer-focused])
-  ):not(:has(.fragment-navigation-target))::after {
+.representation-panel:has([role="application"]:focus-visible:not([data-pointer-focused])):not(
+    :has(.fragment-navigation-target)
+  )::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 10;
   border: 2px solid var(--ui-focus);
-  border-radius: 0 0 3px 3px;
+  border-radius: 3px;
   pointer-events: none;
 }

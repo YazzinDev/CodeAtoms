@@ -9,8 +9,8 @@ export interface FragmentSelection {
   readonly selectedFragmentId: FragmentId | null;
   readonly originRepresentationId: RepresentationId | null;
   readonly previewFragmentId: FragmentId | null;
-  /** The current keyboard target before resolving selection expansion. */
-  readonly keyboardPreviewFragmentId: FragmentId | null;
+  /** Only the representation containing the keyboard target enters fragment navigation. */
+  readonly keyboardTargetFor: (representationId: RepresentationId) => FragmentId | null;
   readonly hoveredFragmentId: FragmentId | null;
   readonly onFragmentClick: (
     clickedFragmentId: FragmentId,
@@ -78,6 +78,10 @@ export function useFragmentSelection(
   }, []);
 
   const handleFragmentKeyboardPreview = useCallback((fragmentId: FragmentId | null): void => {
+    // Leaving keyboard navigation must not restore a stale pointer preview.
+    if (fragmentId !== null) {
+      setHoveredFragmentId(null);
+    }
     setKeyboardPreviewFragmentId(fragmentId);
   }, []);
 
@@ -165,7 +169,13 @@ export function useFragmentSelection(
     selectedFragmentId,
     originRepresentationId,
     previewFragmentId,
-    keyboardPreviewFragmentId,
+    keyboardTargetFor(representationId) {
+      if (keyboardPreviewFragmentId === null) {
+        return null;
+      }
+      const owner = graphIndices.representationByFragmentId.get(keyboardPreviewFragmentId);
+      return owner?.id === representationId ? keyboardPreviewFragmentId : null;
+    },
     hoveredFragmentId: previewSourceFragmentId,
     onFragmentClick: handleFragmentClick,
     onFragmentHover: handleFragmentHover,

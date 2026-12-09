@@ -47,7 +47,7 @@ function renderOverflowingTabs(scrollLeft: number) {
 }
 
 describe("Trace tab strip", () => {
-  it("keeps every open tab reachable by keyboard and selects the requested tab", () => {
+  it("keeps only the active tab in the tab order and selects the requested tab", () => {
     const selectTab = vi.fn();
     const view = render(
       <TraceTabBar
@@ -64,7 +64,7 @@ describe("Trace tab strip", () => {
       />,
     );
     const tabs = view.getAllByRole("tab");
-    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, 0]);
+    expect(tabs.map((tab) => tab.tabIndex)).toEqual([0, -1]);
 
     tabs[1].focus();
     fireEvent.click(tabs[1]);
@@ -97,9 +97,9 @@ describe("Trace tab strip", () => {
 
   it("focuses the next tab, or the previous tab when closing the last one", () => {
     const { view } = renderOverflowingTabs(0);
-    fireEvent.click(view.getByRole("button", { name: "Close Main.jack tab" }));
+    fireEvent.click(view.getByTitle("Close Main.jack tab"));
     expect(document.activeElement).toBe(view.getByRole("tab", { name: "Helper.jack" }));
-    fireEvent.click(view.getByRole("button", { name: "Close Helper.jack tab" }));
+    fireEvent.keyDown(document.activeElement!, { key: "Delete" });
     expect(document.activeElement).toBe(view.getByRole("tab", { name: "Main.jack" }));
   });
 
@@ -126,7 +126,7 @@ describe("Trace tab strip", () => {
     // Act
     fireEvent.click(view.getByRole("tab", { name: "Helper.jack" }));
     document.addEventListener("click", clearFragmentSelection);
-    fireEvent.click(view.getByRole("button", { name: "Close Main.jack tab" }));
+    fireEvent.click(view.getByTitle("Close Main.jack tab"));
     document.removeEventListener("click", clearFragmentSelection);
 
     // Assert

@@ -115,8 +115,10 @@ describe("Mapping editor", () => {
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
 
     function expectSelectedMapping(vmPattern: string): void {
-      const selectedOption = within(mappingList).getByRole("option", { selected: true });
-      expect(selectedOption.getAttribute("aria-label")).toBe(`${vmPattern} Empty`);
+      const selectedOption = within(mappingList).getByRole("option", {
+        selected: true,
+        name: `${vmPattern} Empty`,
+      });
       expect(mappingList.getAttribute("aria-activedescendant")).toBe(selectedOption.id);
       expect(view.getByRole("textbox", { name: `Hack template for ${vmPattern}` })).toBeDefined();
     }

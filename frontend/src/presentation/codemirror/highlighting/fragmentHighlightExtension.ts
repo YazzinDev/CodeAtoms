@@ -59,6 +59,7 @@ interface FragmentHighlightMappings {
 
 // --- Configuration ---
 
+const directTextMark = Decoration.mark({ class: "fragment-direct-text" });
 const hoverLinkMark = Decoration.mark({ class: "cm-fragment-hovered-link" });
 const hoverUnderlineMark = Decoration.mark({ class: "cm-fragment-hover-underline" });
 const commentHighlighter = tagHighlighter([{ tag: tags.comment, class: "comment" }]);
@@ -145,6 +146,11 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
         EditorView.decorations.from(
           highlightState,
           (state: HighlightState): DecorationSet => state.hoverLinkDecorations,
+        ),
+
+        // Match foreground contrast to the same ranges as the selection boxes.
+        EditorView.decorations.from(highlightState, ({ selectedDirectBoxes }) =>
+          Decoration.set(selectedDirectBoxes.map((box) => directTextMark.range(box.from, box.to))),
         ),
 
         // Highlights line numbers for selected and previewed fragments.

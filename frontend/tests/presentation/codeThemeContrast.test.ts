@@ -1,3 +1,4 @@
+import { contrast, type Color } from "./support/colorContrast";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
@@ -15,8 +16,6 @@ const syntaxColorNames = [
   "syntax-number",
   "syntax-string",
 ];
-
-type Color = readonly [number, number, number];
 
 function hexColor(name: string): Color {
   const match = theme.match(new RegExp(`--${name}:\\s*#([0-9a-f]{6})\\s*;`, "i"));
@@ -41,23 +40,24 @@ function overlayColor(name: string, background: Color): Color {
   ) as unknown as Color;
 }
 
-function luminance(color: Color): number {
-  const linear = color.map((channel) =>
-    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
-  );
-  return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2];
-}
-
-function contrast(first: Color, second: Color): number {
-  const firstLuminance = luminance(first);
-  const secondLuminance = luminance(second);
-  return (
-    (Math.max(firstLuminance, secondLuminance) + 0.05) /
-    (Math.min(firstLuminance, secondLuminance) + 0.05)
-  );
-}
-
 describe("code text contrast", () => {
+  it("keeps other-file code readable on plain, preview and selected surfaces", () => {
+    const white: Color = [1, 1, 1];
+    const muted = hexColor("code-muted");
+    expect(contrast(muted, white)).toBeGreaterThanOrEqual(4.5);
+    const selected = hexColor("code-muted-selected");
+    expect(contrast(muted, overlayColor("code-selection-preview", white))).toBeGreaterThanOrEqual(
+      4.5,
+    );
+    expect(contrast(selected, hexColor("code-selection"))).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("distinguishes the context outline from plain and selected code backgrounds", () => {
+    const outline = hexColor("code-context");
+    expect(contrast(outline, [1, 1, 1])).toBeGreaterThanOrEqual(3);
+    expect(contrast(outline, hexColor("code-selection"))).toBeGreaterThanOrEqual(3);
+  });
+
   it.each(syntaxColorNames)(
     "keeps %s legible over selection and optimization highlights",
     (syntaxColorName) => {

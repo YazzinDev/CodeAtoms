@@ -1,5 +1,13 @@
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, FocusEvent, KeyboardEvent } from "react";
+import {
+  useEffect,
+  useEffectEvent,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+import type { CSSProperties, KeyboardEvent } from "react";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../domain/model/fragment/Fragment";
@@ -11,13 +19,18 @@ import {
 } from "../../../application/services/TreeRowProjectionService";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import { TreeHighlightLayer } from "../molecules/TreeHighlightLayer";
-import { indexTreeSubtreeRowRanges } from "../../model/TreeHighlightRowRanges";
+import {
+  collectTreeHighlightRowRanges,
+  type TreeRowRange,
+  indexTreeSubtreeRowRanges,
+} from "../../model/TreeHighlightRowRanges";
 import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { useTreeHighlightLayout } from "../../hooks/useTreeHighlightLayout";
 import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
 import { describeTreeFragment } from "../../model/fragmentSpeechLabels";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
+import { installTabFocus } from "../../interaction/tabFocus";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import "./TreeRepresentationViewer.css";
 import {
@@ -28,6 +41,8 @@ import {
 interface TreeRepresentationViewerProps {
   readonly sourceFileFragments?: ReadonlySet<FragmentId>;
   readonly title?: string;
+  readonly navigationHint?: string;
+  readonly canDelete?: boolean;
   readonly content: TreeContent;
   readonly parentByFragmentId: ReadonlyMap<FragmentId, FragmentId>;
   readonly selectedRelatedFragments: RelatedFragments;
@@ -57,7 +72,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   const [isPointerFocused, setIsPointerFocused] = useState(false);
   const [focusedFragmentId, setFocusedFragmentId] = useState<FragmentId | null>(null);
   const [navigationAnnouncement, setNavigationAnnouncement] = useState<{
-    readonly fragmentId: FragmentId;
+    readonly fragmentId: FragmentId | null;
     readonly text: string;
   } | null>(null);
   const treeId = useId();
@@ -162,30 +177,38 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     );
   };
 
-  const handleTreeFocus = (event: FocusEvent<HTMLDivElement>): void => {
-    // Pointer clicks set the row from the clicked label.
-    if (!event.currentTarget.matches(":focus-visible")) {
-      return;
-    }
+  const markedRowIndex = (): number | null => {
     const markedRow = findMarkedFocusTarget(
       projectedTreeRows,
       projectedTreeRows[focusedRowIndex],
       props.selectedRelatedFragments,
       (treeRow) => treeRow.node.fragmentId,
     );
-    // Without a marked row, resume at the last node or the tree root.
     if (markedRow === undefined) {
-      focusTreeRow(Math.max(focusedRowIndex, 0));
-      return;
+      return null;
     }
-    const markedRowIndex = projectedTreeRows.indexOf(markedRow);
+    const index = projectedTreeRows.indexOf(markedRow);
     // In depth-first order, the first child is the row immediately after its parent.
-    focusTreeRow(markedRow.node.children.length > 1 ? markedRowIndex + 1 : markedRowIndex);
+    return markedRow.node.children.length > 1 ? index + 1 : index;
   };
+
+  const enterMarkedRow = useEffectEvent(() => {
+    const index = markedRowIndex();
+    if (index !== null) {
+      focusTreeRow(index);
+    }
+  });
+  useEffect(() => {
+    const viewport = scrollContainerRef.current;
+    if (viewport) {
+      return installTabFocus(viewport, () => enterMarkedRow());
+    }
+  }, []);
 
   function showKeyboardFocus(event: KeyboardEvent<HTMLDivElement>): void {
     const isTreeNavigationKey =
-      !event.altKey && ["ArrowUp", "ArrowDown", "Enter", " "].includes(event.key);
+      !event.altKey &&
+      ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Enter", " "].includes(event.key);
     const isViewportScrollKey = event.key === "PageUp" || event.key === "PageDown";
 
     // Only keys that navigate, select or scroll in the tree show its keyboard focus.
@@ -202,6 +225,24 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
 
   const handleTreeKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+      return;
+    }
+
+    if (props.keyboardPreviewFragmentId === null) {
+      if (
+        ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.key) &&
+        projectedTreeRows.length
+      ) {
+        event.preventDefault();
+        focusTreeRow(markedRowIndex() ?? Math.max(focusedRowIndex, 0));
+      }
+      return;
+    }
+    if (event.key === "Escape" && !event.repeat && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      revealFocusedRow.current = false;
+      props.onFragmentKeyboardPreview(null);
+      setNavigationAnnouncement({ fragmentId: null, text: props.title ?? "Abstract Syntax Tree" });
       return;
     }
 
@@ -232,8 +273,25 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       );
     }
   }, [focusedRowIndex, treeId, virtualTreeRows]);
-  const highlightLayout = {
+  const directRows = useHighlightRows(subtreeRowRangesByFragmentId, selectedDirectFragmentIds);
+  const contextualRows = useHighlightRows(
     subtreeRowRangesByFragmentId,
+    selectedContextualFragmentIds,
+  );
+  const previewDirectRows = useHighlightRows(
+    subtreeRowRangesByFragmentId,
+    props.previewDirectFragmentIds,
+  );
+  const previewContextRows = useHighlightRows(
+    subtreeRowRangesByFragmentId,
+    props.previewContextualFragmentIds,
+  );
+  const navigationRows = useHighlightRows(subtreeRowRangesByFragmentId, navigationFragmentIds);
+  const changedRows = useHighlightRows(
+    subtreeRowRangesByFragmentId,
+    props.optimizationChangeHighlight?.changedFragmentIds,
+  );
+  const highlightLayout = {
     projectedTreeRows,
     measureTreeRow,
     renderedTreeRowRange: {
@@ -254,7 +312,8 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
         data-keyboard-navigation={props.keyboardPreviewFragmentId !== null || undefined}
         data-pointer-focused={isPointerFocused || undefined}
         onPointerDown={() => setIsPointerFocused(true)}
-        onFocus={handleTreeFocus}
+        aria-description={props.navigationHint}
+        aria-keyshortcuts={props.canDelete ? "Delete" : undefined}
         onBlur={() => {
           setIsPointerFocused(false);
           setNavigationAnnouncement(null);
@@ -276,35 +335,31 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
           {props.optimizationChangeHighlight && (
             <TreeHighlightLayer
               {...highlightLayout}
-              highlightedFragmentIds={props.optimizationChangeHighlight.changedFragmentIds}
+              ranges={changedRows}
               highlightKind="optimization-change"
               optimizationChangeClassName={props.optimizationChangeHighlight.className}
             />
           )}
           <TreeHighlightLayer
             {...highlightLayout}
-            highlightedFragmentIds={props.previewContextualFragmentIds}
+            ranges={previewContextRows}
             highlightKind="preview-contextual"
           />
           <TreeHighlightLayer
             {...highlightLayout}
-            highlightedFragmentIds={props.previewDirectFragmentIds}
+            ranges={previewDirectRows}
             highlightKind="preview-direct"
           />
+          <TreeHighlightLayer {...highlightLayout} ranges={directRows} highlightKind="direct" />
           <TreeHighlightLayer
             {...highlightLayout}
-            highlightedFragmentIds={selectedDirectFragmentIds}
-            highlightKind="direct"
-          />
-          <TreeHighlightLayer
-            {...highlightLayout}
-            highlightedFragmentIds={selectedContextualFragmentIds}
+            ranges={contextualRows}
             highlightKind="contextual"
           />
           {props.keyboardPreviewFragmentId !== null && measureTreeRow !== null && (
             <TreeHighlightLayer
               {...highlightLayout}
-              highlightedFragmentIds={navigationFragmentIds}
+              ranges={navigationRows}
               highlightKind="navigation"
             />
           )}
@@ -318,6 +373,12 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
             return (
               <TreeRowItem
                 key={projectedTreeRow.node.fragmentId}
+                isDirect={includesRow(directRows, virtualTreeRow.index)}
+                changeClassName={
+                  includesRow(changedRows, virtualTreeRow.index)
+                    ? props.optimizationChangeHighlight?.className
+                    : undefined
+                }
                 isOtherSourceFile={
                   props.sourceFileFragments !== undefined &&
                   !props.sourceFileFragments.has(projectedTreeRow.node.fragmentId)
@@ -376,12 +437,14 @@ function handleTreeKeyboardNavigation(
   const activeRow: ProjectedTreeNode = projectedTreeRows[activeRowIndex];
 
   switch (event.key) {
+    case "ArrowRight":
     case "ArrowDown": {
       event.preventDefault();
       const nextIndex = Math.min(activeRowIndex + 1, projectedTreeRows.length - 1);
       focusTreeRow(nextIndex);
       break;
     }
+    case "ArrowLeft":
     case "ArrowUp": {
       event.preventDefault();
       const previousIndex = Math.max(activeRowIndex - 1, 0);
@@ -396,4 +459,19 @@ function handleTreeKeyboardNavigation(
       break;
     }
   }
+}
+
+/** Share the same subtree boundaries between the background boxes and the row text. */
+function useHighlightRows(
+  subtrees: ReadonlyMap<FragmentId, TreeRowRange>,
+  fragmentIds?: ReadonlySet<FragmentId>,
+): readonly TreeRowRange[] {
+  return useMemo(
+    () => (fragmentIds ? collectTreeHighlightRowRanges(subtrees, fragmentIds) : []),
+    [subtrees, fragmentIds],
+  );
+}
+
+function includesRow(ranges: readonly TreeRowRange[], index: number): boolean {
+  return ranges.some((range) => range.startRowIndex <= index && index < range.endRowIndex);
 }
