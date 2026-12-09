@@ -1,6 +1,7 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
 import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
+import static dev.yazzin.backend.support.runtime.OfficialAssemblerAssertions.assertMatchesOfficialAssembler;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.expectedRamValues;
 import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -23,6 +24,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 @Tag("hack-runtime")
 @DisplayName("CompilationService output executed by the official CPU emulator")
@@ -30,13 +33,30 @@ class CompilationRuntimeTest {
     private static final List<Integer> OBSERVED_RAM_ADDRESSES = List.of(8000, 8001, 8002);
     private static final int CPU_CYCLE_BUDGET = 2_000_000;
     private static final int CHARACTER_OUTPUT_CPU_CYCLE_BUDGET = 100_000_000;
-    private static final int ROM_WORD_CAPACITY = 32768;
 
     @TempDir
     Path directory;
 
     private final CompilationService compilationService = TraceProjectionTestFactory.service();
     private final HackProgramTestRunner hackProgramTestRunner = new HackProgramTestRunner();
+
+    @ParameterizedTest(name = "{0}")
+    @ValueSource(strings = {"Seven", "ConvertToBin"})
+    @DisplayName("Project 11 programs that fit ROM match the official assembler bit for bit")
+    void matchesOfficialAssemblerForGeneratedHack(String program) throws Exception {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, "Main.jack");
+
+        // Act
+        CompilationOutcome compilation =
+                compilationService.compile(sources, Set.of(), new ClasspathVmHackMappingSource().loadMappings());
+
+        // Assert
+        assertMatchesOfficialAssembler(
+                directory, compiledStageText(compilation, "Hack"), compiledStageText(compilation, "Binary"));
+    }
 
     @Test
     @DisplayName("Compiled Hack assembly runs bundled OS arithmetic, class statics and recursive calls")
@@ -56,7 +76,7 @@ class CompilationRuntimeTest {
 
         // Assert
         assertThat(observedRamValues).containsExactly(51, 9, 10);
-        assertThat(compiledStageText(compilation, "Binary").lines().count()).isLessThanOrEqualTo(ROM_WORD_CAPACITY);
+        assertMatchesOfficialAssembler(directory, assemblyText, compiledStageText(compilation, "Binary"));
     }
 
     @Test

@@ -13,6 +13,8 @@ Third-party materials retain their respective licenses and copyright notices. Li
 | Component | Source | SPDX license identifier | License and notices |
 |---|---|---|---|
 | Nand2Tetris CPU and VM emulators | [Simulator, revision 327b7e4](https://github.com/nand2tetris/nand2tetris_simulator/tree/327b7e4337b31efb815e1c1e3913c0efd299bcf2) | `GPL-2.0-or-later` | [License](backend/src/main/emulator/nand2tetris/LICENSE.txt) and original source notices |
+| Nand2Tetris desktop JackCompiler (tests only) | [Desktop software package](https://www.nand2tetris.org/software) | `CC-BY-NC-SA-3.0` under the published tool terms | [Upstream notice](https://www.nand2tetris.org/license) and [license](https://creativecommons.org/licenses/by-nc-sa/3.0/) |
+| Nand2Tetris Project 6 assembly programs | [Project 6](https://www.nand2tetris.org/project06) | `CC-BY-NC-SA-3.0` | [License](https://creativecommons.org/licenses/by-nc-sa/3.0/) and [upstream notices](https://www.nand2tetris.org/license) |
 | Nand2Tetris Project 11 test programs | Nand2Tetris | `MIT` | [License and attribution](backend/src/test/resources/nand2tetris-project11/LICENSE) |
 | Nand2Tetris Project 12 test programs | [Nand2Tetris software package 2.7](https://www.nand2tetris.org/software) | `CC-BY-NC-SA-3.0` | [License](https://creativecommons.org/licenses/by-nc-sa/3.0/) and [upstream notices](https://www.nand2tetris.org/license) |
 | Nand2Tetris OS templates | Nand2Tetris | `MIT` | [License and attribution](backend/src/main/resources/os/TEMPLATE-LICENSE) |
@@ -21,6 +23,8 @@ Third-party materials retain their respective licenses and copyright notices. Li
 | JetBrains Mono | [JetBrains](https://www.jetbrains.com/lp/mono/) | `OFL-1.1` | Included in frontend dependency notices |
 
 The Nand2Tetris materials originate from the software accompanying *The Elements of Computing Systems* by Noam Nisan and Shimon Schocken. The Project 12 `Main.vm` files were generated from the supplied Jack programs using the accompanying Jack compiler and are distributed under the same license.
+
+The [test compiler archive](backend/src/test/tools/JackCompiler.jar) contains the seven unchanged `Hack/Compiler` classes from `tools/bin/lib/Compilers.jar`. Its `NOTICE.txt` identifies the original archive by SHA-256. The published tool terms restrict use to noncommercial purposes. The backend distributions exclude this test dependency.
 
 Original OS implementations are licensed under MIT, subject to applicable third-party license terms.
 

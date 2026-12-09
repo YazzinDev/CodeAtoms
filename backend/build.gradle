@@ -65,6 +65,7 @@ dependencies {
 	annotationProcessor 'org.projectlombok:lombok'
 	annotationProcessor 'org.projectlombok:lombok-mapstruct-binding:0.2.0'
 	annotationProcessor 'org.mapstruct:mapstruct-processor:1.6.3'
+	testImplementation files('src/test/tools/JackCompiler.jar')
 	testImplementation 'org.springframework.boot:spring-boot-starter-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
@@ -183,7 +184,14 @@ tasks.register('hackRuntimeTest', Test) {
 	useJUnitPlatform { includeTags 'hack-runtime' }
 }
 
-tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest'] }.configureEach {
+tasks.register('jackCompilerComparisonTest', Test) {
+	group = 'verification'
+	description = 'Compares Project 11 programs against the bundled desktop JackCompiler.'
+	useJUnitPlatform { includeTags 'jack-compiler-comparison' }
+	testLogging.showStandardStreams = true
+}
+
+tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest'] }.configureEach {
 	testClassesDirs = sourceSets.test.output.classesDirs
 	classpath = sourceSets.test.runtimeClasspath
 }
@@ -192,7 +200,7 @@ tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest'] 
 tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
-		excludeTags 'vm-runtime', 'hack-runtime'
+		excludeTags 'vm-runtime', 'hack-runtime', 'jack-compiler-comparison'
 	}
 }
 
