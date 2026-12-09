@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { SvgIcon } from "../atoms/SvgIcon";
 import arrowKeysIcon from "../../assets/icons/navigation/arrow-keys.svg";
 import leftClickIcon from "../../assets/icons/navigation/left-click.svg";
@@ -5,65 +6,125 @@ import spaceKeyIcon from "../../assets/icons/navigation/space-key.svg";
 import tabKeyIcon from "../../assets/icons/navigation/tab-key.svg";
 import "./KeyboardControls.css";
 
-/** Shows the explorer's mouse and keyboard controls. */
+interface ShortcutProps {
+  readonly keys: ReactNode;
+  readonly name: string;
+  readonly children: ReactNode;
+}
+
+function Shortcut({ keys, name, children }: ShortcutProps) {
+  return (
+    <div className="keyboard-controls__item">
+      <dt>
+        <span className="keyboard-controls__keys" aria-hidden="true">
+          {keys}
+        </span>
+        <strong>{name}</strong>
+      </dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+
+const tabKey = (
+  <kbd>
+    <SvgIcon iconUrl={tabKeyIcon} size={16} />
+  </kbd>
+);
+
+/** Lists the explorer controls in navigation, selection and scrolling order. */
 export function KeyboardControls() {
   return (
-    <div className="keyboard-controls" aria-label="Controls">
-      <span className="keyboard-controls__item">
-        <span className="keyboard-controls__key">
-          <SvgIcon iconUrl={arrowKeysIcon} size={14} />
-        </span>
-        <span>
-          <span className="keyboard-controls__label">Arrow keys</span>: Navigate
-        </span>
-      </span>
-      <span className="keyboard-controls__item">
-        <span className="keyboard-controls__key">
-          <SvgIcon iconUrl={leftClickIcon} size={14} />
-        </span>
-        <span>/</span>
-        <span className="keyboard-controls__key">
-          <SvgIcon iconUrl={spaceKeyIcon} size={14} />
-        </span>
-        <span>
-          <span className="keyboard-controls__label">Left click / Space</span>: Select
-        </span>
-      </span>
-      <span className="keyboard-controls__item">
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">Esc</kbd>
-        <span>Leave fragment / Clear selection</span>
-      </span>
-      <span className="keyboard-controls__item">
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">Del</kbd>
-        <span>Hide representation / Close tab</span>
-      </span>
-      <span className="keyboard-controls__item">
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">Alt</kbd>
-        <span>+</span>
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">PgUp</kbd>
-        <span>/</span>
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">PgDn</kbd>
-        <span>
-          <span className="keyboard-controls__label">Alt + Page keys</span>: Scroll horizontally /
-          Switch representation
-        </span>
-      </span>
-      <span className="keyboard-controls__item">
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">PgUp</kbd>
-        <span>/</span>
-        <kbd className="keyboard-controls__key keyboard-controls__key--text">PgDn</kbd>
-        <span>
-          <span className="keyboard-controls__label">Page keys</span>: Scroll vertically
-        </span>
-      </span>
-      <span className="keyboard-controls__item">
-        <span className="keyboard-controls__key">
-          <SvgIcon iconUrl={tabKeyIcon} size={14} />
-        </span>
-        <span>
-          <span className="keyboard-controls__label">Tab</span>: Change focus
-        </span>
-      </span>
-    </div>
+    <dl className="keyboard-controls">
+      <Shortcut keys={tabKey} name="Tab">
+        Move focus to the next element.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>Shift</kbd> + {tabKey}
+          </>
+        }
+        name="Shift + Tab"
+      >
+        Move focus to the previous element.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <kbd>
+            <SvgIcon iconUrl={arrowKeysIcon} size={16} />
+          </kbd>
+        }
+        name="Arrow keys"
+      >
+        Navigate fragments or tabs.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>
+              <SvgIcon iconUrl={leftClickIcon} size={16} />
+            </kbd>{" "}
+            /{" "}
+            <kbd>
+              <SvgIcon iconUrl={spaceKeyIcon} size={16} />
+            </kbd>
+          </>
+        }
+        name="Left click / Space"
+      >
+        Select a fragment.
+      </Shortcut>
+      <Shortcut keys={<kbd>Esc</kbd>} name="Escape">
+        Focus the representation.
+        <br />
+        Press again to clear the selection.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>Home</kbd> / <kbd>End</kbd>
+          </>
+        }
+        name="Home / End"
+      >
+        Go to the first or last tab.
+      </Shortcut>
+      <Shortcut keys={<kbd>Del</kbd>} name="Delete">
+        Close the tab
+        <br />
+        or hide the representation.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>PgUp</kbd> / <kbd>PgDn</kbd>
+          </>
+        }
+        name="Page Up / Page Down"
+      >
+        Scroll up or down.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>Alt</kbd> + <kbd>PgUp</kbd>
+          </>
+        }
+        name="Alt + Page Up"
+      >
+        Scroll left.
+      </Shortcut>
+      <Shortcut
+        keys={
+          <>
+            <kbd>Alt</kbd> + <kbd>PgDn</kbd>
+          </>
+        }
+        name="Alt + Page Down"
+      >
+        Scroll right.
+      </Shortcut>
+    </dl>
   );
 }

@@ -17,3 +17,7 @@
     display: none;
   }
 }
+
+.ui-dialog.explorer-shortcuts {
+  width: min(840px, calc(100vw - 32px));
+}

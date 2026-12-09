@@ -42,6 +42,56 @@ async function expectFragmentFocus(viewer: Locator, message: string) {
 describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
   const openExplorer = useExplorerBrowser("keyboard");
 
+  it("reaches shortcuts by Tab and restores focus and selection after either close action", async () => {
+    const page = await openExplorer();
+    const jack = page.getByRole("application", { name: "Jack", exact: true });
+    const vm = page.getByRole("application", { name: "VM", exact: true });
+    const button = page.getByRole("button", { name: "Keyboard shortcuts" });
+    const close = page.getByRole("dialog").getByRole("button", { name: "Close" });
+    await jack.press("ArrowRight");
+    await page.keyboard.press("Space");
+    const selection = vm.locator(".fragment-highlight").first();
+    await selection.waitFor();
+    await vm.focus();
+    await tabTo(button);
+    assert.equal(
+      await button.evaluate((element) => getComputedStyle(element).outlineStyle),
+      "solid",
+    );
+
+    await page.keyboard.press("Enter");
+    await expectFocus(close);
+    assert.equal(
+      await close.evaluate((element) => getComputedStyle(element).outlineStyle),
+      "solid",
+    );
+    // The modal keeps the underlying workspace inert.
+    await button.evaluate((element) => element.focus());
+    await expectFocus(close);
+    await page.keyboard.press("Escape");
+    await expectFocus(button);
+    assert.ok(await selection.isVisible());
+
+    await page.keyboard.press("Space");
+    await expectFocus(close);
+    await page.keyboard.press("Enter");
+    await expectFocus(button);
+    assert.ok(await selection.isVisible());
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(vm);
+  });
+
+  it("returns focus to the file tab when resizing hides the shortcut button", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Keyboard shortcuts" }).press("Enter");
+    await page.setViewportSize({ width: 375, height: 812 });
+    assert.ok(await page.locator("footer.compiler-explorer__footer").isHidden());
+    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth));
+    await page.keyboard.press("Escape");
+    await expectFocus(page.getByRole("tab", { name: "AddOne.jack" }));
+  });
+
   for (const name of ["Jack", "AST"]) {
     it(
       "leaves " + name + " fragments before clearing the selection or hiding the panel",

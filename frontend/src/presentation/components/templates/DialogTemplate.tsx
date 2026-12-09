@@ -1,8 +1,9 @@
-import { useId, type ReactNode } from "react";
+import { useId, type ReactNode, type RefObject } from "react";
 import { Dialog } from "../atoms/Dialog";
 import "./DialogTemplate.css";
 
 interface DialogTemplateProps {
+  readonly manualOpenRef?: RefObject<HTMLDialogElement | null>;
   readonly title: string;
   readonly className?: string;
   readonly children: ReactNode;
@@ -14,6 +15,7 @@ interface DialogTemplateProps {
 /** Arranges a modal dialog with a title, content and actions. */
 export function DialogTemplate({
   title,
+  manualOpenRef,
   className,
   children,
   secondaryActions,
@@ -22,7 +24,12 @@ export function DialogTemplate({
 }: DialogTemplateProps) {
   const titleId = useId();
   return (
-    <Dialog labelledBy={titleId} className={className} onClose={onClose}>
+    <Dialog
+      manualOpenRef={manualOpenRef}
+      labelledBy={titleId}
+      className={className}
+      onClose={onClose}
+    >
       {/* The heading gives the modal an accessible name. */}
       <h2 id={titleId} className="dialog-template__title">
         {title}

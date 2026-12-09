@@ -129,6 +129,14 @@ export function useFragmentSelection(
       setKeyboardPreviewFragmentId(null);
     }
 
+    function clearSelectionOutsideDialog(): void {
+      // Clicks and Escape belong to the open dialog while it covers the explorer.
+      if (document.querySelector("dialog[open]")) {
+        return;
+      }
+      clearFragmentSelection();
+    }
+
     function handleEscape(keyboardEvent: KeyboardEvent): void {
       // Menus and editors can handle Escape before it reaches the document.
       if (
@@ -143,11 +151,7 @@ export function useFragmentSelection(
       ) {
         return;
       }
-      // Native dialogs close through the browser's default Escape action.
-      if (document.querySelector("dialog[open]")) {
-        return;
-      }
-      clearFragmentSelection();
+      clearSelectionOutsideDialog();
     }
 
     // Hidden comparisons start with a fresh selection when they are shown again.
@@ -156,11 +160,11 @@ export function useFragmentSelection(
       return;
     }
     // Clicks on fragments stop propagation before reaching the document.
-    document.addEventListener("click", clearFragmentSelection);
+    document.addEventListener("click", clearSelectionOutsideDialog);
     document.addEventListener("keydown", handleEscape);
 
     return () => {
-      document.removeEventListener("click", clearFragmentSelection);
+      document.removeEventListener("click", clearSelectionOutsideDialog);
       document.removeEventListener("keydown", handleEscape);
     };
   }, [isViewVisible]);

@@ -8,6 +8,7 @@ import type { RepresentationId } from "../../../../domain/model/representation/R
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
 import type { RelatedFragments } from "../../../hooks/useRelatedFragmentIds";
 import type { OptimizationChangeHighlight } from "../../../model/OptimizationChangeHighlight";
+import { explorerFocusTarget } from "../../../interaction/explorerFocus";
 import { TextRepresentationViewer } from "../TextRepresentationViewer";
 import { TreeRepresentationViewer } from "../TreeRepresentationViewer";
 import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHeader";
@@ -94,12 +95,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
     const index = panels.indexOf(panel);
     const neighbor = panels[index + 1] ?? panels[index - 1];
     const viewer = neighbor?.querySelector<HTMLElement>('[role="application"][tabindex]');
-    const explorer = panel.closest("main");
-    const activeTab = explorer?.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
-    const headerButton = explorer?.querySelector<HTMLElement>(
-      ".compiler-explorer__header button:not(:disabled)",
-    );
-    (viewer ?? activeTab ?? headerButton)?.focus();
+    (viewer ?? explorerFocusTarget(panel))?.focus();
     props.onHideRepresentation(representation.id);
   }
 

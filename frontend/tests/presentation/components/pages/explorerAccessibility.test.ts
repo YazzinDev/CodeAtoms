@@ -83,6 +83,95 @@ async function checkAccessibility(page: Page) {
 describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
   const openExplorer = useExplorerBrowser("accessibility");
 
+  it("exposes the shortcut reference as a named accessible dialog", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+    await page.getByRole("dialog", { name: "Keyboard shortcuts" }).waitFor();
+    await checkAccessibility(page);
+  });
+
+  it("lists the shortcuts with their actions in reading order", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await dialog.waitFor();
+    const shortcuts = await dialog
+      .locator(".keyboard-controls__item")
+      .evaluateAll((items) =>
+        items.map((item) => [
+          item.querySelector("strong")!.innerText,
+          item.querySelector("dd")!.innerText,
+        ]),
+      );
+    assert.deepEqual(shortcuts, [
+      ["Tab", "Move focus to the next element."],
+      ["Shift + Tab", "Move focus to the previous element."],
+      ["Arrow keys", "Navigate fragments or tabs."],
+      ["Left click / Space", "Select a fragment."],
+      ["Escape", "Focus the representation.\nPress again to clear the selection."],
+      ["Home / End", "Go to the first or last tab."],
+      ["Delete", "Close the tab\nor hide the representation."],
+      ["Page Up / Page Down", "Scroll up or down."],
+      ["Alt + Page Up", "Scroll left."],
+      ["Alt + Page Down", "Scroll right."],
+    ]);
+  });
+
+  it("centers each shortcut above its description and orders the two columns vertically", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
+    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await dialog.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const positions = await dialog.locator(".keyboard-controls__item").evaluateAll((items) =>
+      items.map((item) => {
+        const row = item.getBoundingClientRect();
+        const content = item.querySelector("dt")!.getBoundingClientRect();
+        const firstKey = item.querySelector("kbd")!.getBoundingClientRect();
+        const name = item.querySelector("strong")!.getBoundingClientRect();
+        const description = item.querySelector("dd")!;
+        const label = description.getBoundingClientRect();
+        return {
+          height: row.height,
+          leftInset: content.left - row.left,
+          rightInset: row.right - content.right,
+          headingTop: content.top,
+          descriptionTop: label.top,
+          headingOffset: (firstKey.left + name.right - row.left - row.right) / 2,
+          keyCenterOffset: (firstKey.top + firstKey.bottom - name.top - name.bottom) / 2,
+          left: row.left,
+          top: row.top,
+          descriptionGap: label.top - content.bottom,
+          descriptionColor: getComputedStyle(description).color,
+        };
+      }),
+    );
+    const leftColumn = positions.slice(0, 5);
+    const rightColumn = positions.slice(5);
+    assert.ok(leftColumn[0].left < rightColumn[0].left);
+    for (const column of [leftColumn, rightColumn]) {
+      assert.ok(column.every((position) => position.left === column[0].left));
+      assert.ok(
+        column.every((position, index) => index === 0 || position.top > column[index - 1].top),
+      );
+    }
+    for (const [index, left] of leftColumn.entries()) {
+      const right = rightColumn[index];
+      assert.ok(Math.abs(left.headingTop - right.headingTop) < 1);
+      assert.ok(Math.abs(left.descriptionTop - right.descriptionTop) < 1);
+    }
+    const heights = positions.map((position) => position.height);
+    assert.ok(Math.max(...heights) - Math.min(...heights) < 1);
+    for (const position of positions) {
+      assert.ok(position.descriptionGap > 0);
+      assert.equal(position.descriptionColor, "rgb(0, 0, 0)");
+      assert.ok(position.leftInset > 0);
+      assert.equal(position.leftInset, position.rightInset);
+      assert.ok(Math.abs(position.headingOffset) < 1);
+      assert.ok(Math.abs(position.keyCenterOffset) < 1);
+    }
+  });
+
   it("marks the folded operator's VM context with a dashed outline", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
