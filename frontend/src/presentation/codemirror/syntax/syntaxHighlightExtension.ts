@@ -7,6 +7,7 @@ import { tags } from "@lezer/highlight";
 export const syntaxHighlightExtension = syntaxHighlighting(
   HighlightStyle.define([
     { tag: tags.keyword, color: "var(--syntax-keyword)", fontWeight: "600" },
+    { tag: tags.controlKeyword, color: "var(--syntax-keyword)", fontWeight: "400" },
     { tag: tags.namespace, color: "var(--syntax-segment)" },
     { tag: tags.typeName, color: "var(--syntax-type)" },
     { tag: tags.function(tags.variableName), color: "var(--syntax-function)" },

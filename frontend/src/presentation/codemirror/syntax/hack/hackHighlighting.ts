@@ -5,7 +5,7 @@ import { styleTags, tags } from "@lezer/highlight";
 // prettier-ignore
 export const hackHighlighting = styleTags({
   Register:                                       tags.special(tags.variableName),
-  Jump:                                           tags.keyword,
+  Jump:                                           tags.controlKeyword,
   "AddressInstruction/Symbol":                    tags.variableName,
   "AddressInstruction/BuiltinAddress":            tags.standard(tags.variableName),
   "AddressInstruction/LabelReference LabelName!": tags.labelName,

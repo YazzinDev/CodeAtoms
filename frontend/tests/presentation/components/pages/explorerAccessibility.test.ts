@@ -172,6 +172,41 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     }
   });
 
+  it("renders Hack jumps at regular weight while preserving syntax colors and other languages", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+
+    async function tokenStyle(representation: string, token: string) {
+      const viewer = page.getByRole("application", { name: representation, exact: true });
+      await viewer.scrollIntoViewIfNeeded();
+      return viewer
+        .getByText(token, { exact: true })
+        .first()
+        .evaluate((element) => {
+          const { color, fontWeight } = getComputedStyle(element);
+          return { color, fontWeight };
+        });
+    }
+
+    const keywordColor = "rgb(134, 28, 132)";
+    for (const jump of ["JMP", "JEQ"]) {
+      assert.deepEqual(await tokenStyle("Hack", jump), { color: keywordColor, fontWeight: "400" });
+    }
+    assert.deepEqual(await tokenStyle("Hack", "D"), {
+      color: "rgb(144, 40, 31)",
+      fontWeight: "400",
+    });
+    assert.deepEqual(await tokenStyle("Hack", "0"), {
+      color: "rgb(140, 37, 37)",
+      fontWeight: "400",
+    });
+    assert.deepEqual(await tokenStyle("Jack", "class"), { color: keywordColor, fontWeight: "600" });
+    assert.deepEqual(await tokenStyle("VM", "function"), {
+      color: keywordColor,
+      fontWeight: "600",
+    });
+  });
+
   it("marks the folded operator's VM context with a dashed outline", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
