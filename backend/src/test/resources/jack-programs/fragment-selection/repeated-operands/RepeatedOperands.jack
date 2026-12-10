@@ -1,0 +1,5 @@
+class RepeatedOperands {
+    function int sum() {
+        return 7 + 7;
+    }
+}

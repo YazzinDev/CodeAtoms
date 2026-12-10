@@ -38,6 +38,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 @DisplayName("Real compiler traces with per-file representations and exact fragment structure")
 class CompilationTraceProjectionTest {
+    private static final String REPEATED_OPERANDS_FILE = "RepeatedOperands.jack";
+
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
@@ -244,6 +246,43 @@ class CompilationTraceProjectionTest {
         assertThat(selectedText(vm, blockVm)).isEqualTo(selectedText(vm, returnVm));
         assertContains(trace, blockVm, returnVm);
         assertContains(trace, returnVm, outerVm);
+    }
+
+    @Test
+    @DisplayName("Each 7 in the sum maps to its own AST child and VM push")
+    void distinguishesOperandOccurrences() {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "fragment-selection/repeated-operands", REPEATED_OPERANDS_FILE, "Main.jack");
+        Set<OptimizationRule> noOptimizations = Set.of();
+
+        // Act
+        CompilationOutcome outcome =
+                service.compile(sources, noOptimizations, new ClasspathVmHackMappingSource().loadMappings());
+
+        // Assert
+        CompilationTrace trace = successfulTrace(outcome);
+        TextContent jackText = (TextContent) repeatedOperandsContent(trace, "Jack");
+        TreeContent ast = (TreeContent) repeatedOperandsContent(trace, "AST");
+        TextContent vmText = (TextContent) repeatedOperandsContent(trace, "VM");
+
+        // Identify the two occurrences independently in each representation.
+        List<TreeNode> expressionChildren = returnedExpression(ast).children();
+        assertThat(expressionChildren)
+                .extracting(TreeNode::label)
+                .containsExactly("Integer 7", "Operator Add", "Integer 7");
+        FragmentId leftAstOperand = expressionChildren.getFirst().fragmentId();
+        FragmentId rightAstOperand = expressionChildren.getLast().fragmentId();
+
+        // Jack evaluates the left operand before the right operand.
+        List<FragmentId> jackOperands = bothOccurrences(jackText, "7");
+        List<FragmentId> vmPushes = bothOccurrences(vmText, "push constant 7");
+        assertOnlyMapping(trace, jackOperands.getFirst(), leftAstOperand);
+        assertOnlyMapping(trace, jackOperands.getLast(), rightAstOperand);
+        assertOnlyMapping(trace, leftAstOperand, vmPushes.getFirst());
+        assertOnlyMapping(trace, rightAstOperand, vmPushes.getLast());
     }
 
     @Test
@@ -647,6 +686,54 @@ class CompilationTraceProjectionTest {
     private CompilationTrace successfulTrace(CompilationOutcome outcome) {
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
+    }
+
+    private RepresentationContent repeatedOperandsContent(CompilationTrace trace, String displayName) {
+        return trace.representations().stream()
+                .filter(representation -> representation.sources().equals(List.of(REPEATED_OPERANDS_FILE)))
+                .filter(representation -> representation.displayName().equals(displayName))
+                .findFirst()
+                .orElseThrow()
+                .content();
+    }
+
+    private TreeNode returnedExpression(TreeContent ast) {
+        TreeNode function = ast.root().children().getFirst();
+        TreeNode statements = function.children().getFirst();
+        TreeNode returnStatement = statements.children().getFirst();
+        return returnStatement.children().getFirst();
+    }
+
+    /** Resolves both occurrences in text order so equal labels cannot hide swapped mappings. */
+    private List<FragmentId> bothOccurrences(TextContent content, String text) {
+        int firstOffset = content.text().indexOf(text);
+        int secondOffset = content.text().lastIndexOf(text);
+        assertThat(firstOffset).as("First occurrence of %s", text).isNotNegative();
+        assertThat(secondOffset).as("Second occurrence of %s", text).isGreaterThan(firstOffset);
+
+        return List.of(fragmentAt(content, firstOffset, text), fragmentAt(content, secondOffset, text));
+    }
+
+    /** Matches the entire occurrence using the inclusive end offset of a trace range. */
+    private FragmentId fragmentAt(TextContent content, int startOffset, String text) {
+        TextRange expectedRange = new TextRange(startOffset, startOffset + text.length() - 1);
+        List<FragmentTextMapping> matches = content.fragmentTextMappings().stream()
+                .filter(mapping -> mapping.ranges().equals(List.of(expectedRange)))
+                .toList();
+        assertThat(matches).as("Fragments covering %s", expectedRange).hasSize(1);
+        return matches.getFirst().fragmentId();
+    }
+
+    /** Checks that the source has exactly one outgoing mapping and both endpoint sets are singletons. */
+    private void assertOnlyMapping(CompilationTrace trace, FragmentId source, FragmentId target) {
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
+                        && relation.sources().contains(source))
+                .singleElement()
+                .satisfies(mapping -> {
+                    assertThat(mapping.sources()).containsExactly(source);
+                    assertThat(mapping.targets()).containsExactly(target);
+                });
     }
 
     /** Finds a JACK fragment by its type and expected source text, without depending on its generated ID. */

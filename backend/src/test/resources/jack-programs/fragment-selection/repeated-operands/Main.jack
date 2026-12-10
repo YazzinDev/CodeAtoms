@@ -1,0 +1,8 @@
+class Main {
+    function void main() {
+        var int spare;
+        let spare = 9;
+        do Output.printInt(RepeatedOperands.sum());
+        return;
+    }
+}

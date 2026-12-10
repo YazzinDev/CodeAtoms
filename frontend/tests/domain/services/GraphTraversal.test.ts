@@ -4,6 +4,7 @@ import type { FragmentId } from "../../../src/domain/model/fragment/FragmentId";
 import type { TraversalResult } from "../../../src/domain/model/navigation/TraversalResult";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
+import { validateCompilationTrace } from "../../../src/domain/services/TraceValidator";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
 import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
@@ -315,13 +316,16 @@ function createMappingRelation(
 }
 
 /** Two equally short routes reach different fragments in the same final representation. */
-function createCompetingRoutesTrace(): CompilationTrace {
+function createCompetingRoutesTrace(
+  branchAId = "BRANCH_A",
+  branchBId = "BRANCH_B",
+): CompilationTrace {
   return {
     optimizationSteps: [],
     representations: [
       createRepresentation("START", ["SELECTED"]),
-      createRepresentation("BRANCH_B", ["B"]),
-      createRepresentation("BRANCH_A", ["A"]),
+      createRepresentation(branchBId, ["B"]),
+      createRepresentation(branchAId, ["A"]),
       createRepresentation("FINAL", ["FROM_A", "FROM_B"]),
     ],
     relations: [
@@ -334,6 +338,27 @@ function createCompetingRoutesTrace(): CompilationTrace {
 }
 
 describe("representation breadth-first traversal", () => {
+  it("reaches both source files from a merged constant", () => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations: [
+        createRepresentation("A", ["a"]),
+        createRepresentation("B", ["b"]),
+        { ...createRepresentation("T", ["shared"]), sources: ["A.jack", "B.jack"] },
+      ],
+      relations: [createMappingRelation("MERGE", ["a", "b"], ["shared"])],
+    };
+    validateCompilationTrace(trace);
+
+    // Act
+    const selection = traverseRepresentationsBreadthFirst("shared", buildGraphIndices(trace));
+
+    // Assert
+    expect(selection.fragments).toEqual(new Set(["shared", "a", "b"]));
+    expect(selection.contextualFragments.size).toBe(0);
+  });
+
   it.each(["incoming", "outgoing"] as const)(
     "keeps local context and continues up to the first ancestor with a new %s mapping",
     (direction) => {
@@ -514,6 +539,25 @@ describe("representation breadth-first traversal", () => {
     expect(traversedFragments).toEqual(new Set(["SELECTED", "MAPPED", "OUTPUT"]));
   });
 
+  it.each([
+    { branchAId: "LEFT", branchBId: "RIGHT", expectedTarget: "FROM_A" },
+    { branchAId: "RIGHT", branchBId: "LEFT", expectedTarget: "FROM_B" },
+  ])(
+    "breaks ties between equally short routes by representation ID, reaching $expectedTarget",
+    ({ branchAId, branchBId, expectedTarget }) => {
+      // Arrange
+      const trace = createCompetingRoutesTrace(branchAId, branchBId);
+      validateCompilationTrace(trace);
+
+      // Act
+      const selection = traverseRepresentationsBreadthFirst("SELECTED", buildGraphIndices(trace));
+
+      // Assert
+      expect(selection.fragments).toEqual(new Set(["SELECTED", "A", "B", expectedTarget]));
+      expect(selection.contextualFragments.size).toBe(0);
+    },
+  );
+
   it("selects the same first route for equal distances regardless of relation and representation order", () => {
     // Arrange
     const trace = createCompetingRoutesTrace();
@@ -645,5 +689,100 @@ describe("representation breadth-first traversal", () => {
 
     // Assert
     expect(traversal).toEqual({ fragments: new Set(), contextualFragments: new Set() });
+  });
+});
+
+describe("Traversal through nested fragments", () => {
+  const nestedRepresentation: Representation = {
+    ...createRepresentation("S", ["outer", "middle", "inner"]),
+    content: {
+      root: {
+        fragmentId: "outer",
+        label: "outer",
+        children: [
+          {
+            fragmentId: "middle",
+            label: "middle",
+            children: [{ fragmentId: "inner", label: "inner", children: [] }],
+          },
+        ],
+      },
+    },
+  };
+  const representations = [
+    nestedRepresentation,
+    createRepresentation("X", ["x"]),
+    createRepresentation("Y", ["y"]),
+  ];
+  const containment: Relation[] = [
+    { ...createMappingRelation("OUTER_CHILD", ["outer"], ["middle"]), type: RelationType.CONTAINS },
+    {
+      ...createMappingRelation("MIDDLE_CHILD", ["middle"], ["inner"]),
+      type: RelationType.CONTAINS,
+    },
+  ];
+
+  it("stops at the first ancestor with a new destination", () => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations,
+      relations: [
+        ...containment,
+        createMappingRelation("MIDDLE_X", ["middle"], ["x"]),
+        createMappingRelation("OUTER_Y", ["outer"], ["y"]),
+      ],
+    };
+    validateCompilationTrace(trace);
+
+    // Act
+    const selection = traverseRepresentationsBreadthFirst("inner", buildGraphIndices(trace));
+
+    // Assert
+    expect(selection.fragments).toEqual(new Set(["inner"]));
+    expect(selection.contextualFragments).toEqual(new Set(["middle", "x"]));
+  });
+
+  it("stops each descending branch at its first output", () => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations,
+      relations: [
+        ...containment,
+        createMappingRelation("MIDDLE_X", ["middle"], ["x"]),
+        createMappingRelation("INNER_Y", ["inner"], ["y"]),
+      ],
+    };
+    validateCompilationTrace(trace);
+
+    // Act
+    const selection = traverseRepresentationsBreadthFirst("outer", buildGraphIndices(trace));
+
+    // Assert
+    expect(selection.fragments).toEqual(new Set(["outer", "middle", "x"]));
+    expect(selection.contextualFragments.size).toBe(0);
+  });
+
+  it("prefers a longer direct path over a queued parent mapping", () => {
+    // Arrange
+    const trace: CompilationTrace = {
+      optimizationSteps: [],
+      representations: [...representations, createRepresentation("T", ["direct", "context"])],
+      relations: [
+        ...containment,
+        createMappingRelation("INNER_X", ["inner"], ["x"]),
+        createMappingRelation("X_DIRECT", ["x"], ["direct"]),
+        createMappingRelation("MIDDLE_CONTEXT", ["middle"], ["context"]),
+      ],
+    };
+    validateCompilationTrace(trace);
+
+    // Act
+    const selection = traverseRepresentationsBreadthFirst("inner", buildGraphIndices(trace));
+
+    // Assert
+    expect(selection.fragments).toEqual(new Set(["inner", "x", "direct"]));
+    expect(selection.contextualFragments).toEqual(new Set(["middle"]));
   });
 });
