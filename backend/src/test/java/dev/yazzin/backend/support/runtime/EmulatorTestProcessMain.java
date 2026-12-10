@@ -9,10 +9,11 @@ import Hack.Controller.HackSimulator;
 import Hack.Controller.ProgramException;
 import Hack.Controller.VariableException;
 import Hack.VMEmulator.VMEmulator;
+import java.io.IOException;
 import java.io.PrintStream;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -21,7 +22,8 @@ public final class EmulatorTestProcessMain {
     private EmulatorTestProcessMain() {}
 
     /** Runs the supplied program and writes one RAM response to stdout after all requested steps succeed. */
-    public static void main(String[] arguments) throws CommandException, ProgramException, VariableException {
+    public static void main(String[] arguments)
+            throws IOException, CommandException, ProgramException, VariableException {
         PrintStream ramValueOutput = System.out;
         // Official tool messages go to stderr so stdout contains only the completed RAM response.
         System.setOut(System.err);
@@ -29,7 +31,9 @@ public final class EmulatorTestProcessMain {
         Path programPath = Path.of(arguments[1]);
         int instructionCount = Integer.parseInt(arguments[2]);
         String initialRamEntries = arguments[3];
-        List<Integer> observedRamAddresses = parseRamAddresses(arguments[4]);
+        List<Integer> observedRamAddresses = Files.readAllLines(Path.of(arguments[4])).stream()
+                .map(Integer::parseInt)
+                .toList();
         loadProgram(emulator, programPath);
         initializeRamValues(emulator, initialRamEntries);
         executeInstructions(emulator, instructionCount);
@@ -79,16 +83,6 @@ public final class EmulatorTestProcessMain {
         for (int instructionIndex = 0; instructionIndex < instructionCount; instructionIndex++) {
             emulator.doCommand(stepCommand);
         }
-    }
-
-    /** Keeps requested address order and duplicates when reading the process argument. */
-    private static List<Integer> parseRamAddresses(String observedRamAddresses) {
-        if (observedRamAddresses.isEmpty()) {
-            return List.of();
-        }
-        return Arrays.stream(observedRamAddresses.split(","))
-                .map(Integer::parseInt)
-                .toList();
     }
 
     /** Reads signed RAM contents directly from the official emulator in the caller's address order. */

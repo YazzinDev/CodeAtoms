@@ -66,8 +66,12 @@ public final class EmulatorProcess {
             int instructionCount,
             Path processLogFile)
             throws IOException, InterruptedException {
+        // Pass the addresses in a file so the full screen fits on Windows.
+        Path addressFile = processLogFile.resolveSibling("observed-ram-addresses.txt");
+        Files.write(
+                addressFile, observedRamAddresses.stream().map(String::valueOf).toList());
         List<String> command =
-                createCommand(emulatorKind, programPath, initialRamValues, observedRamAddresses, instructionCount);
+                createCommand(emulatorKind, programPath, initialRamValues, addressFile, instructionCount);
         Process process = new ProcessBuilder(command)
                 .redirectError(processLogFile.toFile())
                 .start();
@@ -80,14 +84,12 @@ public final class EmulatorProcess {
             String emulatorKind,
             Path programPath,
             Map<Integer, Integer> initialRamValues,
-            List<Integer> observedRamAddresses,
+            Path addressFile,
             int instructionCount)
             throws IOException {
         String initialRamEntries = initialRamValues.entrySet().stream()
                 .map(entry -> entry.getKey() + "=" + entry.getValue())
                 .collect(Collectors.joining(","));
-        String observedRamAddressList =
-                observedRamAddresses.stream().map(String::valueOf).collect(Collectors.joining(","));
         return List.of(
                 Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                 "-Djava.awt.headless=true",
@@ -98,7 +100,7 @@ public final class EmulatorProcess {
                 programPath.toAbsolutePath().toString(),
                 String.valueOf(instructionCount),
                 initialRamEntries,
-                observedRamAddressList);
+                addressFile.toAbsolutePath().toString());
     }
 
     /** Supplies the test entry point and the bundled simulator to the isolated JVM. */

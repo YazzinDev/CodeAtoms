@@ -37,7 +37,7 @@ class JackCompilerComparisonTest {
     private static final int PRINT_COUNT_ADDRESS = 8999;
     private static final int FIRST_PRINTED_VALUE_ADDRESS = 9000;
     private static final int SCREEN_START_ADDRESS = 16384;
-    private static final int SCREEN_WORDS_PER_ROW = 32;
+    private static final int SCREEN_WORD_COUNT = 8192;
 
     private final VmInstructionParser vmInstructionParser = new VmInstructionParser();
     private final VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
@@ -188,6 +188,9 @@ class JackCompilerComparisonTest {
     }
 
     private static Stream<ProgramCase> project11Programs() {
+        List<Integer> screenAddresses = IntStream.range(SCREEN_START_ADDRESS, SCREEN_START_ADDRESS + SCREEN_WORD_COUNT)
+                .boxed()
+                .toList();
         return Stream.of(
                 new ProgramCase("Seven", "Main.jack", Map.of(), printAddresses(1), List.of(), List.of()),
                 new ProgramCase("Average", "Main.jack", Map.of(), printAddresses(1), List.of(3, 2, 4, 6), List.of()),
@@ -203,14 +206,14 @@ class JackCompilerComparisonTest {
                         "Square",
                         "Main.jack Square.jack SquareGame.jack",
                         Map.of(),
-                        screenAddresses(0, 15, 30),
+                        screenAddresses,
                         List.of(),
                         List.of(132, 0, 0, 81, 0)),
                 new ProgramCase(
                         "Pong",
                         "Main.jack Ball.jack Bat.jack PongGame.jack",
                         Map.of(),
-                        screenAddresses(114, 118, 222, 229, 232, 238, 246, 250),
+                        screenAddresses,
                         List.of(),
                         List.of(132, 0, 0, 140)));
     }
@@ -219,17 +222,6 @@ class JackCompilerComparisonTest {
         return IntStream.concat(
                         IntStream.of(PRINT_COUNT_ADDRESS),
                         IntStream.range(FIRST_PRINTED_VALUE_ADDRESS, FIRST_PRINTED_VALUE_ADDRESS + outputCount))
-                .boxed()
-                .toList();
-    }
-
-    /** Samples whole rows covering the square, ball, bat, dividing line and game text. */
-    private static List<Integer> screenAddresses(int... rows) {
-        return IntStream.of(rows)
-                .flatMap(row -> {
-                    int rowStart = SCREEN_START_ADDRESS + row * SCREEN_WORDS_PER_ROW;
-                    return IntStream.range(rowStart, rowStart + SCREEN_WORDS_PER_ROW);
-                })
                 .boxed()
                 .toList();
     }
