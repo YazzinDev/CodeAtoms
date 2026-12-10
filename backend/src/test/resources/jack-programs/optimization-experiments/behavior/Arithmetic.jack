@@ -1,0 +1,5 @@
+class Arithmetic {
+    function int calculate() {
+        return (2 + 3) * (4 - 1);
+    }
+}

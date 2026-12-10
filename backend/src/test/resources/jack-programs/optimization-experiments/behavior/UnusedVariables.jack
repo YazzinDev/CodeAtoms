@@ -1,0 +1,16 @@
+class UnusedVariables {
+    static int unusedStatic, total;
+
+    function int getTotal() {
+        return total;
+    }
+
+    function int calculate(int price) {
+        var int unusedLocal, shipping;
+
+        let shipping = 2;
+        let total = price + shipping;
+
+        return UnusedVariables.getTotal();
+    }
+}

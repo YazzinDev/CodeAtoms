@@ -1,0 +1,14 @@
+class PriceCalculation {
+    function int calculate(boolean express) {
+        var int price, shipping;
+
+        let price = 10;
+        let shipping = 2;
+
+        if (express) {
+            let shipping = 5;
+        }
+
+        return price + shipping;
+    }
+}

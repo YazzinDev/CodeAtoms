@@ -1,0 +1,18 @@
+class Counter {
+    static int count;
+
+    function int next() {
+        let count = count + 1;
+        return count;
+    }
+
+    function int run() {
+        var int value;
+
+        let count = 0;
+        let value = Counter.next();
+        let value = Counter.next();
+
+        return value;
+    }
+}

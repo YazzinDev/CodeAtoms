@@ -1,0 +1,5 @@
+class IntegerOverflow {
+    function int calculate() {
+        return 32767 + 1;
+    }
+}
