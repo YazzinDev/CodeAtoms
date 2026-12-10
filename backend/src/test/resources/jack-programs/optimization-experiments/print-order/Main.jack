@@ -1,0 +1,19 @@
+class Main {
+    function int emit(int n) {
+        do Output.printInt(n);
+        return n;
+    }
+
+    function int run() {
+        var int dead, x;
+        let dead = 99;
+        let x = 2 + 3;
+        if (x = 5) {
+            let dead = Main.emit(12);
+        } else {
+            let dead = Main.emit(90);
+        }
+        let dead = Main.emit(34);
+        return x;
+    }
+}

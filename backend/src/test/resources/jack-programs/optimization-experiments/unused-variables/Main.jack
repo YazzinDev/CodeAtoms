@@ -1,0 +1,40 @@
+class Main {
+    static int unusedStatic, shared;
+    field int tag, value;
+
+    constructor Main new(int initial) {
+        let tag = 7;
+        let value = initial;
+        return this;
+    }
+
+    method int readValue() {
+        return value;
+    }
+
+    method int readTag() {
+        return tag;
+    }
+
+    function void store(int n) {
+        let shared = n;
+        return;
+    }
+
+    function int load() {
+        return shared;
+    }
+
+    function int run() {
+        var int unusedLocal, kept;
+        var Main box;
+        let kept = 13;
+        let box = Main.new(31);
+        do Main.store(kept + 11);
+        do Memory.poke(8000, kept);
+        do Memory.poke(8001, Main.load());
+        do Memory.poke(8002, box.readValue());
+        do Memory.poke(8003, box.readTag());
+        return (kept + Main.load()) + box.readValue();
+    }
+}

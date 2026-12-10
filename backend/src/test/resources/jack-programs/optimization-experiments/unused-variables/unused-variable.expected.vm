@@ -1,0 +1,64 @@
+function Main.new 0
+push constant 2
+call Memory.alloc 1
+pop pointer 0
+push constant 7
+pop this 0
+push argument 0
+pop this 1
+push pointer 0
+return
+function Main.readValue 0
+push argument 0
+pop pointer 0
+push this 1
+return
+function Main.readTag 0
+push argument 0
+pop pointer 0
+push this 0
+return
+function Main.store 0
+push argument 0
+pop static 0
+push constant 0
+return
+function Main.load 0
+push static 0
+return
+function Main.run 2
+push constant 13
+pop local 0
+push constant 31
+call Main.new 1
+pop local 1
+push local 0
+push constant 11
+add
+call Main.store 1
+pop temp 0
+push constant 8000
+push local 0
+call Memory.poke 2
+pop temp 0
+push constant 8001
+call Main.load 0
+call Memory.poke 2
+pop temp 0
+push constant 8002
+push local 1
+call Main.readValue 1
+call Memory.poke 2
+pop temp 0
+push constant 8003
+push local 1
+call Main.readTag 1
+call Memory.poke 2
+pop temp 0
+push local 0
+call Main.load 0
+add
+push local 1
+call Main.readValue 1
+add
+return
