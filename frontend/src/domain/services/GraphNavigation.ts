@@ -92,106 +92,24 @@ function isTransformingRelation(relation: Relation): boolean {
   );
 }
 
-export interface FragmentTransformationRelations {
-  readonly fragmentId: FragmentId;
-  readonly relations: readonly Relation[];
-}
-
-/**
- * Finds the first descendant with outgoing transformations on each containment branch.
- * Its transformations represent the branch during traversal.
- */
-export function findDescendantsWithOutgoingTransformations(
+/** Selects all opposite endpoints in representations still eligible for this search direction. */
+export function findTransformationTargets(
   fragmentId: FragmentId,
   graphIndices: GraphIndices,
-): readonly FragmentTransformationRelations[] {
-  const pendingDescendantIds = [...findChildFragmentIds(fragmentId, graphIndices)];
-  const descendantsWithTransformations: FragmentTransformationRelations[] = [];
-
-  while (pendingDescendantIds.length > 0) {
-    const descendantFragmentId = pendingDescendantIds.pop()!;
-    const relations = findOutgoingTransformingRelations(descendantFragmentId, graphIndices);
-
-    // The first descendant with transformations is enough to represent this branch.
-    if (relations.length > 0) {
-      descendantsWithTransformations.push({ fragmentId: descendantFragmentId, relations });
-      continue;
-    }
-
-    pendingDescendantIds.push(...findChildFragmentIds(descendantFragmentId, graphIndices));
-  }
-
-  return descendantsWithTransformations;
-}
-
-/**
- * Finds the nearest ancestor reaching a new representation in the requested direction.
- * A fragment without a direct mapping also uses its nearest mapped ancestor as local context.
- */
-export function findAncestorsForContext(
-  fragmentId: FragmentId,
-  graphIndices: GraphIndices,
-  findAncestorRelations: (
-    ancestorFragmentId: FragmentId,
-    graphIndices: GraphIndices,
-  ) => readonly Relation[],
-  directlyRelatedRepresentationIds: ReadonlySet<RepresentationId>,
-  visitedRepresentationIds: ReadonlySet<RepresentationId>,
-): readonly FragmentTransformationRelations[] {
-  const contextAncestors: FragmentTransformationRelations[] = [];
-  const excludedRepresentationIds =
-    directlyRelatedRepresentationIds.size === 0
-      ? visitedRepresentationIds
-      : new Set([...directlyRelatedRepresentationIds, ...visitedRepresentationIds]);
-  let nextAncestorFragmentId = findParentFragmentId(fragmentId, graphIndices);
-  while (nextAncestorFragmentId !== undefined) {
-    const ancestorFragmentId = nextAncestorFragmentId;
-    const ancestorRelations = findAncestorRelations(ancestorFragmentId, graphIndices);
-    const reachesEligibleRepresentation = ancestorRelations.some((relation) =>
-      reachesUnexcludedRepresentation(
-        ancestorFragmentId,
-        relation,
-        graphIndices,
-        excludedRepresentationIds,
-      ),
-    );
-
-    const isNearestLocalContext =
-      directlyRelatedRepresentationIds.size === 0 &&
-      contextAncestors.length === 0 &&
-      ancestorRelations.length > 0;
-
-    // The nearest local context and the mapping to a new destination can come from different ancestors.
-    if (isNearestLocalContext || reachesEligibleRepresentation) {
-      contextAncestors.push({ fragmentId: ancestorFragmentId, relations: ancestorRelations });
-    }
-
-    // Broader ancestors are unnecessary once this direction has an additional destination.
-    if (reachesEligibleRepresentation) {
-      break;
-    }
-
-    nextAncestorFragmentId = findParentFragmentId(ancestorFragmentId, graphIndices);
-  }
-
-  return contextAncestors;
-}
-
-function reachesUnexcludedRepresentation(
-  ancestorFragmentId: FragmentId,
-  relation: Relation,
-  graphIndices: GraphIndices,
+  findRelations: (fragmentId: FragmentId, graphIndices: GraphIndices) => readonly Relation[],
   excludedRepresentationIds: ReadonlySet<RepresentationId>,
-): boolean {
-  for (const relatedFragmentId of getOppositeFragmentIds(ancestorFragmentId, relation)) {
-    const relatedRepresentationId =
-      graphIndices.representationByFragmentId.get(relatedFragmentId)!.id;
-
-    // Relations in the same direction can reach different representations.
-    if (!excludedRepresentationIds.has(relatedRepresentationId)) {
-      return true;
+) {
+  const targetFragmentIds = new Set<FragmentId>();
+  const targetRepresentationIds = new Set<RepresentationId>();
+  for (const relation of findRelations(fragmentId, graphIndices)) {
+    for (const targetId of getOppositeFragmentIds(fragmentId, relation)) {
+      const representationId = graphIndices.representationByFragmentId.get(targetId)!.id;
+      // Judge every endpoint against the exclusions from before this fragment.
+      if (!excludedRepresentationIds.has(representationId)) {
+        targetFragmentIds.add(targetId);
+        targetRepresentationIds.add(representationId);
+      }
     }
   }
-
-  return false;
+  return { targetFragmentIds, targetRepresentationIds };
 }

@@ -1,0 +1,1102 @@
+{
+  "representations": [
+    {
+      "id": "JACK_0",
+      "sources": ["A.jack"],
+      "displayName": "Jack",
+      "content": {
+        "text": "class A { function void f() { while (1 = 2) { } return; } }",
+        "syntax": "jack",
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
+          {
+            "fragmentId": "J_0",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 58
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_1",
+            "ranges": [
+              {
+                "startOffset": 10,
+                "endOffset": 56
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_2",
+            "ranges": [
+              {
+                "startOffset": 30,
+                "endOffset": 54
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_3",
+            "ranges": [
+              {
+                "startOffset": 30,
+                "endOffset": 46
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_4",
+            "ranges": [
+              {
+                "startOffset": 37,
+                "endOffset": 41
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_5",
+            "ranges": [
+              {
+                "startOffset": 37,
+                "endOffset": 37
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_7",
+            "ranges": [
+              {
+                "startOffset": 39,
+                "endOffset": 39
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_9",
+            "ranges": [
+              {
+                "startOffset": 41,
+                "endOffset": 41
+              }
+            ]
+          },
+          {
+            "fragmentId": "J_14",
+            "ranges": [
+              {
+                "startOffset": 48,
+                "endOffset": 54
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "J_0",
+          "type": "CLASS"
+        },
+        {
+          "id": "J_1",
+          "type": "SUBROUTINE"
+        },
+        {
+          "id": "J_2",
+          "type": "STATEMENT_BLOCK"
+        },
+        {
+          "id": "J_3",
+          "type": "WHILE_STATEMENT"
+        },
+        {
+          "id": "J_4",
+          "type": "BINARY_EXPRESSION"
+        },
+        {
+          "id": "J_5",
+          "type": "INTEGER_CONSTANT"
+        },
+        {
+          "id": "J_7",
+          "type": "OPERATOR"
+        },
+        {
+          "id": "J_9",
+          "type": "INTEGER_CONSTANT"
+        },
+        {
+          "id": "J_14",
+          "type": "RETURN_STATEMENT"
+        }
+      ]
+    },
+    {
+      "id": "AST_0",
+      "sources": ["A.jack"],
+      "displayName": "AST",
+      "content": {
+        "root": {
+          "fragmentId": "A_18",
+          "label": "Class A",
+          "children": [
+            {
+              "fragmentId": "A_17",
+              "label": "Function A.f",
+              "children": [
+                {
+                  "fragmentId": "A_16",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "A_13",
+                      "label": "While",
+                      "children": [
+                        {
+                          "fragmentId": "A_11",
+                          "label": "Binary expression",
+                          "children": [
+                            {
+                              "fragmentId": "A_6",
+                              "label": "Integer 1",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_8",
+                              "label": "Operator Equal",
+                              "children": []
+                            },
+                            {
+                              "fragmentId": "A_10",
+                              "label": "Integer 2",
+                              "children": []
+                            }
+                          ]
+                        },
+                        {
+                          "fragmentId": "A_12",
+                          "label": "Statements",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "A_15",
+                      "label": "Return",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "fragments": [
+        {
+          "id": "A_18",
+          "type": "CLASS_NODE"
+        },
+        {
+          "id": "A_17",
+          "type": "SUBROUTINE_NODE"
+        },
+        {
+          "id": "A_16",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "A_13",
+          "type": "WHILE_STATEMENT_NODE"
+        },
+        {
+          "id": "A_11",
+          "type": "BINARY_EXPRESSION_NODE"
+        },
+        {
+          "id": "A_6",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "A_8",
+          "type": "OPERATOR_NODE"
+        },
+        {
+          "id": "A_10",
+          "type": "INTEGER_CONSTANT_NODE"
+        },
+        {
+          "id": "A_12",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "A_15",
+          "type": "RETURN_STATEMENT_NODE"
+        }
+      ]
+    },
+    {
+      "id": "OPTIMIZED_AST_0",
+      "sources": ["A.jack"],
+      "displayName": "Optimized AST",
+      "content": {
+        "root": {
+          "fragmentId": "OA_19",
+          "label": "Class A",
+          "children": [
+            {
+              "fragmentId": "OA_20",
+              "label": "Function A.f",
+              "children": [
+                {
+                  "fragmentId": "OA_21",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "OA_22",
+                      "label": "While",
+                      "children": [
+                        {
+                          "fragmentId": "OA_23",
+                          "label": "Keyword False",
+                          "children": []
+                        },
+                        {
+                          "fragmentId": "OA_24",
+                          "label": "Statements",
+                          "children": []
+                        }
+                      ]
+                    },
+                    {
+                      "fragmentId": "OA_25",
+                      "label": "Return",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "fragments": [
+        {
+          "id": "OA_19",
+          "type": "CLASS_NODE"
+        },
+        {
+          "id": "OA_20",
+          "type": "SUBROUTINE_NODE"
+        },
+        {
+          "id": "OA_21",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "OA_22",
+          "type": "WHILE_STATEMENT_NODE"
+        },
+        {
+          "id": "OA_23",
+          "type": "KEYWORD_CONSTANT_NODE"
+        },
+        {
+          "id": "OA_24",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "OA_25",
+          "type": "RETURN_STATEMENT_NODE"
+        }
+      ]
+    },
+    {
+      "id": "OPTIMIZED_JACK_0",
+      "sources": ["A.jack"],
+      "displayName": "Optimized Jack",
+      "content": {
+        "text": "class A {\n\n    function void f() {\n        while (false) {\n        }\n        return;\n    }\n}",
+        "syntax": "jack",
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
+          {
+            "fragmentId": "OJ_30",
+            "ranges": [
+              {
+                "startOffset": 50,
+                "endOffset": 54
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_31",
+            "ranges": [
+              {
+                "startOffset": 43,
+                "endOffset": 67
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_32",
+            "ranges": [
+              {
+                "startOffset": 77,
+                "endOffset": 83
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_33",
+            "ranges": [
+              {
+                "startOffset": 43,
+                "endOffset": 83
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_34",
+            "ranges": [
+              {
+                "startOffset": 15,
+                "endOffset": 89
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_35",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 91
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "OJ_30",
+          "type": "KEYWORD_CONSTANT"
+        },
+        {
+          "id": "OJ_31",
+          "type": "WHILE_STATEMENT"
+        },
+        {
+          "id": "OJ_32",
+          "type": "RETURN_STATEMENT"
+        },
+        {
+          "id": "OJ_33",
+          "type": "STATEMENT_BLOCK"
+        },
+        {
+          "id": "OJ_34",
+          "type": "SUBROUTINE"
+        },
+        {
+          "id": "OJ_35",
+          "type": "CLASS"
+        }
+      ]
+    },
+    {
+      "id": "OPTIMIZED_AST_0_1",
+      "sources": ["A.jack"],
+      "displayName": "Optimized AST",
+      "content": {
+        "root": {
+          "fragmentId": "OA_26",
+          "label": "Class A",
+          "children": [
+            {
+              "fragmentId": "OA_27",
+              "label": "Function A.f",
+              "children": [
+                {
+                  "fragmentId": "OA_28",
+                  "label": "Statements",
+                  "children": [
+                    {
+                      "fragmentId": "OA_29",
+                      "label": "Return",
+                      "children": []
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      },
+      "fragments": [
+        {
+          "id": "OA_26",
+          "type": "CLASS_NODE"
+        },
+        {
+          "id": "OA_27",
+          "type": "SUBROUTINE_NODE"
+        },
+        {
+          "id": "OA_28",
+          "type": "STATEMENT_BLOCK_NODE"
+        },
+        {
+          "id": "OA_29",
+          "type": "RETURN_STATEMENT_NODE"
+        }
+      ]
+    },
+    {
+      "id": "OPTIMIZED_JACK_0_1",
+      "sources": ["A.jack"],
+      "displayName": "Optimized Jack",
+      "content": {
+        "text": "class A {\n\n    function void f() {\n        return;\n    }\n}",
+        "syntax": "jack",
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
+          {
+            "fragmentId": "OJ_36",
+            "ranges": [
+              {
+                "startOffset": 43,
+                "endOffset": 49
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_37",
+            "ranges": [
+              {
+                "startOffset": 43,
+                "endOffset": 49
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_38",
+            "ranges": [
+              {
+                "startOffset": 15,
+                "endOffset": 55
+              }
+            ]
+          },
+          {
+            "fragmentId": "OJ_39",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 57
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "OJ_36",
+          "type": "RETURN_STATEMENT"
+        },
+        {
+          "id": "OJ_37",
+          "type": "STATEMENT_BLOCK"
+        },
+        {
+          "id": "OJ_38",
+          "type": "SUBROUTINE"
+        },
+        {
+          "id": "OJ_39",
+          "type": "CLASS"
+        }
+      ]
+    },
+    {
+      "id": "VM_0",
+      "sources": ["A.jack"],
+      "displayName": "VM",
+      "content": {
+        "text": "function A.f 0\npush constant 0\nreturn",
+        "syntax": "vm",
+        "lineNumberMappings": [],
+        "fragmentTextMappings": [
+          {
+            "fragmentId": "V_43",
+            "ranges": [
+              {
+                "startOffset": 15,
+                "endOffset": 36
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_44",
+            "ranges": [
+              {
+                "startOffset": 15,
+                "endOffset": 36
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_45",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 36
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_46",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 36
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_40",
+            "ranges": [
+              {
+                "startOffset": 0,
+                "endOffset": 13
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_41",
+            "ranges": [
+              {
+                "startOffset": 15,
+                "endOffset": 29
+              }
+            ]
+          },
+          {
+            "fragmentId": "V_42",
+            "ranges": [
+              {
+                "startOffset": 31,
+                "endOffset": 36
+              }
+            ]
+          }
+        ]
+      },
+      "fragments": [
+        {
+          "id": "V_43",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_44",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_45",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_46",
+          "type": "VM_INSTRUCTION_BLOCK"
+        },
+        {
+          "id": "V_40",
+          "type": "FUNCTION_CALL_INSTRUCTION"
+        },
+        {
+          "id": "V_41",
+          "type": "MEMORY_ACCESS_INSTRUCTION"
+        },
+        {
+          "id": "V_42",
+          "type": "RETURN_INSTRUCTION"
+        }
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "R_0",
+      "type": "CONTAINS",
+      "sources": ["J_0"],
+      "targets": ["J_1"]
+    },
+    {
+      "id": "R_1",
+      "type": "CONTAINS",
+      "sources": ["J_1"],
+      "targets": ["J_2"]
+    },
+    {
+      "id": "R_2",
+      "type": "CONTAINS",
+      "sources": ["J_2"],
+      "targets": ["J_3"]
+    },
+    {
+      "id": "R_3",
+      "type": "CONTAINS",
+      "sources": ["J_3"],
+      "targets": ["J_4"]
+    },
+    {
+      "id": "R_4",
+      "type": "CONTAINS",
+      "sources": ["J_4"],
+      "targets": ["J_5"]
+    },
+    {
+      "id": "R_5",
+      "type": "MAPS_TO",
+      "sources": ["J_5"],
+      "targets": ["A_6"]
+    },
+    {
+      "id": "R_6",
+      "type": "CONTAINS",
+      "sources": ["J_4"],
+      "targets": ["J_7"]
+    },
+    {
+      "id": "R_7",
+      "type": "MAPS_TO",
+      "sources": ["J_7"],
+      "targets": ["A_8"]
+    },
+    {
+      "id": "R_8",
+      "type": "CONTAINS",
+      "sources": ["J_4"],
+      "targets": ["J_9"]
+    },
+    {
+      "id": "R_9",
+      "type": "MAPS_TO",
+      "sources": ["J_9"],
+      "targets": ["A_10"]
+    },
+    {
+      "id": "R_10",
+      "type": "CONTAINS",
+      "sources": ["A_11"],
+      "targets": ["A_6"]
+    },
+    {
+      "id": "R_11",
+      "type": "CONTAINS",
+      "sources": ["A_11"],
+      "targets": ["A_8"]
+    },
+    {
+      "id": "R_12",
+      "type": "CONTAINS",
+      "sources": ["A_11"],
+      "targets": ["A_10"]
+    },
+    {
+      "id": "R_13",
+      "type": "MAPS_TO",
+      "sources": ["J_4"],
+      "targets": ["A_11"]
+    },
+    {
+      "id": "R_14",
+      "type": "CONTAINS",
+      "sources": ["A_13"],
+      "targets": ["A_11"]
+    },
+    {
+      "id": "R_15",
+      "type": "CONTAINS",
+      "sources": ["A_13"],
+      "targets": ["A_12"]
+    },
+    {
+      "id": "R_16",
+      "type": "MAPS_TO",
+      "sources": ["J_3"],
+      "targets": ["A_13"]
+    },
+    {
+      "id": "R_17",
+      "type": "CONTAINS",
+      "sources": ["J_2"],
+      "targets": ["J_14"]
+    },
+    {
+      "id": "R_18",
+      "type": "MAPS_TO",
+      "sources": ["J_14"],
+      "targets": ["A_15"]
+    },
+    {
+      "id": "R_19",
+      "type": "CONTAINS",
+      "sources": ["A_16"],
+      "targets": ["A_13"]
+    },
+    {
+      "id": "R_20",
+      "type": "CONTAINS",
+      "sources": ["A_16"],
+      "targets": ["A_15"]
+    },
+    {
+      "id": "R_21",
+      "type": "MAPS_TO",
+      "sources": ["J_2"],
+      "targets": ["A_16"]
+    },
+    {
+      "id": "R_22",
+      "type": "CONTAINS",
+      "sources": ["A_17"],
+      "targets": ["A_16"]
+    },
+    {
+      "id": "R_23",
+      "type": "MAPS_TO",
+      "sources": ["J_1"],
+      "targets": ["A_17"]
+    },
+    {
+      "id": "R_24",
+      "type": "CONTAINS",
+      "sources": ["A_18"],
+      "targets": ["A_17"]
+    },
+    {
+      "id": "R_25",
+      "type": "MAPS_TO",
+      "sources": ["J_0"],
+      "targets": ["A_18"]
+    },
+    {
+      "id": "R_26",
+      "type": "CONTAINS",
+      "sources": ["OA_19"],
+      "targets": ["OA_20"]
+    },
+    {
+      "id": "R_27",
+      "type": "CONTAINS",
+      "sources": ["OA_20"],
+      "targets": ["OA_21"]
+    },
+    {
+      "id": "R_28",
+      "type": "CONTAINS",
+      "sources": ["OA_21"],
+      "targets": ["OA_22"]
+    },
+    {
+      "id": "R_29",
+      "type": "CONTAINS",
+      "sources": ["OA_21"],
+      "targets": ["OA_25"]
+    },
+    {
+      "id": "R_30",
+      "type": "CONTAINS",
+      "sources": ["OA_22"],
+      "targets": ["OA_23"]
+    },
+    {
+      "id": "R_31",
+      "type": "CONTAINS",
+      "sources": ["OA_22"],
+      "targets": ["OA_24"]
+    },
+    {
+      "id": "R_32",
+      "type": "MAPS_TO",
+      "sources": ["A_18"],
+      "targets": ["OA_19"]
+    },
+    {
+      "id": "R_33",
+      "type": "MAPS_TO",
+      "sources": ["A_17"],
+      "targets": ["OA_20"]
+    },
+    {
+      "id": "R_34",
+      "type": "MAPS_TO",
+      "sources": ["A_16"],
+      "targets": ["OA_21"]
+    },
+    {
+      "id": "R_35",
+      "type": "MAPS_TO",
+      "sources": ["A_13"],
+      "targets": ["OA_22"]
+    },
+    {
+      "id": "R_36",
+      "type": "MAPS_TO",
+      "sources": ["A_12"],
+      "targets": ["OA_24"]
+    },
+    {
+      "id": "R_37",
+      "type": "MAPS_TO",
+      "sources": ["A_15"],
+      "targets": ["OA_25"]
+    },
+    {
+      "id": "R_38",
+      "type": "OPTIMIZED_TO",
+      "sources": ["A_11"],
+      "targets": ["OA_23"]
+    },
+    {
+      "id": "R_39",
+      "type": "CONTAINS",
+      "sources": ["OA_26"],
+      "targets": ["OA_27"]
+    },
+    {
+      "id": "R_40",
+      "type": "CONTAINS",
+      "sources": ["OA_27"],
+      "targets": ["OA_28"]
+    },
+    {
+      "id": "R_41",
+      "type": "CONTAINS",
+      "sources": ["OA_28"],
+      "targets": ["OA_29"]
+    },
+    {
+      "id": "R_42",
+      "type": "MAPS_TO",
+      "sources": ["OA_19"],
+      "targets": ["OA_26"]
+    },
+    {
+      "id": "R_43",
+      "type": "MAPS_TO",
+      "sources": ["OA_20"],
+      "targets": ["OA_27"]
+    },
+    {
+      "id": "R_44",
+      "type": "MAPS_TO",
+      "sources": ["OA_21"],
+      "targets": ["OA_28"]
+    },
+    {
+      "id": "R_45",
+      "type": "MAPS_TO",
+      "sources": ["OA_25"],
+      "targets": ["OA_29"]
+    },
+    {
+      "id": "R_46",
+      "type": "OPTIMIZED_TO",
+      "sources": ["OA_22"],
+      "targets": []
+    },
+    {
+      "id": "R_47",
+      "type": "MAPS_TO",
+      "sources": ["OA_23"],
+      "targets": ["OJ_30"]
+    },
+    {
+      "id": "R_48",
+      "type": "MAPS_TO",
+      "sources": ["OA_22"],
+      "targets": ["OJ_31"]
+    },
+    {
+      "id": "R_49",
+      "type": "MAPS_TO",
+      "sources": ["OA_25"],
+      "targets": ["OJ_32"]
+    },
+    {
+      "id": "R_50",
+      "type": "MAPS_TO",
+      "sources": ["OA_21"],
+      "targets": ["OJ_33"]
+    },
+    {
+      "id": "R_51",
+      "type": "MAPS_TO",
+      "sources": ["OA_20"],
+      "targets": ["OJ_34"]
+    },
+    {
+      "id": "R_52",
+      "type": "MAPS_TO",
+      "sources": ["OA_19"],
+      "targets": ["OJ_35"]
+    },
+    {
+      "id": "R_53",
+      "type": "CONTAINS",
+      "sources": ["OJ_31"],
+      "targets": ["OJ_30"]
+    },
+    {
+      "id": "R_54",
+      "type": "CONTAINS",
+      "sources": ["OJ_33"],
+      "targets": ["OJ_31"]
+    },
+    {
+      "id": "R_55",
+      "type": "CONTAINS",
+      "sources": ["OJ_33"],
+      "targets": ["OJ_32"]
+    },
+    {
+      "id": "R_56",
+      "type": "CONTAINS",
+      "sources": ["OJ_34"],
+      "targets": ["OJ_33"]
+    },
+    {
+      "id": "R_57",
+      "type": "CONTAINS",
+      "sources": ["OJ_35"],
+      "targets": ["OJ_34"]
+    },
+    {
+      "id": "R_58",
+      "type": "MAPS_TO",
+      "sources": ["OA_29"],
+      "targets": ["OJ_36"]
+    },
+    {
+      "id": "R_59",
+      "type": "MAPS_TO",
+      "sources": ["OA_28"],
+      "targets": ["OJ_37"]
+    },
+    {
+      "id": "R_60",
+      "type": "MAPS_TO",
+      "sources": ["OA_27"],
+      "targets": ["OJ_38"]
+    },
+    {
+      "id": "R_61",
+      "type": "MAPS_TO",
+      "sources": ["OA_26"],
+      "targets": ["OJ_39"]
+    },
+    {
+      "id": "R_62",
+      "type": "CONTAINS",
+      "sources": ["OJ_37"],
+      "targets": ["OJ_36"]
+    },
+    {
+      "id": "R_63",
+      "type": "CONTAINS",
+      "sources": ["OJ_38"],
+      "targets": ["OJ_37"]
+    },
+    {
+      "id": "R_64",
+      "type": "CONTAINS",
+      "sources": ["OJ_39"],
+      "targets": ["OJ_38"]
+    },
+    {
+      "id": "R_65",
+      "type": "MAPS_TO",
+      "sources": ["OA_29"],
+      "targets": ["V_42"]
+    },
+    {
+      "id": "R_66",
+      "type": "MAPS_TO",
+      "sources": ["OA_29"],
+      "targets": ["V_43"]
+    },
+    {
+      "id": "R_67",
+      "type": "CONTAINS",
+      "sources": ["V_43"],
+      "targets": ["V_41"]
+    },
+    {
+      "id": "R_68",
+      "type": "CONTAINS",
+      "sources": ["V_43"],
+      "targets": ["V_42"]
+    },
+    {
+      "id": "R_69",
+      "type": "MAPS_TO",
+      "sources": ["OA_28"],
+      "targets": ["V_44"]
+    },
+    {
+      "id": "R_70",
+      "type": "CONTAINS",
+      "sources": ["V_44"],
+      "targets": ["V_43"]
+    },
+    {
+      "id": "R_71",
+      "type": "MAPS_TO",
+      "sources": ["OA_27"],
+      "targets": ["V_45"]
+    },
+    {
+      "id": "R_72",
+      "type": "CONTAINS",
+      "sources": ["V_45"],
+      "targets": ["V_40"]
+    },
+    {
+      "id": "R_73",
+      "type": "CONTAINS",
+      "sources": ["V_45"],
+      "targets": ["V_44"]
+    },
+    {
+      "id": "R_74",
+      "type": "MAPS_TO",
+      "sources": ["OA_26"],
+      "targets": ["V_46"]
+    },
+    {
+      "id": "R_75",
+      "type": "CONTAINS",
+      "sources": ["V_46"],
+      "targets": ["V_45"]
+    }
+  ],
+  "optimizationSteps": [
+    {
+      "rule": "CONSTANT_FOLDING",
+      "explanation": "Evaluate an expression with constant operands.",
+      "sourceFile": "A.jack",
+      "beforeRepresentationIds": ["JACK_0", "AST_0"],
+      "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
+      "changeRelationId": "R_38"
+    },
+    {
+      "rule": "UNREACHABLE_CODE_ELIMINATION",
+      "explanation": "Remove unreachable control flow for a constant condition.",
+      "sourceFile": "A.jack",
+      "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
+      "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
+      "changeRelationId": "R_46"
+    }
+  ]
+}
