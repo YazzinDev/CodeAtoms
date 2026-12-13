@@ -539,7 +539,14 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await page.keyboard.press("Escape");
     await expectFocus(remove);
     await tabTo(page.getByRole("listbox", { name: "VM commands" }));
-    await tabTo(page.getByRole("textbox", { name: "Hack template for add" }));
+    const editor = page.getByRole("textbox", { name: "Hack template for add" });
+    await tabTo(editor);
+    const hintId = await editor.getAttribute("aria-describedby");
+    assert.ok(hintId);
+    assert.equal(
+      await page.getByText("Press Esc then Tab to leave the editor.").getAttribute("id"),
+      hintId,
+    );
     await page.keyboard.type("@0");
     await page.keyboard.press("Escape");
     const validate = page.getByRole("button", { name: "Validate mapping", exact: true });
