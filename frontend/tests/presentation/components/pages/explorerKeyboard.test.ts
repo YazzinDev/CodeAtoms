@@ -462,6 +462,27 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     });
   }
 
+  it("keeps fragments visible when zoom leaves little height below the header", async () => {
+    const page = await openExplorer(314);
+    await page.setViewportSize({ width: 314, height: 195 });
+    await page.getByRole("application", { name: "Jack" }).press("ArrowRight");
+    for (const name of ["AST", "VM"]) {
+      await page.keyboard.press("Tab");
+      const viewer = page.getByRole("application", { name, exact: true });
+      const marker = viewer.locator(".fragment-navigation-target").first();
+      await marker.waitFor({ timeout: 3000 });
+      await page.waitForFunction(
+        (node) => {
+          const bounds = node.getBoundingClientRect();
+          const center = document.elementFromPoint(bounds.left + 10, bounds.top + 8);
+          return node.closest('[role="application"]')?.contains(center);
+        },
+        await marker.elementHandle(),
+        { timeout: 3000 },
+      );
+    }
+  });
+
   it("keeps one tab stop and moves focus to the surviving neighbor on Delete", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");

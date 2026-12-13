@@ -53,3 +53,16 @@
 .compiler-explorer__workbench[hidden] {
   display: none;
 }
+
+/* Allow page scrolling when zoom leaves too little room for the editor below the controls. */
+@media (max-height: 340px) {
+  .compiler-explorer {
+    overflow-y: auto;
+  }
+  .compiler-explorer__trace-content {
+    min-height: 260px;
+  }
+  .compiler-explorer__workbench {
+    padding: 2px;
+  }
+}
