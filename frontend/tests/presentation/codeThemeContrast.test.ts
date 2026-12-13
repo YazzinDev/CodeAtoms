@@ -68,8 +68,10 @@ describe("code text contrast", () => {
         selection,
         overlayColor("code-added", white),
         overlayColor("code-removed", white),
+        overlayColor("code-removed-stripe", overlayColor("code-removed", white)),
         overlayColor("code-added", selection),
         overlayColor("code-removed", selection),
+        overlayColor("code-removed-stripe", overlayColor("code-removed", selection)),
       ];
       for (const background of backgrounds) {
         expect(contrast(hexColor(syntaxColorName), background)).toBeGreaterThanOrEqual(4.5);

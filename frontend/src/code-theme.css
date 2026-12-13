@@ -26,10 +26,11 @@
   --code-context: #b45309;
   --code-context-preview: var(--code-context);
   --code-removed: rgb(239 68 68 / 28%);
+  --code-removed-stripe: rgb(255 255 255 / 75%);
   --code-removed-pattern: repeating-linear-gradient(
     45deg,
     transparent 0 5px,
-    rgb(220 25 25 / 25%) 5px 6px
+    var(--code-removed-stripe) 5px 6px
   );
   --code-added: rgb(34 197 94 / 28%);
   --code-muted: #666d79;
