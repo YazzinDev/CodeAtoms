@@ -128,7 +128,8 @@
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__toolbar-actions::before {
   display: none;
 }
-.compiler-explorer__controls .ui-dropdown--inline::before {
+.compiler-explorer__controls .ui-dropdown--inline::before,
+.compiler-explorer__compiler-settings .ui-dropdown--inline:has(+ .ui-button)::after {
   content: "";
   height: 1px;
   flex-shrink: 0;

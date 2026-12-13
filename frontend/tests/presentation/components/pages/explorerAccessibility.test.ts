@@ -344,6 +344,22 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     });
   }
 
+  it("separates the plain mappings row from optimizations only in the compact menu", async () => {
+    const page = await openExplorer(320);
+    await page.getByRole("button", { name: "Header menu" }).click();
+    const mappings = page.getByRole("button", { name: "Mappings" });
+    const style = () =>
+      mappings.evaluate((button) => {
+        const row = getComputedStyle(button);
+        const separator = getComputedStyle(button.previousElementSibling!, "::after");
+        return [row.backgroundColor, row.borderColor, separator.height];
+      });
+    assert.deepEqual(await style(), ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", "1px"]);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("button", { name: "Header menu" }).waitFor({ state: "hidden" });
+    assert.deepEqual(await style(), ["rgb(248, 250, 252)", "rgb(203, 213, 225)", "auto"]);
+  });
+
   it("checks the mapping editor", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).click();
