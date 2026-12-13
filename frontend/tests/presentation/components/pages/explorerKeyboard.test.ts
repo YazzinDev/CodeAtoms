@@ -173,11 +173,65 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await ast.getAttribute("aria-keyshortcuts"), "Delete");
     await tabTo(ast);
     const target = ast.locator(".representation-tree__row--focused");
-    assert.equal(await target.textContent({ timeout: 3000 }), "Argument int n");
-    await expectFragmentFocus(ast, "Argument int n. Direct match.");
+    assert.equal(await target.textContent({ timeout: 3000 }), "Function AddOne.addOne");
+    await expectFragmentFocus(ast, "Function AddOne.addOne. Direct match.");
     await page.keyboard.press("Shift+Tab");
     await expectFocus(jack);
-    await expectFragmentFocus(jack, "int n. Direct match.");
+    await expectFragmentFocus(jack, "Function addOne. Direct match.");
+  });
+
+  it("focuses both VM lines mapped to the return statement in Sum.jack", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: /Example:/ }).press("Enter");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("Enter");
+    await page.getByRole("tab", { name: "Sum.jack" }).waitFor();
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    const vm = page.getByRole("application", { name: "VM", exact: true });
+    await ast.focus();
+    for (let row = 0; row < 27; row++) {
+      await page.keyboard.press("ArrowDown");
+    }
+    await expectFragmentFocus(ast, "Return. No match.");
+    await page.keyboard.press("Space");
+    await tabTo(vm);
+    await expectFragmentFocus(vm, "Instruction block. Direct match.");
+    const marker = await vm.locator(".fragment-navigation-target").boundingBox();
+    const lines = vm.locator(".cm-line");
+    const push = lines.filter({ hasText: /^push local 0$/ }).last();
+    const first = await push.boundingBox();
+    const last = await lines.filter({ hasText: /^return$/ }).boundingBox();
+    assert.ok(marker && first && last);
+    assert.ok(Math.abs(marker.y - first.y) < 1);
+    assert.ok(Math.abs(marker.y + marker.height - last.y - last.height) < 2);
+    await page.keyboard.press("Shift+Tab");
+    await expectFragmentFocus(ast, "Return. Direct match.");
+    // The local variable is a separate target even while the return statement stays selected.
+    await page.keyboard.press("ArrowDown");
+    await tabTo(vm);
+    await expectFragmentFocus(vm, "push local 0. Direct match.");
+  });
+
+  it("follows the current VM instruction into the AST and back until Escape", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "os-standalone");
+    const vm = page.getByRole("application", { name: "VM", exact: true });
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    await vm.press("ArrowRight");
+    await page.keyboard.press("ArrowDown");
+    await page.keyboard.press("ArrowDown");
+    await expectFragmentFocus(vm, "push constant 2. No match.");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(ast);
+    await expectFragmentFocus(ast, "Integer 2. No match.");
+    await tabTo(vm);
+    await expectFragmentFocus(vm, "push constant 2. No match.");
+    await page.keyboard.press("Escape");
+    await expectFocus(vm);
+    assert.equal(await panelBorder(vm), "solid");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(ast);
+    assert.equal(await ast.locator(".fragment-navigation-target").count(), 0);
   });
 
   it("announces the selected operator directly and its folded value as context", async () => {

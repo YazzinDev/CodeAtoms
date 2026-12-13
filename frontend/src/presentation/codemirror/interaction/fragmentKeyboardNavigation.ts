@@ -114,17 +114,19 @@ export function fragmentKeyboardNavigation(
             onFragmentKeyboardPreview(targetFragment.fragmentId);
           };
 
-          // Only a matching selection moves focus into a fragment on Tab.
-          const markedIndex = (): number | null => {
+          const markedIndex = (tabRelations?: RelatedFragments): number | null => {
             const markedFragment = findMarkedFocusTarget(
               fragmentRanges,
               focusedRangeIndex === null ? undefined : fragmentRanges[focusedRangeIndex],
-              view.state.field(keyboardFragmentRelations),
+              tabRelations ?? view.state.field(keyboardFragmentRelations),
               (fragmentRange) => fragmentRange.fragmentId,
             );
-            // Without a match, Tab leaves focus on the whole representation.
             if (markedFragment === undefined) {
               return null;
+            }
+            // Tab follows the complete mapped block, including every instruction it spans.
+            if (tabRelations) {
+              return fragmentRanges.indexOf(markedFragment);
             }
             const childFragmentIds = childrenByFragmentId.get(markedFragment.fragmentId) ?? [];
             // Single-line instructions remain available before their operands.
@@ -143,9 +145,11 @@ export function fragmentKeyboardNavigation(
             return initialRangeIndex < 0 ? null : initialRangeIndex;
           };
 
-          const removeTabFocus = installTabFocus(view.scrollDOM, () => {
+          const removeTabFocus = installTabFocus(view.scrollDOM, (origin) => {
             view.scrollDOM.removeAttribute("data-pointer-focused");
-            const index = markedIndex();
+            const index =
+              markedIndex(origin ?? view.state.field(keyboardFragmentRelations)) ??
+              (origin && fragmentRanges.length ? (focusedRangeIndex ?? 0) : null);
             if (index !== null) {
               focusFragmentRange(index);
             }

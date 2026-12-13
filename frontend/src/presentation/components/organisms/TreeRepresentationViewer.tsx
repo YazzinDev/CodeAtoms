@@ -177,23 +177,28 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     );
   };
 
-  const markedRowIndex = (): number | null => {
+  const markedRowIndex = (tabRelations?: RelatedFragments): number | null => {
     const markedRow = findMarkedFocusTarget(
       projectedTreeRows,
       projectedTreeRows[focusedRowIndex],
-      props.selectedRelatedFragments,
+      tabRelations ?? props.selectedRelatedFragments,
       (treeRow) => treeRow.node.fragmentId,
     );
     if (markedRow === undefined) {
       return null;
     }
     const index = projectedTreeRows.indexOf(markedRow);
+    if (tabRelations) {
+      return index;
+    }
     // In depth-first order, the first child is the row immediately after its parent.
     return markedRow.node.children.length > 1 ? index + 1 : index;
   };
 
-  const enterMarkedRow = useEffectEvent(() => {
-    const index = markedRowIndex();
+  const enterMarkedRow = useEffectEvent((origin?: RelatedFragments) => {
+    const index =
+      markedRowIndex(origin ?? props.selectedRelatedFragments) ??
+      (origin && projectedTreeRows.length ? Math.max(focusedRowIndex, 0) : null);
     if (index !== null) {
       focusTreeRow(index);
     }
@@ -201,7 +206,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   useEffect(() => {
     const viewport = scrollContainerRef.current;
     if (viewport) {
-      return installTabFocus(viewport, () => enterMarkedRow());
+      return installTabFocus(viewport, (origin) => enterMarkedRow(origin));
     }
   }, []);
 

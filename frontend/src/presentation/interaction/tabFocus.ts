@@ -1,17 +1,31 @@
+import type { RelatedFragments } from "../hooks/useRelatedFragmentIds";
+
+// Blur clears the keyboard preview before the destination receives focus.
+const tabOrigins = new WeakMap<KeyboardEvent, RelatedFragments>();
+
+export function rememberTabOrigin(event: KeyboardEvent, relations: RelatedFragments): void {
+  tabOrigins.set(event, relations);
+}
+
 /** Distinguishes Tab and Shift+Tab from pointer focus and focus restored after hiding a panel. */
-export function installTabFocus(element: HTMLElement, onEnter: () => void): () => void {
+export function installTabFocus(
+  element: HTMLElement,
+  onEnter: (origin?: RelatedFragments) => void,
+): () => void {
   const document = element.ownerDocument;
-  let tabPressed = false;
+  let tabEvent: KeyboardEvent | undefined;
   function handleKeyDown(event: KeyboardEvent): void {
-    tabPressed = event.key === "Tab" && !event.altKey && !event.metaKey && !event.ctrlKey;
+    tabEvent =
+      event.key === "Tab" && !event.altKey && !event.metaKey && !event.ctrlKey ? event : undefined;
   }
   function reset(): void {
-    tabPressed = false;
+    tabEvent = undefined;
   }
   function handleFocus(): void {
-    if (tabPressed) {
+    if (tabEvent) {
+      const origin = tabOrigins.get(tabEvent);
       reset();
-      onEnter();
+      onEnter(origin);
     }
   }
   document.addEventListener("keydown", handleKeyDown, true);

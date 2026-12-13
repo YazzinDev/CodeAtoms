@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { rememberTabOrigin } from "../interaction/tabFocus";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
@@ -121,6 +122,12 @@ export function useFragmentSelection(
     setKeyboardPreviewFragmentId(null);
   }
 
+  const captureTabOrigin = useEffectEvent((event: KeyboardEvent) => {
+    if (keyboardPreviewFragmentId !== null) {
+      rememberTabOrigin(event, resolveRelatedFragments(graphIndices, keyboardPreviewFragmentId));
+    }
+  });
+
   useEffect(() => {
     function clearFragmentSelection(): void {
       setSelectedFragmentId(null);
@@ -137,7 +144,11 @@ export function useFragmentSelection(
       clearFragmentSelection();
     }
 
-    function handleEscape(keyboardEvent: KeyboardEvent): void {
+    function handleNavigation(keyboardEvent: KeyboardEvent): void {
+      if (keyboardEvent.key === "Tab" && !keyboardEvent.defaultPrevented) {
+        captureTabOrigin(keyboardEvent);
+        return;
+      }
       // Menus and editors can handle Escape before it reaches the document.
       if (
         keyboardEvent.key !== "Escape" ||
@@ -161,11 +172,11 @@ export function useFragmentSelection(
     }
     // Clicks on fragments stop propagation before reaching the document.
     document.addEventListener("click", clearSelectionOutsideDialog);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("keydown", handleNavigation);
 
     return () => {
       document.removeEventListener("click", clearSelectionOutsideDialog);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("keydown", handleNavigation);
     };
   }, [isViewVisible]);
 
