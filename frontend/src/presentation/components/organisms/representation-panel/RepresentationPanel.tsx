@@ -1,4 +1,4 @@
-import { memo, useCallback, useId, useMemo, useRef, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
 import type { DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
@@ -55,6 +55,30 @@ export const RepresentationPanel = memo(function RepresentationPanel(
 
   const headingId = useId();
   const panelRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // CodeMirror and the tree position the marker after updating their own viewports.
+    if (props.keyboardPreviewFragmentId === null) {
+      return;
+    }
+    const frame = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      const row = panel?.parentElement;
+      const marker = panel?.querySelector(".fragment-navigation-target");
+      if (!row || !marker) {
+        return;
+      }
+      const bounds = marker.getBoundingClientRect();
+      const viewport = row.getBoundingClientRect();
+      // Round outward so a fractional pixel cannot leave the edge clipped.
+      if (bounds.left < viewport.left) {
+        row.scrollLeft += Math.floor(bounds.left - viewport.left);
+      } else if (bounds.right > viewport.right && bounds.width <= viewport.width) {
+        row.scrollLeft += Math.ceil(bounds.right - viewport.right);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [props.keyboardPreviewFragmentId]);
+
   const canHide = Boolean(props.onHideRepresentation);
   const canDelete = canHide && props.keyboardPreviewFragmentId === null;
   const navigationHint =

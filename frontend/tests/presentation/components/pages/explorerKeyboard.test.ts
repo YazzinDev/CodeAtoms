@@ -194,6 +194,24 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
       await tabTo(viewer);
       await expectFragmentFocus(viewer, message);
     }
+
+    const panels = page.locator(".representation-panels:visible");
+    const scrollBefore = await panels.evaluate((row) => row.scrollLeft);
+    await tabTo(page.getByRole("application", { name: "Hack", exact: true }));
+    assert.equal(await panels.evaluate((row) => row.scrollLeft), scrollBefore);
+    const binary = page.getByRole("application", { name: "Binary", exact: true });
+    await tabTo(binary);
+    const target = binary.locator(".fragment-navigation-target").first();
+    await target.waitFor();
+    await page.waitForFunction(
+      (marker) => {
+        const row = marker.closest(".representation-panels")!.getBoundingClientRect();
+        const bounds = marker.getBoundingClientRect();
+        return bounds.left >= row.left && bounds.right <= row.right;
+      },
+      await target.elementHandle(),
+      { timeout: 3000 },
+    );
   });
 
   for (const name of ["Hack", "Binary"]) {

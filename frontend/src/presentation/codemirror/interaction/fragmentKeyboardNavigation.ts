@@ -1,4 +1,4 @@
-import { Prec, StateEffect, StateField } from "@codemirror/state";
+import { EditorSelection, Prec, StateEffect, StateField } from "@codemirror/state";
 import { EditorView, ViewPlugin, type ViewUpdate } from "@codemirror/view";
 import type { Extension } from "@codemirror/state";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
@@ -96,13 +96,18 @@ export function fragmentKeyboardNavigation(
             announceNavigationTarget(targetFragment);
             navigating = true;
             focusedRangeIndex = targetRangeIndex;
+            // Keep the start visible if the complete fragment cannot fit in the viewport.
+            const range = EditorSelection.range(
+              targetFragment.endOffset + 1,
+              targetFragment.startOffset,
+            );
             view.dispatch({
               effects: [
-                EditorView.scrollIntoView(targetFragment.startOffset, {
+                EditorView.scrollIntoView(range, {
                   y: "nearest",
                   x: "nearest",
                   yMargin: 12,
-                  xMargin: 12,
+                  xMargin: 0,
                 }),
               ],
             });

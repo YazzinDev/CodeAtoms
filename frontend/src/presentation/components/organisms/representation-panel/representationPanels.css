@@ -36,6 +36,11 @@
   scroll-snap-type: x proximity;
 }
 
+/* Keyboard navigation positions individual fragments between panel snap points. */
+.representation-panels:has([role="application"]:focus-visible) {
+  scroll-snap-type: none;
+}
+
 /* Two 320px panels and their gap need 648px to remain side by side. */
 @container representations (width < 648px) {
   .representation-panels {
