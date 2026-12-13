@@ -19,6 +19,14 @@
 .compiler-explorer__file-tab[data-selected="false"] [role="tab"]:hover {
   background: var(--ui-pressed);
 }
+@media (prefers-contrast: more) and (forced-colors: none) {
+  .compiler-explorer__file-tab[data-selected="false"] [role="tab"] {
+    color: #3b485b;
+  }
+  .compiler-explorer__file-tab[data-selected="false"] [role="tab"]:hover {
+    color: var(--ui-text-strong);
+  }
+}
 .compiler-explorer__file-tab[data-selected="true"] {
   border-bottom-color: var(--ui-surface);
   background: var(--ui-surface);

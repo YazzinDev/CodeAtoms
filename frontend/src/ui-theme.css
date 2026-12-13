@@ -22,6 +22,7 @@
   --ui-close-hover: #d1d5db;
   --ui-accent: #006ab3;
   --ui-accent-hover: #005a98;
+  --ui-accent-active: var(--ui-accent-hover);
   --ui-accent-soft: #ebf3f9;
   --ui-on-accent: #ffffff;
   --ui-danger: #991b1b;
@@ -37,6 +38,14 @@
   --ui-control-height: 30px;
   --ui-radius: 5px;
   --ui-shadow: 0 6px 20px #0f172a26;
+}
+
+@media (prefers-contrast: more) and (forced-colors: none) {
+  :root {
+    --ui-accent: #005a98;
+    --ui-accent-hover: #004574;
+    --ui-accent-active: #003557;
+  }
 }
 
 .ui-accessible-text {

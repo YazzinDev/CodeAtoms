@@ -377,6 +377,42 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     }
   });
 
+  it("keeps the standard blue and raises text contrast when more contrast is requested", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    const open = page.getByRole("button", { name: "Open files" });
+    const background = () => open.evaluate((button) => getComputedStyle(button).backgroundColor);
+    assert.equal(await background(), "rgb(0, 106, 179)");
+    await page.emulateMedia({ contrast: "more" });
+
+    async function expectEnhancedContrast(element: Locator) {
+      const [text, surface] = await element.evaluate((label) => {
+        let parent = label;
+        while (getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)") {
+          parent = parent.parentElement!;
+        }
+        return [getComputedStyle(label).color, getComputedStyle(parent).backgroundColor];
+      });
+      assert.ok(contrast(rgbColor(text), rgbColor(surface)) >= 7, text + " on " + surface);
+    }
+
+    await expectEnhancedContrast(page.locator(".cm-lineNumbers .cm-gutterElement:visible").first());
+    const tab = page.getByRole("tab", { name: "Helper.jack", exact: true });
+    await expectEnhancedContrast(tab);
+    await tab.hover();
+    await expectEnhancedContrast(tab);
+    await expectEnhancedContrast(open);
+    assert.equal(await background(), "rgb(0, 90, 152)");
+    await open.hover();
+    await expectEnhancedContrast(open);
+    assert.equal(await background(), "rgb(0, 69, 116)");
+    await page.mouse.down();
+    await expectEnhancedContrast(open);
+    assert.equal(await background(), "rgb(0, 53, 87)");
+    await page.mouse.move(0, 0);
+    await page.mouse.up();
+  });
+
   it("checks the mapping editor", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).click();

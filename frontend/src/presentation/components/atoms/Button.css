@@ -34,10 +34,13 @@
   border-color: var(--ui-accent);
   color: var(--ui-on-accent);
 }
-.ui-button--primary:enabled:hover,
-.ui-button--primary:enabled:active {
+.ui-button--primary:enabled:hover {
   background: var(--ui-accent-hover);
   border-color: var(--ui-accent-hover);
+}
+.ui-button--primary:enabled:active {
+  background: var(--ui-accent-active);
+  border-color: var(--ui-accent-active);
 }
 .ui-button--danger {
   background: var(--ui-danger);
