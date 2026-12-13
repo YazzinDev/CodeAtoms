@@ -2,10 +2,12 @@
 .optimization-comparison__panels .optimization-change--before {
   background-color: var(--code-removed);
   background-image: var(--code-removed-pattern);
+  outline: 1px solid var(--code-removed-border);
 }
 
 .optimization-comparison__panels .optimization-change--after {
   background-color: var(--code-added);
+  outline: 1px solid var(--code-added-border);
 }
 .optimization-comparison__panels {
   display: flex;
@@ -18,14 +20,13 @@
   .optimization-change--before,
   .optimization-change--after {
     forced-color-adjust: none;
-    outline: var(--code-highlight-outline);
   }
+}
 
-  /* Opaque change colors cover the yellow layer. Underline the directly selected text there. */
-  .fragment-direct-text:is(.optimization-change--before-text, .optimization-change--after-text)
-    .representation-tree__label,
-  .fragment-direct-text :is(.optimization-change--before-text, .optimization-change--after-text),
-  :is(.optimization-change--before-text, .optimization-change--after-text) .fragment-direct-text {
-    text-decoration: underline double;
-  }
+/* A change outline can cover the selection outline on the same fragment. */
+.fragment-direct-text:is(.optimization-change--before-text, .optimization-change--after-text)
+  .representation-tree__label,
+.fragment-direct-text :is(.optimization-change--before-text, .optimization-change--after-text),
+:is(.optimization-change--before-text, .optimization-change--after-text) .fragment-direct-text {
+  text-decoration: underline double;
 }

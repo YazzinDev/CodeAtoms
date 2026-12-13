@@ -19,7 +19,7 @@
 
 .compiler-explorer__legend-box--direct {
   background-color: var(--code-selection);
-  border: 1px solid #f59e0b;
+  border: 1px solid var(--code-selection-border);
 }
 
 .compiler-explorer__legend-box--contextual {
@@ -33,21 +33,17 @@
 .compiler-explorer__legend-box--removed {
   background-color: #fecaca;
   background-image: var(--code-removed-pattern);
-  border: 1px solid #ef4444;
+  border: 1px solid var(--code-removed-border);
 }
 
 .compiler-explorer__legend-box--added {
   background-color: #bbf7d0;
-  border: 1px solid #22c55e;
+  border: 1px solid var(--code-added-border);
 }
 
 @media (forced-colors: active), (prefers-contrast: more) {
   .compiler-explorer__legend-box {
     forced-color-adjust: none;
-    border-color: black;
-  }
-  .compiler-explorer__legend-box--contextual {
-    border-color: var(--code-context);
   }
   .compiler-explorer__legend-box--added {
     background-color: var(--code-added);

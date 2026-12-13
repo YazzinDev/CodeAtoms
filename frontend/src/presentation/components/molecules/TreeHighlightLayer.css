@@ -37,6 +37,7 @@
 
 .tree-highlight-layer--direct .tree-highlight-layer__region {
   background: var(--code-selection);
+  outline: 1px solid var(--code-selection-border);
 }
 
 /* The context boundary stays continuous around directly highlighted child rows. */
@@ -60,9 +61,6 @@
 @media (forced-colors: active), (prefers-contrast: more) {
   .tree-highlight-layer:not(.tree-highlight-layer--navigation) .tree-highlight-layer__region {
     forced-color-adjust: none;
-  }
-  .tree-highlight-layer--direct .tree-highlight-layer__region {
-    outline: var(--code-highlight-outline);
   }
   .tree-highlight-layer--preview-direct .tree-highlight-layer__region {
     outline: var(--code-preview-outline);

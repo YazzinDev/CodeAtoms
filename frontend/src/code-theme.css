@@ -19,6 +19,9 @@
   --tree-root-indent-width: 0.5rem;
 
   --code-selection: #fde68a;
+  --code-selection-border: #946000;
+  --code-removed-border: #aa2525;
+  --code-added-border: #137043;
   --code-selection-preview: rgb(253 230 138 / 50%);
   --code-context: #b45309;
   --code-context-preview: var(--code-context);
@@ -42,7 +45,9 @@
 
 @media (forced-colors: active), (prefers-contrast: more) {
   :root {
-    --code-highlight-outline: 1px solid black;
+    --code-selection-border: black;
+    --code-removed-border: black;
+    --code-added-border: black;
     --code-preview-outline: 2px dotted var(--code-context);
     --code-selection: #ffdd00;
     --code-selection-preview: transparent;

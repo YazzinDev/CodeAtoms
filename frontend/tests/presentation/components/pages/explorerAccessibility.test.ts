@@ -17,13 +17,13 @@ function rgbColor(value: string): Color {
   return [Number(channels[1]) / 255, Number(channels[2]) / 255, Number(channels[3]) / 255];
 }
 
-async function expectBox(marker: Locator, background: string) {
+async function expectBox(marker: Locator, background: string, outline = "rgb(0, 0, 0)") {
   assert.deepEqual(
     await marker.evaluate((element) => {
       const style = getComputedStyle(element);
       return [style.backgroundColor, style.outlineColor, style.outlineStyle, style.outlineWidth];
     }),
-    [background, "rgb(0, 0, 0)", "solid", "1px"],
+    [background, outline, "solid", "1px"],
   );
 }
 
@@ -223,6 +223,16 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       "dashed",
     );
     assert.equal(await vm.locator(".fragment-highlight").count(), 0);
+    for (const selector of [
+      ".cm-layer .fragment-highlight",
+      ".tree-highlight-layer--direct > div",
+    ]) {
+      await expectBox(
+        page.locator(selector + ":visible").first(),
+        "rgb(253, 230, 138)",
+        "rgb(148, 96, 0)",
+      );
+    }
     assert.equal(await page.getByRole("tabpanel").getByRole("textbox").count(), 0);
     await page.emulateMedia({ contrast: "more" });
     assert.equal(
@@ -320,6 +330,35 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       },
     );
   }
+
+  it("outlines changes in code and trees while keeping overlapping selections distinct", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "optimization-control-flow");
+    await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
+    await page.getByRole("option", { name: /2\. Constant Propagation/ }).click();
+    for (const surface of [".cm-layer", ".tree-highlight-layer"]) {
+      await expectBox(
+        page.locator(surface + " .optimization-change--before:visible").first(),
+        "rgba(239, 68, 68, 0.28)",
+        "rgb(170, 37, 37)",
+      );
+      await expectBox(
+        page.locator(surface + " .optimization-change--after:visible").first(),
+        "rgba(34, 197, 94, 0.28)",
+        "rgb(19, 112, 67)",
+      );
+    }
+    await page.locator(".cm-content .optimization-change--before-text:visible").first().click();
+    const overlap = page
+      .locator(
+        ".optimization-change--before-text .fragment-direct-text:visible, .fragment-direct-text .optimization-change--before-text:visible",
+      )
+      .first();
+    assert.equal(
+      await overlap.evaluate((element) => getComputedStyle(element).textDecorationStyle),
+      "double",
+    );
+  });
 
   it("renders a visible removal marker with forced colors", async () => {
     const page = await openExplorer();
