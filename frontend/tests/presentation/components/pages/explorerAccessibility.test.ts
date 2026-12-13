@@ -49,10 +49,16 @@ async function expectChangeColors(
   side: "before" | "after",
   background: string,
   foreground: string,
+  outline: string,
 ) {
+  assert.ok(contrast(rgbColor(foreground), rgbColor(background)) >= 7);
   const change = ".optimization-change--" + side;
   for (const surface of [".cm-layer", ".tree-highlight-layer"]) {
-    await expectBox(panel.locator(surface + " " + change + ":visible").first(), background);
+    await expectBox(
+      panel.locator(surface + " " + change + ":visible").first(),
+      background,
+      outline,
+    );
   }
   for (const text of [
     ".cm-content " + change + "-text",
@@ -352,8 +358,9 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
         await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
         await page.getByRole("option", { name: /2\. Constant Propagation/ }).click();
         const panel = page.getByRole("tabpanel");
-        await expectChangeColors(panel, "before", "rgb(196, 0, 0)", "rgb(255, 255, 255)");
-        await expectChangeColors(panel, "after", "rgb(0, 232, 107)", "rgb(0, 0, 0)");
+        const outline = colorScheme === "dark" ? "rgb(255, 255, 255)" : "rgb(0, 0, 0)";
+        await expectChangeColors(panel, "before", "rgb(181, 0, 0)", "rgb(255, 255, 255)", outline);
+        await expectChangeColors(panel, "after", "rgb(0, 232, 107)", "rgb(0, 0, 0)", outline);
 
         // Selecting a changed variable keeps both the change and the selection visible.
         await panel

@@ -45,15 +45,15 @@
 
 @media (forced-colors: active), (prefers-contrast: more) {
   :root {
-    --code-selection-border: black;
-    --code-removed-border: black;
-    --code-added-border: black;
+    --code-selection-border: CanvasText;
+    --code-removed-border: CanvasText;
+    --code-added-border: CanvasText;
     --code-preview-outline: 2px dotted var(--code-context);
     --code-selection: #ffdd00;
     --code-selection-preview: transparent;
     --code-context: #cf4900;
-    --code-removed: #c40000;
-    --code-removed-pattern: repeating-linear-gradient(45deg, transparent 0 5px, #880000 5px 6px);
+    --code-removed: #b50000;
+    --code-removed-pattern: repeating-linear-gradient(45deg, transparent 0 5px, #540000 5px 6px);
     --code-added: #00e86b;
   }
 
