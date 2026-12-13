@@ -55,7 +55,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
   const listboxId = useId();
   const hintId = useId();
   const { listboxRef, selectWithPointer, handleListboxFocus, handleListboxKeyDown } =
-    useListboxNavigation(selectedPatternIndex, mappingOptions.length, (patternIndex) =>
+    useListboxNavigation(selectedPatternIndex, mappingOptions, (patternIndex) =>
       setSelectedVmPattern(mappingOptions[patternIndex]),
     );
 
@@ -163,7 +163,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
             })}
           </div>
           <p id={hintId} className="ui-accessible-text">
-            Arrow keys: select a mapping.
+            Use arrow keys, Home or End to select a mapping. Type to search by command.
           </p>
         </aside>
         <div className="mapping-workbench__editor">

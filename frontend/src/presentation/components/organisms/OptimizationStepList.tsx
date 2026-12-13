@@ -1,6 +1,7 @@
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import { useId } from "react";
 import { useListboxNavigation } from "../../hooks/useListboxNavigation";
+import { OPTIMIZATION_RULE_LABELS } from "../../model/optimizationRuleLabels";
 import { OptimizationStepOption } from "../molecules/OptimizationStepOption";
 import "./OptimizationStepList.css";
 
@@ -22,11 +23,12 @@ export function OptimizationStepList({
     (optimizationStep) => optimizationStep.changeRelationId === selectedChangeRelationId,
   );
 
-  const { listboxRef, selectWithPointer, handleListboxKeyDown } = useListboxNavigation(
-    selectedStepIndex,
-    optimizationSteps.length,
-    (stepIndex) => onSelectOptimizationStep(optimizationSteps[stepIndex].changeRelationId),
-  );
+  const { listboxRef, selectWithPointer, handleListboxKeyDown, handleListboxFocus } =
+    useListboxNavigation(
+      selectedStepIndex,
+      optimizationSteps.map((step) => OPTIMIZATION_RULE_LABELS[step.rule]),
+      (stepIndex) => onSelectOptimizationStep(optimizationSteps[stepIndex].changeRelationId),
+    );
 
   return (
     <aside className="optimization-comparison__steps" aria-label="Optimization steps">
@@ -40,6 +42,7 @@ export function OptimizationStepList({
         tabIndex={0}
         className="optimization-comparison__step-list"
         onKeyDown={handleListboxKeyDown}
+        onFocus={handleListboxFocus}
       >
         {optimizationSteps.map((optimizationStep, stepIndex) => (
           <OptimizationStepOption
@@ -53,7 +56,7 @@ export function OptimizationStepList({
         ))}
       </div>
       <p id={hintId} className="ui-accessible-text">
-        Arrow keys: select an optimization step.
+        Use arrow keys, Home or End to select a step. Type to search by rule.
       </p>
     </aside>
   );

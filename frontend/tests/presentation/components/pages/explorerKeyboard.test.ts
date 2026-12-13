@@ -470,6 +470,39 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     }
   });
 
+  it("reveals list endpoints and searches by rule or command prefix", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "optimization-control-flow");
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
+    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    await tabTo(steps);
+    await page.keyboard.press("End");
+    await steps.getByRole("option", { selected: true, name: /^4\./ }).waitFor();
+    await page.keyboard.press("Home");
+    await steps.getByRole("option", { selected: true, name: /^1\./ }).waitFor();
+    await page.keyboard.type("con");
+    await steps.getByRole("option", { selected: true, name: /^2\. Constant/ }).waitFor();
+
+    await page.getByRole("button", { name: "Mappings" }).press("Enter");
+    await expectFocus(page.getByRole("button", { name: "Back to compiler" }));
+    const commands = page.getByRole("listbox", { name: "VM commands" });
+    await commands.press("End");
+    const last = commands.getByRole("option", { selected: true, name: "return Empty" });
+    await last.waitFor();
+    assert.ok(
+      await last.evaluate(
+        (option) =>
+          option.getBoundingClientRect().bottom <=
+          option.closest('[role="listbox"]')!.getBoundingClientRect().bottom,
+      ),
+    );
+    await page.keyboard.press("Home");
+    await commands.getByRole("option", { selected: true, name: "add Empty" }).waitFor();
+    await page.keyboard.type("pop");
+    await commands.getByRole("option", { selected: true, name: /^pop local/ }).waitFor();
+    await expectFocus(commands);
+  });
+
   it("returns focus after cancelling deletion and lets the keyboard leave the mapping editor", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).press("Enter");

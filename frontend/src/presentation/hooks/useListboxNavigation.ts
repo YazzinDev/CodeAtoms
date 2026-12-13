@@ -1,5 +1,7 @@
 import { useRef, type FocusEvent, type KeyboardEvent } from "react";
 
+const PREFIX_TIMEOUT_MS = 700;
+
 function scrollOptionIntoView(listbox: HTMLDivElement, optionIndex: number): void {
   const option = listbox.querySelectorAll<HTMLElement>('[role="option"]')[optionIndex];
   if (option === undefined) {
@@ -17,20 +19,23 @@ function scrollOptionIntoView(listbox: HTMLDivElement, optionIndex: number): voi
   }
 }
 
-/** Keeps listbox selection and focus aligned for pointer and arrow-key navigation. */
+/** Keeps the active option visible during pointer, keyboard and prefix navigation. */
 export function useListboxNavigation(
   selectedIndex: number,
-  optionCount: number,
+  labels: readonly string[],
   onSelectIndex: (selectedIndex: number) => void,
 ) {
   const listboxRef = useRef<HTMLDivElement>(null);
+  const search = useRef({ prefix: "", lastKeyTime: 0 });
 
   function selectWithPointer(targetIndex: number): void {
+    search.current.prefix = "";
     onSelectIndex(targetIndex);
     listboxRef.current?.focus({ preventScroll: true });
   }
 
   function handleListboxFocus(event: FocusEvent<HTMLDivElement>): void {
+    search.current.prefix = "";
     const listbox = event.currentTarget;
     // Reveal the current option on keyboard entry. Pointer selection already targets a visible row.
     if (listbox.matches(":focus-visible")) {
@@ -38,30 +43,68 @@ export function useListboxNavigation(
     }
   }
 
+  function findPrefix(key: string, time: number): number {
+    const previous = search.current;
+    const prefix = time - previous.lastKeyTime < PREFIX_TIMEOUT_MS ? previous.prefix : "";
+    const letter = key.toLowerCase();
+    // Repeating a letter cycles through matches. More letters refine the current match.
+    const refine = prefix !== "" && prefix !== letter;
+    const query = refine ? prefix + letter : letter;
+    search.current = { prefix: query, lastKeyTime: time };
+    const start = refine ? selectedIndex : selectedIndex + 1;
+    for (let offset = 0; offset < labels.length; offset++) {
+      const index = (start + offset) % labels.length;
+      if (labels[index].toLowerCase().startsWith(query)) {
+        return index;
+      }
+    }
+    return -1;
+  }
+
   function handleListboxKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
     // Modified shortcuts remain available to the browser.
-    if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+    if (
+      event.altKey ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.nativeEvent.isComposing ||
+      labels.length === 0
+    ) {
       return;
     }
+    if (event.key.length === 1 && event.key !== " ") {
+      const match = findPrefix(event.key, event.timeStamp);
+      if (match >= 0) {
+        event.preventDefault();
+        onSelectIndex(match);
+        scrollOptionIntoView(event.currentTarget, match);
+      }
+      return;
+    }
+    if (event.shiftKey) {
+      return;
+    }
+    search.current.prefix = "";
     // The selected option is already active, so Space must not scroll the list.
     if (event.key === " ") {
       event.preventDefault();
       return;
     }
-    const direction =
-      event.key === "ArrowDown" || event.key === "ArrowRight"
-        ? 1
-        : event.key === "ArrowUp" || event.key === "ArrowLeft"
-          ? -1
-          : 0;
-    // Only arrow keys change the selected option.
-    if (direction === 0 || optionCount === 0) {
+    const targets: Record<string, number> = {
+      Home: 0,
+      End: labels.length - 1,
+      ArrowDown: selectedIndex + 1,
+      ArrowRight: selectedIndex + 1,
+      ArrowUp: selectedIndex - 1,
+      ArrowLeft: selectedIndex - 1,
+    };
+    if (targets[event.key] === undefined) {
       return;
     }
 
     // Keep arrow navigation within the available options.
     event.preventDefault();
-    const targetIndex = Math.max(0, Math.min(optionCount - 1, selectedIndex + direction));
+    const targetIndex = Math.max(0, Math.min(labels.length - 1, targets[event.key]));
     onSelectIndex(targetIndex);
     scrollOptionIntoView(event.currentTarget, targetIndex);
   }
