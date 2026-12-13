@@ -379,6 +379,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       await loadCompilation(page, "optimization-control-flow");
       await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
       await page.getByRole("listbox", { name: "Optimization steps" }).waitFor();
+      await page.getByRole("region", { name: "Optimizations for Main.jack" }).waitFor();
       await checkAccessibility(page);
     });
   }

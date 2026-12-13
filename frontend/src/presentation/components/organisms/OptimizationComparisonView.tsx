@@ -44,7 +44,7 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
   }
 
   return (
-    <div
+    <section
       className="optimization-comparison"
       aria-label={`Optimizations for ${sourceFile}`}
       hidden={hidden}
@@ -64,6 +64,6 @@ export const OptimizationComparisonView = memo(function OptimizationComparisonVi
           hidden={hidden || optimizationStep !== selectedStep}
         />
       ))}
-    </div>
+    </section>
   );
 });
