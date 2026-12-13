@@ -197,7 +197,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
 
   const enterMarkedRow = useEffectEvent((origin?: RelatedFragments) => {
     const index =
-      markedRowIndex(origin ?? props.selectedRelatedFragments) ??
+      markedRowIndex(origin) ??
       (origin && projectedTreeRows.length ? Math.max(focusedRowIndex, 0) : null);
     if (index !== null) {
       focusTreeRow(index);
