@@ -23,31 +23,41 @@ function lineNumber(view: Locator, number: number) {
   return view.locator(".cm-lineNumbers").getByText(String(number), { exact: true });
 }
 
-/** Use the gutter to distinguish repeated instructions after scrolling or changing files. */
-async function clickLastCharacter(view: Locator, number: number, expectedLine: string) {
-  const gutter = await lineNumber(view, number).boundingBox();
-  assert.ok(gutter);
-  const y = gutter.y + gutter.height / 2;
-  const target = await view.evaluate((panel, lineCenter) => {
-    const line = Array.from(panel.querySelectorAll(".cm-line")).find((row) => {
+/** Measure the code and its number in the same frame, even when instructions repeat. */
+async function measureCodeLine(label: Locator) {
+  return label.evaluate((number) => {
+    const gutter = number.getBoundingClientRect();
+    const center = gutter.top + gutter.height / 2;
+    const lines = number.closest(".cm-scroller")?.querySelectorAll(".cm-line") ?? [];
+    const line = Array.from(lines).find((row) => {
       const bounds = row.getBoundingClientRect();
-      return bounds.top <= lineCenter && lineCenter < bounds.bottom;
+      return bounds.top <= center && center < bounds.bottom;
     });
     // A missing line must not turn the click into a click on neighboring code.
     if (!line?.textContent) {
-      throw new Error("Missing code beside the line number");
+      throw new Error("Missing code beside line " + number.textContent);
     }
+    const row = line.getBoundingClientRect();
     const range = document.createRange();
     range.selectNodeContents(line);
     const bounds = range.getBoundingClientRect();
-    // Move half a monospace character in from the right edge.
     return {
       text: line.textContent,
-      x: bounds.right - bounds.width / (2 * line.textContent.length),
+      textHeight: row.height,
+      textTop: row.top,
+      numberHeight: gutter.height,
+      numberTop: gutter.top,
+      // Move half a monospace character in from the right edge.
+      lastCharacterX: bounds.right - bounds.width / (2 * line.textContent.length),
+      centerY: center,
     };
-  }, y);
+  });
+}
+
+async function clickLastCharacter(view: Locator, number: number, expectedLine: string) {
+  const target = await measureCodeLine(lineNumber(view, number));
   expect(target.text).toBe(expectedLine);
-  await view.page().mouse.click(target.x, y);
+  await view.page().mouse.click(target.lastCharacterX, target.centerY);
 }
 
 async function expectSelectedLines(view: Locator, expected: number[]) {
@@ -305,5 +315,49 @@ describe("Explorer fragment navigation", { timeout: 60000 }, () => {
     expect(await sourceTab(page, "Sys.jack").getAttribute("aria-selected")).toBe("true");
     expect(await markers(viewer(page, "Jack"), "direct").count()).toBe(0);
     expect(await markers(viewer(page, "Jack"), "context").count()).toBe(0);
+  });
+
+  it("keeps binary line numbers aligned across a large scroll and the italic font swap", async () => {
+    const page = await openExplorer(2800);
+    await loadCompilation(page, "two-files");
+    const binary = viewer(page, "Binary");
+    await page.evaluate(() => document.fonts.ready);
+    const lineHeight = await binary
+      .locator(".cm-line")
+      .first()
+      .evaluate((line) => line.getBoundingClientRect().height);
+
+    // Helper's code first needs the italic face when it enters the rendered window.
+    let releaseFont!: () => void;
+    const fontGate = new Promise<void>((resolve) => {
+      releaseFont = resolve;
+    });
+    await page.route("**/*400-italic.woff2*", async (route) => {
+      await fontGate;
+      await route.continue();
+    });
+
+    // One wheel event brings line 126 into view without an intermediate scroll measurement.
+    await binary.hover();
+    await page.mouse.wheel(0, Math.round(112 * lineHeight));
+    const label = lineNumber(binary, 126);
+    let loading;
+    try {
+      await label.hover();
+      expect(await page.evaluate(() => document.fonts.status)).toBe("loading");
+      loading = await measureCodeLine(label);
+    } finally {
+      releaseFont();
+    }
+    await page.evaluate(() => document.fonts.ready);
+    const loaded = await measureCodeLine(label);
+
+    // Screenshot preparation can change editor attributes and hide a stale gutter height.
+    for (const line of [loaded, loading]) {
+      expect(line.text).toBe(binaryFive);
+      expect(line.textHeight).toBeCloseTo(lineHeight);
+      expect(line.numberHeight).toBeCloseTo(lineHeight);
+      expect(line.textTop).toBeCloseTo(line.numberTop);
+    }
   });
 });

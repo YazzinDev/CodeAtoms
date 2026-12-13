@@ -93,6 +93,11 @@
   outline-offset: -2px;
 }
 
+/* Align the inline box by its top edge so the fallback italic baseline cannot enlarge the row. */
+.representation-editor .cm-other-source-file {
+  vertical-align: top;
+}
+
 .representation-editor .cm-other-source-file,
 .representation-editor .cm-other-source-file * {
   color: var(--code-muted);
