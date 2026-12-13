@@ -70,13 +70,13 @@ export function CompilationWorkspace({
 
   function openMappings(): void {
     setShowMappings(true);
+    // Wait for the editor to mount and any diagnostics dialog to release focus.
+    requestAnimationFrame(() => mappingBackButtonRef.current?.focus());
   }
 
   function openMappingsFromDiagnostics(): void {
     project.dismissCompilationMessages();
     openMappings();
-    // Focus the editor after the modal releases the page.
-    requestAnimationFrame(() => mappingBackButtonRef.current?.focus());
   }
 
   function exportMappings(): void {

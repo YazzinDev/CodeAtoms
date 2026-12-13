@@ -267,6 +267,37 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
   });
 
+  it("closes the compact header and keeps the selected VM command visible", async () => {
+    const page = await openExplorer(320);
+    await page.setViewportSize({ width: 320, height: 568 });
+    const menu = page.getByRole("button", { name: "Header menu" });
+    await tabTo(menu);
+    await page.keyboard.press("Enter");
+    const mappings = page.getByRole("button", { name: "Mappings" });
+    await mappings.press("Enter");
+
+    await expectFocus(page.getByRole("button", { name: "Back to compiler" }));
+    assert.equal(await menu.getAttribute("aria-expanded"), "false");
+    for (const name of ["Import mappings", "Export mappings", "Delete mappings"]) {
+      await tabTo(page.getByRole("button", { name }));
+    }
+    const commands = page.getByRole("listbox", { name: "VM commands" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("ArrowDown");
+    const selected = commands.getByRole("option", { name: "sub Empty", selected: true });
+    await selected.waitFor();
+    assert.equal(await commands.evaluate((list) => list.matches(":focus-visible")), true);
+    assert.equal(
+      await selected.evaluate((option) => {
+        const bounds = option.getBoundingClientRect();
+        return [bounds.top + 1, bounds.bottom - 1].every((y) =>
+          option.contains(document.elementFromPoint(bounds.left + bounds.width / 2, y)),
+        );
+      }),
+      true,
+    );
+  });
+
   it("reaches the source, expands a selection and clears it from the tree", async () => {
     const page = await openExplorer();
     for (const name of [

@@ -156,6 +156,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         />
       )}
       <ExplorerHeader
+        isMappingEditorOpen={Boolean(props.mappingWorkbench)}
         fileActions={props.fileActions}
         compilationStatus={props.compilationStatus}
         isBusy={Boolean(props.loadingMessage)}
