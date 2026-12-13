@@ -50,14 +50,16 @@ export function useListboxNavigation(
     // Repeating a letter cycles through matches. More letters refine the current match.
     const refine = prefix !== "" && prefix !== letter;
     const query = refine ? prefix + letter : letter;
-    search.current = { prefix: query, lastKeyTime: time };
     const start = refine ? selectedIndex : selectedIndex + 1;
     for (let offset = 0; offset < labels.length; offset++) {
       const index = (start + offset) % labels.length;
       if (labels[index].toLowerCase().startsWith(query)) {
+        search.current = { prefix: query, lastKeyTime: time };
         return index;
       }
     }
+    // A miss must not block the next search until the timeout expires.
+    search.current.prefix = "";
     return -1;
   }
 
@@ -72,10 +74,13 @@ export function useListboxNavigation(
     ) {
       return;
     }
-    if (event.key.length === 1 && event.key !== " ") {
+    if (event.key.length === 1) {
       const match = findPrefix(event.key, event.timeStamp);
-      if (match >= 0) {
+      // Space can extend a command like "push local" without scrolling the list.
+      if (match >= 0 || event.key === " ") {
         event.preventDefault();
+      }
+      if (match >= 0) {
         onSelectIndex(match);
         scrollOptionIntoView(event.currentTarget, match);
       }
@@ -85,11 +90,6 @@ export function useListboxNavigation(
       return;
     }
     search.current.prefix = "";
-    // The selected option is already active, so Space must not scroll the list.
-    if (event.key === " ") {
-      event.preventDefault();
-      return;
-    }
     const targets: Record<string, number> = {
       Home: 0,
       End: labels.length - 1,

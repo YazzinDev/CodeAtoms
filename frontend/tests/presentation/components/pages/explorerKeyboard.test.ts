@@ -600,6 +600,29 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await expectFocus(commands);
   });
 
+  it("matches multiword prefixes after clicking a list option and recovers from a miss", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "optimization-control-flow");
+    await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
+    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    await steps.getByRole("option").first().click();
+    await page.keyboard.type("constant p");
+    assert.match(
+      await steps.getByRole("option", { selected: true }).innerText(),
+      /^2\. Constant Propagation/,
+    );
+
+    await page.getByRole("button", { name: "Mappings" }).click();
+    const commands = page.getByRole("listbox", { name: "VM commands" });
+    await commands.getByRole("option", { name: "add Empty" }).click();
+    await page.keyboard.type("push local");
+    const selected = commands.getByRole("option", { selected: true });
+    assert.match(await selected.innerText(), /^push local/);
+    await page.keyboard.press("Home");
+    await page.keyboard.type("xsub");
+    assert.match(await selected.innerText(), /^sub/);
+  });
+
   it("returns focus after cancelling deletion and lets the keyboard leave the mapping editor", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).press("Enter");
