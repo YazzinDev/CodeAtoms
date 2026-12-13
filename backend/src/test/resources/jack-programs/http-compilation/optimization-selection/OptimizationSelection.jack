@@ -1,4 +1,4 @@
-class Example {
+class OptimizationSelection {
     function int value() {
         var int x;
         let x = 2 + 3;

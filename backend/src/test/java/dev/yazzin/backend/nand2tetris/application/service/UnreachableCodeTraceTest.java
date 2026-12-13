@@ -1,26 +1,21 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
-import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.shared.domain.model.trace.fragment.Fragment;
-import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.shared.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;
+import dev.yazzin.backend.shared.domain.model.trace.representation.content.TreeNode;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
-import java.util.stream.Collectors;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,18 +24,13 @@ class UnreachableCodeTraceTest {
     @Test
     @DisplayName("Folding, retained branch and removed loop produce consecutive complete trace states")
     void tracesFoldedConditionAndControlFlowChanges() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         SourceDocument source =
-                JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "TraceExample.jack");
+                JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "UnreachableBranches.jack");
 
         // Act
         CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(
-                        List.of(source),
-                        EnumSet.allOf(OptimizationRule.class),
-                        new ClasspathVmHackMappingSource().loadMappings());
+                .compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
         CompilationTrace trace = outcome.trace();
         List<Representation> astStates = trace.representations().stream()
                 .filter(representation -> "AST".equals(representation.displayName())
@@ -62,29 +52,42 @@ class UnreachableCodeTraceTest {
                 .contains("let x = 7;", "let x = (x + 1);", "while (false)")
                 .doesNotContain("if (", "let x = 9;");
         assertThat(((TextContent) jackStates.getLast().content()).text()).doesNotContain("while (");
-        assertThat(optimizations.get(2).sources())
-                .containsExactly(fragmentId(astStates.get(2), AstFragmentType.IF_STATEMENT_NODE));
-        assertThat(optimizations.get(2).targets())
-                .hasSize(2)
-                .allMatch(id -> fragmentIds(astStates.get(3), AstFragmentType.LET_STATEMENT_NODE)
-                        .contains(id));
+
+        // The third change promotes both statements in their original order.
+        AstStepAssertions branch = new AstStepAssertions(trace, 2);
+        TreeNode conditional = branch.before("Function UnreachableBranches.value", "Statements", "If");
+        List<TreeNode> thenStatements = conditional.children().get(1).children();
+        TreeNode discarded = conditional.children().getLast().children().getFirst();
+        List<TreeNode> promoted =
+                branch.after("Function UnreachableBranches.value", "Statements").children();
+        assertThat(thenStatements).extracting(TreeNode::label).containsExactly("Let", "Let");
+        assertThat(promoted).extracting(TreeNode::label).containsExactly("Let", "Let", "While", "Return");
+        branch.assertChange(
+                OptimizationRule.UNREACHABLE_CODE_ELIMINATION, conditional, promoted.get(0), promoted.get(1));
+        branch.assertChangeTypes(
+                AstFragmentType.IF_STATEMENT_NODE,
+                AstFragmentType.LET_STATEMENT_NODE,
+                AstFragmentType.LET_STATEMENT_NODE);
+        branch.assertRetained(thenStatements.get(0), promoted.get(0));
+        branch.assertRetained(thenStatements.get(1), promoted.get(1));
+        branch.assertNotRetained(discarded);
         assertThat(trace.optimizationSteps().get(2).changeRelationId())
                 .isEqualTo(optimizations.get(2).id());
         assertThat(trace.optimizationSteps().get(2).beforeRepresentationIds().get(1))
                 .isEqualTo(astStates.get(2).id());
         assertThat(trace.optimizationSteps().get(2).afterRepresentationIds().get(1))
                 .isEqualTo(astStates.get(3).id());
-        assertThat(optimizations.get(3).sources())
-                .containsExactly(fragmentId(astStates.get(3), AstFragmentType.WHILE_STATEMENT_NODE));
-        assertThat(optimizations.get(3).targets()).isEmpty();
-        for (FragmentId retainedTarget : optimizations.get(2).targets()) {
-            assertThat(trace.relations()).anySatisfy(relation -> {
-                assertThat(relation.type()).isEqualTo(RelationType.MAPS_TO);
-                assertThat(relation.targets()).contains(retainedTarget);
-                assertThat(relation.sources())
-                        .allMatch(fragmentIds(astStates.get(2), AstFragmentType.LET_STATEMENT_NODE)::contains);
-            });
-        }
+
+        // The following step removes the loop without transferring its body to either retained assignment.
+        AstStepAssertions loop = new AstStepAssertions(trace, 3);
+        TreeNode removedLoop = loop.before("Function UnreachableBranches.value", "Statements", "While");
+        loop.assertChange(OptimizationRule.UNREACHABLE_CODE_ELIMINATION, removedLoop);
+        loop.assertChangeTypes(AstFragmentType.WHILE_STATEMENT_NODE);
+        loop.assertNotRetained(removedLoop.children().getLast().children().getFirst());
+        loop.assertRetained("Function UnreachableBranches.value", "Statements", "Return");
+        assertThat(trace.optimizationSteps().get(3).changeRelationId())
+                .isEqualTo(optimizations.get(3).id());
+
         Representation vm = trace.representations().stream()
                 .filter(representation -> "VM".equals(representation.displayName())
                         && representation.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
@@ -92,22 +95,5 @@ class UnreachableCodeTraceTest {
                 .orElseThrow();
 
         assertThat(((TextContent) vm.content()).text()).doesNotContain("IF_TRUE", "WHILE_TEST");
-    }
-
-    /** Selects the only fragment of a type when the scenario contains one matching statement. */
-    private FragmentId fragmentId(Representation representation, AstFragmentType type) {
-        return representation.fragments().stream()
-                .filter(fragment -> fragment.type() == type)
-                .findFirst()
-                .orElseThrow()
-                .id();
-    }
-
-    /** Keeps only statement IDs from one AST state for checking cross-state mappings. */
-    private Set<FragmentId> fragmentIds(Representation representation, AstFragmentType type) {
-        return representation.fragments().stream()
-                .filter(fragment -> fragment.type() == type)
-                .map(Fragment::id)
-                .collect(Collectors.toSet());
     }
 }

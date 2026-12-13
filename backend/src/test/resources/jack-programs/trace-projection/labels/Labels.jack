@@ -1,0 +1,8 @@
+class Labels {
+    function int choose(int value) {
+        if (value) {
+            return 1;
+        }
+        return 2;
+    }
+}

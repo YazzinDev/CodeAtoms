@@ -65,7 +65,7 @@ class CompilationRuntimeTest {
 
         // Arrange
         List<SourceDocument> sources =
-                JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
+                JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "RecursiveSum.jack");
 
         // Act
         CompilationOutcome compilation =
@@ -86,7 +86,7 @@ class CompilationRuntimeTest {
 
         // Arrange
         List<SourceDocument> sources =
-                JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "Helper.jack");
+                JackSourceTestFactory.loadProgramSources("cpu-runtime/full-program", "Main.jack", "RecursiveSum.jack");
 
         // Act
         CompilationOutcome compilation =
@@ -107,7 +107,7 @@ class CompilationRuntimeTest {
         // Arrange
         String characterOutputSource = readLfText("/bundled-os/character-output/Main.jack");
         List<SourceDocument> sources = List.of(new SourceDocument("Main.jack", characterOutputSource));
-        List<Integer> expectedScreenWords = expectedRamValues("/bundled-os/character-output/screen.expected.txt");
+        List<Integer> expectedScreenWords = expectedRamValues("/bundled-os/character-output/font-glyphs.expected.txt");
         List<Integer> expectedRamWords = new ArrayList<>(List.of(1, 42));
         expectedRamWords.addAll(expectedScreenWords);
         expectedRamWords.add(-256);

@@ -1,4 +1,4 @@
-class Example {
+class RepeatedExpressions {
     function int first() { return 0 / 0; }
     function int second() { return 0 / 0; }
 }

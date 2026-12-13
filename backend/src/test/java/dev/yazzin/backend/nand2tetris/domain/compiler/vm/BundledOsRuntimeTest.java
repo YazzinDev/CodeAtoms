@@ -70,7 +70,7 @@ class BundledOsRuntimeTest {
             Files.writeString(directory.resolve(programModule.module().moduleName() + ".vm"), programModule.text());
         }
         List<Integer> expectedRamWords =
-                new ArrayList<>(expectedRamValues("/bundled-os/invalid-allocation/screen.expected.txt"));
+                new ArrayList<>(expectedRamValues("/bundled-os/invalid-allocation/allocation-error.expected.txt"));
         expectedRamWords.add(0);
         List<Integer> observedRamAddresses = new ArrayList<>();
         for (int pixelRow = 0; pixelRow < 11; pixelRow++) {
@@ -136,7 +136,7 @@ class BundledOsRuntimeTest {
         // Arrange
         VmProgram program = compileProgramWithBundledOs("character-output/Main");
         List<Integer> expectedScreenWords =
-                new ArrayList<>(expectedRamValues("/bundled-os/character-output/screen.expected.txt"));
+                new ArrayList<>(expectedRamValues("/bundled-os/character-output/font-glyphs.expected.txt"));
         expectedScreenWords.add(-256);
         List<Integer> observedScreenAddresses = IntStream.range(16384, 16384 + expectedScreenWords.size())
                 .boxed()

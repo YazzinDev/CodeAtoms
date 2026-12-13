@@ -1,4 +1,4 @@
-class Example {
+class LocalConstant {
     function int value() {
         var int x;
         let x = 5;

@@ -131,7 +131,8 @@ class ConstantPropagationTest {
     @DisplayName("Call and array results remain unknown while later constants are propagated")
     void keepsCallsAndMemoryValuesUnknown() {
         // Arrange
-        ClassNode checkedClass = checkedClass("let x = Example.value(); let y = data[0]; let x = 6; return x + y;");
+        ClassNode checkedClass =
+                checkedClass("let x = PropagationTemplate.value(); let y = data[0]; let x = 6; return x + y;");
 
         // Act
         Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
@@ -140,7 +141,8 @@ class ConstantPropagationTest {
 
         // Assert
         assertThat(step).isPresent();
-        assertThat(optimizedText).contains("let x = Example.value();", "let y = data[0];", "return (6 + y);");
+        assertThat(optimizedText)
+                .contains("let x = PropagationTemplate.value();", "let y = data[0];", "return (6 + y);");
     }
 
     @Test
@@ -168,7 +170,7 @@ class ConstantPropagationTest {
     @DisplayName("A zero divisor and a call-derived assignment do not become constants")
     void leavesUnsupportedValuesUnknown() {
         // Arrange
-        ClassNode checkedClass = checkedClass("let x = 1 / 0; let y = Example.value(); return x + y;");
+        ClassNode checkedClass = checkedClass("let x = 1 / 0; let y = PropagationTemplate.value(); return x + y;");
 
         // Act
         Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
@@ -179,10 +181,11 @@ class ConstantPropagationTest {
 
     /** Compiles source through semantic analysis to share declaration symbols with reads. */
     private ClassNode checkedClass(String statements) {
-        String sourceCode = JackSourceTestFactory.optimizationProgram("constant-propagation", "Example.jack")
+        String sourceCode = JackSourceTestFactory.optimizationProgram(
+                        "constant-propagation", "PropagationTemplate.jack")
                 .sourceCode()
                 .replace("return 0; // TEST_STATEMENTS", statements);
-        SourceDocument source = new SourceDocument("Example.jack", sourceCode);
+        SourceDocument source = new SourceDocument("PropagationTemplate.jack", sourceCode);
         JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
                 CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);
         return result.classes().getFirst();

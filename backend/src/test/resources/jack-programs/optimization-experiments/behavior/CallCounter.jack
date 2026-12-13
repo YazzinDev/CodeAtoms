@@ -1,4 +1,4 @@
-class Counter {
+class CallCounter {
     static int count;
 
     function int next() {
@@ -10,8 +10,8 @@ class Counter {
         var int value;
 
         let count = 0;
-        let value = Counter.next();
-        let value = Counter.next();
+        let value = CallCounter.next();
+        let value = CallCounter.next();
 
         return value;
     }

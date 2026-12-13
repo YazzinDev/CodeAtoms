@@ -1,0 +1,23 @@
+class UPPER {
+    static int TOTAL;
+    field int VALUE;
+
+    constructor UPPER NEW() {
+        return this;
+    }
+
+    method boolean RUN(int ARG) {
+        var int LOCAL;
+
+        let LOCAL = ARG + 1;
+        if (true) {
+            let VALUE = LOCAL;
+        }
+        do Output.printString("LOCAL METHOD");
+        return ARG < 5;
+    }
+
+    function void MAIN() {
+        return;
+    }
+}

@@ -3,9 +3,9 @@ class Main {
 
     function void main() {
         let saved = 9;
-        do Memory.poke(8000, Helper.value());
+        do Memory.poke(8000, RecursiveSum.value());
         do Memory.poke(8001, saved);
-        do Memory.poke(8002, Helper.sum(4));
+        do Memory.poke(8002, RecursiveSum.sum(4));
         return;
     }
 }

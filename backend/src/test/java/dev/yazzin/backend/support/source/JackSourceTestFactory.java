@@ -43,6 +43,18 @@ public final class JackSourceTestFactory {
                 .toList();
     }
 
+    /** Preserves the LF offsets used by the projection and navigation fixtures. */
+    public static SourceDocument projection(String scenario, String file) {
+        String text = CompilerTextFixtures.readLfText("/jack-programs/trace-projection/" + scenario + "/" + file);
+        return new SourceDocument(file, text);
+    }
+
+    /** Exercises nested expression ranges with CRLF on every checkout. */
+    public static SourceDocument nestedExpressions() {
+        SourceDocument source = projection("nested-expressions", "NestedExpressions.jack");
+        return new SourceDocument(source.sourceFileName(), source.sourceCode().replace("\n", "\r\n"));
+    }
+
     /** Loads unchanged official program files so AST and VM tests use the same pinned sources. */
     public static List<SourceDocument> officialProgram(String program, String... sourceFileNames) {
         return Arrays.stream(sourceFileNames)

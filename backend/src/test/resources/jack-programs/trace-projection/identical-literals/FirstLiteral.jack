@@ -1,0 +1,5 @@
+class FirstLiteral {
+    function int value() {
+        return 7;
+    }
+}

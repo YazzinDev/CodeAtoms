@@ -19,6 +19,7 @@ import dev.yazzin.backend.shared.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.shared.domain.model.trace.representation.*;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.*;
+import dev.yazzin.backend.shared.domain.service.trace.CompilationTraceValidationService;
 import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
@@ -40,6 +41,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 class CompilationTraceProjectionTest {
     private static final String REPEATED_OPERANDS_FILE = "RepeatedOperands.jack";
 
+    private final ClasspathVmHackMappingSource mappingsSource = new ClasspathVmHackMappingSource();
     private final CompilationService service = TraceProjectionTestFactory.service();
 
     @Test
@@ -48,8 +50,8 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source =
-                new SourceDocument("Main.jack", "/*\uD801\uDC00*/ class Main { function int value() { return 7; } }");
+        SourceDocument source = JackSourceTestFactory.projection("source-offset", "UnicodeOffset.jack");
+        assertThat(source.sourceCode()).startsWith("/*\uD801\uDC00*/");
 
         // Act
         CompilationTrace trace = successfulTrace(compile(List.of(source)));
@@ -69,21 +71,7 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument("UPPER.jack", """
-                class UPPER {
-                    static int TOTAL;
-                    field int VALUE;
-                    constructor UPPER NEW() { return this; }
-                    method boolean RUN(int ARG) {
-                        var int LOCAL;
-                        let LOCAL = ARG + 1;
-                        if (true) { let VALUE = LOCAL; }
-                        do Output.printString("LOCAL METHOD");
-                        return ARG < 5;
-                    }
-                    function void MAIN() { return; }
-                }
-                """);
+        SourceDocument source = JackSourceTestFactory.projection("ast-labels", "UPPER.jack");
 
         // Act
         CompilationTrace trace = successfulTrace(compile(List.of(source)));
@@ -128,8 +116,7 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source =
-                new SourceDocument("Renamed.jack", "class Example { function int value() { return 0 / 0; } }");
+        SourceDocument source = JackSourceTestFactory.projection("unchanged-ast", "DivisionByZero.jack");
 
         // Act
         CompilationOutcome outcome = compile(List.of(source));
@@ -166,9 +153,7 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument(
-                "Example.jack",
-                "class Example { method void run(boolean active) { if (active) {} do run((1 + 1) = 2); return; } }");
+        SourceDocument source = JackSourceTestFactory.projection("written-nodes", "EmptyBranch.jack");
 
         // Act
         CompilationOutcome outcome = compile(List.of(source));
@@ -196,6 +181,27 @@ class CompilationTraceProjectionTest {
                 .filteredOn(fragment -> fragment.type() == JackFragmentType.KEYWORD_CONSTANT)
                 .hasSize(1);
         assertThat(((TextContent) optimizedJack.content()).text()).contains("do run(true);");
+
+        // The empty branch and implicit receiver have no written counterpart in this state.
+        TreeNode method =
+                ((TreeContent) optimizedAst.content()).root().children().getFirst();
+        TreeNode body = method.children().getLast();
+        TreeNode emptyBranch = body.children().getFirst().children().get(1);
+        TreeNode call = body.children().get(1).children().getFirst();
+        TreeNode receiver = call.children().getFirst();
+        assertThat(emptyBranch.children()).isEmpty();
+        assertThat(receiver.label()).isEqualTo("Keyword This");
+
+        // Check both directions against every text fragment of the final state.
+        Set<FragmentId> unwritten = Set.of(emptyBranch.fragmentId(), receiver.fragmentId());
+        Set<FragmentId> written =
+                optimizedJack.fragments().stream().map(Fragment::id).collect(Collectors.toSet());
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.type() == RelationType.MAPS_TO)
+                .noneMatch(relation -> (!Collections.disjoint(relation.sources(), unwritten)
+                                && !Collections.disjoint(relation.targets(), written))
+                        || (!Collections.disjoint(relation.sources(), written)
+                                && !Collections.disjoint(relation.targets(), unwritten)));
     }
 
     @Test
@@ -204,8 +210,8 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        String code = "class Main {\r\n function int compute() { return 0 / 0 - 1; }\r\n}";
-        SourceDocument source = new SourceDocument("Renamed.jack", code);
+        SourceDocument source = JackSourceTestFactory.nestedExpressions();
+        assertThat(source.sourceCode()).contains("\r\n");
 
         // Act
         CompilationOutcome outcome = compile(List.of(source));
@@ -221,8 +227,8 @@ class CompilationTraceProjectionTest {
                 .orElseThrow();
         assertThat(trace.representations().subList(0, 3))
                 .extracting(Representation::sources)
-                .containsOnly(List.of("Renamed.jack"));
-        assertThat(((TextContent) jack.content()).text()).isEqualTo(code);
+                .containsOnly(List.of("NestedExpressions.jack"));
+        assertThat(((TextContent) jack.content()).text()).isEqualTo(source.sourceCode());
         assertThat(((TextContent) vm.content()).text())
                 .isEqualTo(
                         "function Main.compute 0\npush constant 0\npush constant 0\ncall Math.divide 2\npush constant 1\nsub\nreturn");
@@ -255,12 +261,12 @@ class CompilationTraceProjectionTest {
 
         // Arrange
         List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
-                "fragment-selection/repeated-operands", REPEATED_OPERANDS_FILE, "Main.jack");
+                "trace-projection/repeated-operands", REPEATED_OPERANDS_FILE, "Main.jack");
+
         Set<OptimizationRule> noOptimizations = Set.of();
 
         // Act
-        CompilationOutcome outcome =
-                service.compile(sources, noOptimizations, new ClasspathVmHackMappingSource().loadMappings());
+        CompilationOutcome outcome = service.compile(sources, noOptimizations, mappingsSource.loadMappings());
 
         // Assert
         CompilationTrace trace = successfulTrace(outcome);
@@ -283,6 +289,50 @@ class CompilationTraceProjectionTest {
         assertOnlyMapping(trace, jackOperands.getLast(), rightAstOperand);
         assertOnlyMapping(trace, leftAstOperand, vmPushes.getFirst());
         assertOnlyMapping(trace, rightAstOperand, vmPushes.getLast());
+    }
+
+    @Test
+    @DisplayName("An array write covers its address and store but excludes the assigned value")
+    void separatesArrayTargetRanges() {
+        // Arrange
+        SourceDocument source = JackSourceTestFactory.projection("array-target", "ArrayElementWrite.jack");
+
+        // Act
+        CompilationTrace trace = successfulTrace(service.compile(List.of(source), Set.of(), List.of()));
+
+        // Assert
+        Representation jack = view(trace, "Jack", "ArrayElementWrite.jack");
+        Representation ast = view(trace, "AST", "ArrayElementWrite.jack");
+        Representation vm = view(trace, "VM", "ArrayElementWrite.jack");
+        FragmentId target = findSource(jack, JackFragmentType.ASSIGNMENT_TARGET, "a[i]");
+        TreeNode function = ((TreeContent) ast.content()).root().children().getFirst();
+        TreeNode assignment = function.children().getLast().children().getFirst();
+        TreeNode arrayTarget = assignment.children().getFirst();
+        TreeNode value = assignment.children().getLast();
+        assertThat(arrayTarget.label()).isEqualTo("Target a");
+        assertThat(value.label()).isEqualTo("Integer 5");
+        assertOnlyMapping(trace, target, arrayTarget.fragmentId());
+
+        // Both inclusive ranges are determined from the VM text, independently of the mapping.
+        TextContent vmText = (TextContent) vm.content();
+        String address = "push argument 0\npush argument 1\nadd";
+        String store = "pop temp 0\npop pointer 1\npush temp 0\npop that 0";
+        assertThat(vmText.text()).contains(address + "\npush constant 5\n" + store);
+        int start = vmText.text().indexOf(address);
+        int storeStart = vmText.text().indexOf(store);
+        List<TextRange> expectedRanges = List.of(
+                new TextRange(start, start + address.length() - 1),
+                new TextRange(storeStart, storeStart + store.length() - 1));
+        assertThat(vmText.fragmentTextMappings())
+                .filteredOn(mapping -> mapping.ranges().equals(expectedRanges))
+                .singleElement()
+                .satisfies(mapping -> {
+                    assertThat(vm.fragments())
+                            .contains(new Fragment(mapping.fragmentId(), VmFragmentType.VM_INSTRUCTION_BLOCK));
+                    assertOnlyMapping(trace, arrayTarget.fragmentId(), mapping.fragmentId());
+                });
+        FragmentId push = fragmentAt(vmText, vmText.text().indexOf("push constant 5"), "push constant 5");
+        assertOnlyMapping(trace, value.fragmentId(), push);
     }
 
     @Test
@@ -365,7 +415,7 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument("Storage.jack", "class Storage { field int x, y; }");
+        SourceDocument source = JackSourceTestFactory.projection("empty-class", "Storage.jack");
 
         // Act
         CompilationOutcome outcome = compile(List.of(source));
@@ -420,8 +470,8 @@ class CompilationTraceProjectionTest {
         List<SourceDocument> sources = JackSourceTestFactory.officialProgram(program, fileNames.split(" "));
 
         // Act
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success) service.compile(
-                sources, EnumSet.allOf(OptimizationRule.class), new ClasspathVmHackMappingSource().loadMappings());
+        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
+                service.compile(sources, EnumSet.allOf(OptimizationRule.class), mappingsSource.loadMappings());
 
         // Assert
         assertThat(outcome.warnings())
@@ -438,15 +488,8 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument("Example.jack", "class Example { function void run() { return; } }");
-        List<String> returnInstructions = new ArrayList<>(Collections.nCopies(32767, "@0"));
-        returnInstructions.add("(END)");
-        List<VmHackMapping> replacements = List.of(
-                new VmHackMapping("function {name} {count}", List.of("({name})")),
-                new VmHackMapping("push constant {value}", List.of("@{value}")),
-                new VmHackMapping("return", returnInstructions));
-
-        List<VmHackMapping> customMappings = mappingsWithVariants(replacements);
+        SourceDocument source = JackSourceTestFactory.projection("rom-limit", "RomBoundary.jack");
+        List<VmHackMapping> customMappings = mappingsSource.withLabelBeyondRom();
 
         // Act
         CompilationOutcome.Success outcome =
@@ -522,46 +565,134 @@ class CompilationTraceProjectionTest {
     }
 
     @Test
-    @DisplayName("Supplied mapping lengths determine Hack block ranges and keep VM provenance")
+    @DisplayName("A Jack literal maps through its VM and Hack block to the exact word and address bits")
     void projectsSuppliedMappingRanges() {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source =
-                new SourceDocument("Helper.jack", "class Helper { function int value() { return 7; } }");
-        VmHackMapping replacement = new VmHackMapping(
-                "push constant {number}", List.of("@{number}", "D=A", "@SP", "M=M+1", "A=M-1", "M=D"));
+        SourceDocument source = JackSourceTestFactory.projection("literal", "LiteralReturn.jack");
+        List<VmHackMapping> mappings = mappingsSource.withLiteralExpansion();
 
         // Act
-        List<VmHackMapping> customMappings = mappingsWithVariants(List.of(replacement));
-        CompilationOutcome.Success outcome = (CompilationOutcome.Success)
-                service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), customMappings);
-        CompilationTrace trace = outcome.trace();
+        CompilationTrace trace =
+                successfulTrace(service.compile(List.of(source), EnumSet.allOf(OptimizationRule.class), mappings));
 
         // Assert
-        Representation vm = trace.representations().stream()
-                .filter(rep -> "VM".equals(rep.displayName())
-                        && rep.sources().stream().anyMatch(sourceName -> sourceName.endsWith(".jack")))
-                .findFirst()
-                .orElseThrow();
-        Representation hack = trace.representations().stream()
-                .filter(rep -> "Hack".equals(rep.displayName()))
-                .findFirst()
-                .orElseThrow();
-        FragmentId push = vm.fragments().stream()
-                .filter(fragment -> fragment.type() == VmFragmentType.MEMORY_ACCESS_INSTRUCTION)
-                .map(Fragment::id)
-                .filter(id -> selectedText(vm, id).equals("push constant 7"))
-                .findFirst()
-                .orElseThrow();
-        FragmentId block = mappedTarget(trace, push, hack, HackFragmentType.HACK_INSTRUCTION_BLOCK);
-        assertThat(selectedText(hack, block)).isEqualTo("@7\nD=A\n@SP\nM=M+1\nA=M-1\nM=D");
-        assertThat(hack.sources()).contains("Helper.jack");
+        assertLiteralProvenance(trace, "LiteralReturn");
+    }
 
-        assertThat(trace.relations().stream()
-                        .filter(relation -> relation.type() == RelationType.CONTAINS)
-                        .filter(relation -> relation.sources().contains(block)))
-                .hasSize(6);
+    @ParameterizedTest
+    @ValueSource(booleans = {false, true})
+    @DisplayName("Equal literals in two files keep their own VM, Hack and binary fragments in either file order")
+    void separatesIdenticalLiteralsAcrossFiles(boolean reversed) {
+        assumeLocalMappingsAvailable();
+
+        // Arrange
+        List<SourceDocument> original = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/identical-literals", "FirstLiteral.jack", "SecondLiteral.jack");
+        List<SourceDocument> sources = reversed ? original.reversed() : original;
+        List<VmHackMapping> mappings = mappingsSource.withLiteralExpansion();
+
+        // Act
+        CompilationTrace trace = successfulTrace(service.compile(sources, Set.of(), mappings));
+
+        // Assert
+        new CompilationTraceValidationService().validate(trace);
+        assertLiteralProvenance(trace, "FirstLiteral");
+        assertLiteralProvenance(trace, "SecondLiteral");
+    }
+
+    /** Checks each immediate pair against the named function's text and AST, independently of graph reachability. */
+    private void assertLiteralProvenance(CompilationTrace trace, String className) {
+        String file = className + ".jack";
+        Representation jack = view(trace, "Jack", file);
+        Representation ast = view(trace, "AST", file);
+        Representation vm = view(trace, "VM", file);
+        Representation hack = view(trace, "Hack", file);
+        Representation binary = view(trace, "Binary", file);
+
+        // File-local occurrences of the literal and the corresponding push.
+        assertThat(((TextContent) jack.content()).text()).startsWith("class " + className + " ");
+        TreeContent tree = (TreeContent) ast.content();
+        assertThat(tree.root().label()).isEqualTo("Class " + className);
+        TreeNode literal = returnedExpression(tree);
+        assertThat(literal.label()).isEqualTo("Integer 7");
+        assertThat(ast.fragments()).contains(new Fragment(literal.fragmentId(), AstFragmentType.INTEGER_CONSTANT_NODE));
+        FragmentId source = findSource(jack, JackFragmentType.INTEGER_CONSTANT, "7");
+        TextContent vmText = (TextContent) vm.content();
+        assertThat(vmText.text()).startsWith("function " + className + ".value 0\npush constant 7\n");
+        FragmentId push = fragmentAt(vmText, vmText.text().indexOf("push constant 7"), "push constant 7");
+        assertOnlyMapping(trace, source, literal.fragmentId());
+        assertThat(vm.fragments()).contains(new Fragment(push, VmFragmentType.MEMORY_ACCESS_INSTRUCTION));
+        assertOnlyMapping(trace, literal.fragmentId(), push);
+
+        // Locate the expansion after this function's label in the shared assembly.
+        TextContent assembly = (TextContent) hack.content();
+        String expansion = "@7\nD=A\n@SP\nM=M+1\nA=M-1\nM=D";
+        int functionStart = assembly.text().indexOf("(" + className + ".value)");
+        assertThat(functionStart).isNotNegative();
+        int start = assembly.text().indexOf(expansion, functionStart);
+        assertThat(start).isGreaterThan(functionStart);
+        FragmentId block = fragmentAt(assembly, start, expansion);
+        assertThat(hack.fragments()).contains(new Fragment(block, HackFragmentType.HACK_INSTRUCTION_BLOCK));
+        assertOnlyMapping(trace, push, block);
+        assertPushInstructions(trace, assembly, block, start, expansion);
+
+        assertAddressWord(trace, hack, binary, start);
+    }
+
+    /** Counts instructions before @7 to locate the expected word without using Hack-to-binary relations. */
+    private void assertAddressWord(CompilationTrace trace, Representation hack, Representation binary, int start) {
+        TextContent assembly = (TextContent) hack.content();
+        long precedingWords = assembly.text()
+                .substring(0, start)
+                .lines()
+                .filter(line -> !line.startsWith("("))
+                .count();
+        int wordStart = Math.toIntExact(17 * precedingWords); // 16 bits and one newline per preceding word
+        TextContent machineCode = (TextContent) binary.content();
+        FragmentId word = fragmentAt(machineCode, wordStart, "0000000000000111");
+        FragmentId addressBits = fragmentAt(machineCode, wordStart + 1, "000000000000111");
+        FragmentId instruction = fragmentAt(assembly, start, "@7");
+        FragmentId address = fragmentAt(assembly, start + 1, "7");
+        assertThat(hack.fragments())
+                .contains(
+                        new Fragment(instruction, HackFragmentType.A_INSTRUCTION),
+                        new Fragment(address, HackFragmentType.HACK_ADDRESS_VALUE));
+        assertThat(binary.fragments())
+                .contains(
+                        new Fragment(word, BinaryFragmentType.BINARY_INSTRUCTION),
+                        new Fragment(addressBits, BinaryFragmentType.BINARY_ADDRESS_VALUE));
+        assertContains(trace, instruction, address);
+        assertContains(trace, word, addressBits);
+        assertOnlyMapping(trace, instruction, word);
+        assertOnlyMapping(trace, address, addressBits);
+    }
+
+    /** Checks every instruction in the constant push block. */
+    private void assertPushInstructions(
+            CompilationTrace trace, TextContent assembly, FragmentId block, int start, String expansion) {
+        List<Set<FragmentId>> expected = new ArrayList<>();
+        int offset = start;
+        for (String line : expansion.lines().toList()) {
+            expected.add(Set.of(fragmentAt(assembly, offset, line)));
+            offset += line.length() + 1;
+        }
+        assertThat(trace.relations())
+                .filteredOn(relation -> relation.type() == RelationType.CONTAINS
+                        && relation.sources().contains(block))
+                .extracting(Relation::targets)
+                .containsExactlyInAnyOrderElementsOf(expected);
+    }
+
+    /** Selects a unique file-local or shared representation by its stage and source file. */
+    private Representation view(CompilationTrace trace, String stage, String sourceFile) {
+        List<Representation> views = trace.representations().stream()
+                .filter(view ->
+                        stage.equals(view.displayName()) && view.sources().contains(sourceFile))
+                .toList();
+        assertThat(views).as("%s for %s", stage, sourceFile).hasSize(1);
+        return views.getFirst();
     }
 
     @Test
@@ -570,7 +701,7 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument("Start.jack", "class Main { function void main() { return; } }");
+        SourceDocument source = JackSourceTestFactory.projection("startup", "BootstrapEntry.jack");
 
         // Act
         CompilationOutcome outcome = compile(List.of(source));
@@ -581,7 +712,7 @@ class CompilationTraceProjectionTest {
                 .filter(rep -> rep.id().value().equals("VM_0"))
                 .findFirst()
                 .orElseThrow();
-        assertThat(projectVm.sources()).contains("Start.jack");
+        assertThat(projectVm.sources()).contains("BootstrapEntry.jack");
         assertThat(((TextContent) projectVm.content()).text())
                 .isEqualTo("function Main.main 0\npush constant 0\nreturn");
         Representation hack = trace.representations().stream()
@@ -598,7 +729,7 @@ class CompilationTraceProjectionTest {
                 .orElseThrow();
         assertThat(selectedText(hack, bootstrap)).isEqualTo("@256\nD=A\n@SP\nM=D");
         assertThat(content.text()).contains("(BOOTSTRAP_END_0)\n");
-        assertThat(hack.sources()).containsExactly("Start.jack");
+        assertThat(hack.sources()).containsExactly("BootstrapEntry.jack");
         assertThat(trace.representations())
                 .extracting(representation -> representation.id().value())
                 .containsExactly("JACK_0", "AST_0", "VM_0", "HACK", "BINARY");
@@ -610,7 +741,7 @@ class CompilationTraceProjectionTest {
                 .id();
         assertContains(trace, bootstrap, stackAddress);
         Representation binary = trace.representations().getLast();
-        assertThat(binary.sources()).containsExactly("Start.jack");
+        assertThat(binary.sources()).containsExactly("BootstrapEntry.jack");
         FragmentId stackWord = mappedTarget(trace, stackAddress, binary, BinaryFragmentType.BINARY_INSTRUCTION);
         assertThat(selectedText(binary, stackWord)).isEqualTo("0000000100000000");
     }
@@ -621,12 +752,11 @@ class CompilationTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument helper = new SourceDocument(
-                "Helper.jack", "class Helper { function int twice(int value) { return value * 2; } }");
-        SourceDocument other = new SourceDocument("Other.jack", "class Other { function void run() { return; } }");
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/library", "LibraryMultiplication.jack", "Other.jack");
 
         // Act
-        CompilationTrace trace = successfulTrace(compile(List.of(helper, other)));
+        CompilationTrace trace = successfulTrace(compile(sources));
 
         // Assert
         assertThat(trace.representations())
@@ -634,7 +764,7 @@ class CompilationTraceProjectionTest {
                 .containsExactly("JACK_0", "AST_0", "VM_0", "JACK_1", "AST_1", "VM_1", "HACK", "BINARY");
         Representation hack = trace.representations().get(6);
         Representation binary = trace.representations().get(7);
-        assertThat(hack.sources()).containsExactly("Helper.jack", "Other.jack");
+        assertThat(hack.sources()).containsExactly("LibraryMultiplication.jack", "Other.jack");
         assertThat(binary.sources()).containsExactlyElementsOf(hack.sources());
         FragmentId libraryLabel = hack.fragments().stream()
                 .filter(fragment -> fragment.type() == HackFragmentType.LABEL)
@@ -664,22 +794,9 @@ class CompilationTraceProjectionTest {
                                 .allMatch(exportedFragments::contains));
     }
 
-    /** Supplies a complete mapping set with the selected variants for trace projection scenarios. */
-    private List<VmHackMapping> mappingsWithVariants(List<VmHackMapping> selectedMappings) {
-        List<VmHackMapping> mappings = new ArrayList<>(new ClasspathVmHackMappingSource().loadMappings());
-        for (VmHackMapping selectedMapping : selectedMappings) {
-            String selectedPattern = selectedMapping.vm().replaceAll("\\{[^}]+}", "{}");
-            mappings.removeIf(
-                    mapping -> mapping.vm().replaceAll("\\{[^}]+}", "{}").equals(selectedPattern));
-            mappings.add(selectedMapping);
-        }
-        return List.copyOf(mappings);
-    }
-
     /** Compiles source documents through the application service and returns its success or diagnostic result. */
     private CompilationOutcome compile(List<SourceDocument> sources) {
-        return service.compile(
-                sources, EnumSet.allOf(OptimizationRule.class), new ClasspathVmHackMappingSource().loadMappings());
+        return service.compile(sources, EnumSet.allOf(OptimizationRule.class), mappingsSource.loadMappings());
     }
 
     /** Checks compilation success before inspecting the complete trace. */
@@ -716,6 +833,9 @@ class CompilationTraceProjectionTest {
 
     /** Matches the entire occurrence using the inclusive end offset of a trace range. */
     private FragmentId fragmentAt(TextContent content, int startOffset, String text) {
+        assertThat(content.text().startsWith(text, startOffset))
+                .as("Expected %s at offset %s", text, startOffset)
+                .isTrue();
         TextRange expectedRange = new TextRange(startOffset, startOffset + text.length() - 1);
         List<FragmentTextMapping> matches = content.fragmentTextMappings().stream()
                 .filter(mapping -> mapping.ranges().equals(List.of(expectedRange)))
@@ -724,11 +844,15 @@ class CompilationTraceProjectionTest {
         return matches.getFirst().fragmentId();
     }
 
-    /** Checks that the source has exactly one outgoing mapping and both endpoint sets are singletons. */
+    /** Requires an exclusive one-to-one mapping for the selected source and target occurrences. */
     private void assertOnlyMapping(CompilationTrace trace, FragmentId source, FragmentId target) {
         assertThat(trace.relations())
                 .filteredOn(relation -> relation.type() == RelationType.MAPS_TO
-                        && relation.sources().contains(source))
+                        && (relation.sources().contains(source)
+                                || relation.targets().contains(target)
+                                || (relation.sources().contains(target)
+                                        && relation.targets().contains(source))))
+                .as("Exclusive mapping from %s to %s", source, target)
                 .singleElement()
                 .satisfies(mapping -> {
                     assertThat(mapping.sources()).containsExactly(source);

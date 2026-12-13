@@ -85,6 +85,23 @@ class CompilationTraceValidationTest {
     }
 
     @Test
+    @DisplayName("A fragment ID cannot belong to two different text representations")
+    void rejectsDuplicateFragmentIdsAcrossRepresentations() {
+        // Arrange
+        Representation jack = textTrace(List.of()).representations().getFirst();
+        Representation lines = lineNumberTrace(new FragmentLineNumberMapping(CHILD, 1))
+                .representations()
+                .getFirst();
+        CompilationTrace trace = new CompilationTrace(List.of(jack, lines), List.of(), List.of());
+
+        // Act
+        Throwable failure = catchThrowable(() -> validator.validate(trace));
+
+        // Assert
+        assertInvalid(failure, "Duplicate ID: " + CHILD.value());
+    }
+
+    @Test
     @DisplayName("Rejects containment across representation boundaries")
     void rejectsCrossRepresentationContainment() {
         // Arrange

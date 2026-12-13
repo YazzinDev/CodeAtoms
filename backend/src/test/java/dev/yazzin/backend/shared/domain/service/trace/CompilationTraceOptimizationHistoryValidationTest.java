@@ -1,12 +1,10 @@
 package dev.yazzin.backend.shared.domain.service.trace;
 
-import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.catchThrowable;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.exception.trace.TraceValidationException;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
@@ -21,6 +19,7 @@ import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
@@ -29,8 +28,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Consecutive states can list their representations in a different order")
     void acceptsReorderedConsecutiveStates() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep secondStep = trace.optimizationSteps().get(1);
@@ -53,8 +50,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Optimization steps reject duplicate representation references on one side")
     void rejectsDuplicateRepresentationReferences() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         OptimizationStep step = compileOptimizationHistory().optimizationSteps().getFirst();
         RepresentationId repeatedId = step.beforeRepresentationIds().getFirst();
@@ -75,8 +70,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation accepts different numbers of representations with custom names")
     void acceptsProducerDefinedOptimizationViews() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep firstStep = trace.optimizationSteps().getFirst();
@@ -115,8 +108,6 @@ class CompilationTraceOptimizationHistoryValidationTest {
     @Test
     @DisplayName("Validation requires steps for optimization relations")
     void rejectsMissingSteps() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         CompilationTrace invalidTrace = new CompilationTrace(trace.representations(), trace.relations(), List.of());
@@ -125,14 +116,14 @@ class CompilationTraceOptimizationHistoryValidationTest {
         Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
 
         // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class);
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization relation has no step");
     }
 
     @Test
     @DisplayName("Validation requires metadata for every optimization relation")
     void rejectsTruncatedSteps() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         CompilationTrace trace = compileOptimizationHistory();
         CompilationTrace invalidTrace = new CompilationTrace(
@@ -144,22 +135,16 @@ class CompilationTraceOptimizationHistoryValidationTest {
         Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
 
         // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class);
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization relation has no step");
     }
 
     @Test
     @DisplayName("Validation rejects a step whose relation belongs to another state")
     void rejectsForeignOptimizationRelation() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
-        SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
-        CompilationTrace trace = ((CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                        .compile(
-                                List.of(source),
-                                EnumSet.allOf(OptimizationRule.class),
-                                new ClasspathVmHackMappingSource().loadMappings()))
-                .trace();
+        CompilationTrace trace = compileOptimizationHistory();
         OptimizationStep first = trace.optimizationSteps().getFirst();
         Relation foreignRelation = trace.relations().stream()
                 .filter(relation -> relation.type() == RelationType.OPTIMIZED_TO
@@ -180,16 +165,104 @@ class CompilationTraceOptimizationHistoryValidationTest {
         Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalidTrace));
 
         // Assert
-        assertThat(failure).isInstanceOf(TraceValidationException.class);
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization source belongs to another state");
     }
+
+    @Test
+    @DisplayName("The change target must belong to the next AST rather than a later one")
+    void rejectsTargetFromLaterState() {
+        // Arrange
+        CompilationTrace trace = compileOptimizationHistory();
+        OptimizationStep first = trace.optimizationSteps().getFirst();
+        RepresentationId laterAstId =
+                trace.optimizationSteps().get(1).afterRepresentationIds().getLast();
+        Representation laterAst = trace.representations().stream()
+                .filter(view -> view.id().equals(laterAstId))
+                .findFirst()
+                .orElseThrow();
+
+        // Only the target changes. The states and all other relation IDs remain valid.
+        List<Relation> relations = trace.relations().stream()
+                .map(relation -> relation.id().equals(first.changeRelationId())
+                        ? new Relation(
+                                relation.id(),
+                                relation.type(),
+                                relation.sources(),
+                                Set.of(laterAst.fragments().getFirst().id()))
+                        : relation)
+                .toList();
+        CompilationTrace invalid = new CompilationTrace(trace.representations(), relations, trace.optimizationSteps());
+
+        // Act
+        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalid));
+
+        // Assert
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization target belongs to another state");
+    }
+
+    @Test
+    @DisplayName("Two consecutive steps cannot share the same deletion relation")
+    void rejectsReusedChangeRelation() {
+        // Arrange
+        CompilationTrace trace = compileOptimizationHistory();
+        List<OptimizationStep> steps = new ArrayList<>(trace.optimizationSteps());
+        OptimizationStep deletion = steps.getLast();
+
+        // A deletion has no targets, so both occurrences can share a valid state boundary.
+        OptimizationStep duplicate = new OptimizationStep(
+                deletion.rule(),
+                deletion.explanation(),
+                deletion.sourceFile(),
+                deletion.beforeRepresentationIds(),
+                deletion.beforeRepresentationIds(),
+                deletion.changeRelationId());
+        steps.add(steps.size() - 1, duplicate);
+        CompilationTrace invalid = new CompilationTrace(trace.representations(), trace.relations(), steps);
+
+        // Act
+        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalid));
+
+        // Assert
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization relation is reused");
+    }
+
+    @Test
+    @DisplayName("A step must start with the entire previous state even when its AST endpoints are valid")
+    void rejectsIncompleteStateBoundary() {
+        // Arrange
+        CompilationTrace trace = compileOptimizationHistory();
+        List<OptimizationStep> steps = new ArrayList<>(trace.optimizationSteps());
+        OptimizationStep first = steps.getFirst();
+        OptimizationStep missingJackView = new OptimizationStep(
+                first.rule(),
+                first.explanation(),
+                first.sourceFile(),
+                first.beforeRepresentationIds(),
+                List.of(first.afterRepresentationIds().getLast()),
+                first.changeRelationId());
+        steps.set(0, missingJackView);
+        CompilationTrace invalid = new CompilationTrace(trace.representations(), trace.relations(), steps);
+
+        // Act
+        Throwable failure = catchThrowable(() -> new CompilationTraceValidationService().validate(invalid));
+
+        // Assert
+        assertThat(failure)
+                .isInstanceOf(TraceValidationException.class)
+                .hasMessageContaining("Optimization states are not consecutive");
+    }
+
     /** Compiles the history fixture independently for each validation scenario. */
     private CompilationTrace compileOptimizationHistory() {
         SourceDocument source = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         CompilationOutcome outcome = TraceProjectionTestFactory.service()
-                .compile(
-                        List.of(source),
-                        EnumSet.allOf(OptimizationRule.class),
-                        new ClasspathVmHackMappingSource().loadMappings());
+                .compile(List.of(source), EnumSet.allOf(OptimizationRule.class), List.of());
         assertThat(outcome).isInstanceOf(CompilationOutcome.Success.class);
         return ((CompilationOutcome.Success) outcome).trace();
     }

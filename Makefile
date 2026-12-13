@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
 .PHONY: start-rest stop-rest start-browser stop-browser
-.PHONY: dist-browser
+.PHONY: dist-browser frontend-benchmark backend-trace-evaluation
 
 ifeq ($(OS),Windows_NT)
 PYTHON ?= python
@@ -37,8 +37,16 @@ stop-browser:
 backend-test:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon test vmRuntimeTest hackRuntimeTest --console=plain
 
+backend-trace-evaluation:
+	cd backend && $(GRADLE_WRAPPER) --no-daemon traceEvaluationTest --console=plain
+
 frontend-test:
 	cd frontend && npm test
+
+# Measure fragment search and click-to-highlight times for all six Project 11 programs.
+frontend-benchmark:
+	cd backend && $(GRADLE_WRAPPER) --no-daemon restJar --console=plain
+	cd frontend && npm run benchmark:project11
 
 format:
 	$(MAKE) -k frontend-format backend-format

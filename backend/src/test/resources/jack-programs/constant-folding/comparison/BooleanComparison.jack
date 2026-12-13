@@ -1,0 +1,5 @@
+class BooleanComparison {
+    function boolean value() {
+        return (2 < 3) & true;
+    }
+}

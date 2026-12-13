@@ -1,0 +1,5 @@
+class LiteralReturn {
+    function int value() {
+        return 7;
+    }
+}

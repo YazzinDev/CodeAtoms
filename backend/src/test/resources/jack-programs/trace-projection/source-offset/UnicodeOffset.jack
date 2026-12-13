@@ -1,0 +1,6 @@
+/*𐐀*/
+class UnicodeOffset {
+    function int value() {
+        return 7;
+    }
+}

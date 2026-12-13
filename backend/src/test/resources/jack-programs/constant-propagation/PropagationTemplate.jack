@@ -1,4 +1,4 @@
-class Example {
+class PropagationTemplate {
     function int run(boolean flag, Array data) {
         var int x, y;
         var boolean b;

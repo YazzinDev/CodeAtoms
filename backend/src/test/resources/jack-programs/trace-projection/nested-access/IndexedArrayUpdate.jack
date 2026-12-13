@@ -1,4 +1,4 @@
-class Example {
+class IndexedArrayUpdate {
     field Array data;
 
     method void run(int index, int value) {
@@ -25,6 +25,6 @@ class Example {
     }
 
     function int noArguments() {
-        return Example.folded();
+        return IndexedArrayUpdate.folded();
     }
 }

@@ -1,4 +1,4 @@
-class Example {
+class ControlFlowTemplate {
     function void run() {
         var int x;
         return; // TEST_STATEMENTS

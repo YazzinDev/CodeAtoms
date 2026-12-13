@@ -15,6 +15,7 @@ import dev.yazzin.backend.shared.domain.model.trace.relation.*;
 import dev.yazzin.backend.shared.domain.model.trace.representation.*;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.*;
 import dev.yazzin.backend.support.compiler.ConcurrentCompilations;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.*;
 import java.util.EnumSet;
@@ -32,7 +33,8 @@ class BinaryTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        List<SourceDocument> sources = program();
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/binary-call", "BinaryCallEntry.jack", "Values.jack");
 
         // Act
         CompilationTrace trace = compile(sources);
@@ -46,7 +48,7 @@ class BinaryTraceProjectionTest {
                         || fragment.type() == HackFragmentType.C_INSTRUCTION)
                 .toList();
 
-        assertThat(binary.sources()).contains("Start.jack");
+        assertThat(binary.sources()).contains("BinaryCallEntry.jack");
         List<Fragment> words = binary.fragments().stream()
                 .filter(fragment -> fragment.type() == BinaryFragmentType.BINARY_INSTRUCTION)
                 .toList();
@@ -103,7 +105,8 @@ class BinaryTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        List<SourceDocument> sources = program();
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/binary-call", "BinaryCallEntry.jack", "Values.jack");
 
         // Act
         CompilationTrace trace = compile(sources);
@@ -153,9 +156,7 @@ class BinaryTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument(
-                "Labels.jack",
-                "class Labels { function int choose(int value) { if (value) { return 1; } return 2; } }");
+        SourceDocument source = JackSourceTestFactory.projection("labels", "Labels.jack");
 
         // Act
         CompilationTrace trace = ((CompilationOutcome.Success) service.compile(
@@ -210,7 +211,8 @@ class BinaryTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        List<SourceDocument> sources = program();
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/binary-call", "BinaryCallEntry.jack", "Values.jack");
 
         // Act
         CompilationTrace trace = compile(sources);
@@ -239,7 +241,8 @@ class BinaryTraceProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        List<SourceDocument> sources = program();
+        List<SourceDocument> sources = JackSourceTestFactory.loadProgramSources(
+                "trace-projection/binary-call", "BinaryCallEntry.jack", "Values.jack");
         CompilationTrace expected = compile(sources);
 
         // Act
@@ -248,13 +251,6 @@ class BinaryTraceProjectionTest {
         // Assert
         assertThat(traces)
                 .allSatisfy(trace -> assertThat(trace).isEqualTo(expected).isNotSameAs(expected));
-    }
-
-    /** Compiles two JACK files with a function call so tests can distinguish the calling code from the called function. */
-    private List<SourceDocument> program() {
-        return List.of(
-                new SourceDocument("Start.jack", "class Main { function void main() { do Helper.value(); return; } }"),
-                new SourceDocument("Values.jack", "class Helper { function int value() { return 7; } }"));
     }
 
     /** Returns the validated trace from the same compilation service used by the HTTP endpoint. */

@@ -48,12 +48,12 @@ class DeadAssignmentEliminationTest {
     @ValueSource(
             strings = {
                 "let x = input; if (flag) { return x; } return 0;",
-                "let x = input; while (flag) { do Example.consume(x); let x = input; } return 0;",
+                "let x = input; while (flag) { do DeadAssignment.consume(x); let x = input; } return 0;",
                 "let data = source; let data[0] = input; return 0;",
                 "let data = source; return data[0];",
                 "let i = input; let source[i] = input; return 0;",
                 "let obj = receiver; do obj.work(input); return 0;",
-                "let x = input; do Example.consume(x); return 0;",
+                "let x = input; do DeadAssignment.consume(x); return 0;",
                 "let x = input; if (x) { return 1; } return 0;"
             })
     @DisplayName("Values used by conditions, loops, arrays and calls remain live")
@@ -71,16 +71,16 @@ class DeadAssignmentEliminationTest {
     @ParameterizedTest
     @ValueSource(
             strings = {
-                "let x = Example.value(); return 0;",
+                "let x = DeadAssignment.value(); return 0;",
                 "let x = source[input]; return 0;",
-                "let x = source[Example.value()]; return 0;",
+                "let x = source[DeadAssignment.value()]; return 0;",
                 "let x = source[1 / 0]; return 0;",
-                "let x = input * Example.value(); return 0;",
+                "let x = input * DeadAssignment.value(); return 0;",
                 "let x = input / 0; return 0;",
                 "let x = input / (-0); return 0;",
                 "let x = input / input; return 0;",
-                "let x = Example.value() / 2; return 0;",
-                "let x = Example.value() + 1; return 0;",
+                "let x = DeadAssignment.value() / 2; return 0;",
+                "let x = DeadAssignment.value() + 1; return 0;",
                 "let text = \"hello\"; return 0;",
                 "let shared = 4; return 0;"
             })
@@ -188,11 +188,11 @@ class DeadAssignmentEliminationTest {
 
     /** Compiles a subroutine with local, argument and class variables. */
     private ClassNode checkedClass(String statements) {
-        String source = JackSourceTestFactory.optimizationProgram("dead-assignment", "Example.jack")
+        String source = JackSourceTestFactory.optimizationProgram("dead-assignment", "DeadAssignment.jack")
                 .sourceCode()
                 .replace("return 0; // TEST_STATEMENTS", statements);
         JackAstCompilationResult result = CompilerTestFactory.jackCompiler()
-                .compile(List.of(new SourceDocument("Example.jack", source)), CompilationObserver.NONE);
+                .compile(List.of(new SourceDocument("DeadAssignment.jack", source)), CompilationObserver.NONE);
         assertThat(result).isInstanceOf(JackAstCompilationResult.Success.class);
         return ((JackAstCompilationResult.Success) result).classes().getFirst();
     }

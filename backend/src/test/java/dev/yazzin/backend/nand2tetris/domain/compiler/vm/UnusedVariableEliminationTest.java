@@ -40,7 +40,7 @@ class UnusedVariableEliminationTest {
 
         // Assert
         assertThat(program.optimizationResult().steps()).isEmpty();
-        program.assertVmMatchesFile("unoptimized.expected.vm");
+        program.assertVmMatchesFile("unused-variables.unoptimized.expected.vm");
     }
 
     @Test

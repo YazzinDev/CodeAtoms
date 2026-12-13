@@ -29,7 +29,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 @DisplayName("AST and VM relations collected before trace projection")
 class AstAndVmObservationTest {
     private final SourceDocument sourceDocument =
-            JackSourceTestFactory.optimizationProgram("observation-hierarchy", "Example.jack");
+            JackSourceTestFactory.optimizationProgram("observation-hierarchy", "RepeatedExpressions.jack");
 
     @Test
     @DisplayName("JACK compilation records direct containment from the class through its return expressions")

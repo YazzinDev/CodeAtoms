@@ -2,12 +2,11 @@ package dev.yazzin.backend.nand2tetris.application.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.yazzin.backend.nand2tetris.domain.model.fragment.AstFragmentType;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
-import dev.yazzin.backend.shared.domain.model.trace.OptimizationStep;
-import dev.yazzin.backend.shared.domain.model.trace.relation.RelationType;
 import dev.yazzin.backend.shared.domain.model.trace.representation.content.TextContent;
 import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
@@ -46,8 +45,6 @@ class UnusedVariableTraceTest {
 
         // Assert
         assertThat(trace.optimizationSteps()).hasSize(1);
-        OptimizationStep removal = trace.optimizationSteps().getFirst();
-        assertThat(removal.rule()).isEqualTo("UNUSED_VARIABLE_ELIMINATION");
         assertThat(textOf(trace, "Optimized Jack"))
                 .contains("if (false)", "var int result;", "var int writeOnly;")
                 .doesNotContain("var int unused;");
@@ -57,14 +54,13 @@ class UnusedVariableTraceTest {
                         "push constant 15\npop local 0",
                         "call LocalSlots.effect 0\npop local 1",
                         "push local 0\nreturn");
-        assertThat(trace.relations())
-                .filteredOn(relation -> relation.id().equals(removal.changeRelationId()))
-                .singleElement()
-                .satisfies(relation -> {
-                    assertThat(relation.type()).isEqualTo(RelationType.OPTIMIZED_TO);
-                    assertThat(relation.sources()).hasSize(1);
-                    assertThat(relation.targets()).isEmpty();
-                });
+        AstStepAssertions removal = new AstStepAssertions(trace, 0);
+        removal.assertChange(
+                OptimizationRule.UNUSED_VARIABLE_ELIMINATION,
+                removal.before("Function LocalSlots.value", "Local int unused"));
+        removal.assertChangeTypes(AstFragmentType.VAR_DEC_NODE);
+        removal.assertRetained("Function LocalSlots.value", "Local int result");
+        removal.assertRetained("Function LocalSlots.value", "Local int writeOnly");
     }
 
     @Test
@@ -77,9 +73,16 @@ class UnusedVariableTraceTest {
         CompilationTrace trace = compileTrace(source, Set.of(OptimizationRule.UNUSED_VARIABLE_ELIMINATION));
 
         // Assert
-        assertThat(trace.optimizationSteps())
-                .singleElement()
-                .satisfies(step -> assertThat(step.rule()).isEqualTo("UNUSED_VARIABLE_ELIMINATION"));
+        assertThat(trace.optimizationSteps()).hasSize(1);
+        AstStepAssertions removal = new AstStepAssertions(trace, 0);
+        removal.assertChange(OptimizationRule.UNUSED_VARIABLE_ELIMINATION, removal.before("Static int unused"));
+        removal.assertChangeTypes(AstFragmentType.CLASS_VAR_DEC_NODE);
+        removal.assertRetained("Static int count");
+        removal.assertRetained("Static Array values");
+        removal.assertRetained("Static int writeOnly");
+        removal.assertRetained("Field int reserved");
+        removal.assertRetained("Field int value");
+
         assertThat(textOf(trace, "Optimized Jack"))
                 .doesNotContain("static int unused")
                 .contains("static int count;", "field int reserved;", "field int value;", "static int writeOnly;");

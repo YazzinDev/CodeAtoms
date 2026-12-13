@@ -1,10 +1,10 @@
-class Example {
+class DeadAssignment {
     static int shared;
 
-    function int run(boolean flag, Array source, Example receiver, int input) {
+    function int run(boolean flag, Array source, DeadAssignment receiver, int input) {
         var int x, y, i;
         var Array data;
-        var Example obj;
+        var DeadAssignment obj;
         var String text;
 
         return 0; // TEST_STATEMENTS

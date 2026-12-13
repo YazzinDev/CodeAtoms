@@ -1,0 +1,5 @@
+class SecondLiteral {
+    function int value() {
+        return 7;
+    }
+}

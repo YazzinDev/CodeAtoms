@@ -54,7 +54,7 @@ class OptimizationBehaviorTest {
     @DisplayName("Folding evaluates both operands and their product")
     void foldsArithmetic() throws Exception {
         // Act
-        var program = compare("Arithmetic.calculate", List.of(), Set.of(CONSTANT_FOLDING), 15, List.of());
+        var program = compare("ConstantArithmetic.calculate", List.of(), Set.of(CONSTANT_FOLDING), 15, List.of());
 
         // Assert
         assertThat(program.optimizationResult().steps()).hasSize(3);
@@ -122,11 +122,11 @@ class OptimizationBehaviorTest {
     @DisplayName("Both calls increment the static counter even though the first result is overwritten")
     void keepsCounterCalls() throws Exception {
         // Act
-        var program = compare("Counter.run", List.of(), Set.of(DEAD_ASSIGNMENT_ELIMINATION), 2, List.of());
+        var program = compare("CallCounter.run", List.of(), Set.of(DEAD_ASSIGNMENT_ELIMINATION), 2, List.of());
 
         // Assert
         assertThat(program.optimizationResult().steps()).isEmpty();
-        assertThat(program.vmModule().text().lines().filter("call Counter.next 0"::equals))
+        assertThat(program.vmModule().text().lines().filter("call CallCounter.next 0"::equals))
                 .hasSize(2);
     }
 

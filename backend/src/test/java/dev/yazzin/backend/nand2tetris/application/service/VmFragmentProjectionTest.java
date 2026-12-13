@@ -14,6 +14,7 @@ import dev.yazzin.backend.shared.domain.model.trace.fragment.FragmentId;
 import dev.yazzin.backend.shared.domain.model.trace.relation.Relation;
 import dev.yazzin.backend.shared.domain.model.trace.representation.Representation;
 import dev.yazzin.backend.shared.presentation.mapper.CompilationTraceDtoMapper;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import dev.yazzin.backend.support.trace.TraceProjectionTestFactory;
 import java.util.EnumSet;
 import java.util.List;
@@ -37,11 +38,13 @@ class VmFragmentProjectionTest {
         assumeLocalMappingsAvailable();
 
         // Arrange
-        SourceDocument source = new SourceDocument("Example.jack", readLfText(SCENARIO + "Example.jack"));
+        SourceDocument source = JackSourceTestFactory.projection("nested-access", "IndexedArrayUpdate.jack");
         Set<OptimizationRule> enabledRules = enableConstantFolding
                 ? EnumSet.of(OptimizationRule.CONSTANT_FOLDING)
                 : EnumSet.noneOf(OptimizationRule.class);
-        String expectedFile = enableConstantFolding ? "trace.optimized.json" : "trace.original.json";
+        String expectedFile = enableConstantFolding
+                ? "IndexedArrayUpdate.constant-folding.expected.json"
+                : "IndexedArrayUpdate.unoptimized.expected.json";
         JsonMapper jsonMapper = JsonMapper.builder().build();
         JsonNode expectedTrace = jsonMapper.readTree(readLfText(SCENARIO + expectedFile));
 

@@ -71,11 +71,11 @@ class LivenessAnalysisTest {
 
     /** Creates checked ASTs with resolved local symbols. */
     private SubroutineNode checkedSubroutine(String statements) {
-        String source = JackSourceTestFactory.optimizationProgram("dead-assignment", "Example.jack")
+        String source = JackSourceTestFactory.optimizationProgram("dead-assignment", "DeadAssignment.jack")
                 .sourceCode()
                 .replace("return 0; // TEST_STATEMENTS", statements);
         JackAstCompilationResult.Success result = (JackAstCompilationResult.Success) CompilerTestFactory.jackCompiler()
-                .compile(List.of(new SourceDocument("Example.jack", source)), CompilationObserver.NONE);
+                .compile(List.of(new SourceDocument("DeadAssignment.jack", source)), CompilationObserver.NONE);
         return result.classes().getFirst().subroutines().getFirst();
     }
 }

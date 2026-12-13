@@ -1,0 +1,5 @@
+class RomBoundary {
+    function void run() {
+        return;
+    }
+}

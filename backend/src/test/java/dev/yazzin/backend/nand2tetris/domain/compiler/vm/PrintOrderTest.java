@@ -45,7 +45,7 @@ class PrintOrderTest {
 
         // Assert
         assertThat(program.optimizationResult().steps()).isEmpty();
-        program.assertVmMatchesFile("unoptimized.expected.vm");
+        program.assertVmMatchesFile("print-order.unoptimized.expected.vm");
     }
 
     @Test

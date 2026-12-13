@@ -1,0 +1,5 @@
+class Example {
+    function int value() {
+        return 0 / 0;
+    }
+}

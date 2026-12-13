@@ -135,8 +135,9 @@ class BackendApplicationTests {
     private CompilationRequest optimizationRequest(List<OptimizationRuleDto> selectedRules) {
         return new CompilationRequest(
                 List.of(new CompilationSourceDto(
-                        "Example.jack",
-                        JackSourceTestFactory.httpCompilationSource("optimization-selection", "Example.jack"))),
+                        "OptimizationSelection.jack",
+                        JackSourceTestFactory.httpCompilationSource(
+                                "optimization-selection", "OptimizationSelection.jack"))),
                 selectedRules,
                 List.of());
     }
@@ -536,7 +537,8 @@ class BackendApplicationTests {
         // Arrange
         CompilationRequest request = new CompilationRequest(
                 List.of(new CompilationSourceDto(
-                        "Helper.jack", JackSourceTestFactory.httpCompilationSource("linking", "Helper.jack"))),
+                        "StandaloneMultiplier.jack",
+                        JackSourceTestFactory.httpCompilationSource("linking", "StandaloneMultiplier.jack"))),
                 null,
                 null);
 
@@ -563,7 +565,7 @@ class BackendApplicationTests {
                 .orElseThrow();
         assertThat(hack.path("displayName").asString()).isEqualTo("Hack");
         assertThat(hack.path("content").path("text").asString())
-                .startsWith("(Helper.twice)\n")
+                .startsWith("(StandaloneMultiplier.twice)\n")
                 .contains("@Math.multiply", "(Math.multiply)")
                 .doesNotContain("@Sys.init", "(Sys.init)");
         assertSuccessfulTrace(request, response, directTrace);
@@ -579,7 +581,8 @@ class BackendApplicationTests {
                         new CompilationSourceDto(
                                 "Main.jack", JackSourceTestFactory.httpCompilationSource("general", "EmptyMain.jack")),
                         new CompilationSourceDto(
-                                "Memory.jack", JackSourceTestFactory.httpCompilationSource("linking", "Memory.jack"))),
+                                "Memory.jack",
+                                JackSourceTestFactory.httpCompilationSource("linking", "IncompleteMemory.jack"))),
                 null,
                 null);
 

@@ -1,0 +1,42 @@
+Case,Program,Files,Optimizations,VM-to-Hack,Final stage,Expected warning,Scenario
+A,assignment,Main.jack,off,Local,Binary,,Assignment of the sum 2 + 3
+N0,trace-projection/nested-access,IndexedArrayUpdate.jack,off,Local,Binary,,Indexed array read and write without optimization
+N1,trace-projection/nested-access,IndexedArrayUpdate.jack,CONSTANT_FOLDING,Local,Binary,,Indexed array access with constant folding
+W,trace-projection/repeated-operands,RepeatedOperands.jack Main.jack,off,Local,Binary,,Two occurrences of 7 in 7 + 7
+X,cross-class-call,Main.jack Helper.jack,all,Local,Binary,,Call from Main to Helper with caller first
+XR,cross-class-call,Helper.jack Main.jack,all,Local,Binary,,Same call with callee first
+F,jack-to-vm,Arrays.jack Counter.jack Flow.jack Marker.jack Operators.jack Text.jack StaticMain.jack StaticHelper.jack LabelMain.jack LabelHelper.jack,all,Local,Binary,,"Ten modules covering arrays, calls, control flow and static variables"
+P0,trace-projection/source-offset,UnicodeOffset.jack,all,Local,Binary,,Source offsets after a supplementary Unicode character
+P1,trace-projection/ast-labels,UPPER.jack,all,Local,Binary,,AST labels for uppercase names and a string literal
+P2,trace-projection/unchanged-ast,DivisionByZero.jack,all,Local,Binary,,Unchanged AST for division by zero
+P3,trace-projection/written-nodes,EmptyBranch.jack,all,Local,Binary,,Empty branch and implicit method receiver
+P4,trace-projection/nested-expressions,NestedExpressions.jack,all,Local,Binary,,Nested expressions with CRLF line endings
+P5,trace-projection/empty-class,Storage.jack,all,Local,Binary,,Class with fields but no subroutines
+P6,trace-projection/literal,LiteralReturn.jack,all,Literal expansion,Binary,,One constant push expanded into a Hack instruction block
+P7,trace-projection/startup,BootstrapEntry.jack,all,Local,Binary,,Bootstrap code for Main.main
+P8,trace-projection/library,LibraryMultiplication.jack Other.jack,all,Local,Binary,,Multiplication using the OS library
+P9,trace-projection/rom-limit,RomBoundary.jack,off,ROM boundary,Hack,HACK_ROM_LIMIT_EXCEEDED,Label beyond the last addressable ROM word
+B1,trace-projection/binary-call,BinaryCallEntry.jack Values.jack,all,Local,Binary,,Function call across two source files
+B2,trace-projection/labels,Labels.jack,off,Local,Binary,,Branch labels and binary addresses
+CF1,constant-folding/addition,NestedAddition.jack,all,Local,Binary,,Nested constant addition (2 + 3) + 4
+CF2,constant-folding/comparison,BooleanComparison.jack,all,Local,Binary,,Integer comparison inside a Boolean expression
+CF3,constant-folding/overflow,SignedOverflow.jack,all,Local,Binary,,Signed 16-bit overflow in 32767 + 1
+CP,constant-propagation,LocalConstant.jack,all,Local,Binary,,Read of a local variable assigned 5
+DA,dead-assignment,DeadAssignment.jack,DEAD_ASSIGNMENT_ELIMINATION,Local,Binary,,Unused assignment before a constant return
+UC,unreachable-control-flow,UnreachableBranches.jack,all,Local,Binary,,Constant branch and unreachable loop body
+UV0,unused-variable,OptimizationDemo.jack,all,None,VM,INCOMPLETE_VM_HACK_MAPPINGS,Chained optimizations with an unused local
+UV1,unused-variable,LocalSlots.jack,UNUSED_VARIABLE_ELIMINATION,None,VM,INCOMPLETE_VM_HACK_MAPPINGS,Unused and write-only local variables
+UV2,unused-variable,StaticSlots.jack,UNUSED_VARIABLE_ELIMINATION,None,VM,INCOMPLETE_VM_HACK_MAPPINGS,Unused static variables alongside instance fields
+H,optimization-history,Submitted.jack Second.jack Unchanged.jack,all,Local,Binary,,Optimization history across changed and unchanged classes
+Seven (all),project11/Seven,Main.jack,all,Local,Binary,,Project 11 arithmetic and output
+Seven (off),project11/Seven,Main.jack,off,Local,Binary,,Project 11 arithmetic and output
+Average (all),project11/Average,Main.jack,all,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 array input and summation
+Average (off),project11/Average,Main.jack,off,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 array input and summation
+ComplexArrays (all),project11/ComplexArrays,Main.jack,all,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 nested array indices
+ComplexArrays (off),project11/ComplexArrays,Main.jack,off,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 nested array indices
+ConvertToBin (all),project11/ConvertToBin,Main.jack,all,Local,Binary,,Project 11 bit conversion and memory access
+ConvertToBin (off),project11/ConvertToBin,Main.jack,off,Local,Binary,,Project 11 bit conversion and memory access
+Square (all),project11/Square,Main.jack Square.jack SquareGame.jack,all,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 object creation and method calls across three classes
+Square (off),project11/Square,Main.jack Square.jack SquareGame.jack,off,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 object creation and method calls across three classes
+Pong (all),project11/Pong,Main.jack Ball.jack Bat.jack PongGame.jack,all,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 game loop across four classes
+Pong (off),project11/Pong,Main.jack Ball.jack Bat.jack PongGame.jack,off,Local,Hack,HACK_ROM_LIMIT_EXCEEDED,Project 11 game loop across four classes

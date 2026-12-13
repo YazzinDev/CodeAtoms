@@ -1,4 +1,4 @@
-class Arithmetic {
+class ConstantArithmetic {
     function int calculate() {
         return (2 + 3) * (4 - 1);
     }

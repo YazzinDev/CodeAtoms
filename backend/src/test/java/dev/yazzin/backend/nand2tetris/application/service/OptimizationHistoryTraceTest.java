@@ -1,10 +1,8 @@
 package dev.yazzin.backend.nand2tetris.application.service;
 
-import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
-import dev.yazzin.backend.nand2tetris.infrastructure.mapping.ClasspathVmHackMappingSource;
 import dev.yazzin.backend.shared.application.model.CompilationOutcome;
 import dev.yazzin.backend.shared.domain.model.source.SourceDocument;
 import dev.yazzin.backend.shared.domain.model.trace.CompilationTrace;
@@ -24,8 +22,6 @@ class OptimizationHistoryTraceTest {
     @Test
     @DisplayName("Optimization history links consecutive class states to their OPTIMIZED_TO relations")
     void exportsOrderedModuleHistories() {
-        assumeLocalMappingsAvailable();
-
         // Arrange
         SourceDocument fixture = JackSourceTestFactory.optimizationProgram("optimization-history", "First.jack");
         SourceDocument first = new SourceDocument("Submitted.jack", fixture.sourceCode());
@@ -34,10 +30,7 @@ class OptimizationHistoryTraceTest {
 
         // Act
         CompilationOutcome.Success outcome = (CompilationOutcome.Success) TraceProjectionTestFactory.service()
-                .compile(
-                        List.of(first, second, unchanged),
-                        EnumSet.allOf(OptimizationRule.class),
-                        new ClasspathVmHackMappingSource().loadMappings());
+                .compile(List.of(first, second, unchanged), EnumSet.allOf(OptimizationRule.class), List.of());
         CompilationTrace trace = outcome.trace();
         List<OptimizationStep> steps = trace.optimizationSteps();
 

@@ -1,0 +1,5 @@
+class SignedOverflow {
+    function int value() {
+        return 32767 + 1;
+    }
+}

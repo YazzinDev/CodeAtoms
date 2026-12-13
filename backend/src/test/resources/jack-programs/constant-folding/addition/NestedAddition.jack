@@ -1,0 +1,5 @@
+class NestedAddition {
+    function int value() {
+        return (2 + 3) + 4;
+    }
+}

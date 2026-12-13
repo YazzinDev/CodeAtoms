@@ -56,8 +56,8 @@ class UnreachableCodeEliminationTest {
     @DisplayName("Conditions with calls or variables and true loops remain in the AST")
     void preservesUnknownConditionsAndTrueLoops() {
         // Arrange
-        ClassNode checkedClass = checkedClass("let x = Example.condition(); if (x) { let x = 1; } "
-                + "if (Example.condition()) { let x = 2; } while (true) { let x = 3; }");
+        ClassNode checkedClass = checkedClass("let x = ControlFlowTemplate.condition(); if (x) { let x = 1; } "
+                + "if (ControlFlowTemplate.condition()) { let x = 2; } while (true) { let x = 3; }");
 
         // Act
         Optional<AstOptimizationStep> step = new UnreachableCodeElimination().eliminateFirst(checkedClass);
@@ -110,10 +110,11 @@ class UnreachableCodeEliminationTest {
 
     /** Parses a complete class so each test starts from the same checked JACK-to-AST path. */
     private ClassNode checkedClass(String statement) {
-        String sourceCode = JackSourceTestFactory.optimizationProgram("unreachable-control-flow", "Example.jack")
+        String sourceCode = JackSourceTestFactory.optimizationProgram(
+                        "unreachable-control-flow", "ControlFlowTemplate.jack")
                 .sourceCode()
                 .replace("return; // TEST_STATEMENTS", statement + " return;");
-        SourceDocument source = new SourceDocument("Example.jack", sourceCode);
+        SourceDocument source = new SourceDocument("ControlFlowTemplate.jack", sourceCode);
         JackAstCompilationResult.Success result = (JackAstCompilationResult.Success)
                 CompilerTestFactory.jackCompiler().compile(List.of(source), CompilationObserver.NONE);
         return result.classes().getFirst();

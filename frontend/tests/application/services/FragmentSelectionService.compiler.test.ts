@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { EditorState } from "@codemirror/state";
-import originalTraceJson from "../../../../backend/src/test/resources/jack-programs/fragment-selection/trace.original.json";
-import optimizedTraceJson from "../../../../backend/src/test/resources/jack-programs/fragment-selection/trace.optimized.json";
+import originalTraceJson from "../../../../backend/src/test/resources/jack-programs/fragment-selection/IndexedArrayUpdate.unoptimized.expected.json";
+import optimizedTraceJson from "../../../../backend/src/test/resources/jack-programs/fragment-selection/IndexedArrayUpdate.constant-folding.expected.json";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
@@ -113,10 +113,10 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     return [...selection.contextualFragments].filter((fragmentId) => finalAstIds.has(fragmentId));
   }
 
-  it.each(["function Example.run 2", "push argument 0", "pop pointer 0"])(
+  it.each(["function IndexedArrayUpdate.run 2", "push argument 0", "pop pointer 0"])(
     "%s reaches only the subroutine as context until expanded",
     (command) => {
-      const subroutineId = findAstFragmentIdByLabel("Method Example.run");
+      const subroutineId = findAstFragmentIdByLabel("Method IndexedArrayUpdate.run");
       const subroutineGroup = findVmGroupIdForAstFragment(subroutineId);
       const instructionId = findVmInstructionFragmentIdInGroup(command, subroutineGroup);
       const selection = traverseRepresentationsBreadthFirst(instructionId, graphIndices);
@@ -160,9 +160,9 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
   });
 
   it("keeps calls with arguments and returns with expressions contextual to their AST nodes", () => {
-    const callId = findAstFragmentIdByLabel("Call Example.consume");
+    const callId = findAstFragmentIdByLabel("Call IndexedArrayUpdate.consume");
     const callInstruction = findVmInstructionFragmentIdInGroup(
-      "call Example.consume 2",
+      "call IndexedArrayUpdate.consume 2",
       findVmGroupIdForAstFragment(callId),
     );
     const callSelection = traverseRepresentationsBreadthFirst(callInstruction, graphIndices);
@@ -170,7 +170,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
     expect(selectContextualFinalAstFragmentIds(callSelection)).toEqual([callId]);
     const returnInstruction = findVmInstructionFragmentIdInGroup(
       "return",
-      findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Method Example.consume")),
+      findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Method IndexedArrayUpdate.consume")),
     );
     const returnSelection = traverseRepresentationsBreadthFirst(returnInstruction, graphIndices);
     expect(selectDirectFinalAstFragmentIds(returnSelection)).toEqual([]);
@@ -257,7 +257,7 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
   );
 
   it("maps the complete class to the complete module", () => {
-    const classId = findAstFragmentIdByLabel("Class Example");
+    const classId = findAstFragmentIdByLabel("Class IndexedArrayUpdate");
     const moduleGroup = findVmGroupIdForAstFragment(classId);
     expect(readVmTextForFragmentRanges(moduleGroup)).toEqual([vmContent.text]);
     expect(
@@ -283,10 +283,10 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
   });
 
   it("maps calls without arguments or a receiver directly to their AST call", () => {
-    const callId = findAstFragmentIdByLabel("Call Example.folded");
-    const moduleGroup = findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Class Example"));
+    const callId = findAstFragmentIdByLabel("Call IndexedArrayUpdate.folded");
+    const moduleGroup = findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Class IndexedArrayUpdate"));
     const callInstruction = findVmInstructionFragmentIdInGroup(
-      "call Example.folded 0",
+      "call IndexedArrayUpdate.folded 0",
       moduleGroup,
     );
     expect(

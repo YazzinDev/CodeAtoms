@@ -1,0 +1,8 @@
+class EmptyBranch {
+    method void run(boolean active) {
+        if (active) {
+        }
+        do run((1 + 1) = 2);
+        return;
+    }
+}

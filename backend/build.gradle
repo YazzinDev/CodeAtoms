@@ -191,7 +191,30 @@ tasks.register('jackCompilerComparisonTest', Test) {
 	testLogging.showStandardStreams = true
 }
 
-tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest'] }.configureEach {
+tasks.register('traceEvaluationTest', Test) {
+	group = 'verification'
+	description = 'Validates Jack compilation traces and reports fragment and relation counts.'
+	useJUnitPlatform { includeTags 'trace-evaluation' }
+	maxHeapSize = '2g'
+	def report = layout.buildDirectory.file('reports/trace-evaluation.md').get().asFile
+	systemProperty 'trace.report', report.absolutePath
+	outputs.file(report)
+	outputs.upToDateWhen { false }
+	testLogging.showStandardStreams = true
+	doFirst {
+		// Record the revision of the backend even when the evaluation runs outside a clean checkout.
+		try {
+			def revision = providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
+			def status = providers.exec { commandLine 'git', 'status', '--porcelain', '--', '.' }.standardOutput.asText.get()
+			systemProperty 'trace.revision', revision + (status.isBlank() ? '' : ' (local backend changes)')
+		} catch (Exception ignored) {
+			logger.warn('Git revision unavailable for the trace evaluation.')
+		}
+	}
+	doLast { logger.lifecycle("Trace evaluation report: ${report}") }
+}
+
+tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest', 'traceEvaluationTest'] }.configureEach {
 	testClassesDirs = sourceSets.test.output.classesDirs
 	classpath = sourceSets.test.runtimeClasspath
 }
@@ -200,7 +223,7 @@ tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest', 
 tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
-		excludeTags 'vm-runtime', 'hack-runtime', 'jack-compiler-comparison'
+		excludeTags 'vm-runtime', 'hack-runtime', 'jack-compiler-comparison', 'trace-evaluation'
 	}
 }
 

@@ -1,0 +1,6 @@
+class Example {
+    function void set(Array a, int i) {
+        let a[i] = 5;
+        return;
+    }
+}
