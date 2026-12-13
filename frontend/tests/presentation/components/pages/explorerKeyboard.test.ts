@@ -327,6 +327,28 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     );
   });
 
+  it("keeps the editor and validation below the same compact toolbar", async () => {
+    const page = await openExplorer(320);
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByRole("button", { name: "Header menu" }).click();
+    await page.getByRole("button", { name: "Mappings" }).click();
+    const commands = page.getByRole("listbox", { name: "VM commands" });
+    await commands.press("End");
+    const editor = page.getByRole("textbox", { name: "Hack template for return" });
+    await editor.pressSequentially("@0");
+    const validate = page.getByRole("button", { name: "Validate mapping" });
+    for (const height of [568, 320]) {
+      await page.setViewportSize({ width: 320, height });
+      const option = await commands.getByRole("option", { selected: true }).boundingBox();
+      const input = await editor.boundingBox();
+      const action = await validate.boundingBox();
+      assert.ok(option && input && action);
+      assert.ok(input.x > option.x && input.y < action.y);
+      assert.ok(action.y + action.height <= height);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
+    }
+  });
+
   it("reaches the source, expands a selection and clears it from the tree", async () => {
     const page = await openExplorer();
     for (const name of [

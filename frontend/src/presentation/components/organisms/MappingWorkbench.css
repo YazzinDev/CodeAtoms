@@ -148,25 +148,58 @@
   overflow-wrap: anywhere;
 }
 @media (max-width: 800px) {
+  .mapping-workbench {
+    margin: 4px;
+  }
+  .mapping-workbench__header,
+  .mapping-workbench__navigation,
+  .mapping-workbench__actions {
+    gap: 4px;
+  }
+  .mapping-workbench__header {
+    padding: 4px;
+  }
+  .mapping-workbench__delete-group {
+    padding-left: 4px;
+  }
+  /* Keep the button names available to assistive technology in the icon toolbar. */
+  .mapping-workbench__header .ui-button {
+    min-width: var(--ui-control-height);
+    padding: 4px;
+    font-size: 0;
+    gap: 0;
+  }
   .mapping-workbench__content {
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
+    grid-template-rows: minmax(10rem, 55%) minmax(7rem, 1fr);
     overflow: auto;
   }
-  .mapping-workbench__list {
-    flex-basis: 38%;
-  }
+  .mapping-workbench__list,
   .mapping-workbench__editor {
-    min-width: 55%;
-    min-height: 18rem;
+    overflow-wrap: anywhere;
+  }
+  .mapping-workbench__editor,
+  .mapping-workbench__validation,
+  .mapping-workbench__help {
+    padding: 6px;
+  }
+  .mapping-workbench__editor h3,
+  .mapping-workbench__sidebar h3 {
+    margin-bottom: 4px;
+  }
+  .mapping-workbench__code {
+    min-height: 0;
   }
   .mapping-workbench__sidebar {
-    flex: 1 0 100%;
-    min-height: 20rem;
+    grid-column: 1 / -1;
+    overflow: auto;
     border-left: 0;
     border-top: 1px solid var(--ui-border);
   }
+  .mapping-workbench__validation,
   .mapping-workbench__help {
-    flex-basis: auto;
-    max-block-size: 12rem;
+    flex: none;
+    overflow: visible;
   }
 }

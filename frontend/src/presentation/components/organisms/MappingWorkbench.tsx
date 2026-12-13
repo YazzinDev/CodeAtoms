@@ -105,7 +105,7 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
     <section className="mapping-workbench" aria-label="Mapping Editor">
       <header className="mapping-workbench__header">
         <div className="mapping-workbench__navigation">
-          <Button ref={backButtonRef} onClick={props.onClose}>
+          <Button ref={backButtonRef} title="Back to compiler" onClick={props.onClose}>
             <SvgIcon iconUrl={arrowLeftIconUrl} size={14} /> Back to compiler
           </Button>
           <h2>Mapping Editor</h2>
@@ -113,17 +113,22 @@ export function MappingWorkbench({ backButtonRef, ...props }: MappingWorkbenchPr
         <div className="mapping-workbench__actions">
           <FilePickerButton
             label="Import mappings"
+            title="Import mappings"
             appearance="default"
             iconUrl={importFileIconUrl}
             inputLabel="Import mapping file"
             accept=".json,application/json"
             onFilesSelected={(files) => void importMappingFile(files[0])}
           />
-          <Button onClick={props.onExportMappings}>
+          <Button title="Export mappings" onClick={props.onExportMappings}>
             <SvgIcon iconUrl={exportIconUrl} size={14} /> Export mappings
           </Button>
           <div className="mapping-workbench__delete-group">
-            <Button appearance="danger" onClick={props.onRequestDeleteMappings}>
+            <Button
+              appearance="danger"
+              title="Delete mappings"
+              onClick={props.onRequestDeleteMappings}
+            >
               <SvgIcon iconUrl={trashIconUrl} size={14} /> Delete mappings
             </Button>
           </div>

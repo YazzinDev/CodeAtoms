@@ -1,7 +1,8 @@
-/* Application Desktop Workbench (100vh Viewport Layout) */
+/* Use the available viewport when mobile browser controls resize. */
 .compiler-explorer {
   width: 100%;
   height: 100vh;
+  height: 100dvh;
   margin: 0;
   padding: 0;
   display: flex;
