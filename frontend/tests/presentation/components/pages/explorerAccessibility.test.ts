@@ -64,20 +64,65 @@ async function expectChangeColors(
   await expectPaintedMarker(panel, ".cm-layer " + change);
 }
 
+// Explicit IDs include matching rules that axe disables in tag-based runs.
+const requiredRules = axe
+  .getRules(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
+  .map((rule) => rule.ruleId);
+const enhancedRules = axe.getRules(["wcag2aaa"]).map((rule) => rule.ruleId);
+
+async function checkRules(page: Page, ruleIds: string[], mode: "no-preference" | "more") {
+  const findings = await page.evaluate(
+    async ({ rules, allowStandardColors }) => {
+      await document.fonts.ready;
+      const result = await window.axe.run(document, { runOnly: { type: "rule", values: rules } });
+      const violations: string[] = [];
+      const known: string[] = [];
+      for (const rule of result.violations) {
+        for (const node of rule.nodes) {
+          const colors = node.any.find((check) => check.id === "color-contrast-enhanced")?.data;
+          const pair = `${colors?.fgColor} on ${colors?.bgColor}`;
+          // The standard theme targets AA for the primary button, inactive tabs and line numbers.
+          if (
+            allowStandardColors &&
+            rule.id === "color-contrast-enhanced" &&
+            ["#ffffff on #006ab3", "#475569 on #e2e8f0", "#6c6c6c on #f5f5f5"].includes(pair)
+          ) {
+            known.push(pair);
+          } else {
+            violations.push(
+              [rule.id, node.target.join(" "), node.failureSummary, rule.helpUrl].join("\n"),
+            );
+          }
+        }
+      }
+      const incomplete = result.incomplete.map((rule) => ({
+        rule: rule.id,
+        targets: rule.nodes.map((node) => node.target.join(" ")),
+      }));
+      return { violations, incomplete, known };
+    },
+    { rules: ruleIds, allowStandardColors: mode === "no-preference" },
+  );
+  if (findings.incomplete.length || findings.known.length) {
+    console.info(
+      "axe",
+      mode,
+      JSON.stringify({
+        incomplete: findings.incomplete,
+        knownContrastFindings: findings.known.length,
+      }),
+    );
+  }
+  assert.equal(findings.violations.length, 0, findings.violations.join("\n\n"));
+}
+
 async function checkAccessibility(page: Page) {
   await page.addScriptTag({ content: axe.source });
-  const violations = await page.evaluate(async () => {
-    await document.fonts.ready;
-    const result = await window.axe.run(document, {
-      runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] },
-    });
-    return result.violations.flatMap((rule) =>
-      rule.nodes.map((node) =>
-        [rule.id, node.target.join(" "), node.failureSummary, rule.helpUrl].join("\n"),
-      ),
-    );
-  });
-  assert.equal(violations.length, 0, violations.join("\n\n"));
+  for (const mode of ["no-preference", "more"] as const) {
+    await page.emulateMedia({ contrast: mode });
+    await checkRules(page, requiredRules, mode);
+    await checkRules(page, enhancedRules, mode);
+  }
 }
 
 describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
