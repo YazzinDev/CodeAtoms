@@ -360,6 +360,23 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     assert.deepEqual(await style(), ["rgb(248, 250, 252)", "rgb(203, 213, 225)", "auto"]);
   });
 
+  it("contrasts empty checkbox borders with the box and focused row", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Optimizations" }).press("Enter");
+    const checkbox = page.getByRole("checkbox", { name: "Constant Folding" });
+    const colors = await checkbox.evaluate((input) => {
+      const style = getComputedStyle(input);
+      return {
+        border: style.borderColor,
+        box: style.backgroundColor,
+        row: getComputedStyle(input.closest("label")!).backgroundColor,
+      };
+    });
+    for (const background of [colors.box, colors.row]) {
+      assert.ok(contrast(rgbColor(colors.border), rgbColor(background)) >= 3);
+    }
+  });
+
   it("checks the mapping editor", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).click();

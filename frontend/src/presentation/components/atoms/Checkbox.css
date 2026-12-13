@@ -4,7 +4,7 @@
   height: 14px;
   margin: 0;
   flex-shrink: 0;
-  border: 1px solid var(--ui-border-strong);
+  border: 1px solid #64748b;
   border-radius: 3px;
   background-color: var(--ui-surface);
   cursor: pointer;
