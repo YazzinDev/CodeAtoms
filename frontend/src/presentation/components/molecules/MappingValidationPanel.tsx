@@ -20,14 +20,20 @@ export function MappingValidationPanel(validationInputs: MappingValidationInputs
     <section className="mapping-workbench__validation" aria-label="Mapping validations">
       <h3>Mapping Validations</h3>
       <div className="mapping-workbench__validation-actions">
+        {/* Unavailable actions leave the tab order without dropping focus during validation. */}
         <Button
           appearance="primary"
-          onClick={() => void validateSelectedDraft()}
-          disabled={!canValidateSelectedDraft}
+          onClick={canValidateSelectedDraft ? validateSelectedDraft : undefined}
+          aria-disabled={!canValidateSelectedDraft}
+          tabIndex={canValidateSelectedDraft ? 0 : -1}
         >
           Validate mapping
         </Button>
-        <Button onClick={() => void validateAllDrafts()} disabled={!canValidateAllDrafts}>
+        <Button
+          onClick={canValidateAllDrafts ? validateAllDrafts : undefined}
+          aria-disabled={!canValidateAllDrafts}
+          tabIndex={canValidateAllDrafts ? 0 : -1}
+        >
           Validate All
         </Button>
       </div>

@@ -1,4 +1,13 @@
-import { memo, useCallback, useEffect, useId, useMemo, useRef, type CSSProperties } from "react";
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  type CSSProperties,
+} from "react";
 import type { DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../../domain/model/fragment/Fragment";
@@ -55,6 +64,15 @@ export const RepresentationPanel = memo(function RepresentationPanel(
 
   const headingId = useId();
   const panelRef = useRef<HTMLElement>(null);
+  const wasHidden = useRef(props.hidden);
+  useLayoutEffect(() => {
+    // Reopening the last hidden view removes the menu button that held focus.
+    if (wasHidden.current && !props.hidden && document.activeElement === document.body) {
+      panelRef.current?.querySelector<HTMLElement>('[role="application"][tabindex]')?.focus();
+    }
+    wasHidden.current = props.hidden;
+  }, [props.hidden]);
+
   useEffect(() => {
     // CodeMirror and the tree position the marker after updating their own viewports.
     if (props.keyboardPreviewFragmentId === null) {

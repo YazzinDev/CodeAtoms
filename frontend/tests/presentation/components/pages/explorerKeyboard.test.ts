@@ -131,6 +131,17 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     );
   }
 
+  it("focuses the reopened panel when the reopen menu disappears", async () => {
+    const page = await openExplorer();
+    const jack = page.getByRole("application", { name: "Jack", exact: true });
+    await jack.press("Delete");
+    await page.keyboard.press("Shift+Tab");
+    await expectFocus(page.getByRole("button", { name: "Reopen tabs and representations" }));
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expectFocus(jack);
+  });
+
   it("keeps a held Delete from hiding the next representation", async () => {
     const page = await openExplorer();
     await page.getByRole("application", { name: "Jack", exact: true }).focus();
@@ -476,6 +487,12 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await tabTo(page.getByRole("textbox", { name: "Hack template for add" }));
     await page.keyboard.type("@0");
     await page.keyboard.press("Escape");
-    await tabTo(page.getByRole("button", { name: "Validate mapping", exact: true }));
+    const validate = page.getByRole("button", { name: "Validate mapping", exact: true });
+    await tabTo(validate);
+    await page.route("**/api/mappings/vm-hack/validate", (route) => route.fulfill({ status: 500 }));
+    await page.keyboard.press("Enter");
+    await page.getByRole("alert").waitFor();
+    await expectFocus(validate);
+    await tabTo(page.getByRole("button", { name: "Validate All" }));
   });
 });

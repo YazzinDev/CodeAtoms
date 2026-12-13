@@ -53,6 +53,7 @@
   border-color: var(--ui-danger-pressed);
 }
 .ui-button:disabled,
+.ui-button[aria-disabled="true"]:enabled,
 [inert] .ui-button {
   background: var(--ui-disabled-surface);
   border-color: var(--ui-border);

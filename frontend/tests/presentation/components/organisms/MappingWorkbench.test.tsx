@@ -206,7 +206,7 @@ describe("Mapping editor", () => {
     const approvedValidateButton = view.getByRole("button", {
       name: "Validate mapping",
     });
-    expect(approvedValidateButton.hasAttribute("disabled")).toBe(true);
+    expect(approvedValidateButton.getAttribute("aria-disabled")).toBe("true");
     fireEvent.click(approvedValidateButton);
     expect(fetchValidation).toHaveBeenCalledTimes(1);
     view.unmount();
@@ -216,7 +216,7 @@ describe("Mapping editor", () => {
     const restoredValidateButton = restored.getByRole("button", {
       name: "Validate mapping",
     });
-    expect(restoredValidateButton.hasAttribute("disabled")).toBe(true);
+    expect(restoredValidateButton.getAttribute("aria-disabled")).toBe("true");
 
     const restoredEditor = restored.getByRole("textbox", {
       name: `Hack template for ${VM_PATTERN}`,
@@ -226,7 +226,7 @@ describe("Mapping editor", () => {
     act(() => {
       codeMirror!.dispatch({ changes: { from: 0, insert: "// edited\n" } });
     });
-    expect(restoredValidateButton.hasAttribute("disabled")).toBe(false);
+    expect(restoredValidateButton.getAttribute("aria-disabled")).toBe("false");
   });
 
   it("shows the first RAM mismatch and leaves the draft unapproved", async () => {
@@ -399,8 +399,8 @@ describe("Mapping editor", () => {
     fireEvent.click(view.getByRole("button", { name: "Validate All" }));
     expect(view.getByRole("status").textContent).toContain("0/2 checked");
     expect(
-      (view.getByRole("button", { name: "Validate mapping" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+      view.getByRole("button", { name: "Validate mapping" }).getAttribute("aria-disabled"),
+    ).toBe("true");
     act(() => {
       codeMirror!.dispatch({ changes: { from: 0, insert: "// edited\n" } });
     });
