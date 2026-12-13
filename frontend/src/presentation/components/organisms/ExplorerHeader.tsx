@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { LabeledSelect } from "../molecules/LabeledSelect";
 import { IconButton } from "../atoms/IconButton";
@@ -25,12 +25,12 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const controlsId = useId();
 
-  useLayoutEffect(() => {
-    // The compact menu shares the available height with the editor.
-    if (props.isMappingEditorOpen) {
-      setIsMenuOpen(false);
-    }
-  }, [props.isMappingEditorOpen]);
+  // The compact menu shares the available height with the active workspace.
+  const [wasEditing, setWasEditing] = useState(props.isMappingEditorOpen);
+  if (wasEditing !== props.isMappingEditorOpen) {
+    setWasEditing(props.isMappingEditorOpen);
+    setIsMenuOpen(false);
+  }
 
   return (
     <header
