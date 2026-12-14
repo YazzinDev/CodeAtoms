@@ -1,15 +1,10 @@
 import { contrast, type Color } from "../../support/colorContrast";
-import type { Locator, Page } from "playwright-core";
+import type { Locator } from "playwright-core";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import axe from "axe-core";
+import { checkAccessibility, collectEvidence } from "../../support/axeChecks";
+import { recordOutline, recordGrayscale } from "../../support/contrastSamples";
 import { loadCompilation, useExplorerBrowser } from "../../support/explorerBrowser";
-
-declare global {
-  interface Window {
-    axe: typeof axe;
-  }
-}
 
 function rgbColor(value: string): Color {
   const channels = value.match(/^rgb\((\d+), (\d+), (\d+)\)$/);
@@ -70,75 +65,14 @@ async function expectChangeColors(
   await expectPaintedMarker(panel, ".cm-layer " + change);
 }
 
-// Explicit IDs include matching rules that axe disables in tag-based runs.
-const requiredRules = axe
-  .getRules(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"])
-  .map((rule) => rule.ruleId);
-const enhancedRules = axe.getRules(["wcag2aaa"]).map((rule) => rule.ruleId);
-
-async function checkRules(page: Page, ruleIds: string[], mode: "no-preference" | "more") {
-  const findings = await page.evaluate(
-    async ({ rules, allowStandardColors }) => {
-      await document.fonts.ready;
-      const result = await window.axe.run(document, { runOnly: { type: "rule", values: rules } });
-      const violations: string[] = [];
-      const known: string[] = [];
-      for (const rule of result.violations) {
-        for (const node of rule.nodes) {
-          const colors = node.any.find((check) => check.id === "color-contrast-enhanced")?.data;
-          const pair = `${colors?.fgColor} on ${colors?.bgColor}`;
-          // The standard theme targets AA for the primary button, inactive tabs and line numbers.
-          if (
-            allowStandardColors &&
-            rule.id === "color-contrast-enhanced" &&
-            ["#ffffff on #006ab3", "#475569 on #e2e8f0", "#6c6c6c on #f5f5f5"].includes(pair)
-          ) {
-            known.push(pair);
-          } else {
-            violations.push(
-              [rule.id, node.target.join(" "), node.failureSummary, rule.helpUrl].join("\n"),
-            );
-          }
-        }
-      }
-      const incomplete = result.incomplete.map((rule) => ({
-        rule: rule.id,
-        targets: rule.nodes.map((node) => node.target.join(" ")),
-      }));
-      return { violations, incomplete, known };
-    },
-    { rules: ruleIds, allowStandardColors: mode === "no-preference" },
-  );
-  if (findings.incomplete.length || findings.known.length) {
-    console.info(
-      "axe",
-      mode,
-      JSON.stringify({
-        incomplete: findings.incomplete,
-        knownContrastFindings: findings.known.length,
-      }),
-    );
-  }
-  assert.equal(findings.violations.length, 0, findings.violations.join("\n\n"));
-}
-
-async function checkAccessibility(page: Page) {
-  await page.addScriptTag({ content: axe.source });
-  for (const mode of ["no-preference", "more"] as const) {
-    await page.emulateMedia({ contrast: mode });
-    await checkRules(page, requiredRules, mode);
-    await checkRules(page, enhancedRules, mode);
-  }
-}
-
 describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
   const openExplorer = useExplorerBrowser("accessibility");
 
-  it("exposes the shortcut reference as a named accessible dialog", async () => {
+  it("exposes the shortcut reference as a named accessible dialog", async ({ task }) => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
     await page.getByRole("dialog", { name: "Keyboard shortcuts" }).waitFor();
-    await checkAccessibility(page);
+    await checkAccessibility(page, task, "Keyboard shortcuts");
   });
 
   it("lists the shortcuts with their actions in reading order", async () => {
@@ -258,7 +192,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     });
   });
 
-  it("marks the folded operator's VM context with a dashed outline", async () => {
+  it("marks the folded operator's VM context with a dashed outline", async ({ task }) => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
     await page.getByRole("tab", { name: "Helper.jack", exact: true }).click();
@@ -285,6 +219,16 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       );
     }
     assert.equal(await page.getByRole("tabpanel").getByRole("textbox").count(), 0);
+    // Only the evaluation stores outline measurements and a grayscale capture.
+    if (collectEvidence) {
+      await recordOutline(
+        task,
+        "Direct match",
+        page.locator(".cm-layer .fragment-highlight:visible").first(),
+      );
+      await recordOutline(task, "Related context", marker);
+      await recordGrayscale(task, page, "relationships");
+    }
     await page.emulateMedia({ contrast: "more" });
     assert.equal(
       await marker.evaluate((element) => getComputedStyle(element).outlineColor),
@@ -383,7 +327,9 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     );
   }
 
-  it("outlines changes in code and trees while keeping overlapping selections distinct", async () => {
+  it("outlines changes in code and trees while keeping overlapping selections distinct", async ({
+    task,
+  }) => {
     const page = await openExplorer();
     await loadCompilation(page, "optimization-control-flow");
     await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
@@ -399,6 +345,20 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
         "rgba(34, 197, 94, 0.28)",
         "rgb(19, 112, 67)",
       );
+    }
+    // Only the evaluation stores outline measurements and a grayscale capture.
+    if (collectEvidence) {
+      await recordOutline(
+        task,
+        "Before optimization",
+        page.locator(".cm-layer .optimization-change--before:visible").first(),
+      );
+      await recordOutline(
+        task,
+        "After optimization",
+        page.locator(".cm-layer .optimization-change--after:visible").first(),
+      );
+      await recordGrayscale(task, page, "optimization");
     }
     await page.locator(".cm-content .optimization-change--before-text:visible").first().click();
     const overlap = page
@@ -423,16 +383,16 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
   });
 
   for (const width of [320, 768, 1440]) {
-    it("checks the initial explorer at " + width + " CSS pixels", async () => {
-      await checkAccessibility(await openExplorer(width));
+    it("checks the initial explorer at " + width + " CSS pixels", async ({ task }) => {
+      await checkAccessibility(await openExplorer(width), task, "AddOne.jack");
     });
-    it("checks the optimization comparison at " + width + " CSS pixels", async () => {
+    it("checks the optimization comparison at " + width + " CSS pixels", async ({ task }) => {
       const page = await openExplorer(width);
       await loadCompilation(page, "optimization-control-flow");
       await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
       await page.getByRole("listbox", { name: "Optimization steps" }).waitFor();
       await page.getByRole("region", { name: "Optimizations for Main.jack" }).waitFor();
-      await checkAccessibility(page);
+      await checkAccessibility(page, task, "Optimization comparison");
     });
   }
 
@@ -505,21 +465,21 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     await page.mouse.up();
   });
 
-  it("checks the mapping editor", async () => {
+  it("checks the mapping editor", async ({ task }) => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Mappings" }).click();
     await page.getByRole("textbox", { name: "Hack template for add" }).waitFor();
-    await checkAccessibility(page);
+    await checkAccessibility(page, task, "Mapping editor");
   });
 
-  it("checks shared machine output and source tabs", async () => {
+  it("checks shared machine output and source tabs", async ({ task }) => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
     await page.getByRole("application", { name: "Binary" }).waitFor();
-    await checkAccessibility(page);
+    await checkAccessibility(page, task, "Two Jack files");
   });
 
-  it("checks a selection across Pascal, the parse tree and Jasmin", async () => {
+  it("checks a selection across Pascal, the parse tree and Jasmin", async ({ task }) => {
     const page = await openExplorer();
     await loadCompilation(page, "pascal-selection");
     await page.getByRole("application", { name: "Pascal" }).getByText("+", { exact: true }).click();
@@ -528,6 +488,6 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       .locator(".fragment-highlight")
       .first()
       .waitFor();
-    await checkAccessibility(page);
+    await checkAccessibility(page, task, "Pascal selection");
   });
 });

@@ -1,7 +1,7 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
 .PHONY: start-rest stop-rest start-browser stop-browser
-.PHONY: dist-browser frontend-benchmark backend-trace-evaluation
+.PHONY: dist-browser frontend-benchmark frontend-accessibility backend-trace-evaluation
 
 ifeq ($(OS),Windows_NT)
 PYTHON ?= python
@@ -42,6 +42,10 @@ backend-trace-evaluation:
 
 frontend-test:
 	cd frontend && npm test
+
+# Generate frontend/build/accessibility.md from the browser and interaction tests.
+frontend-accessibility:
+	cd frontend && npm run accessibility
 
 # Measure fragment search and click-to-highlight times for all six Project 11 programs.
 frontend-benchmark:

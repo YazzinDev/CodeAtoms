@@ -1,7 +1,8 @@
-import type { Locator } from "playwright-core";
+import type { Locator, Page } from "playwright-core";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
 import { loadCompilation, useExplorerBrowser } from "../../support/explorerBrowser";
+import { recordOutline } from "../../support/contrastSamples";
 
 async function expectFocus(target: Locator) {
   await target.page().waitForFunction(
@@ -37,6 +38,60 @@ async function expectFragmentFocus(viewer: Locator, message: string) {
   assert.equal(await viewer.locator('[aria-live="polite"]').textContent(), message);
   assert.equal(await viewer.getAttribute("aria-keyshortcuts"), null);
   assert.equal(await panelBorder(viewer), "none");
+}
+
+/** Read the browser tree separately from the live region in the DOM. */
+async function readAnnouncement(page: Page, message: string) {
+  const session = await page.context().newCDPSession(page);
+  try {
+    const { nodes } = await session.send("Accessibility.getFullAXTree");
+    const announcement = nodes.find((node) => !node.ignored && node.name?.value === message);
+    assert.ok(announcement, "Missing context in the browser accessibility tree");
+    return announcement.name?.value;
+  } finally {
+    await session.detach();
+  }
+}
+
+const keyboardRoutes = [
+  ["two-files", ["Jack", "AST", "Optimized AST", "Optimized Jack", "VM", "Hack", "Binary"]],
+  [
+    "optimization-control-flow",
+    [
+      "Optimized Jack before",
+      "Optimized Jack after",
+      "Optimized AST before",
+      "Optimized AST after",
+    ],
+  ],
+  ["pascal-selection", ["Pascal", "Parse Tree", "Jasmin"]],
+] as const;
+
+async function openRoute(page: Page, scenario: string, width: number, height: number) {
+  await loadCompilation(page, scenario);
+  await page.setViewportSize({ width, height });
+  // Helper.jack contains the folded expression. The second comparison step has both AST views.
+  if (scenario === "two-files") {
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).press("ArrowRight");
+  } else if (scenario === "optimization-control-flow") {
+    await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
+    await page.getByRole("listbox", { name: "Optimization steps" }).press("ArrowDown");
+  }
+}
+
+async function followFragments(page: Page, names: readonly string[]) {
+  const viewer = (name: string) => page.getByRole("application", { name, exact: true });
+  await viewer(names[0]).press("ArrowRight");
+  for (const [index, name] of names.entries()) {
+    // The first arrow establishes the fragment focus for the subsequent Tab presses.
+    if (index > 0) {
+      await page.keyboard.press("Tab");
+    }
+    const current = viewer(name);
+    await expectFocus(current);
+    await current.locator(".fragment-navigation-target").first().waitFor({ timeout: 3000 });
+  }
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 }
 
 describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
@@ -234,7 +289,9 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await ast.locator(".fragment-navigation-target").count(), 0);
   });
 
-  it("announces the selected operator directly and its folded value as context", async () => {
+  it("announces the selected operator directly and its folded value as context", async ({
+    task,
+  }) => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
     await page.getByRole("tab", { name: "Helper.jack", exact: true }).press("Enter");
@@ -258,6 +315,19 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
       const viewer = page.getByRole("application", { name, exact: true });
       await tabTo(viewer);
       await expectFragmentFocus(viewer, message);
+      // Only report runs need contrast ratios and an accessibility tree snapshot.
+      if (import.meta.env.MODE !== "accessibility") {
+        continue;
+      }
+      await recordOutline(
+        task,
+        name + " focus",
+        viewer.locator(".fragment-navigation-target").first(),
+      );
+      // The folded integer provides the contextual match discussed in the evaluation.
+      if (name === "Optimized AST") {
+        Object.assign(task.meta, { announcement: await readAnnouncement(page, message) });
+      }
     }
 
     const panels = page.locator(".representation-panels:visible");
@@ -460,6 +530,23 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
       await page.keyboard.press("Shift+Tab");
       await expectFocus(page.getByRole("application", { name: "AST" }));
     });
+  }
+
+  for (const width of [320, 768, 1440]) {
+    it(
+      "reaches the Jack, comparison and Pascal views at " + width + " CSS pixels",
+      async ({ task }) => {
+        const routes = [];
+        const height = width === 320 ? 568 : 900;
+        for (const [scenario, names] of keyboardRoutes) {
+          const page = await openExplorer();
+          await openRoute(page, scenario, width, height);
+          await followFragments(page, names);
+          routes.push({ scenario, width, height, names });
+        }
+        Object.assign(task.meta, { routes });
+      },
+    );
   }
 
   it("keeps fragments visible when zoom leaves little height below the header", async () => {
