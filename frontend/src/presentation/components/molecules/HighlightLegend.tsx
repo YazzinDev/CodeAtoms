@@ -1,13 +1,9 @@
+import { ADDED, REMOVED } from "../../model/OptimizationChangeHighlight";
 import "./HighlightLegend.css";
 
 const HIGHLIGHT_LABELS = [
   { appearance: "direct", label: "Direct Transformation" },
   { appearance: "contextual", label: "Contextual Relation" },
-] as const;
-
-const OPTIMIZATION_CHANGE_LABELS = [
-  { appearance: "added", label: "Added" },
-  { appearance: "removed", label: "Removed" },
 ] as const;
 
 /** Explains selection highlights and the active view's optimization changes. */
@@ -17,7 +13,7 @@ export function HighlightLegend({
   readonly showOptimizationChanges: boolean;
 }) {
   const highlights = showOptimizationChanges
-    ? [...HIGHLIGHT_LABELS, ...OPTIMIZATION_CHANGE_LABELS]
+    ? [...HIGHLIGHT_LABELS, ADDED, REMOVED]
     : HIGHLIGHT_LABELS;
   return (
     <div className="compiler-explorer__legend">

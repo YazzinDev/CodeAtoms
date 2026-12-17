@@ -6,6 +6,7 @@ import { resolveOptimizationComparison } from "../../../application/services/Opt
 import type { FragmentHighlights } from "../../hooks/useFragmentHighlights";
 import type { FragmentSelectionHandlers } from "../../hooks/useFragmentSelection";
 import type { PanelGraph } from "../../hooks/useTraceGraph";
+import { ADDED, REMOVED } from "../../model/OptimizationChangeHighlight";
 import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
 import { RepresentationPanels } from "./representation-panel/RepresentationPanels";
 import "./OptimizationComparisonPanels.css";
@@ -42,7 +43,7 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
           label: `${representation.displayName} before`,
           optimizationChangeHighlight: {
             changedFragmentIds: optimizationComparison.beforeFragments,
-            className: "optimization-change--before",
+            ...REMOVED,
           },
         })),
         ...optimizationComparison.afterRepresentations.map((representation) => ({
@@ -51,7 +52,7 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
           label: `${representation.displayName} after`,
           optimizationChangeHighlight: {
             changedFragmentIds: optimizationComparison.afterFragments,
-            className: "optimization-change--after",
+            ...ADDED,
           },
         })),
       ].sort(

@@ -23,6 +23,7 @@ describe("fragment selection announcement", () => {
     }
     const view = render(
       <FragmentSelectionStatus
+        parentByFragmentId={graphIndices.parentByFragmentId}
         selectedFragmentId={ifFragment.id}
         labelByFragmentId={labelByFragmentId}
       />,
@@ -44,6 +45,7 @@ describe("fragment selection announcement", () => {
     }
     const view = render(
       <FragmentSelectionStatus
+        parentByFragmentId={graphIndices.parentByFragmentId}
         selectedFragmentId={selectedFragment.id}
         labelByFragmentId={labelByFragmentId}
       />,
@@ -52,7 +54,11 @@ describe("fragment selection announcement", () => {
     const liveRegion = view.container.querySelector('[aria-live="polite"]')!;
     expect(liveRegion.textContent).toBe("If statement. Direct match.");
     view.rerender(
-      <FragmentSelectionStatus selectedFragmentId={null} labelByFragmentId={labelByFragmentId} />,
+      <FragmentSelectionStatus
+        parentByFragmentId={graphIndices.parentByFragmentId}
+        selectedFragmentId={null}
+        labelByFragmentId={labelByFragmentId}
+      />,
     );
     expect(liveRegion.textContent).toBe("");
   });
@@ -75,6 +81,7 @@ describe("fragment selection announcement", () => {
       }
       const view = render(
         <FragmentSelectionStatus
+          parentByFragmentId={graphIndices.parentByFragmentId}
           selectedFragmentId={selectedFragment.id}
           labelByFragmentId={labelByFragmentId}
         />,

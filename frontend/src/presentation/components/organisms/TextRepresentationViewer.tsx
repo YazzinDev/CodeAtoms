@@ -120,6 +120,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
         onFragmentKeyboardPreview,
         props.childrenByFragmentId,
         props.parentByFragmentId,
+        props.optimizationChangeHighlight,
       ),
     ],
     [
@@ -129,6 +130,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       props.labelByFragmentId,
       props.childrenByFragmentId,
       props.parentByFragmentId,
+      props.optimizationChangeHighlight,
     ],
   );
 

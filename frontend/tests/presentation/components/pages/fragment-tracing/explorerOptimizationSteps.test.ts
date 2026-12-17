@@ -146,6 +146,27 @@ describe("Explorer optimization steps", { timeout: 60000 }, () => {
     expect(await markers(viewer(page, "Optimized AST after"), "after").count()).toBe(0);
   });
 
+  it("announces the clicked change until the selection expands beyond it", async () => {
+    const page = await openComparison();
+    await selectStep(page, "2. Constant Propagation");
+    const selection = page.getByRole("tabpanel").locator(':scope > [aria-live="polite"]');
+    const variable = viewer(page, "Optimized Jack before").locator(
+      ".optimization-change--before-text",
+    );
+
+    await variable.click();
+    expect(await selection.textContent()).toBe("x. Direct match. Removed.");
+    await variable.click();
+    expect(await selection.textContent()).toBe("Return statement. Direct match.");
+
+    await page.keyboard.press("Escape");
+    await viewer(page, "Optimized AST after")
+      .getByText("Integer 2", { exact: true })
+      .last()
+      .click();
+    expect(await selection.textContent()).toBe("Integer 2. Direct match. Added.");
+  });
+
   it("keeps the propagated return value across steps, source and VM until Escape", async () => {
     const page = await openComparison(3200);
     await selectStep(page, "2. Constant Propagation");

@@ -3,6 +3,7 @@ import { rememberTabOrigin } from "../interaction/tabFocus";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
+import type { OptimizationChangeHighlight } from "../model/OptimizationChangeHighlight";
 import { getNextSelectedFragmentId } from "../../application/services/FragmentSelectionService";
 import { useFragmentHighlights, type FragmentHighlights } from "./useFragmentHighlights";
 import { resolveRelatedFragments } from "./useRelatedFragmentIds";
@@ -11,6 +12,7 @@ export interface FragmentSelectionHandlers {
   readonly onFragmentClick: (
     clickedFragmentId: FragmentId,
     sourceRepresentationId?: RepresentationId | null,
+    optimizationChange?: OptimizationChangeHighlight,
   ) => void;
   readonly onFragmentHover: (fragmentId: FragmentId | null) => void;
   readonly onFragmentKeyboardPreview: (fragmentId: FragmentId | null) => void;
@@ -19,15 +21,17 @@ export interface FragmentSelectionHandlers {
 export interface FragmentSelection extends FragmentSelectionHandlers {
   readonly selectedFragmentId: FragmentId | null;
   readonly highlights: FragmentHighlights;
+  readonly originChange?: OptimizationChangeHighlight;
   readonly resetView: () => void;
 }
 
 /** Coordinates selection, expansion and preview for a single graph. */
 export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelection {
   const [selectedFragmentId, setSelectedFragmentId] = useState<FragmentId | null>(null);
-  const [originRepresentationId, setOriginRepresentationId] = useState<RepresentationId | null>(
-    null,
-  );
+  const [origin, setOrigin] = useState<{
+    representationId?: RepresentationId | null;
+    optimizationChange?: OptimizationChangeHighlight;
+  } | null>(null);
   const [hoveredFragmentId, setHoveredFragmentId] = useState<FragmentId | null>(null);
   const [keyboardPreviewFragmentId, setKeyboardPreviewFragmentId] = useState<FragmentId | null>(
     null,
@@ -36,7 +40,7 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
   const highlights = useFragmentHighlights(
     graphIndices,
     selectedFragmentId,
-    originRepresentationId,
+    origin?.representationId ?? null,
     hoveredFragmentId,
     keyboardPreviewFragmentId,
   );
@@ -66,9 +70,9 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
    * Keeps the click callback stable so CodeMirror does not unnecessarily
    * rebuild its interaction extension and fragment range index.
    */
-  const handleFragmentClick = useCallback(
-    (clickedFragmentId: FragmentId, sourceRepresentationId?: RepresentationId | null): void => {
-      setOriginRepresentationId(sourceRepresentationId ?? null);
+  const handleFragmentClick = useCallback<FragmentSelectionHandlers["onFragmentClick"]>(
+    (clickedFragmentId, representationId, optimizationChange) => {
+      setOrigin({ representationId, optimizationChange });
       setSelectedFragmentId((previousSelectedFragmentId: FragmentId | null) => {
         if (previousSelectedFragmentId === null) {
           return clickedFragmentId;
@@ -89,8 +93,9 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
   );
 
   // Another panel may show the same representation and needs to scroll to the selection.
+  // Change labels belong to the originating step, while the selection persists across steps.
   const resetView = useCallback(() => {
-    setOriginRepresentationId(null);
+    setOrigin(null);
     setHoveredFragmentId(null);
     setKeyboardPreviewFragmentId(null);
   }, []);
@@ -152,6 +157,7 @@ export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelect
 
   return {
     selectedFragmentId,
+    originChange: origin?.optimizationChange,
     highlights,
     resetView,
     onFragmentClick: handleFragmentClick,

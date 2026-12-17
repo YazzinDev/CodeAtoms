@@ -10,9 +10,9 @@ import {
 } from "react";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
 import type { Representation } from "../../../../domain/model/representation/Representation";
-import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
 import type { FragmentHighlights } from "../../../hooks/useFragmentHighlights";
+import type { FragmentSelectionHandlers } from "../../../hooks/useFragmentSelection";
 import type { PanelGraph } from "../../../hooks/useTraceGraph";
 import type { SourceFocus } from "../../../model/prepareTracePanels";
 import type { RelatedFragments } from "../../../hooks/useRelatedFragmentIds";
@@ -24,7 +24,7 @@ import { RepresentationPanelHeader } from "../../molecules/RepresentationPanelHe
 import "./RepresentationPanel.css";
 import { representationContentWidth } from "./representationContentWidth";
 
-interface RepresentationPanelProps {
+interface RepresentationPanelProps extends FragmentSelectionHandlers {
   readonly representation: Representation;
   readonly graph: PanelGraph;
   readonly highlights: FragmentHighlights | null;
@@ -33,12 +33,6 @@ interface RepresentationPanelProps {
   readonly onHideRepresentation?: (id: string) => void;
   readonly title?: string;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
-  readonly onFragmentClick: (
-    targetFragmentId: FragmentId,
-    sourceRepresentationId?: RepresentationId,
-  ) => void;
-  readonly onFragmentHover: (targetFragmentId: FragmentId | null) => void;
-  readonly onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void;
 }
 
 const NO_RELATED_FRAGMENTS: RelatedFragments = {
@@ -115,9 +109,9 @@ export const RepresentationPanel = memo(function RepresentationPanel(
   // Include the owning representation so the workspace can identify the selection origin.
   const handleFragmentClick = useCallback(
     (targetFragmentId: FragmentId): void => {
-      onFragmentClick(targetFragmentId, representation.id);
+      onFragmentClick(targetFragmentId, representation.id, props.optimizationChangeHighlight);
     },
-    [onFragmentClick, representation.id],
+    [onFragmentClick, representation.id, props.optimizationChangeHighlight],
   );
 
   function hidePanel(): void {

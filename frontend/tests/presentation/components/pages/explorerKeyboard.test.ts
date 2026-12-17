@@ -627,6 +627,38 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     }
   });
 
+  it.each([
+    { panel: "AST before", label: "Keyword True", change: "Removed", arrows: 6, key: "Enter" },
+    { panel: "Optimized Jack after", label: "1", change: "Added", arrows: 7, key: "Space" },
+  ])(
+    "announces $change on a child during navigation and selection in $panel",
+    async ({ panel, label, change, arrows, key }) => {
+      const page = await openExplorer();
+      await loadCompilation(page, "optimization-control-flow");
+      await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
+      const viewer = page.getByRole("application", { name: panel, exact: true });
+      const selection = page.getByRole("tabpanel").locator(':scope > [aria-live="polite"]');
+
+      // Visit the condition inside the removed branch or the literal inside the added assignment.
+      await viewer.focus();
+      for (let index = 0; index < arrows; index++) {
+        await page.keyboard.press("ArrowRight");
+      }
+      const preview = `${label}. No match. ${change}.`;
+      await expectFragmentFocus(viewer, preview);
+      await readAnnouncement(page, preview);
+
+      await page.keyboard.press(key);
+      const confirmed = `${label}. Direct match. ${change}.`;
+      assert.equal(await selection.textContent(), confirmed);
+      assert.equal(await viewer.locator('[aria-live="polite"]').textContent(), "");
+      await readAnnouncement(page, confirmed);
+
+      await page.getByRole("option", { name: /2\. Constant Propagation/ }).click();
+      assert.equal(await selection.textContent(), `${label}. Direct match.`);
+    },
+  );
+
   it("keeps the active step accessible and distinguishes replacement from removal", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "optimization-control-flow");

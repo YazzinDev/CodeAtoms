@@ -554,6 +554,7 @@ function highlightFixture() {
         import { EditorView, lineNumbers } from "@codemirror/view";
         import { fragmentHighlightExtension, setFragmentHighlights }
           from "/src/presentation/codemirror/highlighting/fragmentHighlightExtension.ts";
+        import { ADDED, REMOVED } from "/src/presentation/model/OptimizationChangeHighlight.ts";
         import { optimizationChangeHighlightExtension }
           from "/src/presentation/codemirror/highlighting/optimizationChangeHighlightExtension.ts";
         import { representationSyntaxExtension }
@@ -611,7 +612,7 @@ function highlightFixture() {
                 fragmentHighlightExtension(content),
                 changeSide ? optimizationChangeHighlightExtension(content, {
                   changedFragmentIds: fragmentIds,
-                  className: "optimization-change--" + changeSide,
+                  ...(changeSide === "before" ? REMOVED : ADDED),
                 }) : [],
               ],
             }),

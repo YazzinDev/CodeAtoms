@@ -9,7 +9,8 @@ import { setFragmentHighlights } from "../highlighting/fragmentHighlightExtensio
 import { installTabFocus } from "../../interaction/tabFocus";
 import { findMarkedFocusTarget } from "../../interaction/findMarkedFocusTarget";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
-import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
+import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
+import { describeFragmentAnnouncement } from "../../model/fragmentRelationDescription";
 import { fallbackFragmentLabel } from "../../model/fragmentSpeechLabels";
 
 export const setKeyboardFragmentRelations = StateEffect.define<RelatedFragments>();
@@ -36,6 +37,7 @@ export function fragmentKeyboardNavigation(
   onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void,
   childrenByFragmentId: GraphIndices["childrenByFragmentId"],
   parentByFragmentId: GraphIndices["parentByFragmentId"],
+  optimizationChange?: OptimizationChangeHighlight,
 ): Extension {
   const fragmentRanges = rangeIndex.rangesInDocumentOrder();
 
@@ -81,14 +83,14 @@ export function fragmentKeyboardNavigation(
           view.scrollDOM.appendChild(announcement);
 
           const announceNavigationTarget = (targetFragment: MatchedFragmentRange): void => {
-            const fragmentLabel =
-              labelByFragmentId.get(targetFragment.fragmentId) ?? fallbackFragmentLabel;
-            const relationDescription = describeFragmentRelation(
-              targetFragment.fragmentId,
-              view.state.field(keyboardFragmentRelations),
+            const { fragmentId } = targetFragment;
+            announcement.textContent = describeFragmentAnnouncement({
+              fragmentId,
+              label: labelByFragmentId.get(fragmentId) ?? fallbackFragmentLabel,
+              relation: view.state.field(keyboardFragmentRelations),
               parentByFragmentId,
-            );
-            announcement.textContent = `${fragmentLabel}. ${relationDescription}.`;
+              optimizationChange,
+            });
           };
 
           const focusFragmentRange = (targetRangeIndex: number): void => {

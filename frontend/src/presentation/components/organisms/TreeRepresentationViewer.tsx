@@ -26,7 +26,7 @@ import {
 } from "../../model/TreeHighlightRowRanges";
 import type { RelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { useTreeHighlightLayout } from "../../hooks/useTreeHighlightLayout";
-import { describeFragmentRelation } from "../../model/fragmentRelationDescription";
+import { describeFragmentAnnouncement } from "../../model/fragmentRelationDescription";
 import { describeTreeFragment } from "../../model/fragmentSpeechLabels";
 import { TreeRowItem } from "../molecules/TreeRowItem";
 import { installKeyboardViewportScrolling } from "../../interaction/keyboardViewportScrolling";
@@ -157,15 +157,15 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
   const focusTreeRow = (targetRowIndex: number): void => {
     const targetNode = projectedTreeRows[targetRowIndex].node;
     const targetFragmentId = targetNode.fragmentId;
-    const fragmentLabel = describeTreeFragment(targetNode.label);
-    const relationDescription = describeFragmentRelation(
-      targetFragmentId,
-      props.selectedRelatedFragments,
-      props.parentByFragmentId,
-    );
     setNavigationAnnouncement({
       fragmentId: targetFragmentId,
-      text: `${fragmentLabel}. ${relationDescription}.`,
+      text: describeFragmentAnnouncement({
+        fragmentId: targetFragmentId,
+        label: describeTreeFragment(targetNode.label),
+        relation: props.selectedRelatedFragments,
+        parentByFragmentId: props.parentByFragmentId,
+        optimizationChange: props.optimizationChangeHighlight,
+      }),
     });
     setFocusedFragmentId(targetFragmentId);
     props.onFragmentKeyboardPreview(targetFragmentId);

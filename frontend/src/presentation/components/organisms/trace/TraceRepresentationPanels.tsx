@@ -24,18 +24,21 @@ interface TraceRepresentationPanelsProps {
 /** Shares one selection across all source tabs and optimization steps of a trace. */
 export function TraceRepresentationPanels(props: TraceRepresentationPanelsProps) {
   const { activeTraceTab, traceTabs, reopenTraceTab } = props.tabs;
-  const { selectedFragmentId, highlights, resetView, ...handlers } = useTraceNavigation(
-    props.graphIndices,
-    traceTabs,
-    activeTraceTab?.optimizationSourceFile,
-    reopenTraceTab,
-  );
+  const { selectedFragmentId, originChange, highlights, resetView, ...handlers } =
+    useTraceNavigation(
+      props.graphIndices,
+      traceTabs,
+      activeTraceTab?.optimizationSourceFile,
+      reopenTraceTab,
+    );
 
   return (
     <>
       <FragmentSelectionStatus
         selectedFragmentId={selectedFragmentId}
         labelByFragmentId={props.panelGraph.labelByFragmentId}
+        parentByFragmentId={props.panelGraph.parentByFragmentId}
+        optimizationChange={originChange}
       />
       <div
         className="compiler-explorer__workbench"

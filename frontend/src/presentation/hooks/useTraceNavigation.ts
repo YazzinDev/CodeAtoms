@@ -3,10 +3,8 @@ import {
   resolveFragmentTraceTabKey,
   type TraceTab,
 } from "../../application/services/TraceTabService";
-import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
-import { useFragmentSelection } from "./useFragmentSelection";
+import { useFragmentSelection, type FragmentSelectionHandlers } from "./useFragmentSelection";
 
 /** Selects a fragment and opens its source tab when shared output has one owner. */
 export function useTraceNavigation(
@@ -24,9 +22,9 @@ export function useTraceNavigation(
   }
 
   const selectFragment = selection.onFragmentClick;
-  const handleFragmentClick = useCallback(
-    (targetFragmentId: FragmentId, sourceRepresentationId?: RepresentationId | null): void => {
-      selectFragment(targetFragmentId, sourceRepresentationId);
+  const handleFragmentClick = useCallback<FragmentSelectionHandlers["onFragmentClick"]>(
+    (targetFragmentId, sourceRepresentationId, optimizationChange) => {
+      selectFragment(targetFragmentId, sourceRepresentationId, optimizationChange);
       const selectedRepresentation = graphIndices.representationByFragmentId.get(targetFragmentId);
       // Only shared output needs its source tab resolved through incoming relations.
       if (!selectedRepresentation || selectedRepresentation.sources.length <= 1) {

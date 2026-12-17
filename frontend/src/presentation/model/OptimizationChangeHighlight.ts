@@ -1,7 +1,18 @@
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 
-/** Identifies changed fragments and their before/after color in the text and AST views of one optimization step. */
-export interface OptimizationChangeHighlight {
+export const REMOVED = {
+  appearance: "removed",
+  label: "Removed",
+  className: "optimization-change--before",
+} as const;
+
+export const ADDED = {
+  appearance: "added",
+  label: "Added",
+  className: "optimization-change--after",
+} as const;
+
+/** The legend, text and tree views share the label and style for each side of a step. */
+export type OptimizationChangeHighlight = (typeof REMOVED | typeof ADDED) & {
   readonly changedFragmentIds: ReadonlySet<FragmentId>;
-  readonly className: string;
-}
+};

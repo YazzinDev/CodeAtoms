@@ -2,6 +2,7 @@
 import { useState, createElement, type ComponentProps } from "react";
 import { act, cleanup, fireEvent, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { REMOVED } from "../../../../src/presentation/model/OptimizationChangeHighlight";
 import { TreeRepresentationViewer } from "../../../../src/presentation/components/organisms/TreeRepresentationViewer";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
 import { AstFragmentType } from "../../../../src/domain/model/fragment/AstFragmentType";
@@ -206,7 +207,7 @@ describe("Tree representation", () => {
       },
       optimizationChangeHighlight: {
         changedFragmentIds: new Set(["parent", "child"]),
-        className: "optimization-change--before",
+        ...REMOVED,
       },
     });
 

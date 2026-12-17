@@ -2,6 +2,7 @@
 import { EditorState, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
 import { describe, expect, it } from "vitest";
+import { ADDED, REMOVED } from "../../../../src/presentation/model/OptimizationChangeHighlight";
 import { optimizationChangeHighlightExtension } from "../../../../src/presentation/codemirror/highlighting/optimizationChangeHighlightExtension";
 import { fragmentHighlightExtension } from "../../../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 import type { FragmentId } from "../../../../src/domain/model/fragment/FragmentId";
@@ -13,7 +14,7 @@ function changedTextSpans(textContent: TextContent, changedFragmentIds: Readonly
     extensions: [
       optimizationChangeHighlightExtension(textContent, {
         changedFragmentIds,
-        className: "optimization-change--before",
+        ...REMOVED,
       }),
     ],
   });
@@ -86,7 +87,7 @@ describe("Optimization change text highlights", () => {
     };
     const changes = optimizationChangeHighlightExtension(content, {
       changedFragmentIds: new Set(["value"]),
-      className: "optimization-change--after",
+      ...ADDED,
     });
 
     try {
@@ -119,7 +120,7 @@ describe("Optimization change text highlights", () => {
         extensions: [
           optimizationChangeHighlightExtension(textContent, {
             changedFragmentIds: new Set(["changed"]),
-            className: "optimization-change--before",
+            ...REMOVED,
           }),
           fragmentHighlightExtension(textContent),
         ],
