@@ -35,6 +35,8 @@ class ConstantPropagationTest {
                 .toList();
 
         // Assert
+        assertThat(result.steps().getFirst().explanation())
+                .isEqualTo("Replace 'x' with '5' because it has this value on every path to this point.");
         assertThat(result.steps())
                 .extracting(AstOptimizationStep::rule)
                 .startsWith(
@@ -161,6 +163,11 @@ class ConstantPropagationTest {
                 .toList();
 
         // Assert
+        assertThat(result.steps())
+                .extracting(AstOptimizationStep::explanation)
+                .contains(
+                        "Replace 'b' with 'true' because it has this value on every path to this point.",
+                        "Replace 'x' with '~32767' because it has this value on every path to this point.");
         assertThat(rendered).contains("return (~32767);").doesNotContain("if (");
         assertThat(renderedSteps)
                 .anySatisfy(text -> assertThat(text).contains("let x = (~32767);", "let y = (~32767);"));

@@ -39,6 +39,9 @@ class DeadAssignmentEliminationTest {
 
         // Assert
         assertThat(step.rule()).isEqualTo(OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION);
+        assertThat(step.explanation())
+                .isEqualTo("Remove the assignment to 'x' because the assigned value is never read "
+                        + "and the expression can be safely discarded.");
         assertThat(step.rewrite().replacementNodes()).isEmpty();
         assertThat(optimizedText).doesNotContain("let x = 5;").contains("let x = 7;", "return x;");
         assertThat(originalTextAfterOptimization).contains("let x = 5;");

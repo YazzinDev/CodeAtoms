@@ -352,19 +352,7 @@ public final class JackTextRenderingService {
         /** Writes the JACK operator symbol and records its text range. */
         private void visitOperator(OperatorNode operator) {
             int startOffset = startNodeSpan(operator);
-            text.append(
-                    switch (operator.operator()) {
-                        case ADD -> '+';
-                        case SUBTRACT, NEGATE -> '-';
-                        case MULTIPLY -> '*';
-                        case DIVIDE -> '/';
-                        case AND -> '&';
-                        case OR -> '|';
-                        case LESS_THAN -> '<';
-                        case GREATER_THAN -> '>';
-                        case EQUAL -> '=';
-                        case NOT -> '~';
-                    });
+            text.append(operator.operator().symbol());
             recordNodeSpan(operator, startOffset);
         }
     }

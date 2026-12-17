@@ -39,21 +39,23 @@ public final class ConstantFolding {
         if (!(node instanceof ExpressionNode expression)) {
             return Optional.empty();
         }
-        Optional<ExpressionNode> replacement = evaluateConstantExpression(expression);
-        if (replacement.isEmpty()) {
+        Optional<FoldedConstant> result = evaluateConstantExpression(expression);
+        if (result.isEmpty()) {
             return Optional.empty();
         }
-        // Equal replacements create no step, so for example folding (~32767) cannot repeat forever.
-        // See: (~32676) is -32768 evaluated, and would be replaced by (-32676), which is unchanged.
+
+        // Equal replacements such as (~32767) create no step.
+        FoldedConstant folded = result.orElseThrow();
+        String explanation = folded.explain(expression);
         return astRewriter.rewrite(
                 path,
                 OptimizationRule.CONSTANT_FOLDING,
-                "Evaluate an expression with constant operands.",
-                new AstRewrite.ExpressionReplacement(expression, replacement.orElseThrow()));
+                explanation,
+                new AstRewrite.ExpressionReplacement(expression, folded.expression()));
     }
 
     /** Selects only operations whose operands can be evaluated without reading program state. */
-    private Optional<ExpressionNode> evaluateConstantExpression(ExpressionNode expression) {
+    private Optional<FoldedConstant> evaluateConstantExpression(ExpressionNode expression) {
         if (expression instanceof BinaryExpressionNode binary) {
             return evaluateBinaryExpression(binary);
         }
@@ -64,7 +66,7 @@ public final class ConstantFolding {
     }
 
     /** Evaluates integer negation and bitwise complement without changing boolean keyword results. */
-    private Optional<ExpressionNode> evaluateUnaryExpression(UnaryExpressionNode unary) {
+    private Optional<FoldedConstant> evaluateUnaryExpression(UnaryExpressionNode unary) {
         Operator operator = unary.operator().operator();
         if (operator == Operator.NOT && unary.operand() instanceof KeywordConstantNode keyword) {
             return booleanValue(keyword).flatMap(value -> booleanResult(!value));
@@ -82,7 +84,7 @@ public final class ConstantFolding {
     }
 
     /** Evaluates integer words and boolean keywords separately so their rendered forms retain their meaning. */
-    private Optional<ExpressionNode> evaluateBinaryExpression(BinaryExpressionNode binary) {
+    private Optional<FoldedConstant> evaluateBinaryExpression(BinaryExpressionNode binary) {
         OptionalInt leftValue = integerConstantValue(binary.left());
         OptionalInt rightValue = integerConstantValue(binary.right());
         if (leftValue.isPresent() && rightValue.isPresent()) {
@@ -125,7 +127,7 @@ public final class ConstantFolding {
     }
 
     /** Evaluates boolean operands using JACK's zero and minus-one bit patterns. */
-    private Optional<ExpressionNode> evaluateBooleanOperands(Operator operator, boolean left, boolean right) {
+    private Optional<FoldedConstant> evaluateBooleanOperands(Operator operator, boolean left, boolean right) {
         return switch (operator) {
             case AND -> booleanResult(left & right);
             case OR -> booleanResult(left | right);
@@ -135,7 +137,7 @@ public final class ConstantFolding {
     }
 
     /** Keeps division by zero unchanged and wraps arithmetic results to a signed 16-bit word. */
-    private Optional<ExpressionNode> evaluate(BinaryExpressionNode expression, int left, int right) {
+    private Optional<FoldedConstant> evaluate(BinaryExpressionNode expression, int left, int right) {
         return switch (expression.operator().operator()) {
             case ADD -> integerResult(left + right);
             case SUBTRACT -> integerResult(left - right);
@@ -151,23 +153,46 @@ public final class ConstantFolding {
     }
 
     /** Uses valid JACK literals and unary operators to represent every signed 16-bit result. */
-    private Optional<ExpressionNode> integerResult(int value) {
+    private Optional<FoldedConstant> integerResult(int value) {
         // Keep the low 16 bits so overflow matches the VM's word arithmetic.
         int signedWord = (short) value;
+        ExpressionNode constant = integerExpression(signedWord);
+        OptionalInt wrappedValue = signedWord != value ? OptionalInt.of(signedWord) : OptionalInt.empty();
+        return Optional.of(new FoldedConstant(constant, wrappedValue));
+    }
+
+    /** Represents a signed word using a valid JACK literal and, if needed, a unary operator. */
+    private ExpressionNode integerExpression(int signedWord) {
         if (signedWord >= 0) {
-            return Optional.of(new IntegerLiteralNode(signedWord));
+            return new IntegerLiteralNode(signedWord);
         }
+
         // 32768 is not a valid JACK literal. Inverting 32767 produces the 16-bit value.
         if (signedWord == -32768) {
-            return Optional.of(new UnaryExpressionNode(new OperatorNode(Operator.NOT), new IntegerLiteralNode(32767)));
+            return new UnaryExpressionNode(new OperatorNode(Operator.NOT), new IntegerLiteralNode(32767));
         }
+
         // Other negative values use a valid positive literal and JACK's unary minus.
-        return Optional.of(
-                new UnaryExpressionNode(new OperatorNode(Operator.NEGATE), new IntegerLiteralNode(-signedWord)));
+        return new UnaryExpressionNode(new OperatorNode(Operator.NEGATE), new IntegerLiteralNode(-signedWord));
     }
 
     /** Uses JACK keywords because boolean true has the VM value minus one. */
-    private Optional<ExpressionNode> booleanResult(boolean value) {
-        return Optional.of(new KeywordConstantNode(value ? KeywordConstant.TRUE : KeywordConstant.FALSE));
+    private Optional<FoldedConstant> booleanResult(boolean value) {
+        KeywordConstantNode constant = new KeywordConstantNode(value ? KeywordConstant.TRUE : KeywordConstant.FALSE);
+        return Optional.of(new FoldedConstant(constant, OptionalInt.empty()));
+    }
+
+    /** Keeps the replacement and whether conversion to a signed word changed the result. */
+    private record FoldedConstant(ExpressionNode expression, OptionalInt wrappedValue) {
+        /** Shows the signed result of overflow even when JACK spells it as ~32767. */
+        private String explain(ExpressionNode original) {
+            String operation = ConstantExpressionText.format(original);
+            if (wrappedValue.isPresent()) {
+                return "Evaluate '%s' at compile time. The result wraps to '%s' due to 16-bit overflow."
+                        .formatted(operation, wrappedValue.getAsInt());
+            }
+            String result = ConstantExpressionText.format(expression);
+            return "Evaluate '%s' at compile time. The result is '%s'.".formatted(operation, result);
+        }
     }
 }

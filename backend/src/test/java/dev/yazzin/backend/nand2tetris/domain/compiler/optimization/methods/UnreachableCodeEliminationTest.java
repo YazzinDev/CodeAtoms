@@ -25,6 +25,27 @@ import org.junit.jupiter.params.provider.CsvSource;
 class UnreachableCodeEliminationTest {
     @ParameterizedTest
     @CsvSource({
+        "'if (true) {} else {}', 'The condition is always true. Keep the then branch and remove the unreachable else branch.'",
+        "'if (false) {} else {}', 'The condition is always false. Keep the else branch and remove the unreachable then branch.'",
+        "'if (true) { let x = 1; }', 'Replace the if statement with its body because its condition is always true.'",
+        "'if (false) {}', 'Remove the if statement because its condition is always false.'",
+        "'while (0) {}', 'Remove the while loop because its condition is always false and its body never runs.'"
+    })
+    @DisplayName("Explanations distinguish constant branches with and without an else block and false loops")
+    void explainsControlFlowChange(String statement, String expectedExplanation) {
+        // Arrange
+        ClassNode checkedClass = checkedClass(statement);
+
+        // Act
+        AstOptimizationStep step =
+                new UnreachableCodeElimination().eliminateFirst(checkedClass).orElseThrow();
+
+        // Assert
+        assertThat(step.explanation()).isEqualTo(expectedExplanation);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
         "'if (true) { let x = 1; let x = 2; } else { let x = 3; }', 'let x = 1;', 'let x = 2;'",
         "'if (false) { let x = 1; } else { let x = 2; let x = 3; }', 'let x = 2;', 'let x = 3;'",
         "'if (1) { let x = 1; } else { let x = 2; }', 'let x = 1;', 'return;'",

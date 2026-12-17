@@ -110,10 +110,13 @@ public final class DeadAssignmentElimination {
         }
 
         // An empty replacement records the statement's removal in the trace.
+        String explanation = ("Remove the assignment to '%s' because the assigned value is never read "
+                        + "and the expression can be safely discarded.")
+                .formatted(target.variableName());
         return astRewriter.rewrite(
                 path,
                 OptimizationRule.DEAD_ASSIGNMENT_ELIMINATION,
-                "Remove a dead local assignment with a discardable expression.",
+                explanation,
                 new StatementReplacement(assignment, List.of()));
     }
 

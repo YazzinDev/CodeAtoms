@@ -39,51 +39,60 @@ public final class UnreachableCodeElimination {
 
     /** Rewrites only statements whose condition has a known value without evaluating program state. */
     private Optional<AstOptimizationStep> tryEliminateUnreachableStatement(AstNode node, List<AstNode> path) {
-        if (!(node instanceof StatementNode statement)) {
-            return Optional.empty();
+        if (node instanceof IfStatementNode conditional) {
+            return simplifyConditional(conditional, path);
         }
-        Optional<List<StatementNode>> replacementStatements = determineStatementReplacement(statement);
-        if (replacementStatements.isEmpty()) {
-            return Optional.empty();
-        }
-        return astRewriter.rewrite(
-                path,
-                OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
-                "Remove unreachable control flow for a constant condition.",
-                new StatementReplacement(statement, replacementStatements.orElseThrow()));
-    }
-
-    /** Retains the executed branch or removes a loop only when its condition is always zero. */
-    private Optional<List<StatementNode>> determineStatementReplacement(StatementNode statement) {
-        if (statement instanceof IfStatementNode conditional) {
-            return selectReachableStatementsFromIf(conditional);
-        }
-        if (statement instanceof WhileStatementNode loop) {
-            return determineWhileReplacement(loop);
+        if (node instanceof WhileStatementNode loop) {
+            return removeUnreachableLoop(loop, path);
         }
         return Optional.empty();
     }
 
     /** Removes a loop only when its condition is always zero. */
-    private Optional<List<StatementNode>> determineWhileReplacement(WhileStatementNode loop) {
+    private Optional<AstOptimizationStep> removeUnreachableLoop(WhileStatementNode loop, List<AstNode> path) {
         OptionalInt conditionValue = constantConditionValue(loop.condition());
-        if (conditionValue.isPresent() && conditionValue.getAsInt() == 0) {
-            return Optional.of(List.of());
+        if (conditionValue.isEmpty() || conditionValue.getAsInt() != 0) {
+            return Optional.empty();
         }
-        return Optional.empty();
+
+        return astRewriter.rewrite(
+                path,
+                OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
+                "Remove the while loop because its condition is always false and its body never runs.",
+                new StatementReplacement(loop, List.of()));
     }
 
     /** Selects the branch using the VM rule that zero is false and any other word is true. */
-    private Optional<List<StatementNode>> selectReachableStatementsFromIf(IfStatementNode conditional) {
+    private Optional<AstOptimizationStep> simplifyConditional(IfStatementNode conditional, List<AstNode> path) {
         OptionalInt conditionValue = constantConditionValue(conditional.condition());
         if (conditionValue.isEmpty()) {
             return Optional.empty();
         }
-        if (conditionValue.getAsInt() != 0) {
-            return Optional.of(conditional.thenBlock().statements());
+
+        // An empty branch still counts as a branch when explaining the choice.
+        boolean alwaysTrue = conditionValue.getAsInt() != 0;
+        List<StatementNode> statements = alwaysTrue
+                ? conditional.thenBlock().statements()
+                : conditional.elseBlock().map(StatementBlockNode::statements).orElse(List.of());
+        String explanation =
+                explainConditional(alwaysTrue, conditional.elseBlock().isPresent());
+        return astRewriter.rewrite(
+                path,
+                OptimizationRule.UNREACHABLE_CODE_ELIMINATION,
+                explanation,
+                new StatementReplacement(conditional, statements));
+    }
+
+    /** Names only branches that exist in the original statement. */
+    private String explainConditional(boolean alwaysTrue, boolean hasElse) {
+        if (hasElse) {
+            return alwaysTrue
+                    ? "The condition is always true. Keep the then branch and remove the unreachable else branch."
+                    : "The condition is always false. Keep the else branch and remove the unreachable then branch.";
         }
-        return Optional.of(
-                conditional.elseBlock().map(StatementBlockNode::statements).orElse(List.of()));
+        return alwaysTrue
+                ? "Replace the if statement with its body because its condition is always true."
+                : "Remove the if statement because its condition is always false.";
     }
 
     /** Reads only side-effect-free constants so removing a condition cannot discard a call or memory read. */

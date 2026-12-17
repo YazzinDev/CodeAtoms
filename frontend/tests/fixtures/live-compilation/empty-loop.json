@@ -1084,7 +1084,7 @@
   "optimizationSteps": [
     {
       "rule": "CONSTANT_FOLDING",
-      "explanation": "Evaluate an expression with constant operands.",
+      "explanation": "Evaluate '1 = 2' at compile time. The result is 'false'.",
       "sourceFile": "A.jack",
       "beforeRepresentationIds": ["JACK_0", "AST_0"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
@@ -1092,7 +1092,7 @@
     },
     {
       "rule": "UNREACHABLE_CODE_ELIMINATION",
-      "explanation": "Remove unreachable control flow for a constant condition.",
+      "explanation": "Remove the while loop because its condition is always false and its body never runs.",
       "sourceFile": "A.jack",
       "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],

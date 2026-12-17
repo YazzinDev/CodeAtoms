@@ -12,5 +12,21 @@ public enum Operator {
     GREATER_THAN,
     EQUAL,
     NEGATE,
-    NOT
+    NOT;
+
+    /** Returns the JACK symbol for source text and optimization explanations. */
+    public char symbol() {
+        return switch (this) {
+            case ADD -> '+';
+            case SUBTRACT, NEGATE -> '-';
+            case MULTIPLY -> '*';
+            case DIVIDE -> '/';
+            case AND -> '&';
+            case OR -> '|';
+            case LESS_THAN -> '<';
+            case GREATER_THAN -> '>';
+            case EQUAL -> '=';
+            case NOT -> '~';
+        };
+    }
 }

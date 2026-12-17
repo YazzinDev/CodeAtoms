@@ -115,11 +115,15 @@ public final class ConstantPropagation {
             return Optional.empty();
         }
         ExpressionNode constant = createConstantExpression(symbol, value);
+
         // Rebuild the AST along the path and record the replacement as an optimization step.
+        String constantText = ConstantExpressionText.format(constant);
+        String explanation = "Replace '%s' with '%s' because it has this value on every path to this point."
+                .formatted(symbol.variableName(), constantText);
         return astRewriter.rewrite(
                 path,
                 OptimizationRule.CONSTANT_PROPAGATION,
-                "Replace a local variable use with its known value.",
+                explanation,
                 new ExpressionReplacement(reference, constant));
     }
 

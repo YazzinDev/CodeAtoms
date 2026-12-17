@@ -636,8 +636,8 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     const steps = page.getByRole("listbox", { name: "Optimization steps" });
     await tabTo(steps);
     for (const [name, targetState] of [
-      [/2\. Constant Propagation Replace a local variable/, "visible"],
-      [/3\. Dead Assignment Elimination Remove a dead local assignment/, "hidden"],
+      [/2\. Constant Propagation Replace 'x' with '2'/, "visible"],
+      [/3\. Dead Assignment Elimination Remove the assignment to 'x'/, "hidden"],
     ] as const) {
       await page.keyboard.press("ArrowDown");
       const selected = steps.getByRole("option", { name, selected: true });
