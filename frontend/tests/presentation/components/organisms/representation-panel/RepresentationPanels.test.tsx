@@ -39,17 +39,14 @@ function renderPanels(onHideRepresentation?: (representationId: string) => void)
             fragments: [],
             content: { root: { fragmentId: "root", label: "Root", children: [] } },
           }}
-          fragmentById={new Map()}
-          labelByFragmentId={new Map()}
-          childrenByFragmentId={new Map()}
-          parentByFragmentId={new Map()}
-          selectedRelatedFragments={{
-            directFragmentIds: new Set(),
-            contextualFragmentIds: new Set(),
+          graph={{
+            fragmentDepths: new Map(),
+            fragmentById: new Map(),
+            labelByFragmentId: new Map(),
+            childrenByFragmentId: new Map(),
+            parentByFragmentId: new Map(),
           }}
-          previewDirectFragmentIds={new Set()}
-          previewContextualFragmentIds={new Set()}
-          keyboardPreviewFragmentId={null}
+          highlights={null}
           onFragmentClick={vi.fn()}
           onFragmentHover={vi.fn()}
           onFragmentKeyboardPreview={vi.fn()}

@@ -7,9 +7,8 @@ import {
   resolveOptimizationComparison,
   scopeOptimizationGraph,
 } from "../../../application/services/OptimizationComparisonService";
-import { resolveFragmentDepths } from "../../../application/services/TraceFocusService";
+import { usePanelGraph } from "../../hooks/useTraceGraph";
 import { useFragmentSelection } from "../../hooks/useFragmentSelection";
-import { useRelatedFragments } from "../../hooks/useRelatedFragmentIds";
 import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
 import { RepresentationPanels } from "./representation-panel/RepresentationPanels";
 import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
@@ -41,19 +40,9 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
     () => scopeOptimizationGraph(graphIndices, optimizationComparison),
     [graphIndices, optimizationComparison],
   );
-  const fragmentDepths = useMemo(
-    () => resolveFragmentDepths(scopedComparisonGraphIndices),
-    [scopedComparisonGraphIndices],
-  );
-  const comparisonSelection = useFragmentSelection(scopedComparisonGraphIndices, !hidden);
-  const scopedComparisonRelatedFragments = useRelatedFragments(
-    scopedComparisonGraphIndices,
-    comparisonSelection.selectedFragmentId,
-  );
-  const scopedComparisonPreviewFragments = useRelatedFragments(
-    scopedComparisonGraphIndices,
-    comparisonSelection.previewFragmentId,
-  );
+  const panelGraph = usePanelGraph(scopedComparisonGraphIndices, labelByFragmentId);
+  const selection = useFragmentSelection(scopedComparisonGraphIndices, !hidden);
+
   // Text comparisons precede trees while each kind keeps its before/after order.
   const comparisonPanels = useMemo(
     () =>
@@ -86,7 +75,7 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
   return (
     <div className="optimization-comparison__panels" hidden={hidden}>
       <FragmentSelectionStatus
-        selectedFragmentId={comparisonSelection.selectedFragmentId}
+        selectedFragmentId={selection.selectedFragmentId}
         labelByFragmentId={labelByFragmentId}
       />
       <RepresentationPanels label="Before and after comparison" choices={comparisonPanels}>
@@ -94,26 +83,13 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
           <RepresentationPanel
             key={comparisonPanel.value}
             representation={comparisonPanel.representation}
-            fragmentById={scopedComparisonGraphIndices.fragmentById}
-            labelByFragmentId={labelByFragmentId}
-            childrenByFragmentId={scopedComparisonGraphIndices.childrenByFragmentId}
-            parentByFragmentId={scopedComparisonGraphIndices.parentByFragmentId}
             title={comparisonPanel.label}
             optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
-            fragmentDepths={fragmentDepths}
-            selectedRelatedFragments={scopedComparisonRelatedFragments}
-            previewDirectFragmentIds={scopedComparisonPreviewFragments.directFragmentIds}
-            previewContextualFragmentIds={scopedComparisonPreviewFragments.contextualFragmentIds}
-            keyboardPreviewFragmentId={
-              hidden
-                ? null
-                : comparisonSelection.keyboardTargetFor(comparisonPanel.representation.id)
-            }
-            hoveredFragmentId={comparisonSelection.hoveredFragmentId}
-            originRepresentationId={comparisonSelection.originRepresentationId}
-            onFragmentClick={comparisonSelection.onFragmentClick}
-            onFragmentHover={comparisonSelection.onFragmentHover}
-            onFragmentKeyboardPreview={comparisonSelection.onFragmentKeyboardPreview}
+            graph={panelGraph}
+            highlights={hidden ? null : selection.highlights}
+            onFragmentClick={selection.onFragmentClick}
+            onFragmentHover={selection.onFragmentHover}
+            onFragmentKeyboardPreview={selection.onFragmentKeyboardPreview}
           />
         )}
       </RepresentationPanels>

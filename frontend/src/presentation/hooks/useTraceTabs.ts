@@ -3,15 +3,17 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 import { buildTraceTabs, findAdjacentTraceTab } from "../../application/services/TraceTabService";
 import type { TraceTab } from "../../application/services/TraceTabService";
 
+export type TraceTabs = ReturnType<typeof useTraceTabs>;
+
 /** Keeps file visibility and selection scoped to the displayed trace. */
 export function useTraceTabs(trace: CompilationTrace) {
-  const [previousTrace, setPreviousTrace] = useState(trace);
+  const [tabPanel, setTabPanel] = useState({ trace, key: 0 });
   const [closedTabKeys, setClosedTabKeys] = useState<ReadonlySet<string>>(new Set());
   const [focusedTabKey, setFocusedTabKey] = useState<string | null>(null);
 
-  // Tab keys may overlap between projects, so visibility belongs to one trace only.
-  if (trace !== previousTrace) {
-    setPreviousTrace(trace);
+  // A new trace needs fresh editors and trees even when tab and representation IDs repeat.
+  if (trace !== tabPanel.trace) {
+    setTabPanel({ trace, key: tabPanel.key + 1 });
     setClosedTabKeys(new Set());
     setFocusedTabKey(null);
   }
@@ -57,6 +59,7 @@ export function useTraceTabs(trace: CompilationTrace) {
   }, []);
 
   return {
+    tabPanelKey: tabPanel.key,
     traceTabs,
     openTraceTabs,
     closedTraceTabs,

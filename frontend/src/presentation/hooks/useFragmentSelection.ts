@@ -1,18 +1,15 @@
-import { useCallback, useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useState } from "react";
 import { rememberTabOrigin } from "../interaction/tabFocus";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { RepresentationId } from "../../domain/model/representation/RepresentationId";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
 import { getNextSelectedFragmentId } from "../../application/services/FragmentSelectionService";
+import { useFragmentHighlights, type FragmentHighlights } from "./useFragmentHighlights";
 import { resolveRelatedFragments } from "./useRelatedFragmentIds";
 
 export interface FragmentSelection {
   readonly selectedFragmentId: FragmentId | null;
-  readonly originRepresentationId: RepresentationId | null;
-  readonly previewFragmentId: FragmentId | null;
-  /** Only the representation containing the keyboard target enters fragment navigation. */
-  readonly keyboardTargetFor: (representationId: RepresentationId) => FragmentId | null;
-  readonly hoveredFragmentId: FragmentId | null;
+  readonly highlights: FragmentHighlights;
   readonly onFragmentClick: (
     clickedFragmentId: FragmentId,
     sourceRepresentationId?: RepresentationId | null,
@@ -21,10 +18,7 @@ export interface FragmentSelection {
   readonly onFragmentKeyboardPreview: (fragmentId: FragmentId | null) => void;
 }
 
-/**
- * Derives the next click target (previewFragmentId) from the previewed fragment
- * and the current selection. Also manages selection, expansion and deselection.
- */
+/** Coordinates selection, expansion and preview for a single graph. */
 export function useFragmentSelection(
   graphIndices: GraphIndices,
   isViewVisible = true,
@@ -38,31 +32,12 @@ export function useFragmentSelection(
     null,
   );
 
-  const selectedDirectFragmentIds: ReadonlySet<FragmentId> = useMemo(() => {
-    if (selectedFragmentId === null) {
-      return new Set<FragmentId>();
-    }
-    const related = resolveRelatedFragments(graphIndices, selectedFragmentId);
-    return related.directFragmentIds;
-  }, [selectedFragmentId, graphIndices]);
-
-  /**
-   * Uses the click target as the preview and recalculates it after selection
-   * changes, even when the pointer remains over the same fragment.
-   */
-  const previewSourceFragmentId = keyboardPreviewFragmentId ?? hoveredFragmentId;
-  const previewFragmentId: FragmentId | null = useMemo(
-    () =>
-      previewSourceFragmentId === null
-        ? null
-        : getNextSelectedFragmentId(
-            previewSourceFragmentId,
-            selectedFragmentId,
-            graphIndices.parentByFragmentId,
-            selectedDirectFragmentIds,
-            graphIndices,
-          ),
-    [previewSourceFragmentId, selectedFragmentId, graphIndices, selectedDirectFragmentIds],
+  const highlights = useFragmentHighlights(
+    graphIndices,
+    selectedFragmentId,
+    originRepresentationId,
+    hoveredFragmentId,
+    keyboardPreviewFragmentId,
   );
 
   /**
@@ -182,16 +157,7 @@ export function useFragmentSelection(
 
   return {
     selectedFragmentId,
-    originRepresentationId,
-    previewFragmentId,
-    keyboardTargetFor(representationId) {
-      if (keyboardPreviewFragmentId === null) {
-        return null;
-      }
-      const owner = graphIndices.representationByFragmentId.get(keyboardPreviewFragmentId);
-      return owner?.id === representationId ? keyboardPreviewFragmentId : null;
-    },
-    hoveredFragmentId: previewSourceFragmentId,
+    highlights,
     onFragmentClick: handleFragmentClick,
     onFragmentHover: handleFragmentHover,
     onFragmentKeyboardPreview: handleFragmentKeyboardPreview,

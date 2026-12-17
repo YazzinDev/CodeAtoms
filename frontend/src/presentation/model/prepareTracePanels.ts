@@ -14,16 +14,20 @@ import { projectEditorTextContent } from "../codemirror/content/projectEditorTex
 import { buildSourceFileDecorations } from "../codemirror/highlighting/sourceFileFocusExtension";
 import type { DecorationSet } from "@codemirror/view";
 
-interface RepresentationChoice {
+export interface RepresentationChoice {
   readonly value: RepresentationId;
   readonly label: string;
   readonly representation: Representation;
 }
 
-interface PreparedSourceTab {
+export interface SourceFocus {
+  readonly ownedFragmentIds: ReadonlySet<FragmentId>;
+  readonly textDecorations?: DecorationSet;
+}
+
+export interface PreparedSourceTab {
   readonly choices: readonly RepresentationChoice[];
-  readonly ownedFragmentIds?: ReadonlySet<FragmentId>;
-  readonly textDecorations: ReadonlyMap<RepresentationId, DecorationSet>;
+  readonly focusByRepresentationId: ReadonlyMap<RepresentationId, SourceFocus>;
 }
 
 interface PreparedTracePanels {
@@ -73,11 +77,11 @@ function prepareSourceTab(
   sharedTextById: ReadonlyMap<RepresentationId, TextContent>,
   graphIndices: GraphIndices,
 ): PreparedSourceTab {
-  const textDecorations = new Map<RepresentationId, DecorationSet>();
+  const focusByRepresentationId = new Map<RepresentationId, SourceFocus>();
   const sharedChoices = choices.filter(({ representation }) => representation.sources.length > 1);
   // File-specific panels already show only the selected source.
   if (sharedChoices.length === 0) {
-    return { choices, textDecorations };
+    return { choices, focusByRepresentationId };
   }
   const fileRepresentations = traceTab.representations.filter(
     (representation) => representation.sources.length === 1,
@@ -85,13 +89,11 @@ function prepareSourceTab(
   const ownedFragmentIds = resolveRepresentationFragments(fileRepresentations, graphIndices);
   for (const { representation } of sharedChoices) {
     const sharedText = sharedTextById.get(representation.id);
-    // Tree rows use fragment IDs directly.
-    if (sharedText !== undefined) {
-      textDecorations.set(
-        representation.id,
-        buildSourceFileDecorations(sharedText, ownedFragmentIds),
-      );
-    }
+    // Shared trees use fragment IDs directly. Text editors also need source ranges.
+    focusByRepresentationId.set(representation.id, {
+      ownedFragmentIds,
+      textDecorations: sharedText && buildSourceFileDecorations(sharedText, ownedFragmentIds),
+    });
   }
-  return { choices, ownedFragmentIds, textDecorations };
+  return { choices, focusByRepresentationId };
 }

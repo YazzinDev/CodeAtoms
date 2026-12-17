@@ -87,11 +87,11 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = { ...storedWorkspace, selectedOptimizationRules: ["CONSTANT_FOLDING"] };
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.selectCompiler(TargetCompiler.PASCAL));
+    await act(async () => project.controls.onSelectCompiler(TargetCompiler.PASCAL));
 
-    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.controls.selectedCompiler).toBe(TargetCompiler.PASCAL);
     expect(project.trace).toBe(compiledExampleTrace);
-    expect(project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
+    expect(project.controls.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
     expect(storedWorkspace?.selectedCompiler).toBe(TargetCompiler.PASCAL);
     expect(storedWorkspace?.sources).toEqual(earlierWorkspace().sources);
   });
@@ -101,7 +101,7 @@ describe("Workspace restoration and saving", () => {
 
     await act(async () => root.render(<WorkspaceHarness />));
 
-    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.controls.selectedCompiler).toBe(TargetCompiler.PASCAL);
     expect(project.trace).toBe(compiledExampleTrace);
   });
 
@@ -111,9 +111,9 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.compileFiles([new File(["class X {}"], "X.jack")]));
+    await act(async () => project.controls.onCompileFiles([new File(["class X {}"], "X.jack")]));
 
-    expect(project.errorMessage).toBe("Choose one Pascal file (.pas).");
+    expect(project.messages.errorMessage).toBe("Choose one Pascal file (.pas).");
     expect(project.trace).toBe(compiledExampleTrace);
     expect(storedWorkspace?.sources).toEqual(earlierWorkspace().sources);
     expect(fetchRequest).not.toHaveBeenCalled();
@@ -125,9 +125,11 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.compileFiles([new File([], "one.pas"), new File([], "two.pas")]));
+    await act(async () =>
+      project.controls.onCompileFiles([new File([], "one.pas"), new File([], "two.pas")]),
+    );
 
-    expect(project.errorMessage).toBe("Choose one Pascal file (.pas).");
+    expect(project.messages.errorMessage).toBe("Choose one Pascal file (.pas).");
     expect(project.trace).toBe(compiledExampleTrace);
     expect(fetchRequest).not.toHaveBeenCalled();
   });
@@ -143,9 +145,9 @@ describe("Workspace restoration and saving", () => {
     Object.defineProperty(sourceFile, "text", { value: async () => "program broken" });
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.compileFiles([sourceFile]));
+    await act(async () => project.controls.onCompileFiles([sourceFile]));
 
-    expect(project.diagnostics).toEqual(diagnostics);
+    expect(project.messages.diagnostics).toEqual(diagnostics);
     expect(project.trace).toBe(compiledExampleTrace);
     expect(storedWorkspace?.sources).toEqual([
       { sourceFileName: "broken.pas", sourceCode: "program broken" },
@@ -161,9 +163,9 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.recompileSources());
+    await act(async () => project.controls.onApplyOptimizationRules());
 
-    expect(project.canApplyOptimizationRules).toBe(false);
+    expect(project.controls.canApplyOptimizationRules).toBe(false);
     expect(fetchRequest).not.toHaveBeenCalled();
   });
 
@@ -179,9 +181,9 @@ describe("Workspace restoration and saving", () => {
     vi.stubGlobal("fetch", fetchRequest);
     await act(async () => root.render(<WorkspaceHarness />));
 
-    await act(async () => project.recompileSources());
+    await act(async () => project.controls.onApplyOptimizationRules());
 
-    expect(project.canApplyOptimizationRules).toBe(false);
+    expect(project.controls.canApplyOptimizationRules).toBe(false);
     expect(fetchRequest).not.toHaveBeenCalled();
   });
 
@@ -193,7 +195,7 @@ describe("Workspace restoration and saving", () => {
 
     await act(async () => root.render(<WorkspaceHarness />));
 
-    expect(project.canApplyOptimizationRules).toBe(true);
+    expect(project.controls.canApplyOptimizationRules).toBe(true);
   });
 
   it("cancels an in-flight compilation when the selected compiler changes", async () => {
@@ -211,18 +213,18 @@ describe("Workspace restoration and saving", () => {
     Object.defineProperty(sourceFile, "text", { value: async () => "class New {}" });
     let compilation!: Promise<void>;
     await act(async () => {
-      compilation = project.compileFiles([sourceFile]);
+      compilation = project.controls.onCompileFiles([sourceFile]);
     });
 
-    await act(async () => project.selectCompiler(TargetCompiler.PASCAL));
+    await act(async () => project.controls.onSelectCompiler(TargetCompiler.PASCAL));
     await act(async () => {
       finishResponse(new Response(JSON.stringify(responsePayload)));
       await compilation;
     });
 
-    expect(project.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.controls.selectedCompiler).toBe(TargetCompiler.PASCAL);
     expect(project.trace).toBe(displayedTrace);
-    expect(project.busyMessage).toBeNull();
+    expect(project.status.busyMessage).toBeNull();
     expect(
       (fetchRequest.mock.calls[0] as unknown as [string, RequestInit])[1].signal?.aborted,
     ).toBe(true);
@@ -235,10 +237,12 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     // Act
-    await act(async () => project.compileFiles([sourceFile]));
+    await act(async () => project.controls.onCompileFiles([sourceFile]));
 
     // Assert
-    expect(project.diagnostics).toEqual([{ code: "INVALID_SOURCE", message: "Invalid source." }]);
+    expect(project.messages.diagnostics).toEqual([
+      { code: "INVALID_SOURCE", message: "Invalid source." },
+    ]);
     expect(storedWorkspace?.sources).toEqual([
       { sourceFileName: "Broken.jack", sourceCode: "class Broken {" },
     ]);
@@ -250,7 +254,7 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = earlierWorkspace();
     const sourceFile = rejectedSourceFile();
     await act(async () => root.render(<WorkspaceHarness />));
-    await act(async () => project.compileFiles([sourceFile]));
+    await act(async () => project.controls.onCompileFiles([sourceFile]));
 
     // Act
     await act(async () => root.unmount());
@@ -258,7 +262,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     // Assert
-    expect(project.canApplyOptimizationRules).toBe(true);
+    expect(project.controls.canApplyOptimizationRules).toBe(true);
     expect(project.trace).toBe(compiledExampleTrace);
     expect(storedWorkspace?.sources).toEqual([
       { sourceFileName: "Broken.jack", sourceCode: "class Broken {" },
@@ -305,7 +309,7 @@ describe("Workspace restoration and saving", () => {
     expect(
       project.trace.representations.map((representation) => representation.displayName),
     ).toEqual(["Jack", "AST", "VM"]);
-    expect(project.canApplyOptimizationRules).toBe(true);
+    expect(project.controls.canApplyOptimizationRules).toBe(true);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
@@ -320,7 +324,7 @@ describe("Workspace restoration and saving", () => {
     expect(
       project.trace.representations.map((representation) => representation.displayName),
     ).toEqual(["Jack", "AST", "VM"]);
-    await act(async () => project.setSelectedOptimizationRules(["CONSTANT_FOLDING"]));
+    await act(async () => project.controls.onSelectOptimizationRules(["CONSTANT_FOLDING"]));
     expect(storedWorkspace?.sources).toEqual(sources);
   });
 
@@ -351,9 +355,9 @@ describe("Workspace restoration and saving", () => {
     );
 
     // Assert
-    expect(project.canApplyOptimizationRules).toBe(true);
+    expect(project.controls.canApplyOptimizationRules).toBe(true);
     expect(project.trace).toBe(compiledExampleTrace);
-    expect(project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
+    expect(project.controls.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
     expect(fetchRequest).not.toHaveBeenCalled();
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
@@ -364,7 +368,7 @@ describe("Workspace restoration and saving", () => {
     await act(async () => root.render(<WorkspaceHarness />));
 
     // Act
-    await act(async () => project.setSelectedOptimizationRules([]));
+    await act(async () => project.controls.onSelectOptimizationRules([]));
 
     // Assert
     expect(project.isRestoring).toBe(false);
@@ -378,10 +382,10 @@ describe("Workspace restoration and saving", () => {
       .mockRejectedValueOnce(new Error("Quota exceeded"))
       .mockResolvedValue(undefined);
     await act(async () => root.render(<WorkspaceHarness />));
-    await act(async () => project.setSelectedOptimizationRules([]));
+    await act(async () => project.controls.onSelectOptimizationRules([]));
 
     // Act
-    await act(async () => project.setSelectedOptimizationRules(["CONSTANT_FOLDING"]));
+    await act(async () => project.controls.onSelectOptimizationRules(["CONSTANT_FOLDING"]));
 
     // Assert
     expect(repository.saveWorkspace).toHaveBeenCalledTimes(2);

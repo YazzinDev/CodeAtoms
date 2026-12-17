@@ -320,12 +320,14 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     await ast.getByText("Operator Add", { exact: true }).click();
     await selection.waitFor();
     await context.waitFor();
+    const announcement = page.locator('.compiler-explorer__workbench > [aria-live="polite"]');
+    assert.notEqual(await announcement.textContent(), "");
 
     await page.keyboard.press("Escape");
 
     await selection.waitFor({ state: "detached" });
     await context.waitFor({ state: "detached" });
-    assert.equal(await page.locator('main > [aria-live="polite"]').textContent(), "");
+    assert.equal(await announcement.textContent(), "");
   });
 
   it("shows the AST panel focus after Escape only when the tree was used with the keyboard", async () => {

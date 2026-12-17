@@ -60,7 +60,6 @@
 .representation-editor .fragment-highlight {
   background-color: var(--code-selection);
   outline: 1px solid var(--code-selection-border);
-  border-radius: 3px;
 }
 
 .representation-editor .cm-fragment-hovered-link {
@@ -76,17 +75,14 @@
 .representation-editor .fragment-contextual {
   outline: 2px dashed var(--code-context);
   outline-offset: 1px;
-  border-radius: 3px;
 }
 
 /* Preview colors keep the code readable underneath. */
 .representation-editor .fragment-preview {
   background-color: var(--code-selection-preview);
-  border-radius: 3px;
 }
 .representation-editor .fragment-preview-contextual {
   outline: 2px dotted var(--code-context-preview);
-  border-radius: 3px;
   outline-offset: 1px;
 }
 

@@ -1,7 +1,6 @@
 import type { KeyboardEventHandler, MouseEvent } from "react";
 import { Button } from "../atoms/Button";
-import { SvgIcon } from "../atoms/SvgIcon";
-import closeIconUrl from "../../assets/icons/controls/close.svg";
+import { CloseButton } from "../atoms/CloseButton";
 import "./TraceFileTab.css";
 
 interface TraceFileTabProps {
@@ -52,14 +51,7 @@ export function TraceFileTab({
       >
         {label}
         {canClose && (
-          <span
-            className="compiler-explorer__file-close"
-            aria-hidden="true"
-            title={`Close ${label} tab`}
-            onClick={handleCloseTraceTab}
-          >
-            <SvgIcon iconUrl={closeIconUrl} size={12} />
-          </span>
+          <CloseButton insideTab label={`Close ${label} tab`} onClose={handleCloseTraceTab} />
         )}
       </Button>
     </div>

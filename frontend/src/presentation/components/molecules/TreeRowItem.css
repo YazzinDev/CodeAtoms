@@ -11,14 +11,12 @@
   white-space: nowrap;
   user-select: none;
   cursor: pointer;
-  border-radius: 4px;
 }
 
 /* Tree Label */
 .representation-tree__label {
   cursor: pointer;
   padding: 0.0625rem var(--tree-label-inline-padding);
-  border-radius: 3px;
   color: var(--ui-text);
 }
 

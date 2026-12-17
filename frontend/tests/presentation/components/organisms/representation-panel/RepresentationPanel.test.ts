@@ -41,14 +41,14 @@ function panelProps(
 ): ComponentProps<typeof RepresentationPanel> {
   return {
     representation,
-    fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
-    labelByFragmentId: buildFragmentLabels([representation]),
-    childrenByFragmentId: new Map(),
-    parentByFragmentId: new Map(),
-    selectedRelatedFragments: { directFragmentIds: new Set(), contextualFragmentIds: new Set() },
-    previewDirectFragmentIds: new Set(),
-    previewContextualFragmentIds: new Set(),
-    keyboardPreviewFragmentId: null,
+    graph: {
+      fragmentDepths: new Map(),
+      fragmentById: new Map(representation.fragments.map((fragment) => [fragment.id, fragment])),
+      labelByFragmentId: buildFragmentLabels([representation]),
+      childrenByFragmentId: new Map(),
+      parentByFragmentId: new Map(),
+    },
+    highlights: null,
     onFragmentClick: vi.fn(),
     onFragmentHover: vi.fn(),
     onFragmentKeyboardPreview: vi.fn(),

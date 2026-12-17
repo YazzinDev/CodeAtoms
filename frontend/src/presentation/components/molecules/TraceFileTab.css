@@ -8,13 +8,19 @@
 }
 .compiler-explorer__file-tab [role="tab"] {
   width: 100%;
-  min-height: 38px;
-  padding: 9px 36px 9px 12px;
+  min-height: var(--ui-close-size);
+  padding: 0 12px;
   border: 0;
   border-radius: 6px 6px 0 0;
-  justify-content: flex-start;
+  justify-content: space-between;
   color: var(--ui-text-muted);
   font: var(--ui-text-control);
+}
+.compiler-explorer__file-tab [role="tab"]:has(.ui-close-button) {
+  padding-right: 0;
+}
+.compiler-explorer__file-tab[data-selected="false"] {
+  --ui-close-hover: var(--ui-surface);
 }
 .compiler-explorer__file-tab[data-selected="false"] [role="tab"]:hover {
   background: var(--ui-pressed);
@@ -37,19 +43,4 @@
   background: var(--ui-surface);
   color: var(--ui-text-strong);
   font: var(--ui-text-label);
-}
-.compiler-explorer__file-close {
-  position: absolute;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 3px;
-  color: var(--ui-close-icon);
-  top: 50%;
-  transform: translateY(-50%);
-}
-.compiler-explorer__file-close:hover {
-  background: var(--ui-close-hover);
 }

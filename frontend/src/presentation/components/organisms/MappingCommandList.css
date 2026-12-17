@@ -1,0 +1,36 @@
+.mapping-workbench__list {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 250px;
+  min-height: 0;
+  border-right: 1px solid var(--ui-border);
+  background: var(--ui-surface-subtle);
+}
+.mapping-workbench__list h3 {
+  margin: 0;
+  padding: 10px 12px 2px;
+  font: var(--ui-text-heading);
+}
+.mapping-workbench__group {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: inherit;
+}
+.mapping-workbench__group-label {
+  padding: 2px 4px 0;
+  color: var(--ui-text-high-contrast);
+  font: var(--ui-text-label);
+}
+.mapping-workbench__command strong {
+  font-family: var(--code-font-family);
+}
+.optimization-comparison__step .mapping-workbench__status[data-status="empty"] {
+  color: var(--ui-danger-text);
+}
+.optimization-comparison__step .mapping-workbench__status[data-status="unapproved"] {
+  color: #805500;
+}
+.optimization-comparison__step .mapping-workbench__status[data-status="approved"] {
+  color: #166534;
+}

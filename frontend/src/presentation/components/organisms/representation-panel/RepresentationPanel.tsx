@@ -8,13 +8,13 @@ import {
   useRef,
   type CSSProperties,
 } from "react";
-import type { DecorationSet } from "@codemirror/view";
 import type { FragmentId } from "../../../../domain/model/fragment/FragmentId";
-import type { Fragment } from "../../../../domain/model/fragment/Fragment";
-import type { GraphIndices } from "../../../../domain/services/GraphIndices";
 import type { Representation } from "../../../../domain/model/representation/Representation";
 import type { RepresentationId } from "../../../../domain/model/representation/RepresentationId";
 import type { RepresentationContent } from "../../../../domain/model/representation/content/RepresentationContent";
+import type { FragmentHighlights } from "../../../hooks/useFragmentHighlights";
+import type { PanelGraph } from "../../../hooks/useTraceGraph";
+import type { SourceFocus } from "../../../model/prepareTracePanels";
 import type { RelatedFragments } from "../../../hooks/useRelatedFragmentIds";
 import type { OptimizationChangeHighlight } from "../../../model/OptimizationChangeHighlight";
 import { explorerFocusTarget } from "../../../interaction/explorerFocus";
@@ -25,21 +25,11 @@ import "./RepresentationPanel.css";
 import { representationContentWidth } from "./representationContentWidth";
 
 interface RepresentationPanelProps {
-  readonly fragmentDepths?: ReadonlyMap<FragmentId, number>;
-  readonly sourceFileFragments?: ReadonlySet<FragmentId>;
-  readonly sourceFileDecorations?: DecorationSet;
-  readonly hidden?: boolean;
   readonly representation: Representation;
-  readonly fragmentById: ReadonlyMap<FragmentId, Fragment>;
-  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
-  readonly childrenByFragmentId: GraphIndices["childrenByFragmentId"];
-  readonly parentByFragmentId: GraphIndices["parentByFragmentId"];
-  readonly selectedRelatedFragments: RelatedFragments;
-  readonly previewDirectFragmentIds: ReadonlySet<FragmentId>;
-  readonly previewContextualFragmentIds: ReadonlySet<FragmentId>;
-  readonly keyboardPreviewFragmentId: FragmentId | null;
-  readonly hoveredFragmentId?: FragmentId | null;
-  readonly originRepresentationId?: RepresentationId | null;
+  readonly graph: PanelGraph;
+  readonly highlights: FragmentHighlights | null;
+  readonly sourceFocus?: SourceFocus;
+  readonly hidden?: boolean;
   readonly onHideRepresentation?: (id: string) => void;
   readonly title?: string;
   readonly optimizationChangeHighlight?: OptimizationChangeHighlight;
@@ -50,6 +40,11 @@ interface RepresentationPanelProps {
   readonly onFragmentHover: (targetFragmentId: FragmentId | null) => void;
   readonly onFragmentKeyboardPreview: (targetFragmentId: FragmentId | null) => void;
 }
+
+const NO_RELATED_FRAGMENTS: RelatedFragments = {
+  directFragmentIds: new Set(),
+  contextualFragmentIds: new Set(),
+};
 
 /**
  * Displays one text or tree representation with its content sizing and fragment highlights.
@@ -62,6 +57,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
   const content: RepresentationContent = representation.content;
   const displayName = props.title ?? representation.displayName;
 
+  const keyboardPreviewFragmentId = props.highlights?.keyboardTargetFor(representation.id) ?? null;
   const headingId = useId();
   const panelRef = useRef<HTMLElement>(null);
   const wasHidden = useRef(props.hidden);
@@ -75,7 +71,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
 
   useEffect(() => {
     // CodeMirror and the tree position the marker after updating their own viewports.
-    if (props.keyboardPreviewFragmentId === null) {
+    if (keyboardPreviewFragmentId === null) {
       return;
     }
     const frame = requestAnimationFrame(() => {
@@ -95,12 +91,12 @@ export const RepresentationPanel = memo(function RepresentationPanel(
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [props.keyboardPreviewFragmentId]);
+  }, [keyboardPreviewFragmentId]);
 
   const canHide = Boolean(props.onHideRepresentation);
-  const canDelete = canHide && props.keyboardPreviewFragmentId === null;
+  const canDelete = canHide && keyboardPreviewFragmentId === null;
   const navigationHint =
-    props.keyboardPreviewFragmentId !== null
+    keyboardPreviewFragmentId !== null
       ? "Escape returns to the representation and keeps the selection."
       : "Arrow keys enter fragments. Escape clears the selection." +
         (canHide ? " Delete hides this representation." : "");
@@ -113,7 +109,7 @@ export const RepresentationPanel = memo(function RepresentationPanel(
   } as CSSProperties;
 
   // The panel where selection started keeps its scroll position while related panels follow it.
-  const isSelectionOrigin: boolean = props.originRepresentationId === representation.id;
+  const isSelectionOrigin: boolean = props.highlights?.originRepresentationId === representation.id;
   const onFragmentClick = props.onFragmentClick;
 
   // Include the owning representation so the workspace can identify the selection origin.
@@ -140,6 +136,23 @@ export const RepresentationPanel = memo(function RepresentationPanel(
     (viewer ?? explorerFocusTarget(panel))?.focus();
     props.onHideRepresentation(representation.id);
   }
+
+  const preview = props.highlights?.preview ?? NO_RELATED_FRAGMENTS;
+  const viewerProps = {
+    title: displayName,
+    navigationHint,
+    canDelete,
+    isSelectionOrigin,
+    keyboardPreviewFragmentId,
+    parentByFragmentId: props.graph.parentByFragmentId,
+    optimizationChangeHighlight: props.optimizationChangeHighlight,
+    selectedRelatedFragments: props.highlights?.selected ?? NO_RELATED_FRAGMENTS,
+    previewDirectFragmentIds: preview.directFragmentIds,
+    previewContextualFragmentIds: preview.contextualFragmentIds,
+    onFragmentClick: handleFragmentClick,
+    onFragmentHover: props.onFragmentHover,
+    onFragmentKeyboardPreview: props.onFragmentKeyboardPreview,
+  };
 
   return (
     <section
@@ -186,44 +199,20 @@ export const RepresentationPanel = memo(function RepresentationPanel(
           // A new document needs a fresh editor so its ranges never refer to the previous text.
           <TextRepresentationViewer
             key={content.text}
-            title={displayName}
-            navigationHint={navigationHint}
-            canDelete={canDelete}
+            {...viewerProps}
             content={content}
-            labelByFragmentId={props.labelByFragmentId}
-            childrenByFragmentId={props.childrenByFragmentId}
-            parentByFragmentId={props.parentByFragmentId}
-            fragmentDepths={props.fragmentDepths}
-            sourceFileDecorations={props.sourceFileDecorations}
-            optimizationChangeHighlight={props.optimizationChangeHighlight}
-            selectedRelatedFragments={props.selectedRelatedFragments}
-            previewDirectFragmentIds={props.previewDirectFragmentIds}
-            previewContextualFragmentIds={props.previewContextualFragmentIds}
-            keyboardPreviewFragmentId={props.keyboardPreviewFragmentId}
-            hoveredFragmentId={props.hoveredFragmentId ?? null}
-            isSelectionOrigin={isSelectionOrigin}
-            onFragmentClick={handleFragmentClick}
-            onFragmentHover={props.onFragmentHover}
-            onFragmentKeyboardPreview={props.onFragmentKeyboardPreview}
+            labelByFragmentId={props.graph.labelByFragmentId}
+            childrenByFragmentId={props.graph.childrenByFragmentId}
+            fragmentDepths={props.graph.fragmentDepths}
+            sourceFileDecorations={props.sourceFocus?.textDecorations}
+            hoveredFragmentId={props.highlights?.hoveredFragmentId ?? null}
           />
         ) : (
           <TreeRepresentationViewer
-            parentByFragmentId={props.parentByFragmentId}
-            title={displayName}
-            navigationHint={navigationHint}
-            canDelete={canDelete}
-            sourceFileFragments={props.sourceFileFragments}
+            {...viewerProps}
             content={content}
-            optimizationChangeHighlight={props.optimizationChangeHighlight}
-            selectedRelatedFragments={props.selectedRelatedFragments}
-            previewDirectFragmentIds={props.previewDirectFragmentIds}
-            previewContextualFragmentIds={props.previewContextualFragmentIds}
-            keyboardPreviewFragmentId={props.keyboardPreviewFragmentId}
-            fragmentById={props.fragmentById}
-            isSelectionOrigin={isSelectionOrigin}
-            onFragmentClick={handleFragmentClick}
-            onFragmentHover={props.onFragmentHover}
-            onFragmentKeyboardPreview={props.onFragmentKeyboardPreview}
+            sourceFileFragments={props.sourceFocus?.ownedFragmentIds}
+            fragmentById={props.graph.fragmentById}
           />
         )}
       </div>

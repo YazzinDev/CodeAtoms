@@ -18,17 +18,17 @@ describe("VM mapping drafts", () => {
     });
     const hook = renderHook(() => useVmHackMappings(repository));
     await waitFor(() => expect(hook.result.current.isRestoring).toBe(false));
-    expect(hook.result.current.mappingDrafts).toEqual({ add: "D=M", sub: "D=A" });
+    expect(hook.result.current.editor.mappingDrafts).toEqual({ add: "D=M", sub: "D=A" });
     expect(hook.result.current.vmHackMappings).toEqual([]);
 
     // Act
-    await act(() => hook.result.current.setMappingDraft("add", "D=D+M"));
+    await act(() => hook.result.current.editor.onEditMapping("add", "D=D+M"));
     hook.unmount();
     const restored = renderHook(() => useVmHackMappings(repository));
     await waitFor(() => expect(restored.result.current.isRestoring).toBe(false));
 
     // Assert
-    expect(restored.result.current.mappingDrafts).toEqual({ add: "D=D+M", sub: "D=A" });
+    expect(restored.result.current.editor.mappingDrafts).toEqual({ add: "D=D+M", sub: "D=A" });
     expect(restored.result.current.vmHackMappings).toEqual([]);
   });
 
@@ -45,7 +45,11 @@ describe("VM mapping drafts", () => {
     // Act
     await act(async () => {
       expect(
-        await hook.result.current.importMappingDrafts({ add: "D=M", sub: "D=D-M", neg: "M=-M" }),
+        await hook.result.current.editor.onImportMappings({
+          add: "D=M",
+          sub: "D=D-M",
+          neg: "M=-M",
+        }),
       ).toBe(true);
     });
 
@@ -57,13 +61,13 @@ describe("VM mapping drafts", () => {
     hook.unmount();
     const restored = renderHook(() => useVmHackMappings(repository));
     await waitFor(() => expect(restored.result.current.isRestoring).toBe(false));
-    expect(restored.result.current.mappingDrafts).toEqual({
+    expect(restored.result.current.editor.mappingDrafts).toEqual({
       add: "D=M",
       sub: "D=D-M",
       or: "D=D|M",
       neg: "M=-M",
     });
-    expect(restored.result.current.approvedVmPatterns).toEqual(new Set(["add", "or"]));
+    expect(restored.result.current.editor.approvedVmPatterns).toEqual(new Set(["add", "or"]));
   });
 
   it("keeps edits in memory but rejects an import or deletion when storage fails", async () => {
@@ -75,14 +79,14 @@ describe("VM mapping drafts", () => {
     await waitFor(() => expect(hook.result.current.isRestoring).toBe(false));
 
     await act(async () => {
-      await hook.result.current.setMappingDraft("add", "D=M");
+      await hook.result.current.editor.onEditMapping("add", "D=M");
     });
-    expect(hook.result.current.storageError).toBe(true);
+    expect(hook.result.current.editor.storageError).toBe(true);
 
     await act(async () => {
-      expect(await hook.result.current.importMappingDrafts({ add: "D=A" })).toBe(false);
-      expect(await hook.result.current.clearMappingDrafts()).toBe(false);
+      expect(await hook.result.current.editor.onImportMappings({ add: "D=A" })).toBe(false);
+      expect(await hook.result.current.editor.onDeleteMappings()).toBe(false);
     });
-    expect(hook.result.current.mappingDrafts).toEqual({ add: "D=M" });
+    expect(hook.result.current.editor.mappingDrafts).toEqual({ add: "D=M" });
   });
 });

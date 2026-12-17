@@ -592,15 +592,20 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await tabs.first().getAttribute("aria-keyshortcuts"), null);
   });
 
-  it("closes an inactive tab through its 24 pixel pointer target", async () => {
+  it("gives tabs and panels a 44 pixel close target and keeps the active tab selected", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
     const close = page.getByTitle("Close Helper.jack tab", { exact: true });
-    const bounds = await close.boundingBox();
-    assert.ok(bounds && bounds.width >= 24 && bounds.height >= 24);
+    const hide = page.getByRole("button", { name: "Hide Jack panel" });
+    for (const target of [close, hide]) {
+      const bounds = await target.boundingBox();
+      assert.ok(bounds && bounds.width >= 44 && bounds.height >= 44);
+    }
     await close.click({ position: { x: 2, y: 2 } });
     assert.equal(await page.getByRole("tab", { name: "Helper.jack", exact: true }).count(), 0);
     await page.getByRole("tab", { name: "Main.jack", selected: true, exact: true }).waitFor();
+    await hide.click({ position: { x: 42, y: 42 } });
+    assert.equal(await page.getByRole("application", { name: "Jack", exact: true }).count(), 0);
   });
 
   it("switches source files in both directions and exposes the selected panel", async () => {

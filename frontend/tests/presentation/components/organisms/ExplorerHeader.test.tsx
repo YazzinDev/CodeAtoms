@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TargetCompiler } from "../../../../src/application/model/TargetCompiler";
 import { ExplorerHeader } from "../../../../src/presentation/components/organisms/ExplorerHeader";
 import { Button } from "../../../../src/presentation/components/atoms/Button";
 import { stubResizeObserver } from "../../support/resizeObserver";
@@ -42,19 +43,25 @@ afterEach(() => {
 
 function renderHeader() {
   const selectExample = vi.fn();
-  const headerProps = {
-    fileActions: <Button>Open JACK files</Button>,
-    compilationStatus: <Button>Cancel</Button>,
-    exampleChoices: [
-      { value: "jack-two-classes", label: "Two classes", group: "Jack" },
-      { value: "jack-optimization-steps", label: "Optimization steps", group: "Jack" },
-      { value: "jack-add-one", label: "Add one", group: "Jack" },
-      { value: "jack-array-assignment", label: "Array assignment", group: "Jack" },
-    ],
-    selectedExampleId: "jack-add-one",
-    onSelectExample: selectExample,
-  };
-  const view = render(<ExplorerHeader {...headerProps} />);
+  const examples = [
+    { id: "jack-two-classes", label: "Two classes", compiler: TargetCompiler.JACK },
+    { id: "jack-optimization-steps", label: "Optimization steps", compiler: TargetCompiler.JACK },
+    { id: "jack-add-one", label: "Add one", compiler: TargetCompiler.JACK },
+    { id: "jack-array-assignment", label: "Array assignment", compiler: TargetCompiler.JACK },
+  ];
+  function headerProps(selectedExampleId = "jack-add-one") {
+    return {
+      fileActions: <Button>Open JACK files</Button>,
+      compilationStatus: <Button>Cancel</Button>,
+      exampleSelection: {
+        examples,
+        selectedExampleId,
+        disabled: false,
+        onSelectExample: selectExample,
+      },
+    };
+  }
+  const view = render(<ExplorerHeader {...headerProps()} />);
   return { ...view, selectExample, headerProps };
 }
 
@@ -139,14 +146,12 @@ describe("Compact explorer header", () => {
     const view = renderHeader();
     expect(view.queryByRole("button", { name: "Header menu" })).toBeNull();
 
-    view.rerender(
-      <ExplorerHeader {...view.headerProps} selectedExampleId="jack-array-assignment" />,
-    );
+    view.rerender(<ExplorerHeader {...view.headerProps("jack-array-assignment")} />);
     await waitFor(() => {
       expect(view.getByRole("button", { name: "Header menu" })).toBeDefined();
     });
 
-    view.rerender(<ExplorerHeader {...view.headerProps} />);
+    view.rerender(<ExplorerHeader {...view.headerProps()} />);
     await waitFor(() => {
       expect(view.queryByRole("button", { name: "Header menu" })).toBeNull();
     });

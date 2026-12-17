@@ -1,6 +1,5 @@
 import { useId, useRef, useState, type ReactNode } from "react";
-import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
-import { LabeledSelect } from "../molecules/LabeledSelect";
+import { ExampleSelection, type ExampleSelectionOptions } from "../molecules/ExampleSelection";
 import { IconButton } from "../atoms/IconButton";
 import { SvgIcon } from "../atoms/SvgIcon";
 import menuIconUrl from "../../assets/icons/controls/menu.svg";
@@ -10,12 +9,9 @@ import "./ExplorerHeader.css";
 
 interface ExplorerHeaderProps {
   readonly isMappingEditorOpen?: boolean;
-  readonly isBusy?: boolean;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
-  readonly exampleChoices?: readonly SelectChoice<string>[];
-  readonly selectedExampleId?: string;
-  readonly onSelectExample?: (exampleId: string) => void;
+  readonly exampleSelection?: ExampleSelectionOptions;
 }
 
 /** Groups file actions and example selection without owning the project state. */
@@ -77,23 +73,11 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
             {props.fileActions}
           </div>
           <div className="compiler-explorer__toolbar-actions" role="group" aria-label="View trace">
-            <LabeledSelect
-              disabled={props.isBusy}
-              label="Example:"
-              labelInButton
-              sectionLabel="Examples"
-              accessibleLabel="Open example"
-              value={props.selectedExampleId ?? ""}
-              placeholder="None"
-              choices={props.exampleChoices ?? []}
-              onValueChange={(exampleId) => props.onSelectExample?.(exampleId)}
-            />
+            <ExampleSelection options={props.exampleSelection} />
           </div>
         </div>
       </DropdownLayoutContext>
-      {props.compilationStatus && (
-        <div className="compiler-explorer__compilation-status">{props.compilationStatus}</div>
-      )}
+      {props.compilationStatus}
     </header>
   );
 }

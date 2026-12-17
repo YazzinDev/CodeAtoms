@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MappingWorkbench } from "../../../../src/presentation/components/organisms/MappingWorkbench";
 import { useVmHackMappings } from "../../../../src/presentation/hooks/useVmHackMappings";
+import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
 const VM_PATTERN = "push constant {value}";
@@ -14,17 +15,10 @@ function MappingWorkbenchHarness() {
   const mappings = useVmHackMappings(workspaceAdapters.mappingDraftRepository);
   return (
     <MappingWorkbench
+      {...mappings.editor}
       mappingValidator={workspaceAdapters.mappingValidator}
-      parseMappingDrafts={workspaceAdapters.mappingFileService.parse}
-      mappingDrafts={mappings.mappingDrafts}
-      approvedVmPatterns={mappings.approvedVmPatterns}
-      onMappingValidated={mappings.recordMappingValidation}
-      storageError={false}
+      mappingFileService={workspaceAdapters.mappingFileService}
       onClose={() => {}}
-      onImportMappings={mappings.importMappingDrafts}
-      onRequestDeleteMappings={() => {}}
-      onExportMappings={() => {}}
-      onEditMapping={mappings.setMappingDraft}
     />
   );
 }
@@ -59,12 +53,39 @@ beforeEach(async () => {
 });
 afterEach(() => {
   cleanup();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   Reflect.deleteProperty(Range.prototype, "getClientRects");
 });
 
 describe("Mapping editor", () => {
+  it("keeps the confirmation and drafts available to retry a failed deletion", async () => {
+    stubShowModal();
+    const repository = workspaceAdapters.mappingDraftRepository;
+    await repository.save({ add: { hackText: "D=M", approvedHackText: null } });
+    vi.spyOn(repository, "clear").mockRejectedValueOnce(new Error("Storage unavailable"));
+    const view = await renderWorkbench();
+    fireEvent.click(view.getByRole("button", { name: "Delete mappings" }));
+    const dialog = view.getByRole("dialog", { name: "Delete mappings?" });
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm delete" }));
+    });
+
+    expect(within(dialog).getByRole("alert").textContent).toBe(
+      "Mappings could not be deleted from this browser.",
+    );
+    expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
+
+    await act(async () => {
+      fireEvent.click(within(dialog).getByRole("button", { name: "Confirm delete" }));
+    });
+
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
+  });
+
   it("lists all mappings under the command groups in introduction order", async () => {
     const view = await renderWorkbench();
     const mappingList = within(view.getByRole("listbox", { name: "VM commands" }));

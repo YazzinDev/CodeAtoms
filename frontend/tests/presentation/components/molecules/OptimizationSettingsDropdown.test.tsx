@@ -43,19 +43,18 @@ async function renderSettings() {
       workspaceAdapters.exampleRepository,
       [],
     );
+    const { controls } = compilationProject;
     useLayoutEffect(() => {
       project = compilationProject;
     });
     return (
       <OptimizationSettingsDropdown
-        supportedOptimizations={
-          TARGET_COMPILERS[compilationProject.selectedCompiler].supportedOptimizations
-        }
-        selectedOptimizationRules={compilationProject.selectedOptimizationRules}
-        onSelectOptimizationRules={compilationProject.setSelectedOptimizationRules}
-        canApplyOptimizationRules={compilationProject.canApplyOptimizationRules}
-        isBusy={compilationProject.busyMessage !== null}
-        onApplyOptimizationRules={compilationProject.recompileSources}
+        supportedOptimizations={TARGET_COMPILERS[controls.selectedCompiler].supportedOptimizations}
+        selectedOptimizationRules={controls.selectedOptimizationRules}
+        onSelectOptimizationRules={controls.onSelectOptimizationRules}
+        canApplyOptimizationRules={controls.canApplyOptimizationRules}
+        isBusy={controls.isBusy}
+        onApplyOptimizationRules={controls.onApplyOptimizationRules}
       />
     );
   }
@@ -132,7 +131,7 @@ describe("Optimization settings and explicit project compilation", () => {
     // Arrange
     const view = await renderSettings();
     await act(async () =>
-      view.project.compileFiles([sourceFile("Main.jack"), sourceFile("Helper.jack")]),
+      view.project.controls.onCompileFiles([sourceFile("Main.jack"), sourceFile("Helper.jack")]),
     );
     view.fetchRequest.mockClear();
 
@@ -141,14 +140,14 @@ describe("Optimization settings and explicit project compilation", () => {
 
     // Assert
     expect(view.fetchRequest).not.toHaveBeenCalled();
-    expect(view.project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
+    expect(view.project.controls.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
   });
 
   it("applies the draft rules to every retained file and restores trigger focus", async () => {
     // Arrange
     const view = await renderSettings();
     await act(async () =>
-      view.project.compileFiles([sourceFile("Main.jack"), sourceFile("Helper.jack")]),
+      view.project.controls.onCompileFiles([sourceFile("Main.jack"), sourceFile("Helper.jack")]),
     );
     fireEvent.click(view.getByRole("checkbox", { name: "Unreachable Code Elimination" }));
     view.fetchRequest.mockClear();
@@ -163,7 +162,9 @@ describe("Optimization settings and explicit project compilation", () => {
       submittedBody.sources.map((source: { sourceFileName: string }) => source.sourceFileName),
     ).toEqual(["Main.jack", "Helper.jack"]);
     expect(submittedBody.enabledOptimizationRules).toEqual(["UNREACHABLE_CODE_ELIMINATION"]);
-    expect(view.project.selectedOptimizationRules).toEqual(submittedBody.enabledOptimizationRules);
+    expect(view.project.controls.selectedOptimizationRules).toEqual(
+      submittedBody.enabledOptimizationRules,
+    );
     expect(view.trigger.getAttribute("aria-expanded")).toBe("false");
     expect(document.activeElement).toBe(view.trigger);
   });
@@ -173,7 +174,7 @@ describe("Optimization settings and explicit project compilation", () => {
     const view = await renderSettings();
 
     // Act
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
 
     // Assert
     expect(view.fetchRequest).toHaveBeenCalledTimes(1);
@@ -185,7 +186,7 @@ describe("Optimization settings and explicit project compilation", () => {
   it("keeps the successful trace and pending draft after a failed Apply", async () => {
     // Arrange
     const view = await renderSettings();
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
     const successfulTrace = view.project.trace;
     fireEvent.click(view.getByRole("checkbox", { name: "Constant Folding" }));
     const diagnostics = [{ code: "INVALID_SOURCE", message: "Invalid source." }];
@@ -194,24 +195,24 @@ describe("Optimization settings and explicit project compilation", () => {
     );
 
     // Act
-    await act(async () => view.project.recompileSources());
+    await act(async () => view.project.controls.onApplyOptimizationRules());
 
     // Assert
     expect(view.project.trace).toBe(successfulTrace);
-    expect(view.project.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
-    expect(view.project.diagnostics).toEqual(diagnostics);
-    expect(view.project.canApplyOptimizationRules).toBe(true);
+    expect(view.project.controls.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
+    expect(view.project.messages.diagnostics).toEqual(diagnostics);
+    expect(view.project.controls.canApplyOptimizationRules).toBe(true);
   });
 
   it("discards obsolete responses and uses the selected example's sources", async () => {
     // Arrange
     const view = await renderSettings();
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
     const pending = pendingResponse();
     view.fetchRequest.mockReturnValueOnce(pending.promise);
     let applying!: Promise<void>;
     await act(async () => {
-      applying = view.project.recompileSources();
+      applying = view.project.controls.onApplyOptimizationRules();
     });
     const requestSignal: AbortSignal = view.fetchRequest.mock.calls[1][1].signal;
 
@@ -226,7 +227,7 @@ describe("Optimization settings and explicit project compilation", () => {
     expect(requestSignal.aborted).toBe(true);
     expect(view.project.selectedExampleId).toBe("jack-add-one");
     expect(view.project.trace.representations[0].sources).toEqual(["AddOne.jack"]);
-    await act(async () => view.project.recompileSources());
+    await act(async () => view.project.controls.onApplyOptimizationRules());
     const submittedBody = JSON.parse(view.fetchRequest.mock.calls[2][1].body);
     expect(submittedBody.sources).toEqual([
       { sourceFileName: "AddOne.jack", sourceCode: expect.stringContaining("return n + 1;") },
@@ -236,13 +237,13 @@ describe("Optimization settings and explicit project compilation", () => {
   it("keeps submitted rules fixed while the draft changes during compilation", async () => {
     // Arrange
     const view = await renderSettings();
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
     fireEvent.click(view.getByRole("checkbox", { name: "Constant Folding" }));
     const pending = pendingResponse();
     view.fetchRequest.mockReturnValueOnce(pending.promise);
     let applying!: Promise<void>;
     await act(async () => {
-      applying = view.project.recompileSources();
+      applying = view.project.controls.onApplyOptimizationRules();
     });
 
     // Act
@@ -253,7 +254,7 @@ describe("Optimization settings and explicit project compilation", () => {
     });
 
     // Assert
-    expect(view.project.selectedOptimizationRules).toEqual([]);
+    expect(view.project.controls.selectedOptimizationRules).toEqual([]);
     expect(JSON.parse(view.fetchRequest.mock.calls[1][1].body).enabledOptimizationRules).toEqual([
       "CONSTANT_FOLDING",
     ]);
@@ -262,7 +263,7 @@ describe("Optimization settings and explicit project compilation", () => {
   it("keeps the menu and trace visible while compilation is pending", async () => {
     // Arrange
     const view = await renderSettings();
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
     const displayedTrace = view.project.trace;
     const pending = pendingResponse();
     view.fetchRequest.mockReturnValueOnce(pending.promise);
@@ -279,7 +280,7 @@ describe("Optimization settings and explicit project compilation", () => {
   it("replaces the trace and closes the menu after pending compilation completes", async () => {
     // Arrange
     const view = await renderSettings();
-    await act(async () => view.project.compileFiles([sourceFile("Example.jack")]));
+    await act(async () => view.project.controls.onCompileFiles([sourceFile("Example.jack")]));
     const displayedTrace = view.project.trace;
     const pending = pendingResponse();
     view.fetchRequest.mockReturnValueOnce(pending.promise);

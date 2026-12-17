@@ -7,17 +7,11 @@ import { SvgIcon } from "../atoms/SvgIcon";
 import { DialogTemplate } from "../templates/DialogTemplate";
 import "./ProjectDiagnosticsDialog.css";
 
-export interface ProjectDiagnosticsAction {
-  readonly id: string;
-  readonly label: string;
-  readonly onClick: () => void;
-}
-
 interface ProjectDiagnosticsDialogProps {
   readonly errorMessage: string | null;
   readonly diagnostics: readonly CompilationDiagnostic[];
   readonly warnings: readonly CompilationDiagnostic[];
-  readonly secondaryActions: readonly ProjectDiagnosticsAction[];
+  readonly onOpenMappings: () => void;
   readonly onDismiss: () => void;
 }
 
@@ -45,7 +39,7 @@ export function ProjectDiagnosticsDialog({
   errorMessage,
   diagnostics,
   warnings,
-  secondaryActions,
+  onOpenMappings,
   onDismiss,
 }: ProjectDiagnosticsDialogProps) {
   const hasErrors = Boolean(errorMessage) || diagnostics.length > 0;
@@ -55,18 +49,21 @@ export function ProjectDiagnosticsDialog({
   }
   const severity = hasErrors ? "error" : "warning";
   const title = hasErrors ? "Compilation error" : "Compilation completed with warnings";
-  const secondaryButtons = secondaryActions.map(({ id, label, onClick }) => (
-    <Button key={id} onClick={onClick}>
-      {label}
-    </Button>
-  ));
+  const hasMappingIssue = [...diagnostics, ...warnings].some(
+    ({ code }) => code === "INVALID_VM_HACK_MAPPING" || code === "INCOMPLETE_VM_HACK_MAPPINGS",
+  );
+
+  function openMappings(): void {
+    onDismiss();
+    onOpenMappings();
+  }
 
   return (
     <DialogTemplate
       title={title}
       className={`project-diagnostics-dialog--${severity}`}
       onClose={onDismiss}
-      secondaryActions={secondaryButtons.length > 0 ? secondaryButtons : undefined}
+      secondaryActions={hasMappingIssue && <Button onClick={openMappings}>Open mappings</Button>}
       actions={
         <form method="dialog">
           <Button

@@ -22,7 +22,7 @@ vi.mock(
       <section
         hidden={props.hidden}
         aria-label={props.representation.displayName}
-        data-source-focus={props.sourceFileDecorations !== undefined}
+        data-source-focus={props.sourceFocus?.textDecorations !== undefined}
       >
         {props.representation.fragments
           .filter((fragment) =>
@@ -35,7 +35,7 @@ vi.mock(
             <button
               key={fragment.id}
               aria-label={`Select ${fragment.id}`}
-              aria-pressed={props.selectedRelatedFragments.directFragmentIds.has(fragment.id)}
+              aria-pressed={props.highlights?.selected.directFragmentIds.has(fragment.id) ?? false}
               onClick={(clickEvent) => {
                 clickEvent.stopPropagation();
                 props.onFragmentClick(fragment.id, props.representation.id);
@@ -194,8 +194,9 @@ describe("Machine fragment tab navigation", () => {
       expect(
         view.getByRole("button", { name: `Select ${fragmentId}` }).getAttribute("aria-pressed"),
       ).toBe("true");
-      const liveRegion = view.container.querySelector('main > [aria-live="polite"]');
-      expect(liveRegion?.textContent).toBe(announcement);
+      const liveRegion = view.getByText(announcement).closest('[aria-live="polite"]');
+      expect(liveRegion).not.toBeNull();
+      expect(liveRegion?.closest("[hidden]")).toBeNull();
     },
   );
 

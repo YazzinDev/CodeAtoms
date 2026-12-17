@@ -274,22 +274,29 @@ export function useCompilationProject(
   }, [currentSources, runCompilation, canApplyOptimizationRules]);
 
   return {
-    ...persistence,
+    isRestoring: persistence.isRestoring,
     trace,
-    canApplyOptimizationRules,
     selectedExampleId,
     selectExample,
-    selectedCompiler,
-    selectCompiler,
-    selectedOptimizationRules,
-    setSelectedOptimizationRules,
-    recompileSources,
-    diagnostics,
-    warnings,
-    errorMessage,
-    dismissCompilationMessages,
-    busyMessage,
-    cancelCompilation,
-    compileFiles,
+    controls: {
+      selectedCompiler,
+      selectedOptimizationRules,
+      canApplyOptimizationRules,
+      isBusy: busyMessage !== null,
+      onSelectCompiler: selectCompiler,
+      onSelectOptimizationRules: setSelectedOptimizationRules,
+      onCompileFiles: compileFiles,
+      onApplyOptimizationRules: recompileSources,
+    },
+    messages: {
+      diagnostics,
+      warnings,
+      errorMessage,
+      onDismiss: dismissCompilationMessages,
+    },
+    status: {
+      busyMessage,
+      onCancelCompilation: cancelCompilation,
+    },
   };
 }

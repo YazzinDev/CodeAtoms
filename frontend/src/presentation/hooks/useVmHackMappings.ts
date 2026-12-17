@@ -17,12 +17,16 @@ export function useVmHackMappings(repository: MappingDraftRepository) {
 
   const mappings = useMemo(() => selectMappings(drafts), [drafts]);
   return {
-    ...mappings,
     isRestoring,
-    storageError,
-    setMappingDraft: mappingDraftService.edit,
-    recordMappingValidation: mappingDraftService.recordValidation,
-    importMappingDrafts: mappingDraftService.importDrafts,
-    clearMappingDrafts: mappingDraftService.clear,
+    vmHackMappings: mappings.vmHackMappings,
+    editor: {
+      mappingDrafts: mappings.mappingDrafts,
+      approvedVmPatterns: mappings.approvedVmPatterns,
+      storageError,
+      onEditMapping: mappingDraftService.edit,
+      onMappingValidated: mappingDraftService.recordValidation,
+      onImportMappings: mappingDraftService.importDrafts,
+      onDeleteMappings: mappingDraftService.clear,
+    },
   };
 }

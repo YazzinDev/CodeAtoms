@@ -429,6 +429,23 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     }
   });
 
+  it("darkens close buttons on hover and lightens them on inactive tabs", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+
+    async function hoverBackground(title: string) {
+      const close = page.getByTitle(title, { exact: true }).filter({ visible: true });
+      await close.hover();
+      return close
+        .locator(".ui-close-button__symbol")
+        .evaluate((symbol) => getComputedStyle(symbol).backgroundColor);
+    }
+
+    assert.equal(await hoverBackground("Close Main.jack tab"), "rgb(209, 213, 219)");
+    assert.equal(await hoverBackground("Hide Jack panel"), "rgb(209, 213, 219)");
+    assert.equal(await hoverBackground("Close Helper.jack tab"), "rgb(255, 255, 255)");
+  });
+
   it("keeps the standard blue and raises text contrast when more contrast is requested", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");

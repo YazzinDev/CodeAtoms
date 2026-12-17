@@ -7,7 +7,6 @@
 .tree-highlight-layer__region {
   position: absolute;
   box-sizing: border-box;
-  border-radius: 3px;
 }
 
 /* Optimization changes sit above selection backgrounds and below the row text. */

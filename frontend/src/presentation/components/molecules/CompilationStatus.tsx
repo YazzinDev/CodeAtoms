@@ -12,9 +12,11 @@ export function CompilationStatus({ busyMessage, onCancelCompilation }: Compilat
     return null;
   }
   return (
-    <>
+    <div className="compiler-explorer__compilation-status">
       <span role="status">{busyMessage}</span>
-      <Button onClick={onCancelCompilation}>Cancel</Button>
-    </>
+      <Button appearance="danger" onClick={onCancelCompilation}>
+        Cancel
+      </Button>
+    </div>
   );
 }

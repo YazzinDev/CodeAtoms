@@ -1,0 +1,39 @@
+/* Horizontal Multi-Stage Workbench */
+.compiler-explorer__workbench {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 0.5rem;
+}
+
+.compiler-explorer__file-window {
+  container: workbench / inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  margin: 0 12px 12px;
+  border: 1px solid var(--ui-border);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  background: var(--ui-surface);
+}
+
+.compiler-explorer__trace-content {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+.compiler-explorer__trace-content[hidden],
+.compiler-explorer__workbench[hidden] {
+  display: none;
+}
+
+@media (max-height: 340px) {
+  .compiler-explorer__workbench {
+    padding: 2px;
+  }
+}

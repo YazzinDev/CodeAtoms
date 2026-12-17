@@ -1,38 +1,23 @@
-.ui-icon-button.ui-close-button {
-  width: 24px;
-  height: 24px;
-  min-height: 24px;
-}
 .ui-close-button {
-  border: 0;
-  color: var(--ui-close-icon);
-  transition: none;
-}
-.ui-close-button__symbol {
-  position: relative;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
   flex-shrink: 0;
+  min-width: var(--ui-close-size);
+  min-height: var(--ui-close-size);
+  border: 0;
+  border-radius: 0;
+  color: var(--ui-close-icon);
 }
-.ui-close-button:focus-visible {
-  outline: none;
+.ui-close-button__symbol {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 3px;
 }
-.ui-close-button:focus-visible .ui-close-button__symbol::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border: 2px solid var(--ui-focus);
-  border-radius: 50%;
-  pointer-events: none;
-}
-.ui-close-button:enabled:hover,
-.ui-close-button:enabled:active {
-  background: var(--ui-close-hover);
-}
-.ui-close-button:disabled,
-[inert] .ui-close-button {
+.ui-close-button:enabled:is(:hover, :active) {
   background: transparent;
+}
+.ui-close-button:is(:hover, :active) .ui-close-button__symbol {
+  background: var(--ui-close-hover);
 }
