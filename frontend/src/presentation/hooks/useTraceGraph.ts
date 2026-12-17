@@ -14,8 +14,8 @@ export type PanelGraph = Pick<
   readonly fragmentDepths: ReadonlyMap<FragmentId, number>;
 };
 
-/** Panels share labels but navigate only the graph of their own view. */
-export function usePanelGraph(
+/** Source panels and optimization comparisons share the same fragment hierarchy. */
+function usePanelGraph(
   indices: GraphIndices,
   labelByFragmentId: ReadonlyMap<FragmentId, string>,
 ): PanelGraph {

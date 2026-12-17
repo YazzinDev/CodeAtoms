@@ -1,8 +1,6 @@
 import type { CompilationTrace } from "../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../domain/model/compilation/OptimizationStep";
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
-import type { Relation } from "../../domain/model/relation/Relation";
-import { buildGraphIndices } from "../../domain/services/GraphIndexBuilder";
 import { RelationType } from "../../domain/model/relation/RelationType";
 import type { Representation } from "../../domain/model/representation/Representation";
 import type { GraphIndices } from "../../domain/services/GraphIndices";
@@ -87,31 +85,4 @@ function findMappedFragmentIds(fragmentId: FragmentId, graphIndices: GraphIndice
   return findFragmentRelations(fragmentId, graphIndices)
     .filter((relation) => relation.type === RelationType.MAPS_TO)
     .flatMap((relation) => [...relation.sources, ...relation.targets]);
-}
-
-/** Restricts selection traversal to the representations in the comparison. */
-export function scopeOptimizationGraph(
-  graphIndices: GraphIndices,
-  comparison: OptimizationComparison,
-): GraphIndices {
-  const representations = [...comparison.beforeRepresentations, ...comparison.afterRepresentations];
-  // Only fragments of the comparison representations are available for selection.
-  const comparisonRepresentationFragmentIds = new Set(
-    representations.flatMap((representation) =>
-      representation.fragments.map((fragment) => fragment.id),
-    ),
-  );
-  // Follow only relations indexed by fragments in the comparison.
-  const comparisonRelations = new Set<Relation>();
-  for (const fragmentId of comparisonRepresentationFragmentIds) {
-    for (const relation of findFragmentRelations(fragmentId, graphIndices)) {
-      comparisonRelations.add(relation);
-    }
-  }
-  const relations = [...comparisonRelations].filter((relation) =>
-    [...relation.sources, ...relation.targets].every((fragmentId) =>
-      comparisonRepresentationFragmentIds.has(fragmentId),
-    ),
-  );
-  return buildGraphIndices({ representations, relations });
 }

@@ -1,5 +1,5 @@
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
-import { useId } from "react";
+import { memo, useId } from "react";
 import { useListboxNavigation } from "../../hooks/useListboxNavigation";
 import { OPTIMIZATION_RULE_LABELS } from "../../model/optimizationRuleLabels";
 import { OptimizationStepOption } from "../molecules/OptimizationStepOption";
@@ -12,7 +12,7 @@ interface OptimizationStepListProps {
 }
 
 /** Keeps the steps of one source file available while comparing their changes. */
-export function OptimizationStepList({
+export const OptimizationStepList = memo(function OptimizationStepList({
   optimizationSteps,
   selectedChangeRelationId,
   onSelectOptimizationStep,
@@ -60,4 +60,4 @@ export function OptimizationStepList({
       </p>
     </aside>
   );
-}
+});

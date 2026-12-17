@@ -4,7 +4,6 @@ import { useRepresentationVisibility } from "../../../hooks/useRepresentationVis
 import { useTraceGraph } from "../../../hooks/useTraceGraph";
 import type { TraceTabs } from "../../../hooks/useTraceTabs";
 import { prepareTracePanels } from "../../../model/prepareTracePanels";
-import { OptimizationComparisonView } from "../OptimizationComparisonView";
 import { TraceTabBar } from "../TraceTabBar";
 import { TraceRepresentationPanels } from "./TraceRepresentationPanels";
 import "./TraceWorkbench.css";
@@ -57,29 +56,15 @@ export function TraceWorkbench({ trace, tabs, hidden, isCompiling }: TraceWorkbe
         aria-labelledby={activeTabId}
       >
         <TraceRepresentationPanels
-          hidden={Boolean(activeTraceTab?.optimizationSourceFile)}
+          trace={trace}
+          tabs={tabs}
           graphIndices={indices}
           panelGraph={panelGraph}
-          traceTabs={traceTabs}
           sourceTab={sourceTab}
           preparedChoices={preparedPanels.choices}
           visibleChoices={visibility.visibleChoices}
-          onReopenTraceTab={tabs.reopenTraceTab}
           onHideRepresentation={visibility.toggleVisibility}
         />
-        {traceTabs.map(
-          (tab) =>
-            tab.optimizationSourceFile !== undefined && (
-              <OptimizationComparisonView
-                key={tab.key}
-                trace={trace}
-                sourceFile={tab.optimizationSourceFile}
-                graphIndices={indices}
-                labelByFragmentId={panelGraph.labelByFragmentId}
-                hidden={tab !== activeTraceTab}
-              />
-            ),
-        )}
       </div>
     </div>
   );

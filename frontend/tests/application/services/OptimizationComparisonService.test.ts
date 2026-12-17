@@ -6,10 +6,7 @@ import {
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
-import {
-  resolveOptimizationComparison,
-  scopeOptimizationGraph,
-} from "../../../src/application/services/OptimizationComparisonService";
+import { resolveOptimizationComparison } from "../../../src/application/services/OptimizationComparisonService";
 
 describe("Optimization comparison", () => {
   it("follows mappings through multiple views on the same side", () => {
@@ -101,12 +98,11 @@ describe("Optimization comparison", () => {
       (candidate) => candidate.rule === "DEAD_ASSIGNMENT_ELIMINATION",
     )!;
     const comparison = resolveOptimizationComparison(trace, step, graphIndices);
-    const scoped = scopeOptimizationGraph(graphIndices, comparison);
     const relation = trace.relations.find((candidate) => candidate.id === step.changeRelationId)!;
     const removedFragmentId = [...relation.sources][0];
 
     // Act
-    const related = traverseRepresentationsBreadthFirst(removedFragmentId, scoped);
+    const related = traverseRepresentationsBreadthFirst(removedFragmentId, graphIndices);
     const afterIds = new Set(
       comparison.afterRepresentations.map((representation) => representation.id),
     );
@@ -116,7 +112,7 @@ describe("Optimization comparison", () => {
     expect(comparison.afterFragments).toEqual(new Set());
     expect(
       [...related.fragments].filter((fragmentId) =>
-        afterIds.has(scoped.representationByFragmentId.get(fragmentId)!.id),
+        afterIds.has(graphIndices.representationByFragmentId.get(fragmentId)!.id),
       ),
     ).toEqual([]);
   });
@@ -139,66 +135,12 @@ describe("Optimization comparison", () => {
 
     // Act
     const comparison = resolveOptimizationComparison(insertionTrace, step, graphIndices);
-    const scoped = scopeOptimizationGraph(graphIndices, comparison);
 
     // Assert
     expect(comparison.beforeFragments).toEqual(new Set());
     for (const target of insertion.targets) {
       expect(comparison.afterFragments).toContain(target);
-      expect(scoped.incomingRelations.get(target)).toContain(insertion);
+      expect(graphIndices.incomingRelations.get(target)).toContain(insertion);
     }
-  });
-
-  it("restricts selection to the chosen four representations", () => {
-    // Arrange
-    const trace = controlFlowTrace();
-    const graphIndices = buildGraphIndices(trace);
-    const comparison = resolveOptimizationComparison(
-      trace,
-      trace.optimizationSteps[0],
-      graphIndices,
-    );
-
-    // Act
-    const scoped = scopeOptimizationGraph(graphIndices, comparison);
-
-    // Assert
-    const visibleIds = new Set(
-      [...comparison.beforeRepresentations, ...comparison.afterRepresentations].map(
-        (representation) => representation.id,
-      ),
-    );
-    expect(
-      new Set(
-        [...scoped.representationByFragmentId.values()].map((representation) => representation.id),
-      ),
-    ).toEqual(visibleIds);
-    expect(scoped.fragmentById.size).toBeLessThan(graphIndices.fragmentById.size);
-  });
-
-  it("finds the folded result as context without selecting a sibling operand", () => {
-    // Arrange
-    const foldingTrace = optimizationStatesTrace();
-    const foldingIndices = buildGraphIndices(foldingTrace);
-    const step = foldingTrace.optimizationSteps[0];
-    const comparison = resolveOptimizationComparison(foldingTrace, step, foldingIndices);
-    const scoped = scopeOptimizationGraph(foldingIndices, comparison);
-    const relation = foldingTrace.relations.find(
-      (candidate) => candidate.id === step.changeRelationId,
-    )!;
-    const expression = [...relation.sources][0];
-    const result = [...relation.targets][0];
-    const operands = (scoped.childrenByFragmentId.get(expression) ?? []).filter(
-      (fragmentId) => scoped.fragmentById.get(fragmentId)?.type === "INTEGER_CONSTANT_NODE",
-    );
-
-    // Act
-    const related = traverseRepresentationsBreadthFirst(operands[0], scoped);
-
-    // Assert
-    expect(operands).toHaveLength(2);
-    expect(related.contextualFragments).toContain(result);
-    expect(related.fragments).not.toContain(operands[1]);
-    expect(related.contextualFragments).not.toContain(operands[1]);
   });
 });

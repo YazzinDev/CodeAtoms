@@ -277,6 +277,13 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
       if (viewer !== explorer) {
         await page.getByRole("tab", { name: "Optimizations: Main.jack", exact: true }).click();
         await viewer.waitFor();
+        // Confirm the shared selection before measuring a fresh keyboard selection.
+        const selectedBlock = viewer.locator(
+          ".tree-highlight-layer--direct .tree-highlight-layer__region",
+        );
+        await selectedBlock.waitFor();
+        await page.keyboard.press("Escape");
+        await selectedBlock.waitFor({ state: "detached" });
       }
       await page.keyboard.press("Tab");
       await viewer.focus();
@@ -320,7 +327,7 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     await ast.getByText("Operator Add", { exact: true }).click();
     await selection.waitFor();
     await context.waitFor();
-    const announcement = page.locator('.compiler-explorer__workbench > [aria-live="polite"]');
+    const announcement = page.getByRole("tabpanel").locator(':scope > [aria-live="polite"]');
     assert.notEqual(await announcement.textContent(), "");
 
     await page.keyboard.press("Escape");

@@ -6,8 +6,8 @@ import { renderStatic } from "../../support/renderStatic";
 import { stubResizeObserver } from "../../support/resizeObserver";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { controlFlowTrace } from "../../../fixtures/live-compilation/compilationTraces";
-import { buildGraphIndices } from "../../../../src/domain/services/GraphIndexBuilder";
-import { buildFragmentLabels } from "../../../../src/presentation/model/buildFragmentLabels";
+import { useFragmentSelection } from "../../../../src/presentation/hooks/useFragmentSelection";
+import { useTraceGraph } from "../../../../src/presentation/hooks/useTraceGraph";
 import { OptimizationComparisonView } from "../../../../src/presentation/components/organisms/OptimizationComparisonView";
 import { CompilerExplorerPage } from "../../../../src/presentation/components/pages/CompilerExplorerPage";
 import { TREE_ROW_HEIGHT_PX } from "../../../../src/application/services/RepresentationScrollService";
@@ -21,11 +21,14 @@ vi.mock(import("@uiw/react-codemirror"), async (importOriginal) => ({
 }));
 
 function ComparisonHarness({ trace }: { readonly trace: CompilationTrace }) {
+  const { indices, panelGraph } = useTraceGraph(trace);
+  const { selectedFragmentId: _selectedFragmentId, ...selection } = useFragmentSelection(indices);
   return createElement(OptimizationComparisonView, {
     trace,
     sourceFile: "Main.jack",
-    graphIndices: buildGraphIndices(trace),
-    labelByFragmentId: buildFragmentLabels(trace.representations),
+    graphIndices: indices,
+    panelGraph,
+    ...selection,
   });
 }
 
@@ -116,15 +119,22 @@ describe("Optimization comparison view", () => {
     ]);
   });
 
-  it("announces the confirmed fragment within the optimization comparison", () => {
-    const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
+  it("announces the confirmed fragment until a new trace reuses the same IDs", () => {
+    const view = render(<CompilerExplorerPage trace={controlFlowTrace()} />);
+    fireEvent.click(view.getByRole("tab", { name: "Optimizations: Main.jack" }));
     const ast = view.getByRole("application", { name: "AST before" });
     fireEvent.focus(ast);
     fireEvent.keyDown(ast, { key: "ArrowDown" });
     fireEvent.keyDown(ast, { key: " " });
-    const announcement = view.container.querySelector('[aria-live="polite"]');
+    const announcement = view.getByRole("tabpanel").querySelector(':scope > [aria-live="polite"]');
     expect(announcement?.textContent).toBe("Class Main. Direct match.");
+
+    view.rerender(<CompilerExplorerPage trace={controlFlowTrace()} />);
+
+    const panel = view.getByRole("tabpanel");
+    expect(panel.querySelector(':scope > [aria-live="polite"]')?.textContent).toBe("");
   });
+
   it("selects steps with arrow keys while focus stays on the list", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
     const stepList = within(

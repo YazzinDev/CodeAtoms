@@ -285,6 +285,24 @@ describe("Explorer fragment navigation", { timeout: 60000 }, () => {
     },
   );
 
+  it("keeps a source selection through another file and a reopened optimization tab", async () => {
+    const page = await openHelper();
+    const comparison = "Optimizations: Helper.jack";
+    await viewer(page, "Jack").getByText("+", { exact: true }).click();
+    await sourceTab(page, "Main.jack").click();
+    await sourceTab(page, comparison).click();
+    await expectHighlight(viewer(page, "Jack before"), "direct", "+");
+    await expectHighlight(viewer(page, "Optimized Jack after"), "context", "5");
+
+    await page.getByTitle("Close " + comparison + " tab", { exact: true }).click();
+    await page.getByRole("button", { name: "Reopen tabs and representations" }).click();
+    await page.getByRole("button", { name: comparison, exact: true }).click();
+    await expectHighlight(viewer(page, "AST before"), "direct", "Operator Add");
+    await page.getByRole("heading", { name: "Optimizations", exact: true }).click();
+    await sourceTab(page, "Helper.jack").click();
+    await expectHighlight(viewer(page, "Jack"), "direct");
+  });
+
   it("reopens the closed source tab when a Hack operand belongs to that file", async () => {
     const page = await openExplorer(1920);
     await loadCompilation(page, "os-standalone");

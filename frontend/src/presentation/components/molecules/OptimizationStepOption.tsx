@@ -24,7 +24,11 @@ export function OptimizationStepOption({
       role="option"
       className="optimization-comparison__step"
       aria-selected={isSelected}
-      onClick={() => onSelectOptimizationStep(optimizationStep.changeRelationId)}
+      onClick={(event) => {
+        // Step navigation keeps the confirmed fragment selection.
+        event.stopPropagation();
+        onSelectOptimizationStep(optimizationStep.changeRelationId);
+      }}
     >
       <strong>
         {stepNumber}. {OPTIMIZATION_RULE_LABELS[optimizationStep.rule]}

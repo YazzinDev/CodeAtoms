@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import {
   resolveFragmentTraceTabKey,
   type TraceTab,
@@ -12,12 +12,20 @@ import { useFragmentSelection } from "./useFragmentSelection";
 export function useTraceNavigation(
   graphIndices: GraphIndices,
   traceTabs: readonly TraceTab[],
+  optimizationSourceFile: string | undefined,
   reopenTraceTab: (tabKey: string) => void,
 ) {
   const selection = useFragmentSelection(graphIndices);
+  const [previousComparison, setPreviousComparison] = useState(optimizationSourceFile);
+  // File tabs share output panels. Each optimization comparison has its own viewers.
+  if (previousComparison !== optimizationSourceFile) {
+    setPreviousComparison(optimizationSourceFile);
+    selection.resetView();
+  }
+
   const selectFragment = selection.onFragmentClick;
   const handleFragmentClick = useCallback(
-    (targetFragmentId: FragmentId, sourceRepresentationId?: RepresentationId): void => {
+    (targetFragmentId: FragmentId, sourceRepresentationId?: RepresentationId | null): void => {
       selectFragment(targetFragmentId, sourceRepresentationId);
       const selectedRepresentation = graphIndices.representationByFragmentId.get(targetFragmentId);
       // Only shared output needs its source tab resolved through incoming relations.

@@ -42,11 +42,7 @@ export function TraceFileTab({
         tabIndex={selected ? 0 : -1}
         aria-keyshortcuts={canClose ? "Delete" : undefined}
         aria-description={canClose ? "Press Delete to close this tab." : undefined}
-        onClick={(clickEvent) => {
-          // Changing files keeps the selected fragment available in shared output.
-          clickEvent.stopPropagation();
-          onSelectTraceTab();
-        }}
+        onClick={onSelectTraceTab}
         onKeyDown={onKeyDown}
       >
         {label}

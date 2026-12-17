@@ -91,7 +91,15 @@ export function TraceTabBar(props: TraceTabBarProps) {
   }
 
   return (
-    <div className="compiler-explorer__file-bar">
+    <div
+      className="compiler-explorer__file-bar"
+      onClick={(event) => {
+        // Selecting, scrolling and reopening tabs keep the fragment selection.
+        if (event.target instanceof Element && event.target.closest("button")) {
+          event.stopPropagation();
+        }
+      }}
+    >
       <div
         className="compiler-explorer__tab-scroll"
         data-overflow-left={canScrollLeft}

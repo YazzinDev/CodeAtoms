@@ -2,46 +2,35 @@ import { memo, useMemo } from "react";
 import type { CompilationTrace } from "../../../domain/model/compilation/CompilationTrace";
 import type { OptimizationStep } from "../../../domain/model/compilation/OptimizationStep";
 import type { GraphIndices } from "../../../domain/services/GraphIndices";
-import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import {
-  resolveOptimizationComparison,
-  scopeOptimizationGraph,
-} from "../../../application/services/OptimizationComparisonService";
-import { usePanelGraph } from "../../hooks/useTraceGraph";
-import { useFragmentSelection } from "../../hooks/useFragmentSelection";
+import { resolveOptimizationComparison } from "../../../application/services/OptimizationComparisonService";
+import type { FragmentHighlights } from "../../hooks/useFragmentHighlights";
+import type { FragmentSelectionHandlers } from "../../hooks/useFragmentSelection";
+import type { PanelGraph } from "../../hooks/useTraceGraph";
 import { RepresentationPanel } from "./representation-panel/RepresentationPanel";
 import { RepresentationPanels } from "./representation-panel/RepresentationPanels";
-import { FragmentSelectionStatus } from "../molecules/FragmentSelectionStatus";
 import "./OptimizationComparisonPanels.css";
 import "./representation-panel/representationPanels.css";
 
-/** Keeps fragment selection inside the selected step's views. */
+/** Combines the trace selection with the changes recorded for one step. */
 export const OptimizationComparisonPanels = memo(function OptimizationComparisonPanels({
   trace,
   optimizationStep,
   graphIndices,
-  labelByFragmentId,
-  hidden,
-}: {
+  panelGraph,
+  highlights,
+  ...handlers
+}: FragmentSelectionHandlers & {
   readonly trace: CompilationTrace;
   readonly optimizationStep: OptimizationStep;
   readonly graphIndices: GraphIndices;
-  readonly labelByFragmentId: ReadonlyMap<FragmentId, string>;
-  readonly hidden: boolean;
+  readonly panelGraph: PanelGraph;
+  readonly highlights: FragmentHighlights | null;
 }) {
   // Resolve the states and changed fragments recorded for this step.
   const optimizationComparison = useMemo(
     () => resolveOptimizationComparison(trace, optimizationStep, graphIndices),
     [trace, optimizationStep, graphIndices],
   );
-
-  // Keep fragment navigation inside the displayed representations.
-  const scopedComparisonGraphIndices = useMemo(
-    () => scopeOptimizationGraph(graphIndices, optimizationComparison),
-    [graphIndices, optimizationComparison],
-  );
-  const panelGraph = usePanelGraph(scopedComparisonGraphIndices, labelByFragmentId);
-  const selection = useFragmentSelection(scopedComparisonGraphIndices, !hidden);
 
   // Text comparisons precede trees while each kind keeps its before/after order.
   const comparisonPanels = useMemo(
@@ -73,11 +62,7 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
     [optimizationComparison],
   );
   return (
-    <div className="optimization-comparison__panels" hidden={hidden}>
-      <FragmentSelectionStatus
-        selectedFragmentId={selection.selectedFragmentId}
-        labelByFragmentId={labelByFragmentId}
-      />
+    <div className="optimization-comparison__panels" hidden={highlights === null}>
       <RepresentationPanels label="Before and after comparison" choices={comparisonPanels}>
         {(comparisonPanel) => (
           <RepresentationPanel
@@ -86,10 +71,8 @@ export const OptimizationComparisonPanels = memo(function OptimizationComparison
             title={comparisonPanel.label}
             optimizationChangeHighlight={comparisonPanel.optimizationChangeHighlight}
             graph={panelGraph}
-            highlights={hidden ? null : selection.highlights}
-            onFragmentClick={selection.onFragmentClick}
-            onFragmentHover={selection.onFragmentHover}
-            onFragmentKeyboardPreview={selection.onFragmentKeyboardPreview}
+            highlights={highlights}
+            {...handlers}
           />
         )}
       </RepresentationPanels>

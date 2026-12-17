@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import emptyLoopTrace from "../../fixtures/live-compilation/empty-loop.json";
-import { controlFlowTrace } from "../../fixtures/live-compilation/compilationTraces";
+import {
+  controlFlowTrace,
+  optimizationStatesTrace,
+} from "../../fixtures/live-compilation/compilationTraces";
 import response from "../../fixtures/live-compilation/optimization-provenance/response.json";
 import { deserializeCompilationTrace } from "../../../src/infrastructure/serialization/CompilationTraceSerializer";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
@@ -98,4 +101,28 @@ it("includes both retained assignments when their constant branch is removed", (
 
   expect(new Set([...result.fragments].filter(inNextAst))).toEqual(new Set(["OA_42", "OA_45"]));
   expect([...result.contextualFragments].filter(inNextAst)).toEqual([]);
+});
+
+it("finds the folded result as context without selecting a sibling operand", () => {
+  // Arrange
+  const foldingTrace = optimizationStatesTrace();
+  const foldingIndices = buildGraphIndices(foldingTrace);
+  const step = foldingTrace.optimizationSteps[0];
+  const relation = foldingTrace.relations.find(
+    (candidate) => candidate.id === step.changeRelationId,
+  )!;
+  const expression = [...relation.sources][0];
+  const result = [...relation.targets][0];
+  const operands = (foldingIndices.childrenByFragmentId.get(expression) ?? []).filter(
+    (fragmentId) => foldingIndices.fragmentById.get(fragmentId)?.type === "INTEGER_CONSTANT_NODE",
+  );
+
+  // Act
+  const related = traverseRepresentationsBreadthFirst(operands[0], foldingIndices);
+
+  // Assert
+  expect(operands).toHaveLength(2);
+  expect(related.contextualFragments).toContain(result);
+  expect(related.fragments).not.toContain(operands[1]);
+  expect(related.contextualFragments).not.toContain(operands[1]);
 });

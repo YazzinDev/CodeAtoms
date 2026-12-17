@@ -59,8 +59,8 @@ async function expectRetainedLiteral(page: Page) {
 describe("Explorer optimization steps", { timeout: 60000 }, () => {
   const openExplorer = useExplorerBrowser("optimization-steps");
 
-  async function openComparison() {
-    const page = await openExplorer(1920);
+  async function openComparison(width = 1920) {
+    const page = await openExplorer(width);
     await loadCompilation(page, "optimization-control-flow");
     await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
     return page;
@@ -144,6 +144,46 @@ describe("Explorer optimization steps", { timeout: 60000 }, () => {
     expect(await after.locator(".cm-content").innerText()).not.toContain(assignment);
     expect(await markers(after, "after").count()).toBe(0);
     expect(await markers(viewer(page, "Optimized AST after"), "after").count()).toBe(0);
+  });
+
+  it("keeps the propagated return value across steps, source and VM until Escape", async () => {
+    const page = await openComparison(3200);
+    await selectStep(page, "2. Constant Propagation");
+    const after = viewer(page, "Optimized Jack after");
+    await after.locator(".optimization-change--after-text").click();
+    await expectHighlight(after, "direct", "2");
+
+    await selectStep(page, "4. Dead Assignment Elimination");
+    await expectHighlight(after, "direct", "2");
+    await expectHighlight(viewer(page, "Optimized Jack before"), "before", "let x = 2;");
+    await page.getByRole("listbox", { name: "Optimization steps" }).press("Home");
+    await expectHighlight(viewer(page, "Jack before"), "direct", "x");
+    await expectHighlight(after, "direct", "x");
+
+    const sourceTab = page.getByRole("tab", { name: "Main.jack", exact: true });
+    await sourceTab.click();
+    await expectHighlight(viewer(page, "Jack"), "direct", "x");
+    await expectHighlight(viewer(page, "VM"), "direct", "push constant 2");
+    await sourceTab.press("ArrowRight");
+    await expectHighlight(after, "direct", "x");
+    await page.keyboard.press("Escape");
+    await expectHighlight(after, "direct");
+    await sourceTab.click();
+    await expectHighlight(viewer(page, "VM"), "direct");
+  });
+
+  it("keeps a removed literal selected when revisiting its step", async () => {
+    const page = await openComparison();
+    await selectStep(page, "2. Constant Propagation");
+    await viewer(page, "Optimized AST before").getByText("Integer 1", { exact: true }).click();
+
+    await selectStep(page, "3. Dead Assignment Elimination");
+    await expectHighlight(viewer(page, "Optimized Jack before"), "direct", "1");
+    await expectHighlight(viewer(page, "Optimized Jack after"), "direct");
+    await selectStep(page, "4. Dead Assignment Elimination");
+    await expectHighlight(viewer(page, "Optimized Jack before"), "direct");
+    await selectStep(page, "2. Constant Propagation");
+    await expectRetainedLiteral(page);
   });
 
   it("traces an unchanged literal both ways without losing the change markers", async () => {

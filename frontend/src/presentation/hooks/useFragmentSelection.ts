@@ -7,9 +7,7 @@ import { getNextSelectedFragmentId } from "../../application/services/FragmentSe
 import { useFragmentHighlights, type FragmentHighlights } from "./useFragmentHighlights";
 import { resolveRelatedFragments } from "./useRelatedFragmentIds";
 
-export interface FragmentSelection {
-  readonly selectedFragmentId: FragmentId | null;
-  readonly highlights: FragmentHighlights;
+export interface FragmentSelectionHandlers {
   readonly onFragmentClick: (
     clickedFragmentId: FragmentId,
     sourceRepresentationId?: RepresentationId | null,
@@ -18,11 +16,14 @@ export interface FragmentSelection {
   readonly onFragmentKeyboardPreview: (fragmentId: FragmentId | null) => void;
 }
 
+export interface FragmentSelection extends FragmentSelectionHandlers {
+  readonly selectedFragmentId: FragmentId | null;
+  readonly highlights: FragmentHighlights;
+  readonly resetView: () => void;
+}
+
 /** Coordinates selection, expansion and preview for a single graph. */
-export function useFragmentSelection(
-  graphIndices: GraphIndices,
-  isViewVisible = true,
-): FragmentSelection {
+export function useFragmentSelection(graphIndices: GraphIndices): FragmentSelection {
   const [selectedFragmentId, setSelectedFragmentId] = useState<FragmentId | null>(null);
   const [originRepresentationId, setOriginRepresentationId] = useState<RepresentationId | null>(
     null,
@@ -87,14 +88,19 @@ export function useFragmentSelection(
     [graphIndices],
   );
 
-  // Reset selection and hover states whenever the underlying graph changes.
+  // Another panel may show the same representation and needs to scroll to the selection.
+  const resetView = useCallback(() => {
+    setOriginRepresentationId(null);
+    setHoveredFragmentId(null);
+    setKeyboardPreviewFragmentId(null);
+  }, []);
+
+  // Fragment IDs belong to one trace only.
   const [previousGraphIndices, setPreviousGraphIndices] = useState<GraphIndices>(graphIndices);
   if (graphIndices !== previousGraphIndices) {
     setPreviousGraphIndices(graphIndices);
     setSelectedFragmentId(null);
-    setOriginRepresentationId(null);
-    setHoveredFragmentId(null);
-    setKeyboardPreviewFragmentId(null);
+    resetView();
   }
 
   const captureTabOrigin = useEffectEvent((event: KeyboardEvent) => {
@@ -104,19 +110,13 @@ export function useFragmentSelection(
   });
 
   useEffect(() => {
-    function clearFragmentSelection(): void {
-      setSelectedFragmentId(null);
-      setOriginRepresentationId(null);
-      setHoveredFragmentId(null);
-      setKeyboardPreviewFragmentId(null);
-    }
-
     function clearSelectionOutsideDialog(): void {
       // Clicks and Escape belong to the open dialog while it covers the explorer.
       if (document.querySelector("dialog[open]")) {
         return;
       }
-      clearFragmentSelection();
+      setSelectedFragmentId(null);
+      resetView();
     }
 
     function handleNavigation(keyboardEvent: KeyboardEvent): void {
@@ -140,12 +140,7 @@ export function useFragmentSelection(
       clearSelectionOutsideDialog();
     }
 
-    // Hidden comparisons start with a fresh selection when they are shown again.
-    if (!isViewVisible) {
-      clearFragmentSelection();
-      return;
-    }
-    // Clicks on fragments stop propagation before reaching the document.
+    // Fragment and navigation controls stop clicks before they reach the document.
     document.addEventListener("click", clearSelectionOutsideDialog);
     document.addEventListener("keydown", handleNavigation);
 
@@ -153,11 +148,12 @@ export function useFragmentSelection(
       document.removeEventListener("click", clearSelectionOutsideDialog);
       document.removeEventListener("keydown", handleNavigation);
     };
-  }, [isViewVisible]);
+  }, [resetView]);
 
   return {
     selectedFragmentId,
     highlights,
+    resetView,
     onFragmentClick: handleFragmentClick,
     onFragmentHover: handleFragmentHover,
     onFragmentKeyboardPreview: handleFragmentKeyboardPreview,
