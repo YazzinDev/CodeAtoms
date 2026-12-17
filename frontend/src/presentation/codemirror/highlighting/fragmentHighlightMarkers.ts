@@ -59,9 +59,7 @@ function drawTextSpan(
   box: FragmentHighlightBox,
 ): readonly RectangleMarker[] {
   const line = view.state.doc.lineAt(box.from);
-  const from =
-    box.kind === "complete-lines" ? line.from + box.lineTexts[0].firstCodeOffset : box.from;
-  const to = box.kind === "complete-lines" ? line.from + box.lineTexts[0].text.length : box.to;
+  const { from, to } = box.kind === "complete-lines" ? box.lineTexts[0] : box;
   const range = EditorSelection.range(from, to);
   const textMarkers = RectangleMarker.forRange(view, className, range);
   if (textMarkers.length === 0) {

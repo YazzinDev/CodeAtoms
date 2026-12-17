@@ -1,48 +1,33 @@
 // @vitest-environment jsdom
-import { EditorState } from "@codemirror/state";
+import { EditorState, StateEffect } from "@codemirror/state";
 import { EditorView } from "@codemirror/view";
-import * as codemirrorView from "@codemirror/view";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { optimizationChangeHighlightExtension } from "../../../../src/presentation/codemirror/highlighting/optimizationChangeHighlightExtension";
 import { fragmentHighlightExtension } from "../../../../src/presentation/codemirror/highlighting/fragmentHighlightExtension";
 import type { FragmentId } from "../../../../src/domain/model/fragment/FragmentId";
 import type { TextContent } from "../../../../src/domain/model/representation/content/TextContent";
 
-vi.mock("@codemirror/view", async (importOriginal) => {
-  const codemirrorExports = await importOriginal<typeof codemirrorView>();
-  return { ...codemirrorExports, layer: vi.fn(codemirrorExports.layer) };
-});
-
-function drawOptimizationChangeRanges(
-  textContent: TextContent,
-  changedFragmentIds: ReadonlySet<FragmentId>,
-) {
-  const rectangleMarkerSpy = vi
-    .spyOn(codemirrorView.RectangleMarker, "forRange")
-    .mockReturnValue([]);
-  const optimizationChangeExtension = optimizationChangeHighlightExtension(textContent, {
-    changedFragmentIds,
-    className: "optimization-change--before",
-  });
-  const editorState = EditorState.create({
+function changedTextSpans(textContent: TextContent, changedFragmentIds: ReadonlySet<FragmentId>) {
+  const view = new EditorView({
     doc: textContent.text,
-    extensions: [optimizationChangeExtension],
+    extensions: [
+      optimizationChangeHighlightExtension(textContent, {
+        changedFragmentIds,
+        className: "optimization-change--before",
+      }),
+    ],
   });
-  const optimizationChangeLayer = vi.mocked(codemirrorView.layer).mock.calls.at(-1)![0];
-  optimizationChangeLayer.markers({ state: editorState } as EditorView);
-  return rectangleMarkerSpy.mock.calls.map(([, className, textRange]) => [
-    textRange.from,
-    textRange.to,
-    className,
-  ]);
+  try {
+    return Array.from(
+      view.contentDOM.querySelectorAll(".optimization-change--before-text"),
+      (span) => span.textContent,
+    );
+  } finally {
+    view.destroy();
+  }
 }
 
 describe("Optimization change text highlights", () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    vi.clearAllMocks();
-  });
-
   it("marks only the selected fragment and keeps its inclusive end", () => {
     // Arrange
     const textContent = {
@@ -55,10 +40,10 @@ describe("Optimization change text highlights", () => {
     };
 
     // Act
-    const markers = drawOptimizationChangeRanges(textContent, new Set(["changed"]));
+    const spans = changedTextSpans(textContent, new Set(["changed"]));
 
     // Assert
-    expect(markers).toEqual([[7, 12, "optimization-change--before"]]);
+    expect(spans).toEqual(["2 + 3"]);
   });
 
   it("does not mark an empty removal target", () => {
@@ -66,13 +51,13 @@ describe("Optimization change text highlights", () => {
     const textContent = { text: "return 0;", lineNumberMappings: [], fragmentTextMappings: [] };
 
     // Act
-    const markers = drawOptimizationChangeRanges(textContent, new Set());
+    const spans = changedTextSpans(textContent, new Set());
 
     // Assert
-    expect(markers).toEqual([]);
+    expect(spans).toEqual([]);
   });
 
-  it("keeps multiline changes on text and draws overlapping fragments only once", () => {
+  it("marks the code in overlapping fragments once without indentation or blank lines", () => {
     // Arrange
     const text = "if (true) {\n\n  return 1;\n}";
     const textContent = {
@@ -85,14 +70,36 @@ describe("Optimization change text highlights", () => {
     };
 
     // Act
-    const markers = drawOptimizationChangeRanges(textContent, new Set(["block", "return"]));
+    const spans = changedTextSpans(textContent, new Set(["block", "return"]));
 
     // Assert
-    expect(markers).toEqual([
-      [0, 11, "optimization-change--before"],
-      [13, 24, "optimization-change--before"],
-      [25, 26, "optimization-change--before"],
-    ]);
+    expect(spans).toEqual(["if (true) {", "return 1;", "}"]);
+  });
+
+  it("uses the next step's offsets when the editor receives its text after the extensions", () => {
+    // Arrange
+    const view = new EditorView({ doc: "return;" });
+    const content = {
+      text: "return value;",
+      lineNumberMappings: [],
+      fragmentTextMappings: [{ fragmentId: "value", ranges: [{ startOffset: 7, endOffset: 11 }] }],
+    };
+    const changes = optimizationChangeHighlightExtension(content, {
+      changedFragmentIds: new Set(["value"]),
+      className: "optimization-change--after",
+    });
+
+    try {
+      // Act
+      view.dispatch({ effects: StateEffect.reconfigure.of(changes) });
+      view.dispatch({ changes: { from: 0, to: view.state.doc.length, insert: content.text } });
+
+      // Assert
+      const mark = view.contentDOM.querySelector(".optimization-change--after-text");
+      expect(mark?.textContent).toBe("value");
+    } finally {
+      view.destroy();
+    }
   });
 
   it("places change colors above selection and hover but below text", () => {

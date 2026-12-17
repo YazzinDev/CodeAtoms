@@ -42,7 +42,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     }
   });
 
-  async function mount(text, selectedText, syntax, { hoveredFragmentId } = {}) {
+  async function mount(text, selectedText, syntax, { hoveredFragmentId, changeSide } = {}) {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}${fixturePage}`);
     const fragmentTextMappings = selectedText.map((fragment, index) => {
       const startOffset = text.indexOf(fragment);
@@ -53,12 +53,13 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
       };
     });
     await page.evaluate(
-      async ({ modulePath, content, hoveredId }) =>
-        (await import(modulePath)).mount(content, hoveredId),
+      async ({ modulePath, content, hoveredId, side }) =>
+        (await import(modulePath)).mount(content, hoveredId, side),
       {
         modulePath: fixturePath,
         content: { text, syntax, lineNumberMappings: [], fragmentTextMappings },
         hoveredId: hoveredFragmentId,
+        side: changeSide,
       },
     );
     await page.locator(markerSelector).first().waitFor();
@@ -256,6 +257,28 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     closeTo(boxes[0].x + boxes[0].width, textBounds[1].right + 3);
     closeTo(boxes[0].y + boxes[0].height, textBounds[2].bottom - 0.5);
   });
+
+  for (const changeSide of ["before", "after"]) {
+    it(`matches the selection for ${changeSide} changes across comments and partial lines`, async () => {
+      const block = [
+        "    if (true) {",
+        "      // a long comment between statements",
+        "\tlet x = 1;    // a trailing comment",
+        "    }   ",
+      ].join("\n");
+      const text = `${block}\n    return   x + 1;`;
+      await mount(text, [block, "let x = 1;", "   x "], "jack", { changeSide });
+
+      const changes = page.locator(
+        `.optimization-change-layer > .optimization-change--${changeSide}`,
+      );
+      const selection = await measureBoxes(page.locator(markerSelector));
+      assert.equal(selection.length, 2);
+      assert.deepEqual(await measureBoxes(changes), selection);
+      const changedText = page.locator(`.optimization-change--${changeSide}-text`);
+      assert.equal((await changedText.allTextContents()).join(""), "if (true) {let x = 1;}x");
+    });
+  }
 
   it("keeps enclosing context out of the keyboard target around a mapped block", async () => {
     const statement = "    let x = 1;";
@@ -488,7 +511,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
   it("keeps the width of a block when its longest line leaves the viewport", async () => {
     const longestLine = `@${"longSymbol".repeat(15)}`;
     const text = `${longestLine}\n${"D=M\n".repeat(300)}@LCL`;
-    await mount(text, [text], "hack");
+    await mount(text, [text], "hack", { changeSide: "before" });
 
     const {
       boxes: [initialBox],
@@ -505,6 +528,10 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     } = await measure(text, ["@LCL"]);
     closeTo(scrolledBox.width, initialBox.width);
     closeTo(scrolledBox.left, textBounds[0].left - 3);
+    assert.deepEqual(
+      await measureBoxes(page.locator(".optimization-change-layer > .optimization-change--before")),
+      await measureBoxes(page.locator(markerSelector)),
+    );
   });
 });
 
@@ -527,6 +554,8 @@ function highlightFixture() {
         import { EditorView, lineNumbers } from "@codemirror/view";
         import { fragmentHighlightExtension, setFragmentHighlights }
           from "/src/presentation/codemirror/highlighting/fragmentHighlightExtension.ts";
+        import { optimizationChangeHighlightExtension }
+          from "/src/presentation/codemirror/highlighting/optimizationChangeHighlightExtension.ts";
         import { representationSyntaxExtension }
           from "/src/presentation/codemirror/syntax/representationSyntaxExtension.ts";
         import { FragmentSelectionHarness } from "/tests/presentation/support/FragmentSelectionHarness.tsx";
@@ -565,11 +594,12 @@ function highlightFixture() {
           return EditorView.findFromDOM(document.querySelector(".cm-content"));
         }
 
-        export async function mount(content, hoveredFragmentId) {
+        export async function mount(content, hoveredFragmentId, changeSide) {
           const parent = document.querySelector("#fixture");
           parent.className = "representation-editor";
           parent.style.cssText = "width: 320px; height: 180px";
           await document.fonts.load('13px "JetBrains Mono"');
+          const fragmentIds = new Set(content.fragmentTextMappings.map(({ fragmentId }) => fragmentId));
           const view = new EditorView({
             parent,
             state: EditorState.create({
@@ -579,12 +609,16 @@ function highlightFixture() {
                 lineNumbers(),
                 representationSyntaxExtension(content.syntax, content.text),
                 fragmentHighlightExtension(content),
+                changeSide ? optimizationChangeHighlightExtension(content, {
+                  changedFragmentIds: fragmentIds,
+                  className: "optimization-change--" + changeSide,
+                }) : [],
               ],
             }),
           });
           window.highlightEditor = view;
           view.dispatch({ effects: setFragmentHighlights.of({
-            selectedDirectFragmentIds: new Set(content.fragmentTextMappings.map(({ fragmentId }) => fragmentId)),
+            selectedDirectFragmentIds: fragmentIds,
             selectedContextualFragmentIds: new Set(),
             previewDirectFragmentIds: new Set(),
             previewContextualFragmentIds: new Set(),

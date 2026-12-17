@@ -1,78 +1,54 @@
-import { Decoration, EditorView, layer, RectangleMarker } from "@codemirror/view";
-import { EditorSelection, Prec, Text } from "@codemirror/state";
-import type { Extension, SelectionRange } from "@codemirror/state";
-import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
+import { Prec, StateField, type EditorState, type Extension } from "@codemirror/state";
+import { Decoration, EditorView, layer, type DecorationSet } from "@codemirror/view";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
+import type { FragmentHighlightBox } from "./fragmentHighlightBoxes";
+import { drawFragmentHighlightBoxes } from "./fragmentHighlightMarkers";
+import {
+  indexFragmentTextRanges,
+  resolveFragmentHighlightBoxes,
+} from "./fragmentHighlightResolver";
 
-/** Uses the same changed ranges for the text color and its background layer. */
+/** Keeps one step's changes visible while selection and preview layers update independently. */
 export function optimizationChangeHighlightExtension(
-  textContent: TextContent,
-  optimizationChangeHighlight: OptimizationChangeHighlight,
+  content: TextContent,
+  { changedFragmentIds, className }: OptimizationChangeHighlight,
 ): Extension {
-  const documentText = Text.of(textContent.text.split("\n"));
-  const optimizationChangeTextRanges = textContent.fragmentTextMappings
-    .filter((fragmentMapping) =>
-      optimizationChangeHighlight.changedFragmentIds.has(fragmentMapping.fragmentId),
-    )
-    .flatMap((fragmentMapping) =>
-      // Fragment ends are inclusive, while CodeMirror excludes the last offset.
-      fragmentMapping.ranges.map((textRange) =>
-        EditorSelection.range(textRange.startOffset, textRange.endOffset + 1),
-      ),
-    );
-  const mergedOptimizationChangeTextRanges =
-    optimizationChangeTextRanges.length > 0
-      ? EditorSelection.create(optimizationChangeTextRanges).ranges
-      : [];
-  const optimizationChangeLineRanges = mergedOptimizationChangeTextRanges.flatMap(
-    (optimizationChangeTextRange) =>
-      splitOptimizationChangeRangeByLine(documentText, optimizationChangeTextRange),
-  );
+  const rangesByFragmentId = indexFragmentTextRanges(content);
+  const changedText = Decoration.mark({ class: className + "-text" });
+
+  function resolveChanges(state: EditorState): readonly FragmentHighlightBox[] {
+    // React can install the next step's extensions before replacing the editor document.
+    if (state.doc.length !== content.text.length) {
+      return [];
+    }
+    return resolveFragmentHighlightBoxes(state, rangesByFragmentId, changedFragmentIds);
+  }
+
+  function markChangedText(boxes: readonly FragmentHighlightBox[]): DecorationSet {
+    // A block's document bounds also include indentation and trailing comments.
+    const marks = boxes.flatMap((box) => {
+      const spans = box.kind === "complete-lines" ? box.lineTexts : [box];
+      return spans.map(({ from, to }) => changedText.range(from, to));
+    });
+    return Decoration.set(marks);
+  }
+
+  const changeBoxes = StateField.define<readonly FragmentHighlightBox[]>({
+    create: resolveChanges,
+    update: (boxes, transaction) =>
+      transaction.docChanged ? resolveChanges(transaction.state) : boxes,
+  });
 
   // Higher-precedence background layers blend over the selection and hover colors.
-  const changedText = Decoration.mark({ class: optimizationChangeHighlight.className + "-text" });
   return Prec.highest([
-    EditorView.decorations.of(
-      Decoration.set(
-        optimizationChangeLineRanges.map((range) => changedText.range(range.from, range.to)),
-      ),
-    ),
+    changeBoxes,
+    EditorView.decorations.from(changeBoxes, markChangedText),
     layer({
       above: false,
       class: "optimization-change-layer",
-      // Switching optimization steps recreates this layer. Hover only updates the selection layers.
-      update: () => false,
-      markers: (editorView): readonly RectangleMarker[] =>
-        optimizationChangeLineRanges.flatMap((optimizationChangeLineRange) =>
-          RectangleMarker.forRange(
-            editorView,
-            optimizationChangeHighlight.className,
-            optimizationChangeLineRange,
-          ),
-        ),
+      update: (update) => update.viewportChanged || update.docChanged,
+      markers: (view) => drawFragmentHighlightBoxes(view, className, view.state.field(changeBoxes)),
     }),
   ]);
-}
-
-/** Separate line ranges keep change colors on text instead of filling unused line space. */
-function splitOptimizationChangeRangeByLine(
-  documentText: Text,
-  optimizationChangeTextRange: SelectionRange,
-): SelectionRange[] {
-  const startingLine = documentText.lineAt(optimizationChangeTextRange.from);
-  const endingLine = documentText.lineAt(optimizationChangeTextRange.to - 1);
-  const optimizationChangeLineRanges: SelectionRange[] = [];
-
-  for (let lineNumber = startingLine.number; lineNumber <= endingLine.number; lineNumber++) {
-    const documentLine = documentText.line(lineNumber);
-    // Intersect the fragment with each line so partial first and last lines keep their bounds.
-    const startOffset = Math.max(optimizationChangeTextRange.from, documentLine.from);
-    const endOffset = Math.min(optimizationChangeTextRange.to, documentLine.to);
-    // Empty lines contain no changed characters and must not produce cursor-shaped markers.
-    if (startOffset < endOffset) {
-      optimizationChangeLineRanges.push(EditorSelection.range(startOffset, endOffset));
-    }
-  }
-
-  return optimizationChangeLineRanges;
 }

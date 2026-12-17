@@ -1,10 +1,3 @@
-import {
-  DocInput,
-  language,
-  syntaxTree,
-  syntaxTreeAvailable,
-  type Language,
-} from "@codemirror/language";
 import type {
   EditorState,
   Extension,
@@ -17,15 +10,15 @@ import type {
 import { EditorSelection, RangeSet, StateEffect, StateField } from "@codemirror/state";
 import type { DecorationSet, GutterMarker, ViewUpdate } from "@codemirror/view";
 import { Decoration, EditorView, layer, lineNumberMarkers } from "@codemirror/view";
-import { highlightTree, tagHighlighter, tags } from "@lezer/highlight";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
-import type { TextRange } from "../../../domain/model/representation/content/TextRange";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
+import type { CommentRangesByLine, FragmentHighlightBox } from "./fragmentHighlightBoxes";
 import {
-  buildFragmentHighlightBoxes,
-  type CommentRangesByLine,
-  type FragmentHighlightBox,
-} from "./fragmentHighlightBoxes";
+  indexFragmentTextRanges,
+  readCommentRangesByLine,
+  resolveFragmentHighlightBoxes,
+  type FragmentRanges,
+} from "./fragmentHighlightResolver";
 import { drawFragmentHighlightBoxes } from "./fragmentHighlightMarkers";
 import { LineNumberMarker } from "./LineNumberMarker";
 
@@ -50,24 +43,11 @@ type HighlightState = Readonly<{
   lineNumberHighlights: RangeSet<GutterMarker>;
 }>;
 
-type FragmentRanges = ReadonlyMap<FragmentId, readonly SelectionRange[]>;
-
-interface FragmentHighlightMappings {
-  readonly fragmentTextMappings: FragmentRanges;
-  readonly fragmentLineNumberMapping: ReadonlyMap<FragmentId, number>;
-}
-
 // --- Configuration ---
 
 const directTextMark = Decoration.mark({ class: "fragment-direct-text" });
 const hoverLinkMark = Decoration.mark({ class: "cm-fragment-hovered-link" });
 const hoverUnderlineMark = Decoration.mark({ class: "cm-fragment-hover-underline" });
-const commentHighlighter = tagHighlighter([{ tag: tags.comment, class: "comment" }]);
-const emptyCommentRanges: CommentRangesByLine = new Map();
-const commentRangesByDocument = new WeakMap<
-  Text,
-  { language: Language; ranges: CommentRangesByLine }
->();
 
 type HighlightBoxKey = keyof Omit<
   HighlightState,
@@ -110,7 +90,10 @@ export const setFragmentHighlights: StateEffectType<FragmentHighlights> =
  * its own state logic with text layers, line number highlights and hover links.
  */
 export function fragmentHighlightExtension(content: TextContent): StateField<HighlightState> {
-  const { fragmentTextMappings, fragmentLineNumberMapping } = indexFragmentHighlightRanges(content);
+  const fragmentTextMappings = indexFragmentTextRanges(content);
+  const fragmentLineNumberMapping = new Map(
+    content.lineNumberMappings.map(({ fragmentId, lineNumber }) => [fragmentId, lineNumber]),
+  );
 
   return StateField.define<HighlightState>({
     create: (): HighlightState => EMPTY_HIGHLIGHT_STATE,
@@ -160,67 +143,6 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
   });
 }
 
-// --- Range Indexing ---
-
-/**
- * Indexes text ranges and line numbers by fragment ID for their respective highlights.
- * Domain uses inclusive ends, while CodeMirror uses exclusive ends: 3..5 → [3, 6).
- */
-function indexFragmentHighlightRanges(content: TextContent): FragmentHighlightMappings {
-  const fragmentTextMappings = new Map<FragmentId, SelectionRange[]>();
-  const fragmentLineNumberMapping = new Map(
-    content.lineNumberMappings.map((lineMapping) => [
-      lineMapping.fragmentId,
-      lineMapping.lineNumber,
-    ]),
-  );
-
-  for (const fragmentMapping of content.fragmentTextMappings) {
-    const existingRanges: SelectionRange[] =
-      fragmentTextMappings.get(fragmentMapping.fragmentId) ?? [];
-    const convertedRanges: SelectionRange[] = fragmentMapping.ranges.map(
-      (textRange: TextRange): SelectionRange =>
-        EditorSelection.range(textRange.startOffset, textRange.endOffset + 1),
-    );
-    existingRanges.push(...convertedRanges);
-    fragmentTextMappings.set(fragmentMapping.fragmentId, existingRanges);
-  }
-
-  return { fragmentTextMappings, fragmentLineNumberMapping };
-}
-
-/** Indexes the editor language's comment ranges by line for boxes and hover underlines. */
-function readCommentRangesByLine(state: EditorState): CommentRangesByLine {
-  const activeLanguage = state.facet(language);
-  if (!activeLanguage) {
-    return emptyCommentRanges;
-  }
-
-  const document = state.doc;
-  const cached = commentRangesByDocument.get(document);
-  if (cached?.language === activeLanguage) {
-    return cached.ranges;
-  }
-
-  // Use a complete parse so comment handling never depends on which lines are visible.
-  const fullTree = syntaxTreeAvailable(state)
-    ? syntaxTree(state)
-    : activeLanguage.parser.parse(new DocInput(document));
-  const commentsByLine = new Map<number, SelectionRange[]>();
-  highlightTree(fullTree, commentHighlighter, (from, to) => {
-    const firstLine = document.lineAt(from).number;
-    const lastLine = document.lineAt(to - 1).number;
-    for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
-      const line = document.line(lineNumber);
-      const comments = commentsByLine.get(lineNumber) ?? [];
-      comments.push(EditorSelection.range(Math.max(line.from, from), Math.min(line.to, to)));
-      commentsByLine.set(lineNumber, comments);
-    }
-  });
-  commentRangesByDocument.set(document, { language: activeLanguage, ranges: commentsByLine });
-  return commentsByLine;
-}
-
 // --- State Resolution ---
 
 /** Builds highlight and navigation boxes, line numbers and hover decorations from fragment IDs. */
@@ -231,23 +153,9 @@ function buildHighlightState(
   editorState: EditorState,
 ): HighlightState {
   const documentText = editorState.doc;
-  const boxesForFragments = (
-    fragmentIds: Iterable<FragmentId>,
-  ): readonly FragmentHighlightBox[] => {
-    const collectedRanges = [...fragmentIds].flatMap(
-      (fragmentId) => rangesByFragmentId.get(fragmentId) ?? [],
-    );
-    // Empty layers do not need to parse or measure the document.
-    if (collectedRanges.length === 0) {
-      return [];
-    }
+  const boxesForFragments = (fragmentIds: Iterable<FragmentId>) =>
+    resolveFragmentHighlightBoxes(editorState, rangesByFragmentId, fragmentIds);
 
-    // CodeMirror sorts the ranges and merges overlaps before grouping them into boxes.
-    const ranges = EditorSelection.create(collectedRanges).ranges;
-    // Comment ranges let a line join a shared box when all its code is selected
-    // and only a trailing comment falls outside the selection.
-    return buildFragmentHighlightBoxes(documentText, ranges, readCommentRangesByLine(editorState));
-  };
   // Keyboard navigation and pointer hover decorate the current fragment's own text.
   // Because fragment IDs are specific to each representation, other panels
   // find no entry in their lookup map and receive an empty range list.

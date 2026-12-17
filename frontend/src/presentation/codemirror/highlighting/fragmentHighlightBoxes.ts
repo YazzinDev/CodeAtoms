@@ -12,6 +12,8 @@ export interface CompleteLineHighlightBox {
 }
 
 interface HighlightLineText {
+  readonly from: number;
+  readonly to: number;
   readonly text: string;
   readonly firstCodeOffset: number;
 }
@@ -91,10 +93,13 @@ function appendCompleteLineBox(
       return [];
     }
     // Preserve the actual text before the last code character for measuring tabs and glyph widths.
+    const firstCodeOffset = codeText.length - codeText.trimStart().length;
     return [
       {
+        from: line.from + firstCodeOffset,
+        to: line.from + codeEnd,
         text: line.text.slice(0, codeEnd),
-        firstCodeOffset: codeText.length - codeText.trimStart().length,
+        firstCodeOffset,
       },
     ];
   });
