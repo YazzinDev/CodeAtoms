@@ -57,6 +57,7 @@ export function CompilationWorkspace({
     <>
       <CompilerExplorerPage
         trace={project.trace}
+        isCompiling={project.controls.isBusy}
         loadingMessage={isRestoring ? "Restoring workspace…" : undefined}
         mappingWorkbench={
           showMappings && (

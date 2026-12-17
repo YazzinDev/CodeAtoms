@@ -16,6 +16,53 @@
 .representation-panels__navigation > .ui-dropdown {
   flex: 1;
 }
+.representation-panels__viewport {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* One wave spans the visible row independently of the panels' scroll positions. */
+@media (forced-colors: none) and (prefers-contrast: no-preference) {
+  [aria-busy="true"] .representation-panels__viewport::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    mix-blend-mode: multiply;
+    background: linear-gradient(
+      100deg,
+      transparent 12%,
+      rgb(72 168 242 / 6%) 36%,
+      rgb(42 144 233 / 16%) 56%,
+      rgb(86 201 239 / 10%) 65%,
+      transparent 82%
+    );
+    animation: compilation-wave 3s linear infinite;
+  }
+}
+
+@keyframes compilation-wave {
+  from {
+    transform: translateX(-100%);
+  }
+  72%,
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [aria-busy="true"] .representation-panels__viewport::after {
+    animation: none;
+    background: var(--ui-accent-soft);
+  }
+}
+
 .representation-panels {
   --panel-gap: 0.5rem;
   /* Wider rows share spare room. Each panel also keeps a readable minimum. */

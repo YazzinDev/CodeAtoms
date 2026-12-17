@@ -10,6 +10,7 @@ import "./CompilerExplorerPage.css";
 
 interface CompilerExplorerPageProps {
   readonly trace: CompilationTrace;
+  readonly isCompiling?: boolean;
   readonly loadingMessage?: string;
   readonly mappingWorkbench?: ReactNode;
   readonly fileActions?: ReactNode;
@@ -40,7 +41,12 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         </div>
       ) : (
         <>
-          <TraceWorkbench trace={props.trace} tabs={tabs} hidden={isMappingEditorOpen} />
+          <TraceWorkbench
+            trace={props.trace}
+            tabs={tabs}
+            hidden={isMappingEditorOpen}
+            isCompiling={props.isCompiling}
+          />
           {props.mappingWorkbench}
         </>
       )}

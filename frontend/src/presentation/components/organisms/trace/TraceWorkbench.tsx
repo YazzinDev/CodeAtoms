@@ -13,12 +13,13 @@ interface TraceWorkbenchProps {
   readonly trace: CompilationTrace;
   readonly tabs: TraceTabs;
   readonly hidden: boolean;
+  readonly isCompiling?: boolean;
 }
 
 const NO_PANEL_CHOICES = [] as const;
 
 /** Keeps source and comparison viewers mounted while the user switches tabs or edits mappings. */
-export function TraceWorkbench({ trace, tabs, hidden }: TraceWorkbenchProps) {
+export function TraceWorkbench({ trace, tabs, hidden, isCompiling }: TraceWorkbenchProps) {
   const tabIdPrefix = useId();
   const panelId = useId();
   const { activeTraceTab, openTraceTabs, traceTabs } = tabs;
@@ -52,6 +53,7 @@ export function TraceWorkbench({ trace, tabs, hidden }: TraceWorkbenchProps) {
         className="compiler-explorer__file-window"
         id={panelId}
         role="tabpanel"
+        aria-busy={isCompiling}
         aria-labelledby={activeTabId}
       >
         <TraceRepresentationPanels

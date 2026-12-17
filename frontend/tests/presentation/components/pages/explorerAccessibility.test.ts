@@ -68,6 +68,41 @@ async function expectChangeColors(
 describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
   const openExplorer = useExplorerBrowser("accessibility");
 
+  it("runs one wave across the panels only while compiling and respects reduced motion", async () => {
+    const page = await openExplorer();
+    const panel = page.getByRole("tabpanel");
+    const waveCount = () =>
+      panel.evaluate(
+        (element) =>
+          element
+            .getAnimations({ subtree: true })
+            .filter(
+              (animation) =>
+                animation instanceof CSSAnimation && animation.animationName === "compilation-wave",
+            ).length,
+      );
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    assert.equal(await waveCount(), 0);
+
+    // Keep the request pending while the user changes motion preferences and cancels.
+    await page.route("**/api/compilations/jack", () => {});
+    await page.locator('input[type="file"]').setInputFiles({
+      name: "Main.jack",
+      mimeType: "text/plain",
+      buffer: Buffer.from("class Main {}"),
+    });
+    const cancel = page.getByRole("button", { name: "Cancel" });
+    await cancel.waitFor();
+    assert.equal(await panel.getAttribute("aria-busy"), "true");
+    assert.equal(await waveCount(), 1);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    assert.equal(await waveCount(), 0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await cancel.click();
+    assert.equal(await panel.getAttribute("aria-busy"), "false");
+    assert.equal(await waveCount(), 0);
+  });
+
   it("exposes the shortcut reference as a named accessible dialog", async ({ task }) => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Keyboard shortcuts" }).click();

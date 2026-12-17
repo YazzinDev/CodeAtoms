@@ -207,14 +207,16 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
           </IconButton>
         </div>
       )}
-      <div
-        className="representation-panels"
-        ref={panelsRef}
-        style={{ "--panel-count": choices.length || 1 } as CSSProperties}
-      >
-        {preparedChoices.map((panelChoice) =>
-          renderViewer(panelChoice, !choices.includes(panelChoice)),
-        )}
+      <div className="representation-panels__viewport">
+        <div
+          className="representation-panels"
+          ref={panelsRef}
+          style={{ "--panel-count": choices.length || 1 } as CSSProperties}
+        >
+          {preparedChoices.map((panelChoice) =>
+            renderViewer(panelChoice, !choices.includes(panelChoice)),
+          )}
+        </div>
       </div>
     </div>
   );
