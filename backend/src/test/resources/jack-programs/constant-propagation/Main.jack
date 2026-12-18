@@ -1,0 +1,8 @@
+class Main {
+    function int compute() {
+        var int product, quotient;
+        let product = 32767 * 2;
+        let quotient = product / 2;
+        return quotient;
+    }
+}

@@ -1,0 +1,18 @@
+class Main {
+    static int count;
+
+    function boolean flag() {
+        return true;
+    }
+
+    function int tick() {
+        let count = count + 1;
+        return count;
+    }
+
+    function int compute() {
+        var int x, y;
+        let count = 0;
+        return 0; // TEST_STATEMENTS
+    }
+}

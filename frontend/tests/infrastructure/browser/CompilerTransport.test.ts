@@ -6,6 +6,8 @@ type TestReply = { status: number; body: string } | { error: string };
 
 class TestCompilerWorker {
   onmessage: ((event: { data: TestReply }) => void) | null = null;
+  onerror: ((event: { message: string }) => void) | null = null;
+  onmessageerror: (() => void) | null = null;
   terminate = vi.fn();
   postMessage = vi.fn();
 
@@ -31,6 +33,45 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.unstubAllEnvs();
 });
+
+it("discards a worker that fails during preload before the first request", async () => {
+  const [preloadedWorker] = createdWorkers;
+  preloadedWorker.onerror?.({ message: "Worker startup failed" });
+
+  const compilation = requestCompiler("compileJack", { sources: [] }, new AbortController().signal);
+
+  expect(preloadedWorker.terminate).toHaveBeenCalledOnce();
+  expect(preloadedWorker.postMessage).not.toHaveBeenCalled();
+  expect(createdWorkers).toHaveLength(2);
+  createdWorkers[1].reply({ status: 200, body: "{}" });
+  expect((await compilation).status).toBe(200);
+});
+
+it.each([
+  ["error", "Worker crashed", "Worker crashed"],
+  ["error", "", "The browser compiler stopped."],
+  ["messageerror", "", "Could not read the browser compiler response."],
+])(
+  "rejects a worker %s event with '%s' and retries on a new worker",
+  async (event, message, expectedError) => {
+    const signal = new AbortController().signal;
+    const [failedWorker] = createdWorkers;
+    const compilation = requestCompiler("compileJack", { sources: [] }, signal);
+
+    if (event === "error") {
+      failedWorker.onerror?.({ message });
+    } else {
+      failedWorker.onmessageerror?.();
+    }
+
+    await expect(compilation).rejects.toThrow(expectedError);
+    expect(failedWorker.terminate).toHaveBeenCalledOnce();
+    const retry = requestCompiler("compileJack", { sources: [] }, signal);
+    expect(createdWorkers).toHaveLength(2);
+    createdWorkers[1].reply({ status: 200, body: "{}" });
+    expect((await retry).status).toBe(200);
+  },
+);
 
 it("keeps a concurrent Pascal compilation running when the Jack request is cancelled", async () => {
   expect(createdWorkers).toHaveLength(1);

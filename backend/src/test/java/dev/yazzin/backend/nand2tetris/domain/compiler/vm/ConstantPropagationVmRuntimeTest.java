@@ -3,6 +3,7 @@ package dev.yazzin.backend.nand2tetris.domain.compiler.vm;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.ClassNode;
+import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.AstOptimizationResult;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.optimization.OptimizationRule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.RenderedVmModule;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
@@ -14,13 +15,16 @@ import dev.yazzin.backend.support.compiler.AstAndVmTestProgram;
 import dev.yazzin.backend.support.compiler.CompilerTestFactory;
 import dev.yazzin.backend.support.runtime.VmExecutionResult;
 import dev.yazzin.backend.support.runtime.VmProgramTestRunner;
+import dev.yazzin.backend.support.source.JackSourceTestFactory;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -30,6 +34,29 @@ import org.junit.jupiter.params.provider.CsvSource;
 class ConstantPropagationVmRuntimeTest {
     @TempDir
     private Path directory;
+
+    @Test
+    @DisplayName("Propagation alone preserves a wrapped product through signed division in the VM")
+    void executesPropagatedArithmetic() throws Exception {
+        // Arrange
+        SourceDocument source = JackSourceTestFactory.optimizationProgram("constant-propagation", "Main.jack");
+        AstAndVmTestProgram program = CompilerTestFactory.compileVm(List.of(source));
+
+        // Act
+        AstOptimizationResult result = new AstOptimizationService()
+                .optimize(program.classes(), Set.of(OptimizationRule.CONSTANT_PROPAGATION), CompilationObserver.NONE);
+        VmTextRenderingService renderer = new VmTextRenderingService();
+        List<RenderedVmModule> modules = new VmCompiler()
+                .compile(result.finalClassNodes(), CompilationObserver.NONE).stream()
+                        .map(module -> new RenderedVmModule(module, renderer.render(module)))
+                        .toList();
+        VmExecutionResult execution = new VmProgramTestRunner()
+                .runFunction(directory, modules, "Main.compute", List.of(), Map.of(), List.of(), List.of(), List.of());
+
+        // Assert
+        assertThat(result.steps()).hasSize(2);
+        assertThat(execution.returnValue()).isEqualTo(-1);
+    }
 
     @ParameterizedTest
     @CsvSource({
@@ -44,12 +71,11 @@ class ConstantPropagationVmRuntimeTest {
     @DisplayName("Constant propagation preserves VM return values and call effects")
     void executesOriginalAndOptimizedPrograms(String statements, int expectedReturnValue) throws Exception {
         // Arrange
-        String sourceCode = "class Main { static int count; "
-                + "function boolean flag() { return true; } "
-                + "function int tick() { let count = count + 1; return count; } "
-                + "function int compute() { var int x, y; let count = 0; " + statements + " } }";
-        AstAndVmTestProgram originalProgram =
-                CompilerTestFactory.compileVm(List.of(new SourceDocument("Main.jack", sourceCode)));
+        SourceDocument template =
+                JackSourceTestFactory.optimizationProgram("constant-propagation/runtime-template", "Main.jack");
+        String sourceCode = template.sourceCode().replace("return 0; // TEST_STATEMENTS", statements);
+        SourceDocument source = new SourceDocument(template.sourceFileName(), sourceCode);
+        AstAndVmTestProgram originalProgram = CompilerTestFactory.compileVm(List.of(source));
         VmProgramTestRunner vmProgramTestRunner = new VmProgramTestRunner();
         Path originalDirectory = Files.createDirectory(directory.resolve("original"));
         Path optimizedDirectory = Files.createDirectory(directory.resolve("optimized"));

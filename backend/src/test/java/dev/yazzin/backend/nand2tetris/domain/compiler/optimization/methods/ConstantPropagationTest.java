@@ -18,9 +18,60 @@ import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
 @DisplayName("Propagating known local constants")
 class ConstantPropagationTest {
+    @ParameterizedTest
+    @CsvSource({"'9 - 5', 4", "'32767 * 2', '(-2)'", "'7 / 2', 3", "'6 & 3', 2", "'4 | 1', 5"})
+    @DisplayName("Propagation alone replaces the local read with its signed 16-bit value")
+    void propagatesIntegerOperations(String expression, String expectedValue) {
+        // Arrange
+        ClassNode checkedClass = checkedClass("let x = " + expression + "; return x;");
+
+        // Act
+        AstOptimizationStep step =
+                new ConstantPropagation().propagateFirst(checkedClass).orElseThrow();
+        String optimizedText = render(step.optimizedClassNode());
+
+        // Assert
+        assertThat(optimizedText).contains("let x = (" + expression + ");", "return " + expectedValue + ";");
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "'2 = 2', true", "'2 = 3', false",
+        "'2 < 3', true", "'3 < 3', false",
+        "'3 > 2', true", "'2 > 2', false"
+    })
+    @DisplayName("Comparison results propagate as boolean keywords in conditions")
+    void propagatesComparisons(String comparison, boolean expectedValue) {
+        // Arrange
+        ClassNode checkedClass = checkedClass("let b = " + comparison + "; if (b) { return 1; } return 0;");
+
+        // Act
+        AstOptimizationStep step =
+                new ConstantPropagation().propagateFirst(checkedClass).orElseThrow();
+        String optimizedText = render(step.optimizedClassNode());
+
+        // Assert
+        assertThat(optimizedText).contains("if (" + expectedValue + ")");
+    }
+
+    @Test
+    @DisplayName("Negating an unknown argument invalidates the previous local constant")
+    void invalidatesConstantAfterUnknownNegation() {
+        // Arrange
+        ClassNode checkedClass = checkedClass("let b = true; let b = ~flag; if (b) { return 1; } return 0;");
+
+        // Act
+        Optional<AstOptimizationStep> step = new ConstantPropagation().propagateFirst(checkedClass);
+
+        // Assert
+        assertThat(step).isEmpty();
+    }
+
     @Test
     @DisplayName("Propagation and folding create separate ordered steps")
     void propagatesBeforeFolding() {
