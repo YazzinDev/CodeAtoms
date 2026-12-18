@@ -1,5 +1,6 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
+.PHONY: test-coverage backend-test-coverage frontend-test-coverage
 .PHONY: start-rest stop-rest start-browser stop-browser
 .PHONY: dist-browser frontend-benchmark frontend-accessibility backend-trace-evaluation
 
@@ -42,6 +43,15 @@ backend-trace-evaluation:
 
 frontend-test:
 	cd frontend && npm test
+
+test-coverage: backend-test-coverage frontend-test-coverage
+	@$(PYTHON) scripts/coverage_summary.py
+
+backend-test-coverage:
+	cd backend && $(GRADLE_WRAPPER) --no-daemon testCoverage --console=plain
+
+frontend-test-coverage:
+	cd frontend && npm run test:coverage
 
 # Generate frontend/build/accessibility.md from the browser and interaction tests.
 frontend-accessibility:

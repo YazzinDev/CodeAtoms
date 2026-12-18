@@ -15,6 +15,7 @@ buildscript {
 
 plugins {
 	id 'java'
+	id 'jacoco'
 	id 'antlr'
 	id 'idea'
 	id 'org.jetbrains.gradle.plugin.idea-ext' version '1.4.1'
@@ -214,7 +215,8 @@ tasks.register('traceEvaluationTest', Test) {
 	doLast { logger.lifecycle("Trace evaluation report: ${report}") }
 }
 
-tasks.withType(Test).matching { it.name in ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest', 'traceEvaluationTest'] }.configureEach {
+def separateTestTasks = ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest', 'traceEvaluationTest']
+tasks.withType(Test).matching { it.name in separateTestTasks }.configureEach {
 	testClassesDirs = sourceSets.test.output.classesDirs
 	classpath = sourceSets.test.runtimeClasspath
 }
@@ -224,6 +226,43 @@ tasks.named('test') {
 	maxHeapSize = '2g'
 	useJUnitPlatform {
 		excludeTags 'vm-runtime', 'hack-runtime', 'jack-compiler-comparison', 'trace-evaluation'
+	}
+}
+
+// Backend coverage
+jacoco {
+	toolVersion = '0.8.14'
+}
+
+def coverageTests = tasks.withType(Test).matching { it.name == 'test' || it.name in separateTestTasks }
+coverageTests.configureEach {
+	jacoco.includes = ['dev.yazzin.backend.*']
+}
+
+tasks.register('testCoverage', JacocoReport) {
+	group = 'verification'
+	description = 'Runs all backend test suites and reports coverage of handwritten Java sources.'
+	dependsOn coverageTests
+	executionData.from(coverageTests.collect { it.jacoco.destinationFile })
+	sourceDirectories.from('src/main/java')
+	// The bundled emulator, ANTLR parsers and MapStruct implementations are external or generated code.
+	classDirectories.from(sourceSets.main.output.classesDirs.asFileTree.matching {
+		include 'dev/yazzin/backend/**'
+		exclude '**/generated/**', '**/*MapperImpl.class'
+	})
+	reports {
+		html.required = true
+		html.outputLocation = layout.buildDirectory.dir('reports/jacoco/html')
+		xml.required = true
+		xml.outputLocation = layout.buildDirectory.file('reports/jacoco/coverage.xml')
+	}
+	doFirst {
+		if (!file('src/test/resources/local-mappings/vm-hack-mappings.json').isFile()) {
+			logger.warn('Coverage is partial. Tests requiring local VM-to-Hack mappings are skipped.')
+		}
+	}
+	doLast {
+		logger.lifecycle("Backend coverage: ${reports.html.entryPoint}")
 	}
 }
 

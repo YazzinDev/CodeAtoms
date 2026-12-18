@@ -48,5 +48,12 @@ export default defineConfig(({ mode }) => ({
   server: { proxy: mode === "browser" ? undefined : { "/api": "http://127.0.0.1:8080" } },
   test: {
     include: ["tests/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      include: ["src/**/*.{ts,tsx,js}"],
+      exclude: ["**/*.d.ts"],
+      reportsDirectory: "build/reports/coverage",
+      reporter: ["text-summary", "html", "json-summary"],
+    },
   },
 }));
