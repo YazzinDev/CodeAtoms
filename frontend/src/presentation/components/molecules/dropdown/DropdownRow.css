@@ -30,10 +30,12 @@
 }
 .ui-dropdown__row:has(.ui-checkbox:focus-visible) {
   background: var(--ui-hover);
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -2px;
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
 }
 .ui-dropdown__row .ui-checkbox:focus-visible {
+  /* The keyboard focuses the checkbox, but the outline encloses the entire row. */
+  scroll-margin-block: 10px;
   outline: none;
 }
 @media (forced-colors: active) {

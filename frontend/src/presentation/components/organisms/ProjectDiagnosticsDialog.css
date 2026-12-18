@@ -5,6 +5,7 @@
   background: #fef3c7;
 }
 .project-diagnostics-dialog--warning .project-diagnostics__dismiss:enabled {
+  --ui-focus: var(--ui-text-strong);
   background: #fde68a;
   border-color: #b45309;
   color: #78350f;
@@ -20,6 +21,10 @@
   max-height: min(45dvh, 24rem);
   overflow: auto;
   overflow-wrap: anywhere;
+}
+.project-diagnostics__messages:focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
 }
 .project-diagnostics__messages li {
   display: grid;

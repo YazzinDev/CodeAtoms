@@ -1,5 +1,6 @@
 import type { Scan } from "../../tests/presentation/support/axeChecks";
 import type { Outline } from "../../tests/presentation/support/contrastSamples";
+import { contrastAppendix, contrastSummary, displayRatio } from "./contrastEvidence";
 
 interface Route {
   scenario: string;
@@ -41,7 +42,7 @@ function summarize(scans: Scan[]) {
     enhanced: scans.reduce((sum, scan) => sum + countTargets(scan.enhanced.flagged), 0),
     enhancedOpen: scans.reduce((sum, scan) => sum + countTargets(scan.enhanced.incomplete), 0),
     measured: measured.length,
-    minimum: measured.length ? Math.min(...measured).toFixed(2) : "n/a",
+    minimum: measured.length ? displayRatio(Math.min(...measured)) : "n/a",
   };
 }
 
@@ -63,19 +64,23 @@ function ruleCount(scans: Scan[], group: "required" | "enhanced") {
   return ids.size;
 }
 
-function contrastRows(scans: Scan[]) {
-  const rows: string[] = [];
-  for (const mode of ["no-preference", "more"]) {
-    const group = scans.filter((scan) => scan.mode === mode);
-    // Missing data must not be reported as a measured mode with zero violations.
-    if (!group.length) {
-      continue;
-    }
-    const label = mode === "more" ? "Higher contrast" : "Standard";
-    rows.push(...group.map((scan) => scanRow(`${scan.view} · ${scan.width} · ${label}`, [scan])));
-    rows.push(scanRow("**" + label + "**", group));
+function contrastTable(scans: Scan[], mode: Scan["mode"]) {
+  const group = scans.filter((scan) => scan.mode === mode);
+  // Missing data must not be reported as a measured mode with zero violations.
+  if (!group.length) {
+    return [];
   }
-  return rows;
+  const label = mode === "more" ? "Higher contrast" : "Standard";
+  return [
+    "### " + label,
+    "",
+    "| View and width in CSS pixels | A/AA violations | A/AA incomplete | AAA violations | AAA incomplete | Remeasured | Min ratio to 1 |",
+    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ...group.map((scan) => scanRow(`${scan.view} · ${scan.width}`, [scan])),
+    scanRow("**" + label + "**", group),
+    "",
+    ...contrastSummary(group),
+  ];
 }
 
 export function formatReport(report: Report) {
@@ -91,10 +96,8 @@ export function formatReport(report: Report) {
     "",
     `axe-core reported results for ${ruleCount(scans, "required")} A/AA rules and ${ruleCount(scans, "enhanced")} AAA rules, including inapplicable rules. Counts refer to element checks and can repeat across states. The three known standard color pairs are included in AAA violations even when the tests pass.`,
     "",
-    "| View and width in CSS pixels | A/AA violations | A/AA incomplete | AAA violations | AAA incomplete | Remeasured | Min ratio to 1 |",
-    "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
-    ...contrastRows(scans),
-    "",
+    ...contrastTable(scans, "no-preference"),
+    ...contrastTable(scans, "more"),
     "Each view is 900 CSS pixels high. Higher contrast uses prefers-contrast: more. The follow-up covers incomplete A/AA text contrasts only. Two screenshots with and without visible text identify the background pixels under each glyph. The lowest contrast against the computed foreground must reach 4.5 in standard mode and 7 in higher contrast. Unmeasurable text fails this check. The original axe results remain visible.",
     "",
     "## Keyboard and responsive layout",
@@ -134,6 +137,7 @@ export function formatReport(report: Report) {
         `- \`${suite.file}\` (${suite.tests.filter((test) => test.state === "passed").length}/${suite.tests.length})`,
     ),
     "",
+    ...contrastAppendix(scans),
   ];
   return lines.join("\n");
 }

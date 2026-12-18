@@ -64,10 +64,15 @@
   cursor: not-allowed;
 }
 .ui-button:focus-visible {
-  outline: 2px solid var(--ui-focus);
-  outline-offset: -2px;
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
 }
-.ui-button--primary:focus-visible {
+.ui-button--default:enabled:hover:focus-visible {
+  outline-color: var(--ui-text-strong);
+}
+.ui-button--primary:focus-visible,
+.ui-button--danger:focus-visible {
+  scroll-margin: 4px;
   box-shadow: 0 0 0 2px #fff;
   outline: 2px solid #000;
   outline-offset: 2px;

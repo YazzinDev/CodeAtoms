@@ -64,6 +64,19 @@
 .mapping-workbench__code .cm-editor {
   height: 100%;
 }
+.mapping-workbench__code:has(.cm-content:focus-visible) {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 2px;
+}
+.mapping-workbench__code .cm-panel :is(input, button):focus-visible {
+  outline: 2px solid var(--ui-focus);
+  outline-offset: 1px;
+  scroll-margin: 4px;
+}
+.mapping-workbench__code .cm-panel.cm-search button[name="close"] {
+  top: 4px;
+  right: 4px;
+}
 .mapping-workbench__code .cm-scroller {
   overflow: auto;
   font-family: var(--code-font-family);
@@ -83,6 +96,12 @@
   min-height: 0;
   overflow: auto;
   padding: 1rem;
+}
+.mapping-workbench__sidebar:focus-visible,
+.mapping-workbench__validation:focus-visible,
+.mapping-workbench__help:focus-visible {
+  outline: 3px solid var(--ui-focus);
+  outline-offset: -3px;
 }
 .mapping-workbench__help {
   flex: 0 0 25%;

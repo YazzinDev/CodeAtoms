@@ -2,7 +2,7 @@ import type { Page } from "playwright-core";
 import type { TestContext } from "vitest";
 import assert from "node:assert/strict";
 import axe from "axe-core";
-import { measureText } from "./contrastSamples";
+import { measureText, type TextCaptures } from "./contrastSamples";
 
 export const collectEvidence = import.meta.env.MODE === "accessibility";
 
@@ -21,7 +21,11 @@ const enhancedRules = axe.getRules(["wcag2aaa"]).map((rule) => rule.ruleId);
 type ContrastMode = "no-preference" | "more";
 
 // The standard theme targets AA for the primary button, inactive tabs and line numbers.
-const standardPairs = new Set(["#ffffff on #006ab3", "#475569 on #e2e8f0", "#6c6c6c on #f5f5f5"]);
+const standardPairs = new Map([
+  ["#ffffff on #006ab3", "Primary button"],
+  ["#475569 on #e2e8f0", "Inactive tabs"],
+  ["#6c6c6c on #f5f5f5", "Line numbers"],
+]);
 
 async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
   const { failures: failedNodes, ...findings } = await page.evaluate(async (rules) => {
@@ -33,20 +37,35 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
         return {
           rule: rule.id,
           pair: colors ? `${colors.fgColor} on ${colors.bgColor}` : "",
+          ratio: colors?.contrastRatio as number | undefined,
+          selector: node.target.join(" "),
           message: [rule.id, node.target.join(" "), node.failureSummary, rule.helpUrl].join("\n"),
         };
       }),
     );
     const incomplete = result.incomplete.map((rule) => ({
       rule: rule.id,
-      targets: rule.nodes.map((node) => ({
-        selector: node.target.join(" "),
-        reason: node.failureSummary,
-      })),
+      targets: rule.nodes.map((node) => {
+        const data = node.any.find((check) => check.id === rule.id)?.data;
+        return {
+          selector: node.target.join(" "),
+          reason: node.failureSummary,
+          messageKey: data?.messageKey as string | undefined,
+          pair: data?.fgColor && data?.bgColor ? `${data.fgColor} on ${data.bgColor}` : "",
+          ratio: data?.contrastRatio as number | null | undefined,
+        };
+      }),
     }));
+    // A passing enhanced check can carry a null ratio for the same target as an incomplete AA check.
+    const unmeasuredPasses = result.passes
+      .filter((rule) => rule.id === "color-contrast-enhanced")
+      .flatMap((rule) => rule.nodes)
+      .filter((node) => node.any.some((check) => check.data?.contrastRatio === null))
+      .map((node) => node.target.join(" "));
     return {
       failures,
       incomplete,
+      unmeasuredPasses,
       passed: result.passes.map((rule) => rule.id),
       inapplicable: result.inapplicable.map((rule) => rule.id),
       flagged: result.violations.map((rule) => ({
@@ -56,15 +75,17 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
     };
   }, ruleIds);
   const violations: string[] = [];
-  const known: string[] = [];
+  const known = [];
   for (const failure of failedNodes) {
+    const component = standardPairs.get(failure.pair);
     // Enhanced contrast remains mandatory for every color pair in higher contrast mode.
-    if (
-      mode === "no-preference" &&
-      failure.rule === "color-contrast-enhanced" &&
-      standardPairs.has(failure.pair)
-    ) {
-      known.push(failure.pair);
+    if (mode === "no-preference" && failure.rule === "color-contrast-enhanced" && component) {
+      known.push({
+        component,
+        selector: failure.selector,
+        pair: failure.pair,
+        ratio: failure.ratio,
+      });
     } else {
       violations.push(failure.message);
     }
@@ -76,8 +97,16 @@ async function recordScan(page: Page, scans: Scan[], scan: Omit<Scan, "samples">
   const selectors = scan.required.incomplete
     .filter((item) => item.rule === "color-contrast")
     .flatMap((item) => item.targets.map((target) => target.selector));
-  const samples = await measureText(page, selectors);
-  scans.push({ ...scan, samples });
+  // Only scans with unresolved text need a pair of screenshots.
+  if (!selectors.length) {
+    scans.push({ ...scan, samples: [] });
+    return;
+  }
+  const name = scan.view.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+  const prefix = `${name}-${scan.width}-${scan.mode}`;
+  const captures = { visible: prefix + ".png", background: prefix + "-background.png" };
+  const samples = await measureText(page, selectors, captures);
+  scans.push({ ...scan, samples, captures });
   // Record the measurements before checking them so failures appear in the report.
   const threshold = scan.mode === "more" ? 7 : 4.5;
   for (const sample of samples) {
@@ -124,5 +153,6 @@ export interface Scan {
   mode: ContrastMode;
   required: Findings;
   enhanced: Findings;
+  captures?: TextCaptures;
   samples: Awaited<ReturnType<typeof measureText>>;
 }

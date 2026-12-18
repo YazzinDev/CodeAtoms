@@ -96,26 +96,34 @@ async function textBounds(page: Page, selectors: string[]) {
   );
 }
 
-async function captureTextLayers(page: Page, selectors: string[]) {
-  const visible = PNG.sync.read(await page.screenshot({ scale: "css", animations: "disabled" }));
+export interface TextCaptures {
+  visible: string;
+  background: string;
+}
+
+async function captureTextLayers(page: Page, selectors: string[], captures: TextCaptures) {
+  const capture = async (file: string, style?: string) =>
+    PNG.sync.read(
+      await page.screenshot({
+        path: "build/accessibility/" + file,
+        scale: "css",
+        animations: "disabled",
+        style,
+      }),
+    );
+  const visible = await capture(captures.visible);
   const style =
     selectors.map((selector) => `${selector}, ${selector} *`).join(", ") +
     " { -webkit-text-fill-color: transparent !important; text-shadow: none !important; }";
-  const background = PNG.sync.read(
-    await page.screenshot({ scale: "css", animations: "disabled", style }),
-  );
+  const background = await capture(captures.background, style);
 
   return { visible, background };
 }
 
 /** Compare the CSS foreground with backgrounds at pixels occupied by the glyphs. */
-export async function measureText(page: Page, selectors: string[]) {
-  // Most views have no unresolved text and need no screenshots.
-  if (!selectors.length) {
-    return [];
-  }
+export async function measureText(page: Page, selectors: string[], captures: TextCaptures) {
   const targets = await textBounds(page, selectors);
-  const { visible, background } = await captureTextLayers(page, selectors);
+  const { visible, background } = await captureTextLayers(page, selectors, captures);
   return targets.map(({ selector, parts }) => {
     const samples = parts.map(({ text, color, rects }) => {
       const foreground = rgb(color);
@@ -129,6 +137,7 @@ export async function measureText(page: Page, selectors: string[]) {
       return {
         text,
         color,
+        rects,
         backgrounds: Array.from(backgrounds, (value) => "#" + value.toString(16).padStart(6, "0")),
         minimum: ratios.length ? Math.min(...ratios) : null,
       };

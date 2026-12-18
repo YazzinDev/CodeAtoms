@@ -23,6 +23,7 @@
   gap: 8px;
   padding: 8px;
   overflow-y: auto;
+  scroll-margin-block: 6px;
 }
 
 .optimization-comparison__step-list:focus-visible {

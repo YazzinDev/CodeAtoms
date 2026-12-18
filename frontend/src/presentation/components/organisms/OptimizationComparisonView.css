@@ -16,9 +16,14 @@
 @container workbench (width < 648px) {
   .optimization-comparison {
     flex-direction: column;
+    overflow-y: auto;
   }
   .optimization-comparison__steps {
     flex: 0 1 25%;
-    min-height: 100px;
+    /* Leave room for a wrapped step and its focus ring below the heading. */
+    min-height: 144px;
+  }
+  .optimization-comparison__panels {
+    min-height: 150px;
   }
 }

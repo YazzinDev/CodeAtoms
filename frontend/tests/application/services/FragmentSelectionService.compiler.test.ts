@@ -284,7 +284,9 @@ describe.each(scenarios)("compiler fragment selection with $name", ({ serialized
 
   it("maps calls without arguments or a receiver directly to their AST call", () => {
     const callId = findAstFragmentIdByLabel("Call IndexedArrayUpdate.folded");
-    const moduleGroup = findVmGroupIdForAstFragment(findAstFragmentIdByLabel("Class IndexedArrayUpdate"));
+    const moduleGroup = findVmGroupIdForAstFragment(
+      findAstFragmentIdByLabel("Class IndexedArrayUpdate"),
+    );
     const callInstruction = findVmInstructionFragmentIdInGroup(
       "call IndexedArrayUpdate.folded 0",
       moduleGroup,
