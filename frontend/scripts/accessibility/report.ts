@@ -33,9 +33,49 @@ function countTargets(rules: { targets: unknown[] }[]) {
   return rules.reduce((sum, rule) => sum + rule.targets.length, 0);
 }
 
+// Each state must be present at its specified widths in both contrast modes.
+const scanWidths: Record<string, number[]> = {
+  "AddOne.jack": [320, 768, 1440],
+  "Optimization comparison": [320, 768, 1440],
+  "Mapping editor": [320, 768, 1440],
+  "Keyboard shortcuts": [1440],
+  "Two Jack files": [1440],
+  "Other-file code in Helper.jack": [1440],
+  "Pascal selection": [1440],
+  "Compiler selection": [1440],
+  "Example selection": [1440],
+  "Optimization settings": [1440],
+  "Compact header menu": [320],
+  "Representation selection": [320],
+  "Compilation in progress": [1440],
+  "Compilation error": [1440],
+  "Compilation warning": [1440],
+  "Mapping draft": [1440],
+  "Hack comment in mapping editor": [1440],
+  "Mapping validation passed": [1440],
+  "Mapping validation failed": [1440],
+  "Delete mappings": [1440],
+  "Replace mappings": [1440],
+  "Editor search": [1440],
+  "Editor go to line": [1440],
+};
+
+export function coversScanPlan(scans: Pick<Scan, "view" | "width" | "mode">[]) {
+  const expected = Object.entries(scanWidths).flatMap(([view, widths]) =>
+    widths.flatMap((width) => [
+      view + " " + width + " no-preference",
+      view + " " + width + " more",
+    ]),
+  );
+  const actual = new Set(scans.map((scan) => `${scan.view} ${scan.width} ${scan.mode}`));
+  return scans.length === expected.length && expected.every((key) => actual.has(key));
+}
+
 function summarize(scans: Scan[]) {
   const samples = scans.flatMap((scan) => scan.samples);
-  const measured = samples.flatMap((sample) => (sample.minimum === null ? [] : [sample.minimum]));
+  const measured = samples.flatMap((sample) =>
+    sample.estimateOnly || sample.minimum === null ? [] : [sample.minimum],
+  );
   return {
     required: scans.reduce((sum, scan) => sum + countTargets(scan.required.flagged), 0),
     open: scans.reduce((sum, scan) => sum + countTargets(scan.required.incomplete), 0),
@@ -87,18 +127,27 @@ export function formatReport(report: Report) {
   const { environment: env, scans, routes } = report;
   const tests = report.suites.flatMap((suite) => suite.tests);
   const passed = tests.filter((test) => test.state === "passed").length;
+  const status = report.complete
+    ? "Completed"
+    : coversScanPlan(scans)
+      ? "All axe scans recorded, test run unsuccessful"
+      : "Incomplete run";
   const lines = [
     "# Compiler Explorer accessibility",
     "",
-    `**${report.complete ? "Completed" : "Incomplete run"}.** ${passed} of ${tests.length} tests passed. The run covered ${scans.length} combinations of view, width and contrast mode. The checks cover selected tasks from section 6.4.3. They cannot establish WCAG conformance.`,
+    `**${status}.** ${passed} of ${tests.length} tests passed. The run covered ${scans.length} combinations of view, width and contrast mode. The checks cover selected tasks from section 6.4.3. They cannot establish WCAG conformance.`,
     "",
     "## WCAG 2.2 checks",
     "",
-    `axe-core reported results for ${ruleCount(scans, "required")} A/AA rules and ${ruleCount(scans, "enhanced")} AAA rules, including inapplicable rules. Counts refer to element checks and can repeat across states. The three known standard color pairs are included in AAA violations even when the tests pass.`,
+    `axe-core reported results for ${ruleCount(scans, "required")} A/AA rules and ${ruleCount(scans, "enhanced")} AAA rules, including inapplicable rules. Counts refer to element checks and can repeat across states. Known standard text contrasts remain in the AAA violations even when the tests pass.`,
+    "",
+    "The tables use WCAG criterion numbers from axe rule tags. A rule can relate to several criteria without proving a failure of each one. Incomplete checks require review. The separate text measurements compare normal text with 4.5 to 1 for 1.4.3 (AA) and 7 to 1 for 1.4.6 (AAA).",
     "",
     ...contrastTable(scans, "no-preference"),
     ...contrastTable(scans, "more"),
-    "Each view is 900 CSS pixels high. Higher contrast uses prefers-contrast: more. The follow-up covers incomplete A/AA text contrasts only. Two screenshots with and without visible text identify the background pixels under each glyph. The lowest contrast against the computed foreground must reach 4.5 in standard mode and 7 in higher contrast. Unmeasurable text fails this check. The original axe results remain visible.",
+    "Each view is 900 CSS pixels high. Higher contrast uses prefers-contrast: more. The browser requests reduced motion. Compilation and validation responses are simulated.",
+    "",
+    "The minimum ratio column covers only remeasured A/AA text checks. Two screenshots with and without visible text identify the backgrounds under the glyphs. Clipped list entries are scrolled into view for these captures. The temporary compilation tint affects both foreground and background. Its estimates remain in the appendix and are excluded from measured totals, minima and test verdicts. Other unmeasurable text and ratios below 4.5 in standard mode or 7 in higher contrast fail the test independently of axe.",
     "",
     "## Keyboard and responsive layout",
     "",

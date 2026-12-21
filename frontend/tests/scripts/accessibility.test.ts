@@ -37,9 +37,14 @@ it("counts axe targets separately from measured contrasts and accepted AAA findi
     },
     enhanced: {
       ...results,
-      flagged: [{ rule: "color-contrast-enhanced", targets: [".line"] }],
+      flagged: [{ rule: "color-contrast-enhanced", targets: [".primary"] }],
       known: [
-        { component: "Line numbers", selector: ".line", pair: "#6c6c6c on #f5f5f5", ratio: 4.81 },
+        {
+          component: "Primary button",
+          selector: ".primary",
+          pair: "#ffffff on #006ab3",
+          ratio: 5.65,
+        },
       ],
       unmeasuredPasses: [".one"],
     },
@@ -60,7 +65,10 @@ it("counts axe targets separately from measured contrasts and accepted AAA findi
   expect(markdown).toContain("Incomplete run");
   expect(markdown).toContain("0 of 1 tests passed");
   expect(markdown).toContain("| **Standard** | 0 | 2 | 1 | 0 | 1 | 5.77 |");
-  expect(markdown).toContain("| Violation | Line numbers | #6c6c6c on #f5f5f5 | 4.81 | 1 |");
+  expect(markdown).toContain("| Violation | Primary button | #ffffff on #006ab3 | 5.65 | 1 |");
+  expect(markdown).toContain(
+    "| Example · 320 | 1.4.6 | AAA | Violation | color-contrast-enhanced | Primary button |",
+  );
   expect(markdown).toContain("| Overlapping element | 1 | 1 | 1 | 1 |");
   expect(markdown).toContain("| Single character | 1 | 0 | 0 | 0 |");
   expect(markdown).toContain("| **Total** | 2 | 1 | 1 | 1 |");
@@ -120,6 +128,9 @@ it("links each contrast case to the captured layers and evaluates the unrounded 
     images: [],
   });
   expect(markdown).toContain("| Background gradient | 1 | 1 | 1 | 1 |");
+  expect(markdown).toContain(
+    "| Selection · 768 | 1.4.6 (AAA) | 1 | <code>x &#124; y</code> | 6.999 |",
+  );
   expect(markdown).toContain("### Selection · 768 px · Higher contrast");
   expect(markdown).toContain("[Original](accessibility/text.png)");
   expect(markdown).toContain("[Background without sampled text](accessibility/surface.png)");
@@ -153,4 +164,100 @@ it("gives each contrast mode its own table and totals for the same view", () => 
   expect(higher).toContain("\n\n| View and width in CSS pixels |");
   expect(higher).toContain("| Example · 320 | 0 | 0 | 0 | 0 | 1 | 7.08 |");
   expect(higher).toContain("| **Higher contrast** | 0 | 0 | 0 | 0 | 1 | 7.08 |");
+});
+
+it("reports failing axe rules and unresolved labels separately from accepted text pairs", () => {
+  const size = {
+    rule: "target-size",
+    selector: 'input[placeholder="Replace"]',
+    pair: "",
+    ratio: undefined,
+    reason: "Too small",
+    helpUrl: "https://example.org/size",
+  };
+  const color = {
+    ...size,
+    rule: "color-contrast-enhanced",
+    selector: ".status",
+    pair: "#805500 on #ebf3f9",
+    ratio: 5.81,
+    reason: "Insufficient contrast",
+  };
+  const scan: Scan = {
+    view: "Editor search",
+    width: 1440,
+    mode: "more",
+    required: {
+      ...results,
+      violations: [size],
+      flagged: [{ rule: size.rule, targets: [size.selector] }],
+      incomplete: [
+        {
+          rule: "label-content-name-mismatch",
+          targets: [
+            {
+              selector: "button",
+              messageKey: undefined,
+              reason: "Check label",
+              pair: "",
+              ratio: undefined,
+            },
+          ],
+        },
+      ],
+    },
+    enhanced: {
+      ...results,
+      violations: [color, { ...color, selector: ".other-status" }],
+      flagged: [{ rule: color.rule, targets: [color.selector, ".other-status"] }],
+    },
+    samples: [],
+  };
+  const markdown = formatReport({
+    complete: false,
+    environment: {},
+    suites: [],
+    scans: [scan],
+    outlines: [],
+    routes: [],
+    images: [],
+  });
+  expect(markdown).toContain("| **Higher contrast** | 1 | 1 | 2 | 0 | 0 | n/a |");
+  expect(markdown).toContain(
+    '| Editor search · 1440 | 2.5.8 | A/AA | Violation | target-size | <code>input[placeholder="Replace"]</code> | Too small |',
+  );
+  expect(markdown).toContain(
+    "| Editor search · 1440 | 2.5.3 | A/AA | Incomplete | label-content-name-mismatch | <code>button</code> | Check label |",
+  );
+  expect(markdown).toContain(
+    "| Editor search · 1440 | 1.4.6 | AAA | Violation | color-contrast-enhanced | 2 targets, first <code>.status</code> | #805500 on #ebf3f9 (5.81 to 1) |",
+  );
+});
+
+it("keeps the temporary compilation tint out of the measured WCAG findings", () => {
+  const markdown = formatReport({
+    complete: true,
+    environment: {},
+    suites: [],
+    scans: [
+      {
+        view: "Compilation in progress",
+        width: 1440,
+        mode: "no-preference",
+        required: results,
+        enhanced: results,
+        samples: [
+          { selector: ".line", samples: [], minimum: 4.28, estimateOnly: true },
+          { selector: ".other", samples: [], minimum: 4.49 },
+        ],
+      },
+    ],
+    outlines: [],
+    routes: [],
+    images: [],
+  });
+  expect(markdown).toContain("| **Standard** | 0 | 0 | 0 | 0 | 1 | 4.49 |");
+  expect(markdown).toContain("| 4.28 | Estimate only |");
+  expect(markdown).not.toContain("| 1.4.3 (AA), 1.4.6 (AAA) | 1 |");
+  expect(markdown).toContain("| Compilation in progress · 1440 | 1.4.3 (AA), 1.4.6 (AAA) | 2 |");
 });

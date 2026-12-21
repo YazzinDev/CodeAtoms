@@ -4,7 +4,7 @@ import { createRequire } from "node:module";
 import { release } from "node:os";
 import axe from "axe-core";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
-import { formatReport, type Evidence } from "./report";
+import { coversScanPlan, formatReport, type Evidence } from "./report";
 
 const reportPath = "build/accessibility.md";
 const requirePackage = createRequire(import.meta.url);
@@ -66,17 +66,10 @@ function coversEvaluation({
   announcement,
   browser,
 }: ReturnType<typeof collectMeasurements>) {
-  // Each of the ten views needs a scan in both modes. Repeated views do not fill gaps.
-  const states = (mode: string) =>
-    new Set(scans.filter((scan) => scan.mode === mode).map((scan) => scan.view + " " + scan.width));
-  const standard = states("no-preference");
-  const enhanced = states("more");
   const keyboardRoutes = new Set(routes.map((route) => route.scenario + " " + route.width));
   // Three programs at three widths, four focus outlines and four highlight outlines.
   return (
-    standard.size >= 10 &&
-    enhanced.size === standard.size &&
-    Array.from(standard).every((view) => enhanced.has(view)) &&
+    coversScanPlan(scans) &&
     keyboardRoutes.size >= 9 &&
     new Set(outlines.map((sample) => sample.name)).size >= 8 &&
     images.includes("relationships.png") &&
@@ -110,6 +103,7 @@ export default class AccessibilityReporter implements Reporter {
     const results = {
       environment,
       complete,
+      scansComplete: coversScanPlan(measurements.scans),
       reason,
       errors,
       suites,

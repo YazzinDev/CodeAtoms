@@ -20,12 +20,13 @@ const enhancedRules = axe.getRules(["wcag2aaa"]).map((rule) => rule.ruleId);
 
 type ContrastMode = "no-preference" | "more";
 
-// The standard theme targets AA for the primary button, inactive tabs and line numbers.
-const standardPairs = new Map([
-  ["#ffffff on #006ab3", "Primary button"],
-  ["#475569 on #e2e8f0", "Inactive tabs"],
-  ["#6c6c6c on #f5f5f5", "Line numbers"],
-]);
+// These standard theme pairs target AA and remain visible in the AAA report.
+function standardContrastComponent(pair: string, selectedChoice: boolean) {
+  if (selectedChoice && pair === "#006ab3 on #ebf3f9") {
+    return "Selected dropdown item";
+  }
+  return pair === "#ffffff on #006ab3" ? "Primary button" : undefined;
+}
 
 async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
   const { failures: failedNodes, ...findings } = await page.evaluate(async (rules) => {
@@ -33,13 +34,21 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
     const result = await window.axe.run(document, { runOnly: { type: "rule", values: rules } });
     const failures = result.violations.flatMap((rule) =>
       rule.nodes.map((node) => {
-        const colors = node.any.find((check) => check.id === "color-contrast-enhanced")?.data;
+        const colors = node.any.find((check) => check.id === rule.id)?.data;
+        const selectedChoice =
+          rule.id === "color-contrast-enhanced" &&
+          typeof node.target[0] === "string" &&
+          document
+            .querySelector(node.target[0])
+            ?.matches('.ui-dropdown__row[aria-pressed="true"]') === true;
         return {
           rule: rule.id,
-          pair: colors ? `${colors.fgColor} on ${colors.bgColor}` : "",
-          ratio: colors?.contrastRatio as number | undefined,
+          selectedChoice,
+          pair: colors?.fgColor && colors?.bgColor ? `${colors.fgColor} on ${colors.bgColor}` : "",
+          ratio: colors?.contrastRatio as number | null | undefined,
           selector: node.target.join(" "),
-          message: [rule.id, node.target.join(" "), node.failureSummary, rule.helpUrl].join("\n"),
+          reason: node.failureSummary ?? rule.help,
+          helpUrl: rule.helpUrl,
         };
       }),
     );
@@ -74,10 +83,10 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
       })),
     };
   }, ruleIds);
-  const violations: string[] = [];
+  const violations = [];
   const known = [];
-  for (const failure of failedNodes) {
-    const component = standardPairs.get(failure.pair);
+  for (const { selectedChoice, ...failure } of failedNodes) {
+    const component = standardContrastComponent(failure.pair, selectedChoice);
     // Enhanced contrast remains mandatory for every color pair in higher contrast mode.
     if (mode === "no-preference" && failure.rule === "color-contrast-enhanced" && component) {
       known.push({
@@ -87,39 +96,55 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
         ratio: failure.ratio,
       });
     } else {
-      violations.push(failure.message);
+      violations.push(failure);
     }
   }
   return { ...findings, violations, known };
 }
 
-async function recordScan(page: Page, scans: Scan[], scan: Omit<Scan, "samples">) {
-  const selectors = scan.required.incomplete
+async function recordScan(page: Page, scan: Omit<Scan, "samples">): Promise<Scan> {
+  const targets = scan.required.incomplete
     .filter((item) => item.rule === "color-contrast")
-    .flatMap((item) => item.targets.map((target) => target.selector));
+    .flatMap((item) => item.targets);
   // Only scans with unresolved text need a pair of screenshots.
-  if (!selectors.length) {
-    scans.push({ ...scan, samples: [] });
-    return;
+  if (!targets.length) {
+    return { ...scan, samples: [] };
   }
   const name = scan.view.toLowerCase().replace(/[^a-z0-9]+/g, "-");
   const prefix = `${name}-${scan.width}-${scan.mode}`;
   const captures = { visible: prefix + ".png", background: prefix + "-background.png" };
-  const samples = await measureText(page, selectors, captures);
-  scans.push({ ...scan, samples, captures });
-  // Record the measurements before checking them so failures appear in the report.
+  const selectors = targets.map((target) => target.selector);
+  // The clipped diagnostic rows and command group labels fit in one scrolled viewport.
+  const clipped = targets.filter((target) => target.messageKey === "elmPartiallyObscured");
+  const center = clipped[Math.floor(clipped.length / 2)];
+  const measured = await measureText(page, selectors, captures, center?.selector);
+  // The temporary compilation tint blends both colors. The CSS foreground alone is an estimate.
+  const samples = measured.map((sample, index) => ({
+    ...sample,
+    estimateOnly:
+      scan.view === "Compilation in progress" &&
+      scan.mode === "no-preference" &&
+      targets[index].messageKey === "pseudoContent",
+  }));
+  return { ...scan, samples, captures };
+}
+
+function measurementFailures(scan: Scan) {
   const threshold = scan.mode === "more" ? 7 : 4.5;
-  for (const sample of samples) {
-    assert.ok(
-      sample.minimum !== null && sample.minimum >= threshold,
-      `${sample.selector}: ${sample.minimum} (expected ${threshold}:1)`,
+  return scan.samples
+    .filter(
+      (sample) => !sample.estimateOnly && (sample.minimum === null || sample.minimum < threshold),
+    )
+    .map(
+      (sample) =>
+        `${scan.mode} ${sample.selector}: ${sample.minimum ?? "unmeasured"} (expected ${threshold}:1)`,
     );
-  }
 }
 
 export async function checkAccessibility(page: Page, task: TestContext["task"], view: string) {
   await page.addScriptTag({ content: axe.source });
   const scans: Scan[] = [];
+  const failures: string[] = [];
   // Only the report run collects screenshots and raw rule outcomes.
   if (collectEvidence) {
     Object.assign(task.meta, { scans, browser: page.context().browser()?.version() });
@@ -133,7 +158,9 @@ export async function checkAccessibility(page: Page, task: TestContext["task"], 
 
     // Regular test runs expose findings in the console instead of the generated report.
     if (collectEvidence) {
-      await recordScan(page, scans, { view, width, mode, required, enhanced });
+      const scan = await recordScan(page, { view, width, mode, required, enhanced });
+      scans.push(scan);
+      failures.push(...measurementFailures(scan));
     } else if (incomplete.length || enhanced.known.length) {
       console.info(
         "axe",
@@ -141,9 +168,14 @@ export async function checkAccessibility(page: Page, task: TestContext["task"], 
         JSON.stringify({ incomplete, knownContrastFindings: enhanced.known.length }),
       );
     }
-    const violations = [...required.violations, ...enhanced.violations];
-    assert.equal(violations.length, 0, violations.join("\n\n"));
+    for (const violation of [...required.violations, ...enhanced.violations]) {
+      failures.push(
+        [mode, violation.rule, violation.selector, violation.reason, violation.helpUrl].join("\n"),
+      );
+    }
   }
+  // A finding in the standard theme must not prevent the higher contrast scan.
+  assert.equal(failures.length, 0, failures.join("\n\n"));
 }
 
 type Findings = Awaited<ReturnType<typeof runRules>>;
@@ -154,5 +186,5 @@ export interface Scan {
   required: Findings;
   enhanced: Findings;
   captures?: TextCaptures;
-  samples: Awaited<ReturnType<typeof measureText>>;
+  samples: Array<Awaited<ReturnType<typeof measureText>>[number] & { estimateOnly?: boolean }>;
 }

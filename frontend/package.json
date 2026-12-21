@@ -8,7 +8,7 @@
     "build": "tsc -b && vite build",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "accessibility": "vitest run --mode accessibility --no-file-parallelism --reporter=default --reporter=./scripts/accessibility/reporter.ts explorerAccessibility.test.ts explorerFocus.test.ts explorerKeyboard.test.ts codeThemeContrast.test.ts FragmentSelectionStatus.test.tsx MappingWorkbench.test.tsx fragmentKeyboardNavigation.test.ts keyboardViewportScrolling.test.ts",
+    "accessibility": "vitest run --mode accessibility --no-file-parallelism --reporter=default --reporter=./scripts/accessibility/reporter.ts explorerAccessibility.test.ts explorerStateAccessibility.test.ts explorerFocus.test.ts explorerKeyboard.test.ts codeThemeContrast.test.ts FragmentSelectionStatus.test.tsx MappingWorkbench.test.tsx fragmentKeyboardNavigation.test.ts keyboardViewportScrolling.test.ts",
     "test:browser": "node --test tests/infrastructure/browser/compiler-worker.test.mjs tests/presentation/codemirror/highlighting/fragmentHighlightLayout.browser.mjs tests/presentation/components/organisms/treeHighlightLayout.browser.mjs",
     "typecheck": "tsc -b",
     "benchmark": "vitest bench --run",

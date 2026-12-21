@@ -120,8 +120,39 @@ async function captureTextLayers(page: Page, selectors: string[], captures: Text
   return { visible, background };
 }
 
+/** Restore every enclosing scroll position before axe scans the next contrast mode. */
+async function revealText(page: Page, selector: string) {
+  return page.locator(selector).evaluateHandle((target) => {
+    const positions: { node: HTMLElement; top: number; left: number }[] = [];
+    for (let node = target.parentElement; node; node = node.parentElement) {
+      positions.push({ node, top: node.scrollTop, left: node.scrollLeft });
+    }
+    target.scrollIntoView({ block: "center", inline: "nearest", behavior: "instant" });
+    return () => {
+      for (const { node, top, left } of positions) {
+        node.scrollTo({ top, left, behavior: "instant" });
+      }
+    };
+  });
+}
+
+export async function measureText(
+  page: Page,
+  selectors: string[],
+  captures: TextCaptures,
+  clippedSelector?: string,
+) {
+  const restore = clippedSelector ? await revealText(page, clippedSelector) : undefined;
+  try {
+    return await measureVisibleText(page, selectors, captures);
+  } finally {
+    await restore?.evaluate((reset) => reset());
+    await restore?.dispose();
+  }
+}
+
 /** Compare the CSS foreground with backgrounds at pixels occupied by the glyphs. */
-export async function measureText(page: Page, selectors: string[], captures: TextCaptures) {
+async function measureVisibleText(page: Page, selectors: string[], captures: TextCaptures) {
   const targets = await textBounds(page, selectors);
   const { visible, background } = await captureTextLayers(page, selectors, captures);
   return targets.map(({ selector, parts }) => {

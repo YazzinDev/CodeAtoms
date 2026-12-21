@@ -34,6 +34,22 @@ function DiagnosticListItem({
   );
 }
 
+/** Keep short messages out of the tab order while making scrollable lists keyboard accessible. */
+function observeMessageOverflow(list: HTMLUListElement | null) {
+  if (!list) {
+    return;
+  }
+  const observer = new ResizeObserver(() => {
+    if (list.scrollHeight > list.clientHeight) {
+      list.tabIndex = 0;
+    } else {
+      list.removeAttribute("tabindex");
+    }
+  });
+  observer.observe(list);
+  return () => observer.disconnect();
+}
+
 /** Displays project errors and compiler warnings in a dismissible modal. */
 export function ProjectDiagnosticsDialog({
   errorMessage,
@@ -76,7 +92,7 @@ export function ProjectDiagnosticsDialog({
         </form>
       }
     >
-      <ul className="project-diagnostics__messages" role="list">
+      <ul ref={observeMessageOverflow} className="project-diagnostics__messages" role="list">
         {errorMessage && <DiagnosticListItem severity="error">{errorMessage}</DiagnosticListItem>}
         {diagnostics.map((diagnostic, diagnosticIndex) => (
           <DiagnosticListItem severity="error" key={`${diagnostic.code}-${diagnosticIndex}`}>

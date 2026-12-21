@@ -12,6 +12,19 @@ function rgbColor(value: string): Color {
   return [Number(channels[1]) / 255, Number(channels[2]) / 255, Number(channels[3]) / 255];
 }
 
+async function expectEnhancedContrast(element: Locator) {
+  const [text, background] = await element.evaluate((label) => {
+    let surface = label;
+    // Transparent wrappers expose the surface underneath.
+    while (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)") {
+      surface = surface.parentElement!;
+    }
+    return [getComputedStyle(label).color, getComputedStyle(surface).backgroundColor];
+  });
+  const ratio = contrast(rgbColor(text), rgbColor(background));
+  assert.ok(ratio >= 7, `${text} on ${background} needs 7:1 contrast, measured ${ratio}:1`);
+}
+
 async function expectBox(marker: Locator, background: string, outline = "rgb(0, 0, 0)") {
   assert.deepEqual(
     await marker.evaluate((element) => {
@@ -275,6 +288,26 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     );
   });
 
+  it("meets AAA text contrast for line numbers in both contrast modes", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    const hack = page.getByRole("application", { name: "Hack" });
+    const gutters = hack.locator(".cm-gutters");
+    const lineNumber = gutters.locator(".cm-lineNumbers .cm-gutterElement:visible", {
+      hasText: /^1$/,
+    });
+
+    for (const mode of ["no-preference", "more"] as const) {
+      await page.emulateMedia({ contrast: mode });
+      const text = await lineNumber.evaluate((element) => getComputedStyle(element).color);
+      const background = await gutters.evaluate(
+        (element) => getComputedStyle(element).backgroundColor,
+      );
+      const ratio = contrast(rgbColor(text), rgbColor(background));
+      assert.ok(ratio >= 7, `Line numbers need 7:1 contrast in ${mode}, measured ${ratio}:1`);
+    }
+  });
+
   it("keeps code from other files readable on the editor background", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
@@ -287,16 +320,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       await instruction.evaluate((element) => getComputedStyle(element).fontStyle),
       "italic",
     );
-    const [foreground, background] = await instruction.evaluate((element) => {
-      let surface = element;
-      // Transparent wrappers expose the editor surface underneath.
-      while (getComputedStyle(surface).backgroundColor === "rgba(0, 0, 0, 0)") {
-        surface = surface.parentElement!;
-      }
-      return [getComputedStyle(element).color, getComputedStyle(surface).backgroundColor];
-    });
-    const ratio = contrast(rgbColor(foreground), rgbColor(background));
-    assert.ok(ratio >= 4.5, `Other-file code needs 4.5:1 contrast, measured ${ratio}:1`);
+    await expectEnhancedContrast(instruction);
   });
 
   it("keeps other-file text unchanged on hover and darkens it only on selection", async () => {
@@ -306,7 +330,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     const hack = page.getByRole("application", { name: "Hack" });
     const instruction = hack.getByText("(Main.compute)", { exact: true }).first();
     const color = () => instruction.evaluate((element) => getComputedStyle(element).color);
-    const muted = "rgb(102, 109, 121)";
+    const muted = "rgb(80, 87, 100)";
     assert.equal(await color(), muted);
     await instruction.hover();
     const preview = hack.locator(".cm-layer .fragment-preview").first();
@@ -321,7 +345,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     await instruction.click();
     await page.getByRole("tab", { name: "Helper.jack", exact: true }).click();
     await hack.locator(".cm-layer .fragment-highlight").first().waitFor();
-    assert.equal(await color(), "rgb(92, 100, 112)");
+    assert.equal(await color(), "rgb(65, 73, 87)");
     await page.keyboard.press("Escape");
     await hack.locator(".cm-layer .fragment-highlight").first().waitFor({ state: "hidden" });
     assert.equal(await color(), muted);
@@ -447,6 +471,22 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     assert.deepEqual(await style(), ["rgb(248, 250, 252)", "rgb(203, 213, 225)", "auto"]);
   });
 
+  it("keeps the selected dropdown text readable on hover and press in higher contrast", async () => {
+    const page = await openExplorer();
+    await page.getByRole("button", { name: "Compiler: Jack" }).press("Enter");
+    const choice = page.getByRole("button", { name: "Jack", pressed: true, exact: true });
+    const color = () => choice.evaluate((element) => getComputedStyle(element).color);
+    assert.equal(await color(), "rgb(0, 106, 179)");
+    await page.emulateMedia({ contrast: "more" });
+    assert.equal(await color(), "rgb(0, 53, 87)");
+    await expectEnhancedContrast(choice);
+    await choice.hover();
+    await expectEnhancedContrast(choice);
+    await page.mouse.down();
+    await expectEnhancedContrast(choice);
+    await page.mouse.up();
+  });
+
   it("contrasts empty checkbox borders with the box and focused row", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Optimizations" }).press("Enter");
@@ -481,6 +521,24 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     assert.equal(await hoverBackground("Close Helper.jack tab"), "rgb(255, 255, 255)");
   });
 
+  it("meets AAA contrast for inactive file tabs in both contrast modes", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    const tab = page.getByRole("tab", { name: "Helper.jack", exact: true, selected: false });
+
+    for (const mode of ["no-preference", "more"] as const) {
+      await page.emulateMedia({ contrast: mode });
+      await page.mouse.move(0, 0);
+      await expectEnhancedContrast(tab);
+      await tab.hover();
+      await expectEnhancedContrast(tab);
+      await page.mouse.down();
+      await expectEnhancedContrast(tab);
+      await page.mouse.move(0, 0);
+      await page.mouse.up();
+    }
+  });
+
   it("keeps the standard blue and raises text contrast when more contrast is requested", async () => {
     const page = await openExplorer();
     await loadCompilation(page, "two-files");
@@ -489,22 +547,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     assert.equal(await background(), "rgb(0, 106, 179)");
     await page.emulateMedia({ contrast: "more" });
 
-    async function expectEnhancedContrast(element: Locator) {
-      const [text, surface] = await element.evaluate((label) => {
-        let parent = label;
-        while (getComputedStyle(parent).backgroundColor === "rgba(0, 0, 0, 0)") {
-          parent = parent.parentElement!;
-        }
-        return [getComputedStyle(label).color, getComputedStyle(parent).backgroundColor];
-      });
-      assert.ok(contrast(rgbColor(text), rgbColor(surface)) >= 7, text + " on " + surface);
-    }
-
     await expectEnhancedContrast(page.locator(".cm-lineNumbers .cm-gutterElement:visible").first());
-    const tab = page.getByRole("tab", { name: "Helper.jack", exact: true });
-    await expectEnhancedContrast(tab);
-    await tab.hover();
-    await expectEnhancedContrast(tab);
     await expectEnhancedContrast(open);
     assert.equal(await background(), "rgb(0, 90, 152)");
     await open.hover();
@@ -529,6 +572,20 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     await loadCompilation(page, "two-files");
     await page.getByRole("application", { name: "Binary" }).waitFor();
     await checkAccessibility(page, task, "Two Jack files");
+  });
+
+  it("checks code from Main.jack while Helper.jack is selected", async ({ task }) => {
+    const page = await openExplorer();
+    await loadCompilation(page, "two-files");
+    await page.getByRole("tab", { name: "Helper.jack", exact: true }).click();
+    await page.getByRole("tab", { name: "Helper.jack", exact: true, selected: true }).waitFor();
+    await page
+      .getByRole("application", { name: "Hack" })
+      .locator(".cm-other-source-file")
+      .filter({ hasText: "(Main.compute)" })
+      .first()
+      .waitFor();
+    await checkAccessibility(page, task, "Other-file code in Helper.jack");
   });
 
   it("checks a selection across Pascal, the parse tree and Jasmin", async ({ task }) => {

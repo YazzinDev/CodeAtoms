@@ -1,34 +1,20 @@
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
-import type { Locator, Page } from "playwright-core";
+import type { Locator } from "playwright-core";
 import { describe, it } from "vitest";
 import { loadCompilation, useExplorerBrowser } from "../../support/explorerBrowser";
+import {
+  button,
+  openMappings,
+  startCompilation,
+  showCompilationError,
+  showCompilationWarning,
+  showImportConfirmation,
+} from "../../support/explorerStates";
 import { expectFocusAppearance } from "../../support/focusAppearance";
-
-function button(page: Page, name: string) {
-  return page.getByRole("button", { name, exact: true });
-}
 
 async function tabTo(owner: Locator, component = owner) {
   await owner.page().keyboard.press("Tab");
   await expectFocusAppearance(owner, component);
-}
-
-async function openMappings(page: Page) {
-  await button(page, "Mappings").press("Enter");
-  await page
-    .getByRole("button", { name: "Back to compiler" })
-    .and(page.locator(":focus"))
-    .waitFor();
-}
-
-async function startCompilation(page: Page) {
-  await page.keyboard.press("Tab");
-  await page.locator('input[type="file"]').setInputFiles({
-    name: "Main.jack",
-    mimeType: "text/plain",
-    buffer: Buffer.from("class Main {}"),
-  });
 }
 
 describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, () => {
@@ -143,34 +129,18 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
 
   it("marks Dismiss on errors and the scrollable diagnostics list", async () => {
     const page = await openExplorer();
-    const diagnostics = Array.from({ length: 30 }, (_, index) => ({
-      code: "SYNTAX_ERROR",
-      message: "Expected expression",
-      line: index + 1,
-    }));
-    await page.route("**/api/compilations/jack", (route) =>
-      route.fulfill({ status: 400, json: { diagnostics } }),
-    );
-    await startCompilation(page);
-    const dialog = page.getByRole("dialog", { name: "Compilation error" });
-    await dialog.waitFor();
-    await expectFocusAppearance(dialog.getByRole("list"));
+    const dialog = await showCompilationError(page);
+    const list = dialog.getByRole("list");
+    await expectFocusAppearance(list);
+    assert.equal(await list.getAttribute("tabindex"), "0");
+    await page.keyboard.press("PageDown");
+    await page.waitForFunction(() => (document.activeElement?.scrollTop ?? 0) > 0);
     await tabTo(button(page, "Dismiss"));
   });
 
   it("marks Dismiss on the yellow warning surface", async () => {
     const page = await openExplorer();
-    const fixture = new URL(
-      "../../../fixtures/live-compilation/optimization-control-flow/response.json",
-      import.meta.url,
-    );
-    const { trace } = JSON.parse(await readFile(fixture, "utf8"));
-    const warnings = [{ code: "INCOMPLETE_VM_HACK_MAPPINGS", message: "Missing mappings" }];
-    await page.route("**/api/compilations/jack", (route) =>
-      route.fulfill({ json: { trace, warnings } }),
-    );
-    await startCompilation(page);
-    await page.getByRole("dialog", { name: "Compilation completed with warnings" }).waitFor();
+    await showCompilationWarning(page);
     await expectFocusAppearance(button(page, "Open mappings"));
     await tabTo(button(page, "Dismiss"));
   });
@@ -232,12 +202,7 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
   it("marks the replacement action when importing mappings", async () => {
     const page = await openExplorer();
     await openMappings(page);
-    await page.getByLabel("Import mapping file").setInputFiles({
-      name: "mappings.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify({ mappings: [{ vm: "add", hack: ["D=M"] }] })),
-    });
-    await page.getByRole("dialog", { name: "Replace mappings?" }).waitFor();
+    await showImportConfirmation(page);
     await page.keyboard.press("Tab");
     await tabTo(button(page, "Yes, replace"));
   });

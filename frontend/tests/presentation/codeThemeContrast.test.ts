@@ -41,15 +41,19 @@ function overlayColor(name: string, background: Color): Color {
 }
 
 describe("code text contrast", () => {
+  it("meets AAA contrast for comments on white", () => {
+    expect(contrast(hexColor("syntax-comment"), [1, 1, 1])).toBeGreaterThanOrEqual(7);
+  });
+
   it("keeps other-file code readable on plain, preview and selected surfaces", () => {
     const white: Color = [1, 1, 1];
     const muted = hexColor("code-muted");
-    expect(contrast(muted, white)).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(muted, white)).toBeGreaterThanOrEqual(7);
     const selected = hexColor("code-muted-selected");
     expect(contrast(muted, overlayColor("code-selection-preview", white))).toBeGreaterThanOrEqual(
       4.5,
     );
-    expect(contrast(selected, hexColor("code-selection"))).toBeGreaterThanOrEqual(4.5);
+    expect(contrast(selected, hexColor("code-selection"))).toBeGreaterThanOrEqual(7);
   });
 
   it("distinguishes the context outline from plain and selected code backgrounds", () => {

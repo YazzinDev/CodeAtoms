@@ -29,8 +29,8 @@
   color: var(--ui-danger-text);
 }
 .optimization-comparison__step .mapping-workbench__status[data-status="unapproved"] {
-  color: #805500;
+  color: #654000;
 }
 .optimization-comparison__step .mapping-workbench__status[data-status="approved"] {
-  color: #166534;
+  color: #14532d;
 }
