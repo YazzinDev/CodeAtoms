@@ -266,6 +266,29 @@ tasks.register('testCoverage', JacocoReport) {
 	}
 }
 
+// The summary reads both reports after Make finishes the two coverage targets.
+sourceSets {
+	coverageSummary {
+		java {
+			srcDir '../scripts'
+			include 'CoverageSummary.java'
+		}
+	}
+}
+
+dependencies {
+	coverageSummaryImplementation 'tools.jackson.core:jackson-databind'
+}
+
+tasks.register('coverageSummary', JavaExec) {
+	group = 'verification'
+	description = 'Prints combined JaCoCo and Vitest coverage.'
+	classpath = sourceSets.coverageSummary.runtimeClasspath
+	mainClass = 'CoverageSummary'
+	args layout.buildDirectory.file('reports/jacoco/coverage.xml').get().asFile,
+		file('../frontend/build/reports/coverage/coverage-summary.json')
+}
+
 tasks.register('exportTraceContractFixture', JavaExec) {
 	group = 'verification'
 	description = 'Exports JSON domain fixtures through the backend mapper for frontend contract tests.'

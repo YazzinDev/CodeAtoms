@@ -3,7 +3,6 @@
 ## Requirements
 
 - Windows or Linux with GNU Make.
-- Python 3.10 or later.
 - JDK 21 or later.
 - Node.js 22.12 or later in the 22.x line, Node.js 24.x, or Node.js 26 or later,
   with npm.

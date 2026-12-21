@@ -5,35 +5,37 @@
 .PHONY: dist-browser frontend-benchmark frontend-accessibility backend-trace-evaluation
 
 ifeq ($(OS),Windows_NT)
-PYTHON ?= python
-GRADLE_WRAPPER := $(PYTHON) -c "import subprocess, sys; sys.exit(subprocess.call(['gradlew.bat', *sys.argv[1:]]))"
+SHELL := cmd.exe
+.SHELLFLAGS := /d /c
+GRADLE_WRAPPER := gradlew.bat
 else
-PYTHON ?= python3
 GRADLE_WRAPPER := sh ./gradlew
 endif
+
+JAVA := $(if $(JAVA_HOME),"$(JAVA_HOME)/bin/java",java)
 
 setup:
 	cd frontend && npm ci
 	cd backend && $(GRADLE_WRAPPER) --no-daemon restJar --console=plain
 
 start:
-	$(PYTHON) scripts/dev.py start
+	$(JAVA) scripts/DevLauncher.java start
 
 start-rest: start
 
 start-browser:
-	$(PYTHON) scripts/dev.py start-browser
+	$(JAVA) scripts/DevLauncher.java start-browser
 
 dist-browser:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon distBrowser --console=plain
 
 stop:
-	$(PYTHON) scripts/dev.py stop
+	$(JAVA) scripts/DevLauncher.java stop
 
 stop-rest: stop
 
 stop-browser:
-	$(PYTHON) scripts/dev.py stop-browser
+	$(JAVA) scripts/DevLauncher.java stop-browser
 
 backend-test:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon test vmRuntimeTest hackRuntimeTest --console=plain
@@ -45,7 +47,7 @@ frontend-test:
 	cd frontend && npm test
 
 test-coverage: backend-test-coverage frontend-test-coverage
-	@$(PYTHON) scripts/coverage_summary.py
+	@cd backend && $(GRADLE_WRAPPER) --quiet coverageSummary --console=plain
 
 backend-test-coverage:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon testCoverage --console=plain
@@ -63,7 +65,7 @@ frontend-benchmark:
 	cd frontend && npm run benchmark:project11
 
 format:
-	$(MAKE) -k frontend-format backend-format
+	"$(MAKE)" -k frontend-format backend-format
 
 frontend-format:
 	cd frontend && npm run format
