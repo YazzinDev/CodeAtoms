@@ -41,9 +41,7 @@ it("keeps the header visible and workspace controls unavailable during restorati
   });
 
   // Assert
-  const header = view
-    .getByRole("heading", { name: "Compiler Explorer", level: 1 })
-    .closest("header")!;
+  const header = view.getByRole("heading", { name: "CodeAtoms", level: 1 }).closest("header")!;
   const loadingStatus = view.getByRole("status");
   expect(loadingStatus.textContent).toBe("Restoring workspace…");
   expect(header.contains(loadingStatus)).toBe(false);
@@ -69,9 +67,7 @@ it.each(["saved", "empty", "failure"] as const)(
         }),
       );
     });
-    const header = view
-      .getByRole("heading", { name: "Compiler Explorer", level: 1 })
-      .closest("header");
+    const header = view.getByRole("heading", { name: "CodeAtoms", level: 1 }).closest("header");
 
     // Act
     await act(async () => {
@@ -93,9 +89,9 @@ it.each(["saved", "empty", "failure"] as const)(
     });
 
     // Assert
-    expect(
-      view.getByRole("heading", { name: "Compiler Explorer", level: 1 }).closest("header"),
-    ).toBe(header);
+    expect(view.getByRole("heading", { name: "CodeAtoms", level: 1 }).closest("header")).toBe(
+      header,
+    );
     expect(view.queryByRole("status")).toBeNull();
     expect(view.container.querySelector(".throbber")).toBeNull();
     expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();

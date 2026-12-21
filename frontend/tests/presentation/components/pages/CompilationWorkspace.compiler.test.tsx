@@ -48,7 +48,7 @@ describe("Compiler selection", () => {
     await act(async () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
-    const header = view.getByRole("heading", { name: "Compiler Explorer" }).closest("header")!;
+    const header = view.getByRole("heading", { name: "CodeAtoms" }).closest("header")!;
     const actions = within(header).getAllByRole("button");
     expect(actions).toEqual(
       ["Open files", "Compiler: Jack", "Optimizations", "Mappings", "Example: Add one"].map(

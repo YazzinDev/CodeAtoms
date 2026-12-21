@@ -2,6 +2,7 @@ import { useId, useRef, useState, type ReactNode } from "react";
 import { ExampleSelection, type ExampleSelectionOptions } from "../molecules/ExampleSelection";
 import { IconButton } from "../atoms/IconButton";
 import { SvgIcon } from "../atoms/SvgIcon";
+import codeAtomsLogoUrl from "../../assets/code-atoms.svg";
 import menuIconUrl from "../../assets/icons/controls/menu.svg";
 import { DropdownLayoutContext } from "../molecules/dropdown/DropdownLayoutContext";
 import { useCompactHeader } from "../../hooks/useCompactHeader";
@@ -43,7 +44,10 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
       }}
     >
       <div className="compiler-explorer__brand">
-        <h1>Compiler Explorer</h1>
+        <img src={codeAtomsLogoUrl} alt="" width={28} height={28} />
+        <h1 aria-label="CodeAtoms">
+          <span>Code</span>Atoms
+        </h1>
       </div>
       {isCompact && (
         <IconButton

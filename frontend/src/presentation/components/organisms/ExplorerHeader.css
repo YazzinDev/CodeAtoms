@@ -13,14 +13,19 @@
 .compiler-explorer__brand {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .compiler-explorer__brand h1 {
   margin: 0;
   font: var(--ui-text-title);
+  font-size: 19px;
   color: var(--ui-text-strong);
+}
+
+.compiler-explorer__brand h1 span {
+  color: var(--ui-accent);
 }
 
 .compiler-explorer__controls {
