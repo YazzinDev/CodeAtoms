@@ -170,10 +170,18 @@ function buildHighlightState(
     : [];
 
   return {
-    selectedDirectBoxes: boxesForFragments(highlights.selectedDirectFragmentIds),
-    selectedContextualBoxes: boxesForFragments(highlights.selectedContextualFragmentIds),
-    previewDirectBoxes: boxesForFragments(highlights.previewDirectFragmentIds),
-    previewContextualBoxes: boxesForFragments(highlights.previewContextualFragmentIds),
+    selectedDirectBoxes: boxesForFragments(
+      highlights.selectedDirectFragmentIds,
+    ),
+    selectedContextualBoxes: boxesForFragments(
+      highlights.selectedContextualFragmentIds,
+    ),
+    previewDirectBoxes: boxesForFragments(
+      highlights.previewDirectFragmentIds,
+    ),
+    previewContextualBoxes: boxesForFragments(
+      highlights.previewContextualFragmentIds,
+    ),
     navigationBoxes: boxesForFragments(
       highlights.keyboardPreviewFragmentId === null ? [] : [highlights.keyboardPreviewFragmentId],
     ),
