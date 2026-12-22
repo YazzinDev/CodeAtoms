@@ -1,5 +1,6 @@
 /* Header & Top Bar Toolbar */
 .compiler-explorer__header {
+  --header-gap: 20px;
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -7,14 +8,20 @@
   background-color: var(--ui-surface);
   border-bottom: 1px solid var(--ui-border);
   flex-shrink: 0;
-  gap: 12px 20px;
+  gap: 12px var(--header-gap);
 }
 
 .compiler-explorer__brand {
+  --brand-gap: 8px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--brand-gap);
   flex-shrink: 0;
+}
+
+.compiler-explorer__brand::after {
+  /* Center the divider across the two gaps without changing the header width. */
+  translate: calc((var(--header-gap) - var(--brand-gap)) / 2);
 }
 
 .compiler-explorer__brand h1 {
@@ -25,7 +32,7 @@
 }
 
 .compiler-explorer__brand h1 span {
-  color: var(--ui-accent);
+  color: var(--ui-brand-blue);
 }
 
 .compiler-explorer__controls {

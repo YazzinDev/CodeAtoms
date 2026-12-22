@@ -151,21 +151,33 @@ tasks.named('compileJava') {
 	options.encoding = 'UTF-8'
 }
 
-// Backend sources and license resources
-def backendSources = tasks.register('backendSources', Zip) {
+// Application sources and license resources
+def appSources = tasks.register('appSources', Zip) {
+	group = 'distribution'
+	description = 'Packages the sources and build scripts for the REST and browser versions of CodeAtoms.'
 	archiveFileName = 'sources.zip'
-	destinationDirectory = layout.buildDirectory.dir('emulator-sources')
-	from('../LICENSE', '../THIRD_PARTY_NOTICES.md', '../README.md')
-	into('backend') {
-		from(projectDir) {
-			include 'build.gradle', 'settings.gradle', 'licenses/**', 'gradlew', 'gradlew.bat', 'gradle/**', 'src/main/**'
-		}
+	destinationDirectory = layout.buildDirectory.dir('app-sources')
+	from('..') {
+		include 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'Makefile', 'scripts/*.java'
+		include '.github/images/code-atoms.svg', '.github/images/add-one.png'
+		include 'backend/build.gradle', 'backend/settings.gradle', 'backend/gradlew', 'backend/gradlew.bat'
+		include 'backend/gradle/wrapper/**', 'backend/licenses/**', 'backend/src/main/**'
+		include 'frontend/index.html', 'frontend/.nojekyll', 'frontend/package.json', 'frontend/package-lock.json'
+		include 'frontend/tsconfig*.json', 'frontend/vite.config.ts', 'frontend/licenses/**', 'frontend/src/**'
+
+		// The TypeScript build checks the frontend tests and scripts, including shared backend fixtures.
+		include 'frontend/scripts/**', 'frontend/tests/**', 'frontend/.oxfmtrc.json', 'frontend/.oxlintrc.json'
+		include 'backend/src/test/resources/trace-contract/**', 'backend/src/test/resources/http-contract/**'
+		include 'backend/src/test/resources/jack-programs/**', 'backend/src/test/resources/nand2tetris-project11/**'
+		include 'backend/src/test/resources/pascal/stups/**', 'backend/src/test/resources/vm-text/**'
+		include 'backend/src/test/resources/jack-to-vm/*.expected.vm'
+		exclude '**/node_modules/**', '**/*.class', '**/AGENTS.md', '**/.env*', '**/*.local', '**/*.log'
 	}
 }
 
 tasks.named('processResources') {
 	into('static/api/licenses/nand2tetris') {
-		from(backendSources)
+		from(appSources)
 		from('licenses')
 		from('../LICENSE') { rename { 'PROJECT-LICENSE.txt' } }
 		from('src/main/emulator/nand2tetris/LICENSE.txt', 'src/main/emulator/NOTICE.txt')
@@ -383,7 +395,7 @@ tasks.named('assemble') {
 }
 
 // Distribution staging and browser tests
-def backendLicenseFiles = tasks.named('processResources').map {
+def appLicenseFiles = tasks.named('processResources').map {
 	it.destinationDir.toPath().resolve('static/api/licenses').toFile()
 }
 
@@ -394,7 +406,7 @@ tasks.register('stageRuntimeDistribution', Sync) {
 	from restJar
 	from '../LICENSE'
 	from '../THIRD_PARTY_NOTICES.md'
-	from(backendLicenseFiles) {
+	from(appLicenseFiles) {
 		into 'licenses'
 	}
 }
@@ -420,12 +432,12 @@ def buildBrowser = tasks.register('buildBrowser', Exec) {
 
 tasks.register('distBrowser', Sync) {
 	group = 'distribution'
-	description = 'Stages the static browser site and backend license files in docs for GitHub Pages.'
+	description = 'Stages the browser app, licenses and source archive in docs for GitHub Pages.'
 	dependsOn buildBrowser
 	into layout.projectDirectory.dir('../docs')
 	from frontendDirectory.dir('dist-browser')
 	from frontendDirectory.file('.nojekyll')
-	from(backendLicenseFiles) {
+	from(appLicenseFiles) {
 		into 'licenses'
 	}
 }

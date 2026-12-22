@@ -21,7 +21,8 @@
   --ui-close-icon: #000000;
   --ui-close-size: 44px;
   --ui-close-hover: #d1d5db;
-  --ui-accent: #006ab3;
+  --ui-brand-blue: #006ab3;
+  --ui-accent: var(--ui-brand-blue);
   --ui-accent-hover: #005a98;
   --ui-accent-active: var(--ui-accent-hover);
   --ui-accent-soft: #ebf3f9;

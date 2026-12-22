@@ -10,10 +10,11 @@ License, version 2 or later. The full GPL version 2 text is in LICENSE.txt
 in the distribution and in nand2tetris/LICENSE.txt in the source tree.
 
 The backend uses the simulator classes to validate VM mappings. The combined
-backend and simulator are distributed under GNU GPL version 3 (GPL-3.0.txt).
-Original Compiler Explorer code is also available under the project's MIT
+CodeAtoms app, including the frontend, backend and simulator, is distributed
+under GNU GPL version 3 only (GPL-3.0.txt).
+Original CodeAtoms code is also available under the project's MIT
 license (PROJECT-LICENSE.txt). Spring and Jackson retain their Apache License
 2.0 (Apache-2.0.txt) and their notices in the individual library JARs.
 
-The REST service serves the license files and sources.zip under
-/api/licenses/nand2tetris/. The archive includes build instructions in README.md.
+The browser app provides the license files and sources.zip in licenses/nand2tetris/.
+The REST service serves them under /api/licenses/nand2tetris/.
