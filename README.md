@@ -13,7 +13,7 @@
 ![WCAG AAA Target][wcag-shield]
 
   <p>
-    <a href="https://yazzindev.github.io/compiler-explorer/"><strong>Try it out</strong></a>
+    <a href="https://yazzindev.github.io/CodeAtoms/"><strong>Try it out</strong></a>
     &middot;
     <a href="#getting-started">Setup</a>
     &middot;
@@ -58,8 +58,8 @@ Optimization controls and custom mappings are currently available for Jack.
 ### Installation
 
 ```sh
-git clone https://github.com/YazzinDev/compiler-explorer.git
-cd compiler-explorer
+git clone https://github.com/YazzinDev/CodeAtoms.git
+cd CodeAtoms
 make setup
 ```
 
@@ -112,8 +112,8 @@ See the [third-party notices](THIRD_PARTY_NOTICES.md) for details.
 
 <p align="right"><a href="#readme-top">Back to top</a></p>
 
-[app]: https://yazzindev.github.io/compiler-explorer/
-[sources]: https://yazzindev.github.io/compiler-explorer/licenses/nand2tetris/sources.zip
+[app]: https://yazzindev.github.io/CodeAtoms/
+[sources]: https://yazzindev.github.io/CodeAtoms/licenses/nand2tetris/sources.zip
 [screenshot]: .github/images/add-one.png
 [examples]: frontend/src/infrastructure/examples/sources/
 [trace]: backend/src/main/java/dev/yazzin/backend/shared/domain/model/trace/CompilationTrace.java
