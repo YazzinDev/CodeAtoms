@@ -1,6 +1,6 @@
-import { countColumn, EditorSelection, type Line } from "@codemirror/state";
-import { Direction, RectangleMarker } from "@codemirror/view";
-import type { EditorView } from "@codemirror/view";
+import { Annotation, countColumn, EditorSelection, type Line } from "@codemirror/state";
+import { RectangleMarker, ViewPlugin } from "@codemirror/view";
+import type { EditorView, ViewUpdate } from "@codemirror/view";
 import type { CompleteLineHighlightBox, FragmentHighlightBox } from "./fragmentHighlightBoxes";
 
 const HORIZONTAL_PADDING_PX = 3;
@@ -26,6 +26,27 @@ interface MeasuredBlock {
 
 // Block width depends on document text and the font, so scrolling can reuse it.
 const measuredBlocks = new WeakMap<CompleteLineHighlightBox, MeasuredBlock>();
+
+const fontsLoaded = Annotation.define<boolean>();
+
+/** A keyword font can change text positions without changing the editor's size. */
+export const highlightFontObserver = ViewPlugin.define((view) => {
+  const fonts = view.dom.ownerDocument.fonts;
+  const onFontsLoaded = (): void => view.dispatch({ annotations: fontsLoaded.of(true) });
+  fonts?.addEventListener("loadingdone", onFontsLoaded);
+  return {
+    destroy(): void {
+      fonts?.removeEventListener("loadingdone", onFontsLoaded);
+    },
+  };
+});
+
+export function highlightLayoutChanged(update: ViewUpdate): boolean {
+  return (
+    update.viewportChanged ||
+    update.transactions.some((transaction) => transaction.annotation(fontsLoaded))
+  );
+}
 
 /** Measures and draws the boxes that intersect the CodeMirror viewport. */
 export function drawFragmentHighlightBoxes(
@@ -67,26 +88,22 @@ function drawTextSpan(
   }
 
   // Mixed-direction spans rely on CodeMirror's individual visual pieces for exact bounds.
-  const bidiSpans = view.bidiSpans(line);
-  if (bidiSpans.length !== 1) {
+  if (view.bidiSpans(line).length !== 1) {
     return textMarkers;
   }
 
-  const before = paddingAtTextEdge(view, line, from, -1);
-  const after = paddingAtTextEdge(view, line, to, 1);
-  const isLeftToRight = bidiSpans[0].dir === Direction.LTR;
-  const leftPadding = isLeftToRight ? before : after;
-  const rightPadding = isLeftToRight ? after : before;
+  // Keep the text centered even when only one side borders whitespace.
+  const padding = Math.min(
+    paddingAtTextEdge(view, line, from, -1),
+    paddingAtTextEdge(view, line, to, 1),
+  );
+  if (padding === 0) {
+    return textMarkers;
+  }
 
   return textMarkers.map(
     ({ left, top, width, height }) =>
-      new RectangleMarker(
-        className,
-        left - leftPadding,
-        top,
-        (width ?? 0) + leftPadding + rightPadding,
-        height,
-      ),
+      new RectangleMarker(className, left - padding, top, (width ?? 0) + 2 * padding, height),
   );
 }
 

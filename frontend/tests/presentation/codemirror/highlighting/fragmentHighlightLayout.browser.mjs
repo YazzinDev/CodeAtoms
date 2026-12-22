@@ -42,8 +42,16 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     }
   });
 
-  async function mount(text, selectedText, syntax, { hoveredFragmentId, changeSide } = {}) {
+  async function mount(
+    text,
+    selectedText,
+    syntax,
+    { hoveredFragmentId, changeSide, fontSize } = {},
+  ) {
     await page.goto(`http://127.0.0.1:${server.httpServer.address().port}${fixturePage}`);
+    if (fontSize) {
+      await page.addStyleTag({ content: `#fixture { --code-font-size: ${fontSize}; }` });
+    }
     const fragmentTextMappings = selectedText.map((fragment, index) => {
       const startOffset = text.indexOf(fragment);
       assert.notEqual(startOffset, -1);
@@ -153,7 +161,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     const boxes = await confirmKeyboardSelection("split");
     assert.equal(boxes.length, 2);
     const { textBounds } = await measure(text, ["foo", "return y;"]);
-    closeTo(boxes[0].x, textBounds[0].left - 3);
+    closeTo(boxes[0].x, textBounds[0].left);
     closeTo(boxes[0].x + boxes[0].width, textBounds[0].right);
     closeTo(boxes[1].x, textBounds[1].left - 3);
   });
@@ -258,7 +266,52 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
     closeTo(boxes[0].y + boxes[0].height, textBounds[2].bottom - 0.5);
   });
 
+  it("realigns selections and changes when the keyword font loads after the first draw", async () => {
+    const text = "    let x = 2+3;\n\n    return 5;";
+    const spans = ["2+3", "5"];
+    let delayedKeywordFont = false;
+    await page.route(
+      "**/jetbrains-mono-latin-600-normal.woff2*",
+      async (route) => {
+        await page.locator(markerSelector).first().waitFor();
+        delayedKeywordFont = true;
+        await route.continue();
+      },
+      { times: 1 },
+    );
+    await mount(text, spans, "jack", { changeSide: "before", fontSize: "15px" });
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    );
+
+    const { boxes, textBounds } = await measure(text, spans);
+    const changes = await measureBoxes(page.locator(".optimization-change--before"));
+    assert.ok(delayedKeywordFont, "the first draw used the fallback font");
+    for (const [index, bounds] of textBounds.entries()) {
+      closeTo(boxes[index].left, bounds.left);
+      closeTo(changes[index].x, bounds.left);
+    }
+  });
+
   for (const changeSide of ["before", "after"]) {
+    it(`centers ${changeSide} changes and selections next to punctuation`, async () => {
+      const text = "    let x = 2+3;\n\n    let y = 4+5 + x;\n\n    return 6;";
+      const spans = ["2+3", "4", "5", "6"];
+      await mount(text, spans, "jack", { changeSide });
+
+      const { boxes, textBounds } = await measure(text, spans);
+      const changes = page.locator(
+        `.optimization-change-layer > .optimization-change--${changeSide}`,
+      );
+      const selection = await measureBoxes(page.locator(markerSelector));
+      assert.deepEqual(await measureBoxes(changes), selection);
+      assert.equal(boxes.length, spans.length);
+      for (const [index, box] of boxes.entries()) {
+        closeTo(box.left, textBounds[index].left);
+        closeTo(box.right, textBounds[index].right);
+      }
+    });
+
     it(`matches the selection for ${changeSide} changes across comments and partial lines`, async () => {
       const block = [
         "    if (true) {",
@@ -494,7 +547,7 @@ describe("fragment highlight layout in Chromium", { timeout: 30_000 }, () => {
 
     const { boxes, textBounds } = await measure(text, ["foo", "return y;"]);
     assert.equal(boxes.length, 2);
-    closeTo(boxes[0].left, textBounds[0].left - 3);
+    closeTo(boxes[0].left, textBounds[0].left);
     closeTo(boxes[0].right, textBounds[0].right);
     closeTo(boxes[1].left, textBounds[1].left - 3);
   });

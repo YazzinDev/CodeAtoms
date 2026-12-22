@@ -3,7 +3,11 @@ import { Decoration, EditorView, layer, type DecorationSet } from "@codemirror/v
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 import type { OptimizationChangeHighlight } from "../../model/OptimizationChangeHighlight";
 import type { FragmentHighlightBox } from "./fragmentHighlightBoxes";
-import { drawFragmentHighlightBoxes } from "./fragmentHighlightMarkers";
+import {
+  drawFragmentHighlightBoxes,
+  highlightFontObserver,
+  highlightLayoutChanged,
+} from "./fragmentHighlightMarkers";
 import {
   indexFragmentTextRanges,
   resolveFragmentHighlightBoxes,
@@ -42,12 +46,13 @@ export function optimizationChangeHighlightExtension(
 
   // Higher-precedence background layers blend over the selection and hover colors.
   return Prec.highest([
+    highlightFontObserver,
     changeBoxes,
     EditorView.decorations.from(changeBoxes, markChangedText),
     layer({
       above: false,
       class: "optimization-change-layer",
-      update: (update) => update.viewportChanged || update.docChanged,
+      update: (update) => highlightLayoutChanged(update) || update.docChanged,
       markers: (view) => drawFragmentHighlightBoxes(view, className, view.state.field(changeBoxes)),
     }),
   ]);

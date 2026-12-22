@@ -19,7 +19,11 @@ import {
   resolveFragmentHighlightBoxes,
   type FragmentRanges,
 } from "./fragmentHighlightResolver";
-import { drawFragmentHighlightBoxes } from "./fragmentHighlightMarkers";
+import {
+  drawFragmentHighlightBoxes,
+  highlightFontObserver,
+  highlightLayoutChanged,
+} from "./fragmentHighlightMarkers";
 import { LineNumberMarker } from "./LineNumberMarker";
 
 // --- Types ---
@@ -120,6 +124,7 @@ export function fragmentHighlightExtension(content: TextContent): StateField<Hig
     // Layers persist for the editor's lifetime and redraw via their own update/markers callbacks.
     provide: (highlightState: StateField<HighlightState>): Extension[] => {
       return [
+        highlightFontObserver,
         // Draws selection and preview highlights behind the text.
         ...LAYER_CONFIG.map(({ boxKey, className }) =>
           createHighlightLayer(highlightState, boxKey, className),
@@ -165,18 +170,10 @@ function buildHighlightState(
     : [];
 
   return {
-    selectedDirectBoxes: boxesForFragments(
-      highlights.selectedDirectFragmentIds,
-    ),
-    selectedContextualBoxes: boxesForFragments(
-      highlights.selectedContextualFragmentIds,
-    ),
-    previewDirectBoxes: boxesForFragments(
-      highlights.previewDirectFragmentIds,
-    ),
-    previewContextualBoxes: boxesForFragments(
-      highlights.previewContextualFragmentIds,
-    ),
+    selectedDirectBoxes: boxesForFragments(highlights.selectedDirectFragmentIds),
+    selectedContextualBoxes: boxesForFragments(highlights.selectedContextualFragmentIds),
+    previewDirectBoxes: boxesForFragments(highlights.previewDirectFragmentIds),
+    previewContextualBoxes: boxesForFragments(highlights.previewContextualFragmentIds),
     navigationBoxes: boxesForFragments(
       highlights.keyboardPreviewFragmentId === null ? [] : [highlights.keyboardPreviewFragmentId],
     ),
@@ -310,7 +307,7 @@ function createNavigationLayer(highlightState: StateField<HighlightState>): Exte
     update: (update: ViewUpdate): boolean => {
       const previous = update.startState.field(highlightState);
       const current = update.state.field(highlightState);
-      return update.viewportChanged || previous.navigationBoxes !== current.navigationBoxes;
+      return highlightLayoutChanged(update) || previous.navigationBoxes !== current.navigationBoxes;
     },
     markers(view) {
       const current = view.state.field(highlightState);
@@ -332,9 +329,8 @@ function createHighlightLayer(
   return layer({
     above: false,
     class: `${className}-layer`,
-    // Measure again when the viewport changes so clipped blocks follow the visible lines.
     update: (update: ViewUpdate): boolean =>
-      update.viewportChanged ||
+      highlightLayoutChanged(update) ||
       update.startState.field(highlightState)[boxKey] !==
         update.state.field(highlightState)[boxKey],
     markers: (view) =>
