@@ -1,0 +1,55 @@
+import groovy.json.JsonOutput
+import groovy.xml.XmlSlurper
+
+// Each suite owns its evidence. A failed test still produces a report and keeps its exit status.
+def evidence = file('../build/report-inputs')
+def publisher = file('../scripts/reports/backend.mjs')
+tasks.withType(Test).each { suite ->
+	def directory = new File(evidence, "tests/backend/${suite.name}")
+	suite.reports.html.outputLocation = new File(directory, 'html')
+	suite.reports.junitXml.outputLocation = new File(directory, 'xml')
+	def publish = tasks.register("report${suite.name.capitalize()}", Exec) {
+		commandLine 'node', publisher, suite.name
+		doFirst {
+			def totals = [total: 0, failed: 0, skipped: 0]
+			fileTree(new File(directory, 'xml')).matching { include 'TEST-*.xml' }.each { xml ->
+				def result = new XmlSlurper().parse(xml)
+				totals.total += result.@tests.toInteger()
+				totals.failed += result.@failures.toInteger() + result.@errors.toInteger()
+				totals.skipped += result.@skipped.toInteger()
+			}
+			totals.filtered = !suite.filter.includePatterns.empty || !suite.filter.commandLineIncludePatterns.empty
+			totals.failedTask = suite.state.failure != null
+			totals.cached = suite.state.upToDate
+			standardInput = new ByteArrayInputStream(JsonOutput.toJson(totals).bytes)
+		}
+	}
+	suite.finalizedBy publish
+}
+
+// The root counters already include all packages. JaCoCo names a DTD that it does not ship.
+def coverage = tasks.named('testCoverage')
+def publishCoverage = tasks.register('reportBackendCoverage', Exec) {
+	commandLine 'node', publisher, 'coverage'
+	doFirst {
+		def report = coverage.get()
+		def xml = report.reports.xml.outputLocation.get().asFile
+		def metrics = [:]
+		if (!report.state.failure && xml.isFile()) {
+			def parser = new XmlSlurper(false, false, true)
+			parser.setFeature('http://apache.org/xml/features/nonvalidating/load-external-dtd', false)
+			parser.parse(xml).counter.each { counter ->
+				int covered = counter.@covered.toInteger()
+				metrics[counter.@type.text()] = [covered: covered, total: covered + counter.@missed.toInteger()]
+			}
+		}
+		standardInput = new ByteArrayInputStream(JsonOutput.toJson(metrics).bytes)
+	}
+}
+coverage.configure { finalizedBy publishCoverage }
+
+tasks.register('coverageSummary', Exec) {
+	group = 'verification'
+	description = 'Reports combined JaCoCo and Vitest coverage.'
+	commandLine 'node', publisher, 'combined'
+}

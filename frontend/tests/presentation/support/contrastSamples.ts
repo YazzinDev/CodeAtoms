@@ -2,6 +2,7 @@ import type { Locator, Page } from "playwright-core";
 import { PNG } from "pngjs";
 import type { TestContext } from "vitest";
 import assert from "node:assert/strict";
+import { taskOutput } from "../../../../scripts/reports/report.mjs";
 import { contrast, type Color } from "./colorContrast";
 
 function channels(red: number, green: number, blue: number): Color {
@@ -53,7 +54,7 @@ export type Outline = { name: string } & Awaited<ReturnType<typeof outlineContra
 export async function recordGrayscale(task: TestContext["task"], page: Page, name: string) {
   const image = name + ".png";
   await page.screenshot({
-    path: "build/accessibility/" + image,
+    path: taskOutput("accessibility/screenshots/" + image),
     style: "html {filter:grayscale(1)}",
     animations: "disabled",
   });
@@ -105,7 +106,7 @@ async function captureTextLayers(page: Page, selectors: string[], captures: Text
   const capture = async (file: string, style?: string) =>
     PNG.sync.read(
       await page.screenshot({
-        path: "build/accessibility/" + file,
+        path: taskOutput("accessibility/screenshots/" + file),
         scale: "css",
         animations: "disabled",
         style,

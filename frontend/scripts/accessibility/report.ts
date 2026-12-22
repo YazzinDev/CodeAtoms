@@ -133,9 +133,9 @@ export function formatReport(report: Report) {
       ? "All axe scans recorded, test run unsuccessful"
       : "Incomplete run";
   const lines = [
-    "# Compiler Explorer accessibility",
+    "# Accessibility checks by view",
     "",
-    `**${status}.** ${passed} of ${tests.length} tests passed. The run covered ${scans.length} combinations of view, width and contrast mode. The checks cover selected tasks from section 6.4.3. They cannot establish WCAG conformance.`,
+    `**${status}.** ${passed} of ${tests.length} tests passed. The run covered ${scans.length} combinations of view, width and contrast mode.`,
     "",
     "## WCAG 2.2 checks",
     "",
@@ -160,26 +160,24 @@ export function formatReport(report: Report) {
         `| ${route.width} × ${route.height} | ${route.scenario} | ${route.names.join(" → ")} |`,
     ),
     "",
-    "## Visual and screen reader checks",
+    "## Outlines and accessibility tree",
     "",
     "Standard outline contrast against the enclosing surface, minimum 3 to 1. " +
       report.outlines.map((item) => item.name + " " + item.ratio.toFixed(2)).join(", ") +
       ".",
     "",
     "Inspect the grayscale captures for solid versus dashed outlines and hatched versus plain changes. " +
-      report.images.map((image) => `[${image}](accessibility/${image})`).join(" · "),
+      report.images.map((image) => `[${image}](screenshots/${image})`).join(" · "),
     "",
     report.announcement
       ? `The browser accessibility tree exposed \`${report.announcement}\` in the optimized AST. The test does not capture screen reader speech.`
       : "No accessibility tree sample was recorded.",
     "",
-    "## Reproduction",
-    "",
-    "Run `make frontend-accessibility` at the repository root after `make setup`. Use Edge on Windows or Playwright Chromium on Linux.",
+    "## Test environment",
     "",
     `${env.date} · Git ${env.revision} · ${env.os} · Node ${env.node} · ${env.browser} · Playwright ${env.playwright} · Vitest ${env.vitest} · axe-core ${env.axe}`,
     "",
-    "[Test names, outcomes, rule IDs, selectors, color samples and environment](accessibility/results.json)",
+    "[Test names, outcomes, rule IDs, selectors, color samples and environment](results.json)",
     "",
     ...report.suites.map(
       (suite) =>

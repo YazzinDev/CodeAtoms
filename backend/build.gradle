@@ -158,7 +158,7 @@ def appSources = tasks.register('appSources', Zip) {
 	archiveFileName = 'sources.zip'
 	destinationDirectory = layout.buildDirectory.dir('app-sources')
 	from('..') {
-		include 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'Makefile', 'scripts/*.java'
+		include 'LICENSE', 'THIRD_PARTY_NOTICES.md', 'README.md', 'Makefile', 'scripts/*.java', 'scripts/reports/*.mjs', 'backend/reports.gradle'
 		include '.github/images/code-atoms.svg', '.github/images/add-one.png'
 		include 'backend/build.gradle', 'backend/settings.gradle', 'backend/gradlew', 'backend/gradlew.bat'
 		include 'backend/gradle/wrapper/**', 'backend/licenses/**', 'backend/src/main/**'
@@ -209,22 +209,12 @@ tasks.register('traceEvaluationTest', Test) {
 	description = 'Validates Jack compilation traces and reports fragment and relation counts.'
 	useJUnitPlatform { includeTags 'trace-evaluation' }
 	maxHeapSize = '2g'
-	def report = layout.buildDirectory.file('reports/trace-evaluation.md').get().asFile
+	def report = file('../build/report-inputs/traces/results.json')
 	systemProperty 'trace.report', report.absolutePath
 	outputs.file(report)
 	outputs.upToDateWhen { false }
 	testLogging.showStandardStreams = true
-	doFirst {
-		// Record the revision of the backend even when the evaluation runs outside a clean checkout.
-		try {
-			def revision = providers.exec { commandLine 'git', 'rev-parse', 'HEAD' }.standardOutput.asText.get().trim()
-			def status = providers.exec { commandLine 'git', 'status', '--porcelain', '--', '.' }.standardOutput.asText.get()
-			systemProperty 'trace.revision', revision + (status.isBlank() ? '' : ' (local backend changes)')
-		} catch (Exception ignored) {
-			logger.warn('Git revision unavailable for the trace evaluation.')
-		}
-	}
-	doLast { logger.lifecycle("Trace evaluation report: ${report}") }
+	doFirst { report.delete() }
 }
 
 def separateTestTasks = ['vmRuntimeTest', 'hackRuntimeTest', 'jackCompilerComparisonTest', 'traceEvaluationTest']
@@ -264,9 +254,9 @@ tasks.register('testCoverage', JacocoReport) {
 	})
 	reports {
 		html.required = true
-		html.outputLocation = layout.buildDirectory.dir('reports/jacoco/html')
+		html.outputLocation = file('../build/report-inputs/coverage/backend/html')
 		xml.required = true
-		xml.outputLocation = layout.buildDirectory.file('reports/jacoco/coverage.xml')
+		xml.outputLocation = file('../build/report-inputs/coverage/backend/coverage.xml')
 	}
 	doFirst {
 		if (!file('src/test/resources/local-mappings/vm-hack-mappings.json').isFile()) {
@@ -278,28 +268,7 @@ tasks.register('testCoverage', JacocoReport) {
 	}
 }
 
-// The summary reads both reports after Make finishes the two coverage targets.
-sourceSets {
-	coverageSummary {
-		java {
-			srcDir '../scripts'
-			include 'CoverageSummary.java'
-		}
-	}
-}
-
-dependencies {
-	coverageSummaryImplementation 'tools.jackson.core:jackson-databind'
-}
-
-tasks.register('coverageSummary', JavaExec) {
-	group = 'verification'
-	description = 'Prints combined JaCoCo and Vitest coverage.'
-	classpath = sourceSets.coverageSummary.runtimeClasspath
-	mainClass = 'CoverageSummary'
-	args layout.buildDirectory.file('reports/jacoco/coverage.xml').get().asFile,
-		file('../frontend/build/reports/coverage/coverage-summary.json')
-}
+apply from: 'reports.gradle'
 
 tasks.register('exportTraceContractFixture', JavaExec) {
 	group = 'verification'

@@ -34,8 +34,10 @@ describe("Tree projection and highlighting", () => {
     });
   });
   it("10,000-deep root highlight", async ({ bench }) => {
+    // Resolve the module export outside the timed callback.
+    const resolveHighlight = collectTreeHighlightRowRanges;
     await bench("resolve highlight", () => {
-      collectTreeHighlightRowRanges(deepRanges, selectedRoot);
+      resolveHighlight(deepRanges, selectedRoot);
     }).run();
   });
 });

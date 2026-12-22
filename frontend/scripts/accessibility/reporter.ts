@@ -1,26 +1,13 @@
-import { execFileSync } from "node:child_process";
-import { mkdir, rm, writeFile } from "node:fs/promises";
+import { taskOutput as evidencePath, revision } from "../../../scripts/reports/report.mjs";
+import { mkdir, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { release } from "node:os";
 import axe from "axe-core";
 import type { Reporter, TestModule, TestRunEndReason } from "vitest/node";
 import { coversScanPlan, formatReport, type Evidence } from "./report";
 
-const reportPath = "build/accessibility.md";
+const reportPath = evidencePath("accessibility/details.md");
 const requirePackage = createRequire(import.meta.url);
-
-function revision() {
-  try {
-    const git = (...args: string[]) =>
-      execFileSync("git", args, { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
-    return (
-      git("rev-parse", "--short", "HEAD") +
-      (git("status", "--porcelain", "--", ".", "../Makefile") ? " (local changes)" : "")
-    );
-  } catch {
-    return "unavailable";
-  }
-}
 
 function testEnvironment(browser: string | undefined) {
   return {
@@ -82,8 +69,7 @@ function coversEvaluation({
 /** Collect the same measurements and assertions that determine the Vitest exit status. */
 export default class AccessibilityReporter implements Reporter {
   async onTestRunStart() {
-    await mkdir("build/accessibility", { recursive: true });
-    await rm(reportPath, { force: true });
+    await mkdir(evidencePath("accessibility/screenshots"), { recursive: true });
   }
 
   async onTestRunEnd(
@@ -109,9 +95,11 @@ export default class AccessibilityReporter implements Reporter {
       suites,
       rules: axe.getRules().map(({ ruleId, tags }) => ({ ruleId, tags })),
     };
-    await writeFile("build/accessibility/results.json", JSON.stringify(results, null, 2) + "\n");
+    await writeFile(
+      evidencePath("accessibility/results.json"),
+      JSON.stringify(results, null, 2) + "\n",
+    );
     await writeFile(reportPath, formatReport(report));
-    console.log("frontend/" + reportPath);
     // A passing test run alone does not guarantee that the evidence was collected.
     if (reason === "passed" && !complete) {
       throw Error("Accessibility report is missing required measurements");

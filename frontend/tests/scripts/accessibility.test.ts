@@ -132,8 +132,8 @@ it("links each contrast case to the captured layers and evaluates the unrounded 
     "| Selection · 768 | 1.4.6 (AAA) | 1 | <code>x &#124; y</code> | 6.999 |",
   );
   expect(markdown).toContain("### Selection · 768 px · Higher contrast");
-  expect(markdown).toContain("[Original](accessibility/text.png)");
-  expect(markdown).toContain("[Background without sampled text](accessibility/surface.png)");
+  expect(markdown).toContain("[Original](screenshots/text.png)");
+  expect(markdown).toContain("[Background without sampled text](screenshots/surface.png)");
   expect(markdown).toContain(
     "| 1 | <code>x &#124; y</code> | 23, 45 | Background gradient | Yes | 6.999 | AA only |",
   );

@@ -1,5 +1,7 @@
 .DEFAULT_GOAL := start
 .PHONY: setup start stop backend-test frontend-test format frontend-format backend-format
+.PHONY: reports frontend-browser-test frontend-tree-benchmark
+.NOTPARALLEL: test-coverage
 .PHONY: test-coverage backend-test-coverage frontend-test-coverage
 .PHONY: start-rest stop-rest start-browser stop-browser
 .PHONY: dist-browser frontend-benchmark frontend-accessibility backend-trace-evaluation
@@ -38,7 +40,7 @@ stop-rest:
 	$(JAVA) scripts/DevLauncher.java stop
 
 backend-test:
-	cd backend && $(GRADLE_WRAPPER) --no-daemon test vmRuntimeTest hackRuntimeTest --console=plain
+	cd backend && $(GRADLE_WRAPPER) --no-daemon --continue test vmRuntimeTest hackRuntimeTest --console=plain
 
 backend-trace-evaluation:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon traceEvaluationTest --console=plain
@@ -46,16 +48,29 @@ backend-trace-evaluation:
 frontend-test:
 	cd frontend && npm test
 
+# Only combine counters collected by the same invocation.
+ifeq ($(filter test-coverage,$(MAKECMDGOALS)),test-coverage)
+test-coverage: export REPORT_BATCH := $(shell node -p "Date.now()")
+endif
 test-coverage: backend-test-coverage frontend-test-coverage
-	@cd backend && $(GRADLE_WRAPPER) --quiet coverageSummary --console=plain
+	@node scripts/reports/backend.mjs combined
 
 backend-test-coverage:
-	cd backend && $(GRADLE_WRAPPER) --no-daemon testCoverage --console=plain
+	cd backend && $(GRADLE_WRAPPER) --no-daemon --continue testCoverage --console=plain
 
 frontend-test-coverage:
 	cd frontend && npm run test:coverage
 
-# Generate frontend/build/accessibility.md from the browser and interaction tests.
+# Coverage includes all backend suites, trace evaluation and the frontend tests.
+reports:
+	"$(MAKE)" -k -j1 test-coverage frontend-browser-test frontend-accessibility frontend-tree-benchmark frontend-benchmark
+
+frontend-browser-test:
+	cd backend && $(GRADLE_WRAPPER) --no-daemon testBrowser --console=plain
+
+frontend-tree-benchmark:
+	cd frontend && npm run benchmark
+
 frontend-accessibility:
 	cd frontend && npm run accessibility
 

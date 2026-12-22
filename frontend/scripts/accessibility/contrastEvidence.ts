@@ -244,7 +244,7 @@ function scanDetails(scan: Scan) {
   const lines = [`### ${scan.view} · ${scan.width} px · ${mode}`, ""];
   if (scan.captures) {
     lines.push(
-      `[Original](accessibility/${scan.captures.visible}) · [Background without sampled text](accessibility/${scan.captures.background})`,
+      `[Original](screenshots/${scan.captures.visible}) · [Background without sampled text](screenshots/${scan.captures.background})`,
       "",
     );
   }
@@ -273,7 +273,7 @@ export function contrastAppendix(scans: Scan[]) {
   return [
     "## Individual text checks",
     "",
-    "Each case matches the same numbered entry in the scan’s `samples` array in [results.json](accessibility/results.json), counting from 1. Coordinates locate the first text rectangle from the top left of each screenshot in CSS pixels. The raw entries include selectors, rectangles, foreground colors, sampled backgrounds and unrounded ratios.",
+    "Each case matches the same numbered entry in the scan’s `samples` array in [results.json](results.json), counting from 1. Coordinates locate the first text rectangle from the top left of each screenshot in CSS pixels. The raw entries include selectors, rectangles, foreground colors, sampled backgrounds and unrounded ratios.",
     "",
     ...measured.flatMap(scanDetails),
     "",
