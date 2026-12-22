@@ -73,8 +73,8 @@ describe("Compiler explorer page", () => {
     const view = renderStatic(createElement(CompilerExplorerPage, { trace }));
 
     // Assert
-    expect(view.getByText("Direct Transformation")).toBeDefined();
-    expect(view.getByText("Contextual Relation")).toBeDefined();
+    expect(view.getByText("Direct match")).toBeDefined();
+    expect(view.getByText("Contextual match")).toBeDefined();
   });
 
   it("provides a labeled example control", () => {

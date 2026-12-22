@@ -2,8 +2,8 @@ import { ADDED, REMOVED } from "../../model/OptimizationChangeHighlight";
 import "./HighlightLegend.css";
 
 const HIGHLIGHT_LABELS = [
-  { appearance: "direct", label: "Direct Transformation" },
-  { appearance: "contextual", label: "Contextual Relation" },
+  { appearance: "direct", label: "Direct match" },
+  { appearance: "contextual", label: "Contextual match" },
 ] as const;
 
 /** Explains selection highlights and the active view's optimization changes. */

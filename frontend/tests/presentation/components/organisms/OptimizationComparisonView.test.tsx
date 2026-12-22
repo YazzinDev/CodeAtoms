@@ -253,8 +253,8 @@ describe("Optimization comparison view", () => {
 
     // Assert
     const legend = within(view.getByRole("contentinfo"));
-    expect(legend.getByText("Direct Transformation")).toBeDefined();
-    expect(legend.getByText("Contextual Relation")).toBeDefined();
+    expect(legend.getByText("Direct match")).toBeDefined();
+    expect(legend.getByText("Contextual match")).toBeDefined();
     expect(legend.getByText("Removed")).toBeDefined();
     expect(legend.getByText("Added")).toBeDefined();
   });
