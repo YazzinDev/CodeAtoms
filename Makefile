@@ -18,24 +18,24 @@ setup:
 	cd frontend && npm ci
 	cd backend && $(GRADLE_WRAPPER) --no-daemon restJar --console=plain
 
-start:
-	$(JAVA) scripts/DevLauncher.java start
-
-start-rest: start
+start: start-browser
 
 start-browser:
 	$(JAVA) scripts/DevLauncher.java start-browser
 
+start-rest:
+	$(JAVA) scripts/DevLauncher.java start
+
 dist-browser:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon distBrowser --console=plain
 
-stop:
-	$(JAVA) scripts/DevLauncher.java stop
-
-stop-rest: stop
+stop: stop-browser
 
 stop-browser:
 	$(JAVA) scripts/DevLauncher.java stop-browser
+
+stop-rest:
+	$(JAVA) scripts/DevLauncher.java stop
 
 backend-test:
 	cd backend && $(GRADLE_WRAPPER) --no-daemon test vmRuntimeTest hackRuntimeTest --console=plain

@@ -65,16 +65,17 @@ make setup
 
 ### Running the application
 
-Choose a mode and run its start command from the repository root.
+Run `make start` from the repository root to use the default browser mode.
+Use `make start-rest` to run the compiler on a local Spring REST server.
 
 | Mode | Start | Open | Stop |
 | --- | --- | --- | --- |
-| Local REST server | `make start` | [127.0.0.1:5173](http://127.0.0.1:5173/) | `make stop` |
-| In the browser | `make start-browser` | [127.0.0.1:5174](http://127.0.0.1:5174/) | `make stop-browser` |
+| Browser (default) | `make start` | [127.0.0.1:5174](http://127.0.0.1:5174/) | `make stop` |
+| Spring REST server | `make start-rest` | [127.0.0.1:5173](http://127.0.0.1:5173/) | `make stop-rest` |
 
-In REST mode, you can explore the local API in [Swagger UI](http://127.0.0.1:8080/swagger-ui.html).
 Browser mode downloads [CheerpJ](https://cheerpj.com/) at startup to run the
 compiler in a [web worker][worker].
+In REST mode, you can explore the local API in [Swagger UI](http://127.0.0.1:8080/swagger-ui.html).
 
 ## Architecture
 

@@ -213,7 +213,7 @@ public class DevLauncher {
             System.out.println("API documentation: http://127.0.0.1:8080/swagger-ui.html");
         }
         System.out.println("Logs:              " + runtimeDirectory);
-        System.out.println("Stop with:         make " + (browserMode ? "stop-browser" : "stop-rest"));
+        System.out.println("Stop with:         make " + (browserMode ? "stop" : "stop-rest"));
     }
 
     /** A local service with its working directory, startup command and readiness endpoint. */
