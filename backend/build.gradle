@@ -297,6 +297,21 @@ dependencies {
 	browserRuntimeClasspath 'org.springframework:spring-web'
 }
 
+tasks.register('resolveBackendDependencies') {
+	group = 'build setup'
+	description = 'Downloads the dependencies needed to build and run the REST and browser backends.'
+	def backendConfigurations = [
+		configurations.antlr,
+		configurations.compileClasspath,
+		configurations.annotationProcessor,
+		configurations.productionRuntimeClasspath,
+		configurations.browserRuntimeClasspath
+	]
+	doLast {
+		backendConfigurations.each { it.resolve() }
+	}
+}
+
 // REST runs as a Spring Boot application with an embedded HTTP server.
 def restJar = tasks.register('restJar', ShadowJar) {
 	description = 'Packages the executable REST backend.'

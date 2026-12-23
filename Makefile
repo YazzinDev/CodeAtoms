@@ -18,7 +18,7 @@ JAVA := $(if $(JAVA_HOME),"$(JAVA_HOME)/bin/java",java)
 
 setup:
 	cd frontend && npm ci
-	cd backend && $(GRADLE_WRAPPER) --no-daemon restJar --console=plain
+	cd backend && $(GRADLE_WRAPPER) --no-daemon resolveBackendDependencies --console=plain
 
 start: start-browser
 
