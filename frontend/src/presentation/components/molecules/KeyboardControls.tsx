@@ -76,7 +76,7 @@ export function KeyboardControls() {
         Select a fragment.
       </Shortcut>
       <Shortcut keys={<kbd>Esc</kbd>} name="Escape">
-        Focus the representation.
+        Leave fragment navigation.
         <br />
         Press again to clear the selection.
       </Shortcut>

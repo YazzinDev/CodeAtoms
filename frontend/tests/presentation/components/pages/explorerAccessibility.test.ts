@@ -141,7 +141,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       ["Shift + Tab", "Move focus to the previous element."],
       ["Arrow keys", "Navigate fragments or tabs."],
       ["Left click / Space", "Select a fragment."],
-      ["Escape", "Focus the representation.\nPress again to clear the selection."],
+      ["Escape", "Leave fragment navigation.\nPress again to clear the selection."],
       ["Home / End", "Go to the first or last tab."],
       ["Delete", "Close the tab\nor hide the representation."],
       ["Page Up / Page Down", "Scroll up or down."],
