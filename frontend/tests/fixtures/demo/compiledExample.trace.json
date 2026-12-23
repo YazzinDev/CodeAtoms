@@ -25215,7 +25215,7 @@
   "optimizationSteps": [
     {
       "rule": "CONSTANT_FOLDING",
-      "explanation": "Evaluate '2 + 3' at compile time. The result is '5'.",
+      "explanation": "Replace '2 + 3' with '5'.",
       "sourceFile": "Helper.jack",
       "beforeRepresentationIds": ["JACK_1", "AST_1"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_1", "OPTIMIZED_AST_1"],

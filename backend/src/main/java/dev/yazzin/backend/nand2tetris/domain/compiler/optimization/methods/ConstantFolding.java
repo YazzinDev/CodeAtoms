@@ -188,11 +188,10 @@ public final class ConstantFolding {
         private String explain(ExpressionNode original) {
             String operation = ConstantExpressionText.format(original);
             if (wrappedValue.isPresent()) {
-                return "Evaluate '%s' at compile time. The result wraps to '%s' due to 16-bit overflow."
-                        .formatted(operation, wrappedValue.getAsInt());
+                return "Replace '%s' with '%s' due to 16-bit overflow.".formatted(operation, wrappedValue.getAsInt());
             }
             String result = ConstantExpressionText.format(expression);
-            return "Evaluate '%s' at compile time. The result is '%s'.".formatted(operation, result);
+            return "Replace '%s' with '%s'.".formatted(operation, result);
         }
     }
 }

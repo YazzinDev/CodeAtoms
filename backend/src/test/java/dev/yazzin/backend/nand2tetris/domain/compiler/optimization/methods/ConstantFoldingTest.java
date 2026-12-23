@@ -24,11 +24,11 @@ class ConstantFoldingTest {
             delimiter = '|',
             quoteCharacter = '"',
             value = {
-                "2 + 3 | Evaluate '2 + 3' at compile time. The result is '5'.",
-                "~true | Evaluate '~true' at compile time. The result is 'false'.",
-                "(-5) + 2 | Evaluate '(-5) + 2' at compile time. The result is '-3'.",
-                "32767 + 1 | Evaluate '32767 + 1' at compile time. The result wraps to '-32768' due to 16-bit overflow.",
-                "32767 * 2 | Evaluate '32767 * 2' at compile time. The result wraps to '-2' due to 16-bit overflow."
+                "2 + 3 | Replace '2 + 3' with '5'.",
+                "~true | Replace '~true' with 'false'.",
+                "(-5) + 2 | Replace '(-5) + 2' with '-3'.",
+                "32767 + 1 | Replace '32767 + 1' with '-32768' due to 16-bit overflow.",
+                "32767 * 2 | Replace '32767 * 2' with '-2' due to 16-bit overflow."
             })
     @DisplayName("Folding explains the operation, its result and any signed 16-bit overflow")
     void explainsFoldedExpression(String expression, String expectedExplanation) {

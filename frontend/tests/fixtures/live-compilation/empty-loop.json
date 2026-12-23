@@ -1084,7 +1084,7 @@
   "optimizationSteps": [
     {
       "rule": "CONSTANT_FOLDING",
-      "explanation": "Evaluate '1 = 2' at compile time. The result is 'false'.",
+      "explanation": "Replace '1 = 2' with 'false'.",
       "sourceFile": "A.jack",
       "beforeRepresentationIds": ["JACK_0", "AST_0"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],

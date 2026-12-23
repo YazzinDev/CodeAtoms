@@ -19522,7 +19522,7 @@
     "optimizationSteps": [
       {
         "rule": "CONSTANT_FOLDING",
-        "explanation": "Evaluate '1 + 2' at compile time. The result is '3'.",
+        "explanation": "Replace '1 + 2' with '3'.",
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["JACK_0", "AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
@@ -19530,7 +19530,7 @@
       },
       {
         "rule": "CONSTANT_FOLDING",
-        "explanation": "Evaluate '3 + 4' at compile time. The result is '7'.",
+        "explanation": "Replace '3 + 4' with '7'.",
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
@@ -19538,7 +19538,7 @@
       },
       {
         "rule": "CONSTANT_FOLDING",
-        "explanation": "Evaluate '3 + 7' at compile time. The result is '10'.",
+        "explanation": "Replace '3 + 7' with '10'.",
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_1", "OPTIMIZED_AST_0_1"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_2", "OPTIMIZED_AST_0_2"],
@@ -19570,7 +19570,7 @@
       },
       {
         "rule": "CONSTANT_FOLDING",
-        "explanation": "Evaluate '10 + 5' at compile time. The result is '15'.",
+        "explanation": "Replace '10 + 5' with '15'.",
         "sourceFile": "OptimizationDemo.jack",
         "beforeRepresentationIds": ["OPTIMIZED_JACK_0_5", "OPTIMIZED_AST_0_5"],
         "afterRepresentationIds": ["OPTIMIZED_JACK_0_6", "OPTIMIZED_AST_0_6"],

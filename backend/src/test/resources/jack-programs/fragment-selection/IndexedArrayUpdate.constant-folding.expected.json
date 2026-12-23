@@ -10880,7 +10880,7 @@
   "optimizationSteps": [
     {
       "rule": "CONSTANT_FOLDING",
-      "explanation": "Evaluate '2 + 3' at compile time. The result is '5'.",
+      "explanation": "Replace '2 + 3' with '5'.",
       "sourceFile": "IndexedArrayUpdate.jack",
       "beforeRepresentationIds": ["JACK_0", "AST_0"],
       "afterRepresentationIds": ["OPTIMIZED_JACK_0", "OPTIMIZED_AST_0"],
