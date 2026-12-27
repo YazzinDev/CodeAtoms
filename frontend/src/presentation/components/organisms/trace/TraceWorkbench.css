@@ -14,7 +14,7 @@
   flex: 1;
   min-height: 0;
   min-width: 0;
-  margin: 0 12px 12px;
+  margin: 0 var(--ui-workbench-margin) var(--ui-workbench-margin);
   border: 1px solid var(--ui-border);
   border-top: 0;
   border-radius: 0 0 4px 4px;
@@ -35,5 +35,11 @@
 @media (max-height: 340px) {
   .compiler-explorer__workbench {
     padding: 2px;
+  }
+}
+
+@media (max-width: 800px) {
+  .compiler-explorer__workbench {
+    padding-inline: var(--ui-workbench-padding);
   }
 }

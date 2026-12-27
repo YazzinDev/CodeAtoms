@@ -3,7 +3,7 @@
   flex: 1;
   flex-direction: column;
   min-height: 0;
-  margin: 12px;
+  margin: var(--ui-workbench-margin);
   border: 1px solid var(--ui-border);
   background: var(--ui-surface);
   color: var(--ui-text);
@@ -50,7 +50,8 @@
   min-width: 0;
   padding: 1rem;
 }
-.mapping-workbench__editor h3,
+.mapping-workbench__editor > h3,
+.mapping-workbench__editor-header > h3,
 .mapping-workbench__sidebar h3 {
   margin: 0 0 12px;
   font: var(--ui-text-heading);
@@ -132,59 +133,95 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-@media (max-width: 800px) {
-  .mapping-workbench {
-    margin: 4px;
+.mapping-workbench[data-layout="mobile"] {
+  --editor-padding: var(--ui-workbench-padding);
+
+  & .mapping-workbench__header,
+  & .mapping-workbench__navigation,
+  & .mapping-workbench__actions {
+    gap: 8px;
   }
-  .mapping-workbench__header,
-  .mapping-workbench__navigation,
-  .mapping-workbench__actions {
-    gap: 4px;
+  & .mapping-workbench__header {
+    padding: var(--editor-padding);
   }
-  .mapping-workbench__header {
-    padding: 4px;
-  }
-  .mapping-workbench__delete-group {
-    padding-left: 4px;
+  & .mapping-workbench__delete-group {
+    padding-left: 8px;
   }
   /* Keep the button names available to assistive technology in the icon toolbar. */
-  .mapping-workbench__header .ui-button {
-    min-width: var(--ui-control-height);
-    padding: 4px;
+  & .mapping-workbench__header .ui-button {
+    width: var(--ui-navigation-size);
+    height: var(--ui-navigation-size);
+    padding: 0;
     font-size: 0;
     gap: 0;
   }
-  .mapping-workbench__content {
-    display: grid;
-    grid-template-columns: minmax(0, 38%) minmax(0, 1fr);
-    grid-template-rows: minmax(10rem, 55%) minmax(7rem, 1fr);
+  & .mapping-workbench__content {
+    flex-direction: column;
     overflow: auto;
   }
-  .mapping-workbench__list,
-  .mapping-workbench__editor {
-    overflow-wrap: anywhere;
+  & .selection-navigation {
+    container-type: inline-size;
+    margin: 10px var(--editor-padding) 0;
   }
-  .mapping-workbench__editor,
-  .mapping-workbench__validation,
-  .mapping-workbench__help {
-    padding: 6px;
+  & .selection-navigation .ui-dropdown__trigger {
+    font: 600 14px/1.25 var(--code-font-family);
   }
-  .mapping-workbench__editor h3,
-  .mapping-workbench__sidebar h3 {
-    margin-bottom: 4px;
+  & .ui-dropdown__panel {
+    width: 100cqw;
+    inset-inline: 0;
+    margin-inline: auto;
   }
-  .mapping-workbench__code {
+  & .ui-dropdown__row {
+    font-family: var(--code-font-family);
+  }
+  & .mapping-workbench__editor {
+    gap: 8px;
+    min-height: 9rem;
+    padding: 8px var(--editor-padding) 0;
+  }
+  & .mapping-workbench__editor-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .mapping-workbench__editor-header > h3 {
+    margin: 0;
+  }
+  & .mapping-workbench__editor-header > .ui-button {
+    margin-left: auto;
+  }
+  & .mapping-workbench__code {
     min-height: 0;
+    border-radius: var(--ui-radius);
   }
-  .mapping-workbench__sidebar {
-    grid-column: 1 / -1;
-    overflow: auto;
-    border-left: 0;
-    border-top: 1px solid var(--ui-border);
+  /* Show the keyboard exit hint when the editor has keyboard focus. */
+  & .mapping-workbench__editor:not(:has(.cm-content:focus-visible)) > small {
+    display: none;
   }
-  .mapping-workbench__validation,
-  .mapping-workbench__help {
+  & .mapping-workbench__sidebar {
     flex: none;
-    overflow: visible;
+    border: 0;
+  }
+  @media (max-width: 365px) {
+    & .mapping-workbench__header,
+    & .mapping-workbench__actions {
+      gap: 4px;
+    }
+    & .mapping-workbench__delete-group {
+      padding-left: 4px;
+    }
+    & .mapping-workbench__header h2 {
+      font-size: 15px;
+    }
+  }
+  @media (max-height: 480px) {
+    & .mapping-workbench__editor {
+      padding-top: 4px;
+      gap: 4px;
+      min-height: 5rem;
+    }
+    & .selection-navigation {
+      margin-top: 4px;
+    }
   }
 }

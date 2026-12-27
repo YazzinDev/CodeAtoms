@@ -44,7 +44,6 @@ export function Dropdown({
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const [panelPosition, setPanelPosition] = useState({ left: 0, top: 0, maxHeight: 0 });
   const showPanel: boolean = isDropdownOpen && !disabled;
 
   /** Closes the menu and returns keyboard focus to its button. */
@@ -64,19 +63,22 @@ export function Dropdown({
     /** Places the menu below its button and keeps it inside the window. */
     function positionDropdown(): void {
       const triggerBounds = triggerRef.current?.getBoundingClientRect();
-      const panelWidth = panelRef.current?.getBoundingClientRect().width;
+      const panel = panelRef.current;
       // Measure only when both the button and menu are on the page.
-      if (!triggerBounds || panelWidth === undefined) {
+      if (!triggerBounds || !panel) {
         return;
       }
       const viewportMargin = 8;
       const panelTop = triggerBounds.bottom + 6;
-      const maximumLeft = Math.max(viewportMargin, window.innerWidth - panelWidth - viewportMargin);
-      setPanelPosition({
-        left: Math.max(viewportMargin, Math.min(triggerBounds.left, maximumLeft)),
-        top: panelTop,
-        maxHeight: Math.max(0, window.innerHeight - panelTop - viewportMargin),
-      });
+      const maximumLeft = window.innerWidth - panel.getBoundingClientRect().width - viewportMargin;
+      const left = Math.max(viewportMargin, Math.min(triggerBounds.left, maximumLeft));
+      // Size the scrolling area before focus reveals the selected row.
+      panel.style.setProperty("--dropdown-left", `${left}px`);
+      panel.style.setProperty("--dropdown-top", `${panelTop}px`);
+      panel.style.setProperty(
+        "--dropdown-height",
+        `${Math.max(0, window.innerHeight - panelTop - viewportMargin)}px`,
+      );
     }
 
     positionDropdown();
@@ -121,7 +123,9 @@ export function Dropdown({
       return;
     }
     // Inline choices use the normal Tab order. Floating choices also support arrow keys.
-    if (isInline || (keyboardEvent.key !== "ArrowDown" && keyboardEvent.key !== "ArrowUp")) {
+    const key = keyboardEvent.key;
+    const jumpToBoundary = showPanel && (key === "Home" || key === "End");
+    if (isInline || (!jumpToBoundary && key !== "ArrowDown" && key !== "ArrowUp")) {
       return;
     }
     keyboardEvent.preventDefault();
@@ -135,6 +139,11 @@ export function Dropdown({
     );
     // There is nothing to focus when all options are disabled.
     if (focusTargets.length === 0) {
+      return;
+    }
+    // Both endpoints are reachable without stepping through a long menu.
+    if (jumpToBoundary) {
+      focusTargets[key === "Home" ? 0 : focusTargets.length - 1].focus();
       return;
     }
     const focusedChoiceIndex = focusTargets.indexOf(document.activeElement as HTMLElement);
@@ -189,7 +198,6 @@ export function Dropdown({
           className="ui-dropdown__panel"
           role="group"
           aria-label={label}
-          style={isInline ? undefined : panelPosition}
         >
           {showHeading && !isInline && (
             <div className="ui-dropdown__group-label" aria-hidden="true">

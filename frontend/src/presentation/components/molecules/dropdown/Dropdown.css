@@ -29,6 +29,9 @@
 }
 .ui-dropdown__panel {
   position: fixed;
+  left: var(--dropdown-left);
+  top: var(--dropdown-top);
+  max-height: var(--dropdown-height);
   z-index: 100;
   width: max-content;
   min-width: 180px;
@@ -48,6 +51,7 @@
 }
 .ui-dropdown--inline .ui-dropdown__panel {
   position: static;
+  max-height: none;
   min-width: 0;
   max-width: none;
   width: calc(100% - 12px);

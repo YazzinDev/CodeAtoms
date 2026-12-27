@@ -25,12 +25,3 @@
 .mapping-workbench__command strong {
   font-family: var(--code-font-family);
 }
-.optimization-comparison__step .mapping-workbench__status[data-status="empty"] {
-  color: var(--ui-danger-text);
-}
-.optimization-comparison__step .mapping-workbench__status[data-status="unapproved"] {
-  color: #654000;
-}
-.optimization-comparison__step .mapping-workbench__status[data-status="approved"] {
-  color: #14532d;
-}

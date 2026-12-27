@@ -8,6 +8,7 @@ interface SelectionDropdownProps<ChoiceValue extends string> {
   readonly inputId: string;
   readonly accessibleLabel: string;
   readonly sectionLabel?: string;
+  readonly showHeading?: boolean;
   readonly disabled?: boolean;
   readonly value: ChoiceValue;
   readonly placeholder?: string;
@@ -27,6 +28,7 @@ export function SelectionDropdown<ChoiceValue extends string>(
     <Dropdown
       label={props.sectionLabel ?? props.accessibleLabel}
       triggerId={props.inputId}
+      showHeading={props.showHeading}
       disabled={props.disabled}
       trigger={
         <SelectionDropdownLabel

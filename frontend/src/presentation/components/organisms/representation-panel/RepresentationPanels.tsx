@@ -1,5 +1,4 @@
 import {
-  useId,
   useCallback,
   useLayoutEffect,
   useRef,
@@ -7,14 +6,8 @@ import {
   type CSSProperties,
   type ReactNode,
 } from "react";
-import { IconButton } from "../../atoms/IconButton";
-import { SvgIcon } from "../../atoms/SvgIcon";
-import chevronLeftIconUrl from "../../../assets/icons/navigation/chevron-left.svg";
-import chevronRightIconUrl from "../../../assets/icons/navigation/chevron-right.svg";
-import {
-  SelectionDropdown,
-  type SelectChoice,
-} from "../../molecules/dropdown/selection/SelectionDropdown";
+import type { SelectChoice } from "../../molecules/dropdown/selection/SelectionDropdown";
+import { SelectionNavigation } from "../../molecules/dropdown/selection/SelectionNavigation";
 import "./representationPanels.css";
 
 interface RepresentationPanelsProps<PanelChoice extends SelectChoice<string>> {
@@ -33,7 +26,6 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
 }: RepresentationPanelsProps<PanelChoice>) {
   const panelsRef = useRef<HTMLDivElement>(null);
   const requestedScrollLeftRef = useRef<number | null>(null);
-  const selectionId = useId();
   const [selectedPanelId, setSelectedPanelId] = useState(choices[0]?.value ?? "");
   const [hasOverflow, setHasOverflow] = useState(false);
   const selectedPanelIndex = Math.max(
@@ -176,36 +168,15 @@ export function RepresentationPanels<PanelChoice extends SelectChoice<string>>({
   return (
     <div className="representation-panel-strip" role="region" aria-label={label}>
       {hasOverflow && choices.length > 1 && (
-        <div
-          className="representation-panels__navigation"
-          role="group"
-          aria-label="Representations"
-          onClick={(clickEvent) => clickEvent.stopPropagation()}
-        >
-          <IconButton
-            label="Previous representation"
-            disabled={selectedPanelIndex === 0}
-            onClick={() => showPanel(selectedPanelIndex - 1)}
-          >
-            <SvgIcon iconUrl={chevronLeftIconUrl} size={16} />
-          </IconButton>
-          <SelectionDropdown
-            inputId={selectionId}
-            accessibleLabel="Show representation"
-            value={choices[selectedPanelIndex]?.value ?? ""}
-            choices={choices}
-            onValueChange={(representationId) =>
-              showPanel(choices.findIndex((choice) => choice.value === representationId))
-            }
-          />
-          <IconButton
-            label="Next representation"
-            disabled={selectedPanelIndex === choices.length - 1}
-            onClick={() => showPanel(selectedPanelIndex + 1)}
-          >
-            <SvgIcon iconUrl={chevronRightIconUrl} size={16} />
-          </IconButton>
-        </div>
+        <SelectionNavigation
+          label="Representations"
+          selectionLabel="Show representation"
+          previousLabel="Previous representation"
+          nextLabel="Next representation"
+          choices={choices}
+          selectedIndex={selectedPanelIndex}
+          onSelect={showPanel}
+        />
       )}
       <div className="representation-panels__viewport">
         <div

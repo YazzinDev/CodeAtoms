@@ -127,6 +127,19 @@ describe("Explorer menus, diagnostics and mapping states in Chromium", { timeout
     await checkAccessibility(page, task, "Mapping draft");
   });
 
+  it("checks the compact command picker and mapping help", async ({ task }) => {
+    const page = await openExplorer(320);
+    await button(page, "Header menu").press("Enter");
+    await openMappings(page);
+    await page.getByTitle("VM commands").press("Enter");
+    await button(page, "add Empty").waitFor();
+    await checkAccessibility(page, task, "Mapping command choices");
+    await page.keyboard.press("Escape");
+    await button(page, "How to use").press("Enter");
+    await page.getByRole("dialog", { name: "How to use" }).waitFor();
+    await checkAccessibility(page, task, "Mapping help");
+  });
+
   it("checks a Hack comment on the plain editor background", async ({ task }) => {
     const page = await openExplorer();
     await openMappings(page);

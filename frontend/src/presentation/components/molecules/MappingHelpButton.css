@@ -1,0 +1,28 @@
+.mapping-help-dialog .ui-close-button {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+}
+.mapping-help-dialog .dialog-template__title {
+  padding-right: var(--ui-close-size);
+  margin-bottom: 20px;
+}
+.mapping-help-dialog p {
+  margin: 0;
+}
+.mapping-help-dialog h3 {
+  margin: 14px 0 4px;
+  font: var(--ui-text-heading);
+}
+.mapping-help-dialog :is(code, pre) {
+  font-family: var(--code-font-family);
+  background: var(--ui-surface-subtle);
+  overflow-wrap: anywhere;
+}
+.mapping-help-dialog pre {
+  margin: 6px 0 0;
+  padding: 7px;
+  border: 1px solid var(--ui-border);
+  border-radius: var(--ui-radius);
+  white-space: pre-wrap;
+}

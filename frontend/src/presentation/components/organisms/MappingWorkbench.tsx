@@ -3,11 +3,13 @@ import type { MappingDrafts } from "../../../application/model/MappingDraft";
 import type { MappingFileService } from "../../../application/ports/MappingFileService";
 import type { MappingValidator } from "../../../application/ports/MappingValidator";
 import { mappingOptions } from "../../model/mappingCommands";
-import { MappingCommandList } from "./MappingCommandList";
+import { MappingCommandList, MappingCommandNavigation } from "./MappingCommandList";
 import { Button } from "../atoms/Button";
 import { MappingEditor } from "../atoms/MappingEditor";
+import { MappingStatus } from "../atoms/MappingStatus";
 import { SvgIcon } from "../atoms/SvgIcon";
 import { FilePickerButton } from "../molecules/FilePickerButton";
+import { MappingHelpButton } from "../molecules/MappingHelpButton";
 import { MappingValidationPanel } from "../molecules/MappingValidationPanel";
 import arrowLeftIconUrl from "../../assets/icons/navigation/arrow-left.svg";
 import exportIconUrl from "../../assets/icons/controls/export.svg";
@@ -33,8 +35,22 @@ interface MappingWorkbenchProps {
   readonly storageError: boolean;
 }
 
+/** Switches command controls without remounting the code editor or validation queue. */
+function useCompactMappingLayout() {
+  const [query] = useState(() => window.matchMedia?.("(max-width: 800px)"));
+  const [compact, setCompact] = useState(query?.matches ?? false);
+  useEffect(() => {
+    const updateLayout = () => setCompact(query.matches);
+    query?.addEventListener("change", updateLayout);
+    return () => query?.removeEventListener("change", updateLayout);
+  }, [query]);
+  return compact;
+}
+
 /** Edits user-owned Hack templates for the supported VM patterns. */
 export function MappingWorkbench(props: MappingWorkbenchProps) {
+  const compact = useCompactMappingLayout();
+  const CommandPicker = compact ? MappingCommandNavigation : MappingCommandList;
   const [selectedVmPattern, setSelectedVmPattern] = useState(mappingOptions[0]);
   const [importError, setImportError] = useState<string | null>(null);
   const [pendingChange, setPendingChange] = useState<PendingMappingChange | null>(null);
@@ -75,11 +91,15 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
   }
 
   return (
-    <section className="mapping-workbench" aria-label="Mapping Editor">
+    <section
+      className="mapping-workbench"
+      data-layout={compact ? "mobile" : "desktop"}
+      aria-label="Mapping Editor"
+    >
       <header className="mapping-workbench__header">
         <div className="mapping-workbench__navigation">
           <Button ref={backButtonRef} title="Back to compiler" onClick={props.onClose}>
-            <SvgIcon iconUrl={arrowLeftIconUrl} size={14} /> Back to compiler
+            <SvgIcon iconUrl={arrowLeftIconUrl} size={compact ? 16 : 14} /> Back to compiler
           </Button>
           <h2>Mapping Editor</h2>
         </div>
@@ -110,16 +130,27 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
       {props.storageError && <p role="alert">Could not load or save mappings in this browser.</p>}
       {importError && <p role="alert">{importError}</p>}
       <div className="mapping-workbench__content">
-        <MappingCommandList
+        <CommandPicker
           selectedVmPattern={selectedVmPattern}
           mappingDrafts={props.mappingDrafts}
           approvedVmPatterns={props.approvedVmPatterns}
           onSelectPattern={setSelectedVmPattern}
         />
         <div className="mapping-workbench__editor">
-          <h3>
-            Hack template for <code>{selectedVmPattern}</code>
-          </h3>
+          {compact ? (
+            <div className="mapping-workbench__editor-header">
+              <h3>Hack template</h3>
+              <MappingStatus
+                hackText={selectedHackText}
+                approved={props.approvedVmPatterns.has(selectedVmPattern)}
+              />
+              <MappingHelpButton />
+            </div>
+          ) : (
+            <h3>
+              Hack template for <code>{selectedVmPattern}</code>
+            </h3>
+          )}
           {/* Recreate the editor when the command changes so delayed updates cannot replace another draft. */}
           <MappingEditor
             key={selectedVmPattern}
@@ -135,8 +166,9 @@ export function MappingWorkbench(props: MappingWorkbenchProps) {
             mappingDrafts={props.mappingDrafts}
             approvedVmPatterns={props.approvedVmPatterns}
             onMappingValidated={props.onMappingValidated}
+            onOpenFailure={compact ? setSelectedVmPattern : undefined}
           />
-          <MappingHelp />
+          {!compact && <MappingHelp />}
         </aside>
       </div>
       {pendingChange !== null && (

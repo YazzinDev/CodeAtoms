@@ -2,6 +2,8 @@ import { useId } from "react";
 import type { MappingDrafts } from "../../../application/model/MappingDraft";
 import { useListboxNavigation } from "../../hooks/useListboxNavigation";
 import { mappingGroups, mappingOptions } from "../../model/mappingCommands";
+import { MappingStatus } from "../atoms/MappingStatus";
+import { SelectionNavigation } from "../molecules/dropdown/selection/SelectionNavigation";
 import "./OptimizationStepList.css";
 import "../molecules/OptimizationStepOption.css";
 import "./MappingCommandList.css";
@@ -11,6 +13,34 @@ interface MappingCommandListProps {
   readonly mappingDrafts: MappingDrafts;
   readonly approvedVmPatterns: ReadonlySet<string>;
   readonly onSelectPattern: (vmPattern: string) => void;
+}
+
+/** Keeps the grouped commands and draft states available above a full-width editor. */
+export function MappingCommandNavigation(props: MappingCommandListProps) {
+  const choices = mappingGroups.flatMap(({ label, vmPatterns }) =>
+    vmPatterns.map((vmPattern) => ({
+      value: vmPattern,
+      label: vmPattern,
+      group: label,
+      detail: (
+        <MappingStatus
+          hackText={props.mappingDrafts[vmPattern]}
+          approved={props.approvedVmPatterns.has(vmPattern)}
+        />
+      ),
+    })),
+  );
+  return (
+    <SelectionNavigation
+      label="Mappings"
+      selectionLabel="VM commands"
+      previousLabel="Previous VM command"
+      nextLabel="Next VM command"
+      choices={choices}
+      selectedIndex={mappingOptions.indexOf(props.selectedVmPattern)}
+      onSelect={(index) => props.onSelectPattern(choices[index].value)}
+    />
+  );
 }
 
 /** Lists VM commands by group and reports pointer and keyboard selections. */
@@ -25,11 +55,6 @@ export function MappingCommandList(props: MappingCommandListProps) {
 
   function renderMappingOption(vmPattern: string) {
     const patternIndex = mappingOptions.indexOf(vmPattern);
-    const mappingStatus = !props.mappingDrafts[vmPattern]?.trim()
-      ? "Empty"
-      : props.approvedVmPatterns.has(vmPattern)
-        ? "Approved"
-        : "Unapproved";
     return (
       <div
         key={vmPattern}
@@ -40,9 +65,10 @@ export function MappingCommandList(props: MappingCommandListProps) {
         onClick={() => selectWithPointer(patternIndex)}
       >
         <strong>{vmPattern}</strong>{" "}
-        <span className="mapping-workbench__status" data-status={mappingStatus.toLowerCase()}>
-          {mappingStatus}
-        </span>
+        <MappingStatus
+          hackText={props.mappingDrafts[vmPattern]}
+          approved={props.approvedVmPatterns.has(vmPattern)}
+        />
       </div>
     );
   }

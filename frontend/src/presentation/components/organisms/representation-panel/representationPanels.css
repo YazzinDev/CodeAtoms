@@ -7,15 +7,6 @@
   min-height: 0;
   gap: 8px;
 }
-.representation-panels__navigation {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
-}
-.representation-panels__navigation > .ui-dropdown {
-  flex: 1;
-}
 .representation-panels__viewport {
   display: flex;
   flex: 1;

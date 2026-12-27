@@ -1,0 +1,13 @@
+.mapping-workbench__status {
+  flex-shrink: 0;
+  font: var(--ui-text-caption);
+}
+.mapping-workbench__status[data-status="empty"] {
+  color: var(--ui-danger-text);
+}
+.mapping-workbench__status[data-status="unapproved"] {
+  color: #654000;
+}
+.mapping-workbench__status[data-status="approved"] {
+  color: #14532d;
+}

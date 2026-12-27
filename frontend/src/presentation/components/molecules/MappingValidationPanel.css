@@ -7,3 +7,29 @@
   flex-wrap: wrap;
   gap: 8px;
 }
+.mapping-workbench[data-layout="mobile"] {
+  & .mapping-workbench__validation {
+    flex: none;
+    padding: 0;
+  }
+  & .mapping-workbench__validation > h3 {
+    display: none;
+  }
+  & .mapping-workbench__validation-actions {
+    display: grid;
+    grid-template-columns: 3fr 2fr;
+    padding: var(--editor-padding);
+  }
+  & .mapping-workbench__validation-actions .ui-button {
+    min-height: 44px;
+    white-space: normal;
+  }
+  @media (max-height: 480px) {
+    & .mapping-workbench__validation-actions {
+      padding-block: 4px;
+    }
+    & .mapping-workbench__validation-actions .ui-button {
+      min-height: var(--ui-navigation-size);
+    }
+  }
+}

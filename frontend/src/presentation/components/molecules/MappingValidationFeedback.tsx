@@ -1,4 +1,8 @@
 import { useId } from "react";
+import errorIconUrl from "../../assets/icons/status/error.svg";
+import checkIconUrl from "../../assets/icons/controls/check.svg";
+import { Button } from "../atoms/Button";
+import { SvgIcon } from "../atoms/SvgIcon";
 import type { MappingTestCaseResult } from "../../../application/model/MappingValidationResult";
 import type {
   DraftValidationFailure,
@@ -94,11 +98,20 @@ function summarizeValidationRun(validationRun: MappingValidationRun): {
   };
 }
 
+interface MobileSelection {
+  readonly vmPattern: string;
+  readonly approved: boolean;
+  readonly ready: boolean;
+  readonly openFailure: (vmPattern: string) => void;
+}
+
 /** Presents progress and the first failed mapping in one feedback area. */
 export function MappingValidationFeedback({
   validationRun,
+  mobileSelection,
 }: {
   readonly validationRun: MappingValidationRun | null;
+  readonly mobileSelection?: MobileSelection;
 }) {
   const failureContextId = useId();
   const feedback = validationRun === null ? {} : summarizeValidationRun(validationRun);
@@ -107,19 +120,55 @@ export function MappingValidationFeedback({
       ? describeMappingFailure(feedback.failure.testCase)
       : feedback.failure;
   const ramFailure = failure?.kind === "ram" ? failure : null;
+  const failedVmPattern = feedback.failedVmPattern;
+  const casePattern = failedVmPattern ?? mobileSelection?.vmPattern;
+  const idleMessage = mobileSelection?.approved
+    ? "Mapping approved"
+    : mobileSelection?.ready
+      ? "Ready to validate"
+      : "No template for this command yet.";
+  const status = mobileSelection && !validationRun ? idleMessage : feedback.statusMessage;
 
   return (
     <div className="mapping-workbench__validation-feedback">
       <div className="mapping-workbench__validation-context">
-        <div role="status">{feedback.statusMessage && <p>{feedback.statusMessage}</p>}</div>
+        <div role="status">
+          {status && (
+            <p>
+              {mobileSelection?.approved && validationRun?.scope !== "all" && (
+                <SvgIcon iconUrl={checkIconUrl} size={16} />
+              )}
+              {status}
+            </p>
+          )}
+        </div>
         <div id={failureContextId} className="mapping-workbench__validation-description">
-          {feedback.failedVmPattern && <p>First failure for {feedback.failedVmPattern}.</p>}
+          {failedVmPattern && !mobileSelection && <p>First failure for {failedVmPattern}.</p>}
+          {mobileSelection && failure && (
+            <div className="mapping-workbench__issue">
+              <SvgIcon iconUrl={errorIconUrl} size={16} />
+              <strong>{ramFailure ? "RAM mismatch" : "Validation failed"}</strong>
+              {failedVmPattern && failedVmPattern !== mobileSelection.vmPattern && (
+                <Button
+                  appearance="plain"
+                  onClick={() => mobileSelection.openFailure(failedVmPattern)}
+                >
+                  Open {failedVmPattern}
+                </Button>
+              )}
+            </div>
+          )}
           {ramFailure && (
             <>
-              <p>
-                <strong>RAM mismatch</strong>
+              {!mobileSelection && (
+                <p>
+                  <strong>RAM mismatch</strong>
+                </p>
+              )}
+              <p className="mapping-workbench__validation-case">
+                {mobileSelection ? `${casePattern} · ` : "Testcase: "}
+                {ramFailure.caseName}
               </p>
-              <p className="mapping-workbench__validation-case">Testcase: {ramFailure.caseName}</p>
             </>
           )}
         </div>

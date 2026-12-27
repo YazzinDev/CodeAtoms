@@ -62,7 +62,7 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
     await tabTo(button(page, "Apply"));
   });
 
-  it("marks the compact representation selector and circular navigation buttons", async () => {
+  it("marks the compact representation selector and its navigation buttons", async () => {
     const page = await openExplorer(320);
     await page.getByRole("tab", { name: "AddOne.jack" }).focus();
     await tabTo(page.getByTitle("Show representation"));
@@ -166,8 +166,14 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
       await openMappings(page);
       await page.setViewportSize({ width, height: 568 });
       await button(page, "Delete mappings").focus();
-      const list = page.getByRole("listbox", { name: "VM commands" });
-      await tabTo(list, list.getByRole("option", { selected: true }));
+      if (width === 320) {
+        await tabTo(page.getByTitle("VM commands"));
+        await tabTo(button(page, "Next VM command"));
+        await tabTo(button(page, "How to use"));
+      } else {
+        const list = page.getByRole("listbox", { name: "VM commands" });
+        await tabTo(list, list.getByRole("option", { selected: true }));
+      }
       await tabTo(
         page.getByRole("textbox", { name: "Hack template for add" }),
         page.locator(".mapping-workbench__code"),
@@ -207,15 +213,18 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
     await tabTo(button(page, "Yes, replace"));
   });
 
-  it("marks the scrollable help section and compact sidebar", async () => {
+  it("marks the scrollable desktop help and returns focus after closing mobile help", async () => {
     const page = await openExplorer();
     await openMappings(page);
-    for (const width of [980, 320]) {
-      await page.setViewportSize({ width, height: 500 });
-      await page.getByRole("textbox", { name: "Hack template for add" }).press("Escape");
-      await tabTo(
-        page.locator(width === 980 ? ".mapping-workbench__help" : ".mapping-workbench__sidebar"),
-      );
-    }
+    await page.setViewportSize({ width: 980, height: 500 });
+    await page.getByRole("textbox", { name: "Hack template for add" }).press("Escape");
+    await tabTo(page.locator(".mapping-workbench__help"));
+    await page.setViewportSize({ width: 320, height: 500 });
+    const help = button(page, "How to use");
+    await help.press("Enter");
+    await page.getByRole("dialog", { name: "How to use" }).waitFor();
+    await expectFocusAppearance(button(page, "Close help"));
+    await page.keyboard.press("Escape");
+    await expectFocusAppearance(help);
   });
 });

@@ -1,9 +1,10 @@
+import type { ReactNode } from "react";
 import { Button } from "../../atoms/Button";
 import { Checkbox } from "../../atoms/Checkbox";
 import "./DropdownRow.css";
 
 interface DropdownActionRowProps {
-  readonly label: string;
+  readonly label: ReactNode;
   readonly selected?: boolean;
   readonly onSelect: () => void;
 }

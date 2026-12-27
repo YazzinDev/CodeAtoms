@@ -189,9 +189,9 @@ describe("Representation panel navigation", () => {
     act(notifyResize);
     const selection = view.getByTitle("Show representation");
     const next = view.getByRole("button", { name: "Next representation" });
-    const previous = view.getByRole("button", { name: "Previous representation" });
 
     fireEvent.click(next);
+    const previous = view.getByRole("button", { name: "Previous representation" });
     fireEvent(view.panels, new Event("scrollend"));
     expect(selection.textContent).toBe("AST");
     expect(view.panels.scrollLeft).toBe(116);
@@ -224,18 +224,14 @@ describe("Representation panel navigation", () => {
 
   it("moves between readable panels and reflects the selected stage", () => {
     const view = renderPanels();
-    expect(
-      (view.getByRole("button", { name: "Previous representation" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(view.queryByRole("button", { name: "Previous representation" })).toBeNull();
     fireEvent.click(view.getByRole("button", { name: "Next representation" }));
     expect(view.scrollTo).toHaveBeenCalledWith({ left: 308, behavior: "instant" });
     expect(view.getByRole("button", { name: "AST" }).title).toBe("Show representation");
     fireEvent.click(view.getByTitle("Show representation"));
     fireEvent.click(view.getByRole("button", { name: "VM" }));
     expect(view.scrollTo).toHaveBeenLastCalledWith({ left: 616, behavior: "instant" });
-    expect(
-      (view.getByRole("button", { name: "Next representation" }) as HTMLButtonElement).disabled,
-    ).toBe(true);
+    expect(view.queryByRole("button", { name: "Next representation" })).toBeNull();
   });
 
   it("follows manual scrolling and hides navigation when every panel fits", () => {

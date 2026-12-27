@@ -1,4 +1,4 @@
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import { DropdownGroup } from "../DropdownGroup";
 import { DropdownRow } from "../DropdownRow";
 
@@ -6,6 +6,7 @@ export interface SelectChoice<ChoiceValue extends string> {
   readonly value: ChoiceValue;
   readonly label: string;
   readonly group?: string;
+  readonly detail?: ReactNode;
 }
 
 interface SelectionDropdownChoicesProps<ChoiceValue extends string> {
@@ -32,7 +33,16 @@ export function SelectionDropdownChoices<ChoiceValue extends string>({
     const rows = groupChoices.map((choice) => (
       <DropdownRow
         key={choice.value}
-        label={choice.label}
+        label={
+          choice.detail ? (
+            <>
+              <span>{choice.label}</span>
+              {choice.detail}
+            </>
+          ) : (
+            choice.label
+          )
+        }
         selected={choice.value === selectedValue}
         onSelect={() => onSelect(choice.value)}
       />

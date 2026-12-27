@@ -38,8 +38,18 @@
   --ui-disabled-text: #64748b;
   --ui-focus: var(--ui-accent);
   --ui-control-height: 30px;
+  --ui-navigation-size: 34px;
+  --ui-workbench-margin: 12px;
+  /* The margin, one-pixel frame and inner spacing align controls with the header. */
+  --ui-workbench-padding: 7px;
   --ui-radius: 5px;
   --ui-shadow: 0 6px 20px #0f172a26;
+}
+
+@media (pointer: coarse) and (min-width: 340px) {
+  :root {
+    --ui-navigation-size: 40px;
+  }
 }
 
 @media (forced-colors: none) {

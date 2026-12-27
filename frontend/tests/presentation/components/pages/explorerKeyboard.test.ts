@@ -529,6 +529,28 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await menu.getAttribute("aria-expanded"), "false");
   });
 
+  it("uses equal square controls for representations, commands and leaving the editor", async () => {
+    const page = await openExplorer(390);
+    async function size(name: string) {
+      const bounds = await page.getByRole("button", { name, exact: true }).boundingBox();
+      assert.ok(bounds);
+      return [bounds.width, bounds.height];
+    }
+
+    await page.getByRole("button", { name: "Next representation" }).click();
+    const previous = await size("Previous representation");
+    const next = await size("Next representation");
+    await page.getByRole("button", { name: "Header menu" }).click();
+    await page.getByRole("button", { name: "Mappings" }).click();
+    await page.getByRole("button", { name: "Next VM command" }).click();
+    const exit = await size("Back to compiler");
+    assert.equal(exit[0], exit[1]);
+    assert.deepEqual(previous, exit);
+    assert.deepEqual(next, exit);
+    assert.deepEqual(await size("Previous VM command"), exit);
+    assert.deepEqual(await size("Next VM command"), exit);
+  });
+
   it("closes the compact header and keeps the selected VM command visible", async () => {
     const page = await openExplorer(320);
     await page.setViewportSize({ width: 320, height: 568 });
@@ -543,12 +565,13 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     for (const name of ["Import mappings", "Export mappings", "Delete mappings"]) {
       await tabTo(page.getByRole("button", { name }));
     }
-    const commands = page.getByRole("listbox", { name: "VM commands" });
-    await page.keyboard.press("Tab");
+    const commands = page.getByTitle("VM commands");
+    await tabTo(commands);
+    await page.keyboard.press("Enter");
+    await expectFocus(page.getByRole("button", { name: "add Empty" }));
     await page.keyboard.press("ArrowDown");
-    const selected = commands.getByRole("option", { name: "sub Empty", selected: true });
-    await selected.waitFor();
-    assert.equal(await commands.evaluate((list) => list.matches(":focus-visible")), true);
+    const selected = page.getByRole("button", { name: "sub Empty" });
+    await expectFocus(selected);
     assert.equal(
       await selected.evaluate((option) => {
         const bounds = option.getBoundingClientRect();
@@ -558,6 +581,13 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
       }),
       true,
     );
+    await page.keyboard.press("Enter");
+    await expectFocus(commands);
+    assert.equal(await commands.innerText(), "sub");
+    await page.getByRole("button", { name: "Previous VM command" }).press("Enter");
+    await expectFocus(commands);
+    assert.equal(await commands.innerText(), "add");
+    assert.equal(await page.getByRole("button", { name: "Previous VM command" }).count(), 0);
   });
 
   it("keeps the editor and validation below the same compact toolbar", async () => {
@@ -565,21 +595,41 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await page.setViewportSize({ width: 320, height: 568 });
     await page.getByRole("button", { name: "Header menu" }).click();
     await page.getByRole("button", { name: "Mappings" }).click();
-    const commands = page.getByRole("listbox", { name: "VM commands" });
-    await commands.press("End");
+    const commands = page.getByTitle("VM commands");
+    await commands.press("Enter");
+    await page.keyboard.press("End");
+    await page.keyboard.press("Enter");
     const editor = page.getByRole("textbox", { name: "Hack template for return" });
     await editor.pressSequentially("@0");
     const validate = page.getByRole("button", { name: "Validate mapping" });
     for (const height of [568, 320]) {
       await page.setViewportSize({ width: 320, height });
-      const option = await commands.getByRole("option", { selected: true }).boundingBox();
+      const option = await commands.boundingBox();
       const input = await editor.boundingBox();
       const action = await validate.boundingBox();
       assert.ok(option && input && action);
-      assert.ok(input.x > option.x && input.y < action.y);
+      assert.ok(option.y + option.height <= input.y && input.y < action.y);
+      assert.equal(await page.getByRole("button", { name: "Next VM command" }).count(), 0);
       assert.ok(action.y + action.height <= height);
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 320);
     }
+  });
+
+  it("opens a failed draft from mobile validation and keeps it when widening the editor", async () => {
+    const page = await openExplorer(390);
+    await page.getByRole("button", { name: "Header menu" }).click();
+    await page.getByRole("button", { name: "Mappings" }).click();
+    const draft = page.getByRole("textbox", { name: "Hack template for add" });
+    await draft.pressSequentially("@0");
+    await page.getByRole("button", { name: "Next VM command" }).click();
+    await page.route("**/api/mappings/vm-hack/validate", (route) => route.fulfill({ status: 500 }));
+    await page.getByRole("button", { name: "Validate All" }).press("Enter");
+    await page.getByRole("button", { name: "Open add" }).press("Enter");
+    assert.equal(await draft.innerText(), "@0");
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByRole("option", { name: "add Unapproved", selected: true }).waitFor();
+    await page.getByText("First failure for add.").waitFor();
+    assert.equal(await draft.innerText(), "@0");
   });
 
   it("reaches the source, expands a selection and clears it from the tree", async () => {
