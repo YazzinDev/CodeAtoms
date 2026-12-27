@@ -73,12 +73,11 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
           {props.mappingWorkbench}
         </ExplorerSettingsContext>
       )}
-      {!isMappingEditorOpen && (
-        <ExplorerFooter
-          showOptimizationChanges={isOptimizationView}
-          settingsButton={settingsButton}
-        />
-      )}
+      <ExplorerFooter
+        showLegend={!isMappingEditorOpen}
+        showOptimizationChanges={isOptimizationView}
+        settingsButton={settingsButton}
+      />
       <ExplorerSettingsDialog
         dialogRef={settingsDialog}
         settings={settings}

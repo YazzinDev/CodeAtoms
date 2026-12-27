@@ -2,7 +2,6 @@
 .compiler-explorer__footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 8px 20px;
   background-color: var(--ui-surface);
@@ -12,12 +11,17 @@
   color: var(--ui-text-muted);
 }
 
+.compiler-explorer__footer .explorer-settings-button {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 900px), (max-height: 480px) {
   .compiler-explorer__footer {
     justify-content: center;
     padding: 6px 12px;
   }
 
+  .compiler-explorer__footer:has(> .explorer-settings-button:only-child),
   .compiler-explorer__footer .explorer-settings-button,
   .compiler-explorer__legend-item:has(
     .compiler-explorer__legend-box--added,

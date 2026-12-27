@@ -215,6 +215,34 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     assert.equal(await autoScroll.isChecked(), true);
   });
 
+  it("keeps settings in the mapping footer until the header menu takes over", async () => {
+    const page = await openExplorer();
+    const footer = page.locator("footer.compiler-explorer__footer");
+    const settings = page.getByRole("button", { name: "Settings & Shortcuts" });
+    const menu = page.getByRole("button", { name: "Header menu" });
+    const back = page.getByRole("button", { name: "Back to compiler" });
+    const originalPosition = await settings.boundingBox();
+
+    await page.getByRole("button", { name: "Mappings" }).press("Enter");
+    await expectFocus(back);
+    assert.equal(await footer.innerText(), "Settings & Shortcuts");
+    assert.deepEqual(await settings.boundingBox(), originalPosition);
+    await settings.press("Enter");
+    await page.getByRole("dialog", { name: "Settings & Shortcuts" }).waitFor();
+
+    await page.setViewportSize({ width: 375, height: 812 });
+    await page.locator(".compiler-explorer__menu-button").waitFor();
+    assert.ok(await footer.isHidden());
+    await page.keyboard.press("Escape");
+    await expectFocus(menu);
+    await menu.press("Enter");
+    assert.ok(await settings.isVisible());
+    await page.keyboard.press("Escape");
+    await back.press("Enter");
+    assert.ok(await footer.getByText("Direct match").isVisible());
+    assert.ok(await footer.getByText("Contextual match").isVisible());
+  });
+
   it("returns focus to the file tab when resizing hides the shortcut button", async () => {
     const page = await openExplorer();
     await page.getByRole("button", { name: "Settings & Shortcuts" }).press("Enter");
