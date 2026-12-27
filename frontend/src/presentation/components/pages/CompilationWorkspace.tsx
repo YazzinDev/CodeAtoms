@@ -1,3 +1,4 @@
+import type { ExplorerSettingsRepository } from "../../../application/ports/ExplorerSettingsRepository";
 import type { Compiler } from "../../../application/ports/Compiler";
 import type { ExampleRepository } from "../../../application/ports/ExampleRepository";
 import type { MappingDraftRepository } from "../../../application/ports/MappingDraftRepository";
@@ -14,6 +15,7 @@ import { ProjectDiagnosticsDialog } from "../organisms/ProjectDiagnosticsDialog"
 import { CompilerExplorerPage } from "./CompilerExplorerPage";
 
 interface CompilationWorkspaceProps {
+  readonly settingsRepository: ExplorerSettingsRepository;
   readonly repository: WorkspaceRepository;
   readonly compiler: Compiler;
   readonly exampleRepository: ExampleRepository;
@@ -28,6 +30,7 @@ interface CompilationWorkspaceProps {
  */
 export function CompilationWorkspace({
   repository,
+  settingsRepository,
   compiler,
   exampleRepository,
   mappingDraftRepository,
@@ -57,6 +60,7 @@ export function CompilationWorkspace({
     <>
       <CompilerExplorerPage
         trace={project.trace}
+        settingsRepository={settingsRepository}
         isCompiling={project.controls.isBusy}
         loadingMessage={isRestoring ? "Restoring workspace…" : undefined}
         mappingWorkbench={

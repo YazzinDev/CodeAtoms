@@ -1,3 +1,4 @@
+import { DEFAULT_EXPLORER_SETTINGS } from "../../../src/application/model/ExplorerSettings";
 import { compilerClient } from "../../../src/infrastructure/CompilationClient";
 import { exampleRepository } from "../../../src/infrastructure/examples/compilationExamples";
 import { mappingValidator } from "../../../src/infrastructure/VmHackMappingValidationClient";
@@ -8,6 +9,7 @@ let savedDrafts: MappingDraftsWithApproval = {};
 
 /** Workspace adapters with in-memory mapping drafts for presentation tests. */
 export const workspaceAdapters = {
+  settingsRepository: { load: () => DEFAULT_EXPLORER_SETTINGS, save: () => {} },
   compiler: compilerClient,
   exampleRepository,
   mappingValidator,

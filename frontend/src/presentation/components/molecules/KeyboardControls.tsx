@@ -19,7 +19,7 @@ function Shortcut({ keys, name, children }: ShortcutProps) {
         <span className="keyboard-controls__keys" aria-hidden="true">
           {keys}
         </span>
-        <strong>{name}</strong>
+        <strong className="ui-accessible-text">{name}</strong>
       </dt>
       <dd>{children}</dd>
     </div>
@@ -28,7 +28,8 @@ function Shortcut({ keys, name, children }: ShortcutProps) {
 
 const tabKey = (
   <kbd>
-    <SvgIcon iconUrl={tabKeyIcon} size={16} />
+    <SvgIcon iconUrl={tabKeyIcon} size={14} />
+    Tab
   </kbd>
 );
 
@@ -52,7 +53,8 @@ export function KeyboardControls() {
       <Shortcut
         keys={
           <kbd>
-            <SvgIcon iconUrl={arrowKeysIcon} size={16} />
+            <SvgIcon iconUrl={arrowKeysIcon} size={14} />
+            Arrow keys
           </kbd>
         }
         name="Arrow keys"
@@ -63,11 +65,13 @@ export function KeyboardControls() {
         keys={
           <>
             <kbd>
-              <SvgIcon iconUrl={leftClickIcon} size={16} />
+              <SvgIcon iconUrl={leftClickIcon} size={14} />
+              Left click
             </kbd>{" "}
             /{" "}
             <kbd>
-              <SvgIcon iconUrl={spaceKeyIcon} size={16} />
+              <SvgIcon iconUrl={spaceKeyIcon} size={14} />
+              Space
             </kbd>
           </>
         }
@@ -76,9 +80,7 @@ export function KeyboardControls() {
         Select a fragment.
       </Shortcut>
       <Shortcut keys={<kbd>Esc</kbd>} name="Escape">
-        Leave fragment navigation.
-        <br />
-        Press again to clear the selection.
+        Leave fragment navigation. Press again to clear the selection.
       </Shortcut>
       <Shortcut
         keys={
@@ -91,9 +93,7 @@ export function KeyboardControls() {
         Go to the first or last tab.
       </Shortcut>
       <Shortcut keys={<kbd>Del</kbd>} name="Delete">
-        Close the tab
-        <br />
-        or hide the representation.
+        Close the tab or hide the representation.
       </Shortcut>
       <Shortcut
         keys={

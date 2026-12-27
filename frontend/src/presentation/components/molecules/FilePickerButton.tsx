@@ -1,5 +1,5 @@
 import { useRef, type ChangeEvent } from "react";
-import { Button } from "../atoms/Button";
+import { DropdownItem } from "../atoms/DropdownItem";
 import { FileInput } from "../atoms/FileInput";
 import { SvgIcon } from "../atoms/SvgIcon";
 
@@ -42,7 +42,7 @@ export function FilePickerButton({
 
   return (
     <>
-      <Button
+      <DropdownItem
         appearance={appearance}
         title={title}
         disabled={disabled}
@@ -50,7 +50,7 @@ export function FilePickerButton({
       >
         <SvgIcon iconUrl={iconUrl} size={14} />
         {label}
-      </Button>
+      </DropdownItem>
       <FileInput
         ref={fileInputRef}
         label={inputLabel}

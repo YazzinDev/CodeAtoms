@@ -1,0 +1,77 @@
+.ui-dialog.explorer-settings {
+  width: min(564px, calc(100vw - 24px));
+  max-height: calc(100dvh - 28px);
+  padding: 16px 20px;
+}
+@media (forced-colors: none) {
+  :root[data-high-contrast] .explorer-settings {
+    --ui-border: #64748b;
+    --ui-border-subtle: #94a3b8;
+    --ui-border-strong: #475569;
+    --ui-text: #000;
+    --ui-text-strong: #000;
+    color: var(--ui-text);
+  }
+}
+.explorer-settings[open] {
+  display: flex;
+  flex-direction: column;
+}
+.explorer-settings .dialog-template__title {
+  padding-right: var(--ui-close-size);
+  margin-bottom: 24px;
+}
+.explorer-settings .ui-close-button {
+  position: absolute;
+  top: 5px;
+  right: 9px;
+}
+.explorer-settings__content {
+  /* Keep the visually hidden labels inside the scrolling content. */
+  position: relative;
+  overflow: auto;
+  margin-inline: -4px;
+  padding-inline: 4px;
+}
+.explorer-settings section + section {
+  margin-top: 16px;
+}
+.explorer-settings h3 {
+  font: var(--ui-text-heading);
+  margin: 0 0 5px;
+  color: var(--ui-text-strong);
+}
+.explorer-settings__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 38px;
+}
+.explorer-settings label {
+  cursor: pointer;
+}
+.explorer-settings .ui-dropdown,
+.explorer-settings .ui-dropdown__panel,
+.explorer-settings__size {
+  width: 124px;
+  min-width: 0;
+  flex-shrink: 0;
+}
+.explorer-settings__size {
+  display: grid;
+  grid-template-columns: 30px 1fr 30px;
+  align-items: center;
+  text-align: center;
+  font: var(--ui-text-control);
+  font-variant-numeric: tabular-nums;
+}
+.explorer-settings__size .ui-icon-button {
+  width: 30px;
+  height: 30px;
+}
+@media (max-width: 520px) {
+  .ui-dialog.explorer-settings {
+    padding: 14px 16px;
+  }
+}

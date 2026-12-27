@@ -8,7 +8,9 @@ import {
   sourceFileFocusExtension,
 } from "../../codemirror/highlighting/sourceFileFocusExtension";
 import { preventTextSelectionExtension } from "../../codemirror/interaction/preventTextSelectionExtension";
-import { useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCodeFontTheme } from "../../hooks/useCodeFontTheme";
+import { ExplorerSettingsContext } from "../../hooks/useExplorerSettings";
+import { useContext, useEffect, useLayoutEffect, useMemo, useState } from "react";
 import CodeMirror from "@uiw/react-codemirror";
 import type { Extension } from "@uiw/react-codemirror";
 import { Decoration, EditorView, type DecorationSet } from "@codemirror/view";
@@ -84,6 +86,9 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
   } = selectedRelatedFragments;
   const content = useMemo(() => projectEditorTextContent(sourceContent), [sourceContent]);
   const [editorView, setEditorView] = useState<EditorView | null>(null);
+  const { autoScroll } = useContext(ExplorerSettingsContext);
+  const codeFontTheme = useCodeFontTheme();
+
   const representationLabel = props.title;
   const rangeIndex = useMemo(
     () => new FragmentRangeIndex(content, props.fragmentDepths),
@@ -173,7 +178,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
 
   // Synchronize vertical scroll to center target fragments when selected from other representations.
   useEffect(() => {
-    if (editorView === null || isSelectionOrigin) {
+    if (!autoScroll || editorView === null || isSelectionOrigin) {
       return;
     }
 
@@ -205,6 +210,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       editorView.scrollDOM.scrollTo({ top: textScrollTarget.targetScrollTop, behavior: "instant" });
     }
   }, [
+    autoScroll,
     editorView,
     scrollMappings,
     selectedDirectFragmentIds,
@@ -238,6 +244,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
    */
   const extensions: Extension[] = useMemo(
     () => [
+      codeFontTheme,
       syntaxExtension,
       interactionExtension,
       keyboardExtension,
@@ -247,6 +254,7 @@ export function TextRepresentationViewer(props: TextRepresentationViewerProps) {
       preventTextSelectionExtension,
     ],
     [
+      codeFontTheme,
       syntaxExtension,
       interactionExtension,
       keyboardExtension,

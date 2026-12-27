@@ -49,7 +49,9 @@ describe("Compiler selection", () => {
       view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
     });
     const header = view.getByRole("heading", { name: "CodeAtoms" }).closest("header")!;
-    const actions = within(header).getAllByRole("button");
+    const actions = within(header)
+      .getAllByRole("group")
+      .flatMap((group) => within(group).getAllByRole("button"));
     expect(actions).toEqual(
       ["Open files", "Compiler: Jack", "Optimizations", "Mappings", "Example: Add one"].map(
         (name) => within(header).getByRole("button", { name }),

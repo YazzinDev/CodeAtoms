@@ -10,7 +10,7 @@ import {
   type KeyboardEvent,
   type ReactNode,
 } from "react";
-import { Button } from "../../atoms/Button";
+import { DropdownItem } from "../../atoms/DropdownItem";
 import { IconButton } from "../../atoms/IconButton";
 import { SvgIcon } from "../../atoms/SvgIcon";
 import chevronDownIconUrl from "../../../assets/icons/navigation/chevron-down.svg";
@@ -145,7 +145,7 @@ export function Dropdown({
     focusTargets[nextChoiceIndex].focus();
   }
 
-  const triggerButtonProps: ComponentProps<typeof Button> = {
+  const triggerButtonProps: ComponentProps<typeof DropdownItem> = {
     ref: triggerRef,
     id: triggerId,
     disabled,
@@ -177,10 +177,10 @@ export function Dropdown({
           <span className="ui-dropdown__label">{trigger}</span>
         </IconButton>
       ) : (
-        <Button {...triggerButtonProps}>
+        <DropdownItem {...triggerButtonProps}>
           <span className="ui-dropdown__label">{trigger}</span>
           <SvgIcon className="ui-dropdown__arrow" iconUrl={chevronDownIconUrl} size={14} />
-        </Button>
+        </DropdownItem>
       )}
       {showPanel && (
         <div

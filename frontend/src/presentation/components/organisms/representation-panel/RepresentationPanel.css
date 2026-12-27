@@ -2,11 +2,11 @@
 .representation-panel {
   /* Editor padding and borders need 19px, with another 17px reserved for the scrollbar. */
   --text-panel-extra-width: 36px;
-  /* Space beside AST labels for row padding, icons and the scrollbar. */
-  --tree-panel-extra-width: 4.5rem;
+  /* Reserve the scaled icon plus fixed padding, label gap and scrollbar space. */
+  --tree-panel-extra-width: calc(3.5rem + var(--tree-icon-width));
 
   font-family: var(--code-font-family);
-  font-size: var(--code-font-size);
+  font-size: calc(var(--code-font-size) * var(--code-font-scale, 1));
   display: flex;
   flex-direction: column;
   position: relative;

@@ -1,11 +1,11 @@
 import { useMemo } from "react";
-import { TREE_ROW_HEIGHT_PX } from "../../../application/services/RepresentationScrollService";
 import type { ProjectedTreeNode } from "../../../application/services/TreeRowProjectionService";
 import type { TreeRowRange } from "../../model/TreeHighlightRowRanges";
 import type { MeasureTreeRow, TreeRowHorizontalBounds } from "../../hooks/useTreeHighlightLayout";
 import "./TreeHighlightLayer.css";
 
 interface TreeHighlightLayerProps {
+  readonly rowHeight: number;
   readonly ranges: readonly TreeRowRange[];
   readonly highlightKind:
     | "direct"
@@ -56,8 +56,8 @@ export function TreeHighlightLayer(props: TreeHighlightLayerProps) {
           className={regionClassName}
           // Full region bounds stay stable when some of the rows scroll out of view.
           style={{
-            top: region.startRowIndex * TREE_ROW_HEIGHT_PX,
-            height: (region.endRowIndex - region.startRowIndex) * TREE_ROW_HEIGHT_PX,
+            top: region.startRowIndex * props.rowHeight,
+            height: (region.endRowIndex - region.startRowIndex) * props.rowHeight,
             left: region.horizontalBounds?.left,
             width: region.horizontalBounds
               ? region.horizontalBounds.right - region.horizontalBounds.left

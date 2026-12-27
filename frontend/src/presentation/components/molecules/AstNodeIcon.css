@@ -4,9 +4,14 @@
   align-items: center;
   justify-content: center;
   width: var(--tree-icon-width, 1rem);
-  height: 1rem;
+  height: var(--tree-icon-width, 1rem);
   margin-right: var(--tree-icon-label-gap, 0.375rem);
   flex-shrink: 0;
+}
+
+.representation-tree__icon,
+.representation-tree__icon .ui-svg-icon {
+  max-height: 100%;
 }
 
 .representation-tree__icon--class {

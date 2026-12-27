@@ -26,6 +26,7 @@ export interface TreeScrollTarget {
 }
 
 export interface TreeContainerMetrics {
+  readonly rowHeight: number;
   readonly clientHeight: number;
   readonly scrollHeight: number;
   readonly clientWidth: number;
@@ -291,13 +292,14 @@ export function calculateTreeScrollTarget(
   const minimumRowIndex: number = matchingRowIndices[0];
   const maximumRowIndex: number = matchingRowIndices[matchingRowIndices.length - 1];
 
-  // Each virtualized AST row occupies a constant vertical height (TREE_ROW_HEIGHT_PX = 24px).
-  const spanTopPx: number = minimumRowIndex * TREE_ROW_HEIGHT_PX;
+  // The viewer uses the same height for visible and offscreen rows.
+  const rowHeight = containerMetrics.rowHeight;
+  const spanTopPx: number = minimumRowIndex * rowHeight;
   // Span bottom extends to the bottom edge of the last matching row (+ 1 row height).
-  const spanBottomPx: number = (maximumRowIndex + 1) * TREE_ROW_HEIGHT_PX;
+  const spanBottomPx: number = (maximumRowIndex + 1) * rowHeight;
   const spanHeightPx: number = spanBottomPx - spanTopPx;
-  // Two row heights (48px) provide visual buffer above the top row.
-  const paddingAbovePx: number = 2 * TREE_ROW_HEIGHT_PX;
+  // Two row heights provide visual buffer above the top row.
+  const paddingAbovePx: number = 2 * rowHeight;
 
   let desiredScrollTopPx: number;
 
@@ -309,7 +311,7 @@ export function calculateTreeScrollTarget(
     desiredScrollTopPx = spanCenterPx - containerMetrics.clientHeight / 2;
   } else {
     // When the row group exceeds container height, align the first matching row with 2 rows buffer at top.
-    const firstRowTopPx: number = firstMatchingRowIndex * TREE_ROW_HEIGHT_PX;
+    const firstRowTopPx: number = firstMatchingRowIndex * rowHeight;
     desiredScrollTopPx = firstRowTopPx - paddingAbovePx;
   }
 

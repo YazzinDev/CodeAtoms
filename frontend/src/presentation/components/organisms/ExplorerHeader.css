@@ -117,13 +117,23 @@
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__compilation-status {
   flex-wrap: wrap;
 }
+.compiler-explorer__header[data-compact="true"] {
+  position: relative;
+}
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__controls {
-  flex-basis: 100%;
+  position: absolute;
+  z-index: 100;
+  inset: 100% 0 auto;
+  width: 100%;
   flex-direction: column;
   align-items: stretch;
-  max-height: 60vh;
+  max-height: 60dvh;
   overflow-y: auto;
-  padding: 4px;
+  overscroll-behavior: contain;
+  padding: 0 20px;
+  background: var(--ui-surface);
+  border-bottom: 1px solid var(--ui-border);
+  box-shadow: var(--ui-shadow);
   gap: 0;
 }
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__file-actions,
@@ -134,17 +144,21 @@
   width: 100%;
   gap: 0;
 }
+.compiler-explorer__header[data-compact="true"]
+  .compiler-explorer__controls
+  :is(.ui-button, .ui-dropdown__row) {
+  line-height: 1.5;
+}
 .compiler-explorer__header[data-compact="true"] .labeled-select {
   display: block;
 }
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__toolbar-actions::before {
   display: none;
 }
-.compiler-explorer__controls .ui-dropdown--inline::before,
-.compiler-explorer__compiler-settings .ui-dropdown--inline:has(+ .ui-button)::after {
-  content: "";
-  height: 1px;
-  flex-shrink: 0;
-  margin: 4px 8px;
-  background: var(--ui-border-subtle);
+
+/* The toolbar provides settings when the footer only shows the match legend. */
+@media (width > 900px) and (height > 480px) {
+  .compiler-explorer__header[data-compact="false"] .explorer-settings-button {
+    display: none;
+  }
 }

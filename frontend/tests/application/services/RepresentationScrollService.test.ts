@@ -58,6 +58,7 @@ function createMockTreeContainer(options: {
   readonly scrollWidth?: number;
 }): TreeContainerMetrics {
   return {
+    rowHeight: 24,
     clientHeight: options.clientHeight,
     scrollHeight: options.scrollHeight,
     clientWidth: options.clientWidth ?? 350,

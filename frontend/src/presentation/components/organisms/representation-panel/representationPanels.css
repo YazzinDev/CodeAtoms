@@ -27,7 +27,9 @@
 
 /* One wave spans the visible row independently of the panels' scroll positions. */
 @media (forced-colors: none) and (prefers-contrast: no-preference) {
-  [aria-busy="true"] .representation-panels__viewport::after {
+  :where(:root:not([data-high-contrast]))
+    [aria-busy="true"]
+    .representation-panels__viewport::after {
     content: "";
     position: absolute;
     inset: 0;

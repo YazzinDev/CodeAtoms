@@ -23,6 +23,7 @@
 }
 
 .representation-editor {
+  font-size: var(--code-font-size);
   height: 100%;
   flex: 1;
   min-height: 0;
@@ -53,7 +54,6 @@
 .representation-editor .cm-scroller {
   overflow: auto;
   font-family: var(--code-font-family);
-  font-size: var(--code-font-size);
 }
 
 /* Directly related fragments retain their yellow background. */
@@ -121,7 +121,7 @@
   }
 }
 
-@media (forced-colors: none) and (not (prefers-contrast: more)) {
+:root:not([data-high-contrast]) {
   .representation-editor .cm-other-source-file .fragment-direct-text,
   .representation-editor .cm-other-source-file .fragment-direct-text *,
   .representation-editor .fragment-direct-text .cm-other-source-file,
@@ -130,7 +130,7 @@
   }
 }
 
-@media (forced-colors: active), (prefers-contrast: more) {
+:root[data-high-contrast] {
   .representation-editor .fragment-preview {
     outline: var(--code-preview-outline);
   }

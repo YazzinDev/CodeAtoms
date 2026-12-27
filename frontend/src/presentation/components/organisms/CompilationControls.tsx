@@ -4,7 +4,7 @@ import { FilePickerButton } from "../molecules/FilePickerButton";
 import { LabeledSelect } from "../molecules/LabeledSelect";
 import type { SelectChoice } from "../molecules/dropdown/selection/SelectionDropdown";
 import { OptimizationSettingsDropdown } from "../molecules/OptimizationSettingsDropdown";
-import { Button } from "../atoms/Button";
+import { DropdownItem } from "../atoms/DropdownItem";
 import plusIconUrl from "../../assets/icons/controls/plus.svg";
 import "./CompilationControls.css";
 
@@ -66,9 +66,9 @@ export function CompilationControls(props: CompilationControlsProps) {
             />
           )}
           {compilerDefinition.showJackMappings && (
-            <Button disabled={props.isRestoring} onClick={props.onShowMappings}>
+            <DropdownItem disabled={props.isRestoring} onClick={props.onShowMappings}>
               Mappings
-            </Button>
+            </DropdownItem>
           )}
         </span>
       )}

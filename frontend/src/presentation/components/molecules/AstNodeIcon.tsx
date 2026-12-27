@@ -136,7 +136,7 @@ export function AstNodeIcon(props: AstNodeIconProps) {
       className={`representation-tree__icon ${iconDefinition.modifierClassName}`}
       title={iconDefinition.title}
     >
-      <SvgIcon iconUrl={iconDefinition.iconUrl} size="0.875rem" />
+      <SvgIcon iconUrl={iconDefinition.iconUrl} size="87.5%" />
     </span>
   );
 }

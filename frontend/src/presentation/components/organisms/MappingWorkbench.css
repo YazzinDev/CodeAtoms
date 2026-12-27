@@ -83,7 +83,6 @@
 .mapping-workbench__code .cm-scroller {
   overflow: auto;
   font-family: var(--code-font-family);
-  font-size: var(--code-font-size);
 }
 .mapping-workbench__sidebar {
   display: flex;

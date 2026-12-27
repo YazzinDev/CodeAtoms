@@ -118,15 +118,34 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
 
   it("exposes the shortcut reference as a named accessible dialog", async ({ task }) => {
     const page = await openExplorer();
-    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
-    await page.getByRole("dialog", { name: "Keyboard shortcuts" }).waitFor();
-    await checkAccessibility(page, task, "Keyboard shortcuts");
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+    await page.getByRole("dialog", { name: "Settings & Shortcuts" }).waitFor();
+    await checkAccessibility(page, task, "Settings & Shortcuts");
+  });
+
+  it("respects forced colors even when standard contrast overrides the system preference", async () => {
+    const page = await openExplorer();
+    await page.emulateMedia({ contrast: "more" });
+    const legend = page.locator(".compiler-explorer__legend-box--direct");
+    const selectionColor = () => legend.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+    await page.getByRole("button", { name: "Contrast System" }).click();
+    await page.getByRole("button", { name: "Standard", exact: true }).click();
+    await page.keyboard.press("Escape");
+
+    assert.equal(await selectionColor(), "rgb(253, 230, 138)");
+    await page.emulateMedia({ forcedColors: "active" });
+    await page.waitForFunction(
+      () =>
+        getComputedStyle(document.querySelector(".compiler-explorer__legend-box--direct")!)
+          .backgroundColor === "rgb(255, 221, 0)",
+    );
   });
 
   it("lists the shortcuts with their actions in reading order", async () => {
     const page = await openExplorer();
-    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
-    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings & Shortcuts" });
     await dialog.waitFor();
     const shortcuts = await dialog
       .locator(".keyboard-controls__item")
@@ -141,67 +160,38 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       ["Shift + Tab", "Move focus to the previous element."],
       ["Arrow keys", "Navigate fragments or tabs."],
       ["Left click / Space", "Select a fragment."],
-      ["Escape", "Leave fragment navigation.\nPress again to clear the selection."],
+      ["Escape", "Leave fragment navigation. Press again to clear the selection."],
       ["Home / End", "Go to the first or last tab."],
-      ["Delete", "Close the tab\nor hide the representation."],
+      ["Delete", "Close the tab or hide the representation."],
       ["Page Up / Page Down", "Scroll up or down."],
       ["Alt + Page Up", "Scroll left."],
       ["Alt + Page Down", "Scroll right."],
     ]);
   });
 
-  it("centers each shortcut above its description and orders the two columns vertically", async () => {
+  it("pairs each shortcut with its action in one vertical list", async () => {
     const page = await openExplorer();
-    await page.getByRole("button", { name: "Keyboard shortcuts" }).click();
-    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+    const dialog = page.getByRole("dialog", { name: "Settings & Shortcuts" });
     await dialog.waitFor();
     await page.evaluate(() => document.fonts.ready);
-    const positions = await dialog.locator(".keyboard-controls__item").evaluateAll((items) =>
+
+    const rows = await dialog.locator(".keyboard-controls__item").evaluateAll((items) =>
       items.map((item) => {
-        const row = item.getBoundingClientRect();
-        const content = item.querySelector("dt")!.getBoundingClientRect();
-        const firstKey = item.querySelector("kbd")!.getBoundingClientRect();
-        const name = item.querySelector("strong")!.getBoundingClientRect();
-        const description = item.querySelector("dd")!;
-        const label = description.getBoundingClientRect();
-        return {
-          height: row.height,
-          leftInset: content.left - row.left,
-          rightInset: row.right - content.right,
-          headingTop: content.top,
-          descriptionTop: label.top,
-          headingOffset: (firstKey.left + name.right - row.left - row.right) / 2,
-          keyCenterOffset: (firstKey.top + firstKey.bottom - name.top - name.bottom) / 2,
-          left: row.left,
-          top: row.top,
-          descriptionGap: label.top - content.bottom,
-          descriptionColor: getComputedStyle(description).color,
-        };
+        const keys = item.querySelector("dt")!.getBoundingClientRect();
+        const action = item.querySelector("dd")!.getBoundingClientRect();
+        return { keys, action };
       }),
     );
-    const leftColumn = positions.slice(0, 5);
-    const rightColumn = positions.slice(5);
-    assert.ok(leftColumn[0].left < rightColumn[0].left);
-    for (const column of [leftColumn, rightColumn]) {
-      assert.ok(column.every((position) => position.left === column[0].left));
-      assert.ok(
-        column.every((position, index) => index === 0 || position.top > column[index - 1].top),
-      );
-    }
-    for (const [index, left] of leftColumn.entries()) {
-      const right = rightColumn[index];
-      assert.ok(Math.abs(left.headingTop - right.headingTop) < 1);
-      assert.ok(Math.abs(left.descriptionTop - right.descriptionTop) < 1);
-    }
-    const heights = positions.map((position) => position.height);
-    assert.ok(Math.max(...heights) - Math.min(...heights) < 1);
-    for (const position of positions) {
-      assert.ok(position.descriptionGap > 0);
-      assert.equal(position.descriptionColor, "rgb(0, 0, 0)");
-      assert.ok(position.leftInset > 0);
-      assert.equal(position.leftInset, position.rightInset);
-      assert.ok(Math.abs(position.headingOffset) < 1);
-      assert.ok(Math.abs(position.keyCenterOffset) < 1);
+
+    assert.equal(rows.length, 10);
+    for (const [index, { keys, action }] of rows.entries()) {
+      assert.ok(keys.right < action.left);
+      assert.ok(keys.top < action.bottom && action.top < keys.bottom);
+      assert.equal(action.left, rows[0].action.left);
+      if (index > 0) {
+        assert.ok(keys.top > rows[index - 1].keys.bottom);
+      }
     }
   });
 
@@ -455,20 +445,83 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     });
   }
 
-  it("separates the plain mappings row from optimizations only in the compact menu", async () => {
+  it("keeps only the two match labels in the compact optimization footer", async () => {
+    const page = await openExplorer();
+    await loadCompilation(page, "optimization-control-flow");
+    await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
+    const footer = page.locator("footer.compiler-explorer__footer");
+    const labels = () => footer.locator(".compiler-explorer__legend-item:visible").allInnerTexts();
+    assert.deepEqual(await labels(), ["Direct match", "Contextual match", "Added", "Removed"]);
+
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.getByRole("button", { name: "Header menu" }).click();
+    assert.deepEqual(await labels(), ["Direct match", "Contextual match"]);
+    assert.equal(await footer.getByRole("button").count(), 0);
+    assert.ok(await page.getByRole("button", { name: "Settings & Shortcuts" }).isVisible());
+    const bounds = await footer.boundingBox();
+    assert.ok(bounds && bounds.y + bounds.height <= 568);
+  });
+
+  it("overlays the workspace with evenly spaced rows and vertically centered labels", async () => {
+    const page = await openExplorer(320);
+    const tabs = page.getByRole("tab", { name: "AddOne.jack" });
+    const initialBounds = await tabs.boundingBox();
+    assert.ok(initialBounds);
+    await page.getByRole("button", { name: "Header menu" }).click();
+    assert.deepEqual(await tabs.boundingBox(), initialBounds);
+
+    const controls = page.locator(".compiler-explorer__controls");
+    const rows = await controls.getByRole("button").evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const bounds = button.getBoundingClientRect();
+        // Measure the visible label without the hidden labels that reserve picker width.
+        const text = document.createTreeWalker(button, NodeFilter.SHOW_TEXT).nextNode()!;
+        const range = document.createRange();
+        range.selectNodeContents(text);
+        const label = range.getBoundingClientRect();
+        const center = (bounds.top + bounds.bottom) / 2;
+        return {
+          center,
+          height: bounds.height,
+          labelOffset: (label.top + label.bottom) / 2 - center,
+        };
+      }),
+    );
+    assert.equal(rows.length, 6);
+    const spacing = rows[1].center - rows[0].center;
+    for (const [index, row] of rows.entries()) {
+      assert.equal(row.height, rows[0].height);
+      assert.equal(row.center, rows[0].center + index * spacing);
+      assert.ok(Math.abs(row.labelOffset) < 1);
+    }
+
+    await page.getByRole("button", { name: "Optimizations" }).click();
+    assert.deepEqual(await tabs.boundingBox(), initialBounds);
+    await page.mouse.click(10, 800);
+    assert.equal(await controls.isVisible(), false);
+  });
+
+  it("gives mappings and settings the same dividers as the compact pickers", async () => {
     const page = await openExplorer(320);
     await page.getByRole("button", { name: "Header menu" }).click();
-    const mappings = page.getByRole("button", { name: "Mappings" });
-    const style = () =>
-      mappings.evaluate((button) => {
+    const style = (name: string) =>
+      page.getByRole("button", { name }).evaluate((button) => {
         const row = getComputedStyle(button);
-        const separator = getComputedStyle(button.previousElementSibling!, "::after");
+        const separator = getComputedStyle(button, "::before");
         return [row.backgroundColor, row.borderColor, separator.height];
       });
-    assert.deepEqual(await style(), ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", "1px"]);
+    for (const name of [
+      "Compiler: Jack",
+      "Optimizations",
+      "Mappings",
+      "Example: Add one",
+      "Settings & Shortcuts",
+    ]) {
+      assert.deepEqual(await style(name), ["rgba(0, 0, 0, 0)", "rgba(0, 0, 0, 0)", "1px"]);
+    }
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole("button", { name: "Header menu" }).waitFor({ state: "hidden" });
-    assert.deepEqual(await style(), ["rgb(248, 250, 252)", "rgb(203, 213, 225)", "auto"]);
+    assert.deepEqual(await style("Mappings"), ["rgb(248, 250, 252)", "rgb(203, 213, 225)", "auto"]);
   });
 
   it("keeps the selected dropdown text readable on hover and press in higher contrast", async () => {

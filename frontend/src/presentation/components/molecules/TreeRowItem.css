@@ -35,7 +35,7 @@
   text-underline-offset: 3px;
 }
 
-@media (forced-colors: none) and (not (prefers-contrast: more)) {
+:root:not([data-high-contrast]) {
   .representation-tree__row.fragment-direct-text[data-other-source-file]
     .representation-tree__label {
     color: var(--code-muted-selected);

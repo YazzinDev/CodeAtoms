@@ -1,4 +1,5 @@
 import {
+  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -8,6 +9,7 @@ import {
   useState,
 } from "react";
 import type { CSSProperties, KeyboardEvent } from "react";
+import { ExplorerSettingsContext } from "../../hooks/useExplorerSettings";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
 import type { Fragment } from "../../../domain/model/fragment/Fragment";
@@ -95,6 +97,8 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     () => indexTreeSubtreeRowRanges(projectedTreeRows),
     [projectedTreeRows],
   );
+  const { autoScroll, fontSizePercent } = useContext(ExplorerSettingsContext);
+  const rowHeight = Math.round((TREE_ROW_HEIGHT_PX * fontSizePercent) / 100);
   const measureTreeRow = useTreeHighlightLayout(scrollContainerRef);
   const focusedRowIndex = projectedTreeRows.findIndex(
     (treeRow) => treeRow.node.fragmentId === focusedFragmentId,
@@ -110,17 +114,22 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     // the full scroll height (count * estimateSize) and accurate scrollbar thumb proportions.
     count: projectedTreeRows.length,
     getScrollElement: () => scrollContainerRef.current,
-    estimateSize: () => TREE_ROW_HEIGHT_PX,
+    estimateSize: () => rowHeight,
     // overscan: 10 renders 10 rows above and below the visible viewport in advance to prevent flickering during fast scrolling.
     overscan: 10,
     // initialRect ensures node/SSR tests (e.g. renderToStaticMarkup) render items without layout measurement.
     initialRect: { width: 400, height: 600 },
   });
 
+  // Invalidate virtual row offsets when the selected font size changes.
+  useLayoutEffect(() => {
+    rowVirtualizer.measure();
+  }, [rowVirtualizer, rowHeight]);
+
   // Synchronize vertical and horizontal scroll to center target AST nodes when selected from other representations.
   useEffect(() => {
     const scrollContainerElement: HTMLDivElement | null = scrollContainerRef.current;
-    if (scrollContainerElement === null || props.isSelectionOrigin) {
+    if (!autoScroll || scrollContainerElement === null || props.isSelectionOrigin) {
       return;
     }
 
@@ -133,6 +142,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       selectedDirectFragmentIds,
       selectedContextualFragmentIds,
       {
+        rowHeight,
         clientHeight: scrollContainerElement.clientHeight,
         scrollHeight: scrollContainerElement.scrollHeight,
         clientWidth: scrollContainerElement.clientWidth,
@@ -148,6 +158,8 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       });
     }
   }, [
+    autoScroll,
+    rowHeight,
     projectedTreeRows,
     selectedDirectFragmentIds,
     selectedContextualFragmentIds,
@@ -297,6 +309,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
     props.optimizationChangeHighlight?.changedFragmentIds,
   );
   const highlightLayout = {
+    rowHeight,
     projectedTreeRows,
     measureTreeRow,
     renderedTreeRowRange: {
@@ -310,7 +323,7 @@ export function TreeRepresentationViewer(props: TreeRepresentationViewerProps) {
       <div
         ref={scrollContainerRef}
         className="representation-tree representation-tree-viewport"
-        style={{ "--tree-row-height": `${TREE_ROW_HEIGHT_PX}px` } as CSSProperties}
+        style={{ "--tree-row-height": `${rowHeight}px` } as CSSProperties}
         role="application"
         tabIndex={0}
         aria-label={props.title ?? "Abstract Syntax Tree"}

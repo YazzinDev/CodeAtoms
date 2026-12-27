@@ -190,6 +190,56 @@ describe("Explorer fragment navigation", { timeout: 60000 }, () => {
     expect(await markers(vm, "direct").count()).toBe(0);
   });
 
+  it.each([200, 300])(
+    "scales AST icons and keeps line numbers and selected fragments aligned at %i percent font size",
+    async (fontSizePercent) => {
+      const page = await openExplorer(1800);
+      const jack = viewer(page, "Jack");
+      const original = await measureCodeLine(lineNumber(jack, 3));
+      const icon = viewer(page, "AST").locator(".representation-tree__icon .ui-svg-icon").first();
+      const originalIcon = await icon.boundingBox();
+      assert.ok(originalIcon);
+      await jack.getByText("+", { exact: true }).click();
+      await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+      const increase = page.getByRole("button", { name: "Increase font size" });
+
+      for (let percent = 100; percent < fontSizePercent; percent += 10) {
+        await increase.press("Enter");
+      }
+      const size = page.getByRole("group", { name: "Font size" }).getByRole("status");
+      expect(await size.innerText()).toBe(`${fontSizePercent}%`);
+      expect(await increase.isDisabled()).toBe(fontSizePercent === 300);
+      await page.getByRole("button", { name: "Close", exact: true }).click();
+
+      await expectHighlight(jack, "direct", "+");
+      await expectHighlight(viewer(page, "AST"), "direct", "Operator Add");
+      const scaledIcon = await icon.boundingBox();
+      assert.ok(scaledIcon);
+      expect(scaledIcon.width).toBeCloseTo((originalIcon.width * fontSizePercent) / 100, 1);
+      expect(scaledIcon.height).toBeCloseTo((originalIcon.height * fontSizePercent) / 100, 1);
+
+      const line = await measureCodeLine(lineNumber(jack, 3));
+      expect(line.text.trim()).toBe("return n + 1;");
+      expect(line.textHeight).toBeCloseTo((original.textHeight * fontSizePercent) / 100, 0);
+      expect(line.textTop).toBeCloseTo(line.numberTop, 0);
+      expect(line.textHeight).toBeCloseTo(line.numberHeight, 0);
+    },
+  );
+
+  it("keeps other text views in place when automatic scrolling is off", async () => {
+    const page = await openHelper();
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
+    await page.getByRole("checkbox", { name: "Auto-scroll to matching fragments" }).uncheck();
+    await page.keyboard.press("Escape");
+
+    await viewer(page, "Jack").getByText("+", { exact: true }).click();
+    await expectHighlight(viewer(page, "VM"), "context", "push constant 5");
+
+    for (const output of [viewer(page, "Hack"), viewer(page, "Binary")]) {
+      expect(await output.evaluate((view) => view.scrollTop)).toBe(0);
+    }
+  });
+
   it("scrolls machine output only on confirmation and shows the start of an oversized selection", async () => {
     const page = await openHelper();
     const plus = viewer(page, "Jack").getByText("+", { exact: true });

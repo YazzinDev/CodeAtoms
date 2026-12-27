@@ -15,6 +15,7 @@
 
   --code-font-family: "JetBrains Mono", monospace;
   --code-font-size: 0.8125rem;
+  --tree-icon-width: 1rem;
   --tree-indent-width: 1rem;
   --tree-root-indent-width: 0.5rem;
 
@@ -44,19 +45,17 @@
   }
 }
 
-@media (forced-colors: active), (prefers-contrast: more) {
-  :root {
-    --code-selection-border: CanvasText;
-    --code-removed-border: CanvasText;
-    --code-added-border: CanvasText;
-    --code-preview-outline: 2px dotted var(--code-context);
-    --code-selection: #ffdd00;
-    --code-selection-preview: transparent;
-    --code-context: #cf4900;
-    --code-removed: #b50000;
-    --code-removed-pattern: repeating-linear-gradient(45deg, transparent 0 5px, #540000 5px 6px);
-    --code-added: #00e86b;
-  }
+:root[data-high-contrast] {
+  --code-selection-border: CanvasText;
+  --code-removed-border: CanvasText;
+  --code-added-border: CanvasText;
+  --code-preview-outline: 2px dotted var(--code-context);
+  --code-selection: #ffdd00;
+  --code-selection-preview: transparent;
+  --code-context: #cf4900;
+  --code-removed: #b50000;
+  --code-removed-pattern: repeating-linear-gradient(45deg, transparent 0 5px, #540000 5px 6px);
+  --code-added: #00e86b;
 
   /* Syntax colors and nested source-file marks share the foreground of the painted area. */
   :is(.fragment-direct-text, .optimization-change--after-text, .optimization-change--before-text),

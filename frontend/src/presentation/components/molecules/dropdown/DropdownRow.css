@@ -38,8 +38,8 @@
   scroll-margin-block: 10px;
   outline: none;
 }
-@media (prefers-contrast: more) and (forced-colors: none) {
-  .ui-dropdown__row[aria-pressed="true"] {
+@media (forced-colors: none) {
+  :root[data-high-contrast] .ui-dropdown__row[aria-pressed="true"] {
     color: var(--ui-accent-active);
   }
 }

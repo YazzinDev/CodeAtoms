@@ -51,6 +51,7 @@ function renderHeader() {
   ];
   function headerProps(selectedExampleId = "jack-add-one") {
     return {
+      settingsButton: <Button>Settings &amp; Shortcuts</Button>,
       fileActions: <Button>Open JACK files</Button>,
       compilationStatus: <Button>Cancel</Button>,
       exampleSelection: {

@@ -42,8 +42,8 @@
   --ui-shadow: 0 6px 20px #0f172a26;
 }
 
-@media (prefers-contrast: more) and (forced-colors: none) {
-  :root {
+@media (forced-colors: none) {
+  :root[data-high-contrast] {
     --ui-accent: #005a98;
     --ui-accent-hover: #004574;
     --ui-accent-active: #003557;

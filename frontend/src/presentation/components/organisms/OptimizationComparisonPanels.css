@@ -16,7 +16,7 @@
   min-height: 0;
 }
 
-@media (forced-colors: active), (prefers-contrast: more) {
+:root[data-high-contrast] {
   .optimization-change--before,
   .optimization-change--after {
     forced-color-adjust: none;

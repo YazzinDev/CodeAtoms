@@ -57,7 +57,7 @@
   outline-offset: 2px;
 }
 
-@media (forced-colors: active), (prefers-contrast: more) {
+:root[data-high-contrast] {
   .tree-highlight-layer:not(.tree-highlight-layer--navigation) .tree-highlight-layer__region {
     forced-color-adjust: none;
   }

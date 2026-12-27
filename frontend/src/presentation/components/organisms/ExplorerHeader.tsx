@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ExampleSelection, type ExampleSelectionOptions } from "../molecules/ExampleSelection";
 import { IconButton } from "../atoms/IconButton";
 import { SvgIcon } from "../atoms/SvgIcon";
@@ -10,6 +10,7 @@ import "./ExplorerHeader.css";
 
 interface ExplorerHeaderProps {
   readonly isMappingEditorOpen?: boolean;
+  readonly settingsButton: ReactNode;
   readonly fileActions?: ReactNode;
   readonly compilationStatus?: ReactNode;
   readonly exampleSelection?: ExampleSelectionOptions;
@@ -22,12 +23,37 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const controlsId = useId();
 
-  // The compact menu shares the available height with the active workspace.
+  // Switching workspaces or returning to the desktop toolbar dismisses the overlay.
   const [wasEditing, setWasEditing] = useState(props.isMappingEditorOpen);
-  if (wasEditing !== props.isMappingEditorOpen) {
+  if (wasEditing !== props.isMappingEditorOpen || (!isCompact && isMenuOpen)) {
     setWasEditing(props.isMappingEditorOpen);
     setIsMenuOpen(false);
   }
+
+  useEffect(() => {
+    if (!isMenuOpen) {
+      return;
+    }
+
+    /** Keep the menu available when a modal returns focus to its opener. */
+    function dismissOutsideMenu(event: Event) {
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        !headerRef.current?.contains(target) &&
+        !target.closest("dialog")
+      ) {
+        setIsMenuOpen(false);
+      }
+    }
+
+    document.addEventListener("pointerdown", dismissOutsideMenu);
+    document.addEventListener("focusin", dismissOutsideMenu);
+    return () => {
+      document.removeEventListener("pointerdown", dismissOutsideMenu);
+      document.removeEventListener("focusin", dismissOutsideMenu);
+    };
+  }, [headerRef, isMenuOpen]);
 
   return (
     <header
@@ -58,7 +84,10 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
           title="Header menu"
           aria-expanded={isMenuOpen}
           aria-controls={controlsId}
-          onClick={() => setIsMenuOpen((wasMenuOpen) => !wasMenuOpen)}
+          onClick={(event) => {
+            event.stopPropagation();
+            setIsMenuOpen((wasMenuOpen) => !wasMenuOpen);
+          }}
         >
           <SvgIcon iconUrl={menuIconUrl} size={20} />
         </IconButton>
@@ -79,6 +108,7 @@ export function ExplorerHeader(props: ExplorerHeaderProps) {
           <div className="compiler-explorer__toolbar-actions" role="group" aria-label="View trace">
             <ExampleSelection options={props.exampleSelection} />
           </div>
+          {props.settingsButton}
         </div>
       </DropdownLayoutContext>
       {props.compilationStatus}

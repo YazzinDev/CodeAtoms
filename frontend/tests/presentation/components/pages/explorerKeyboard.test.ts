@@ -101,8 +101,8 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     const page = await openExplorer();
     const jack = page.getByRole("application", { name: "Jack", exact: true });
     const vm = page.getByRole("application", { name: "VM", exact: true });
-    const button = page.getByRole("button", { name: "Keyboard shortcuts" });
-    const close = page.getByRole("dialog").getByRole("button", { name: "Close" });
+    const button = page.getByRole("button", { name: "Settings & Shortcuts" });
+    const close = page.getByRole("dialog").getByRole("button", { name: "Close settings" });
     await jack.press("ArrowRight");
     await page.keyboard.press("Space");
     const selection = vm.locator(".fragment-highlight").first();
@@ -136,12 +136,93 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await expectFocus(vm);
   });
 
+  it("allows reducing the font to 10% and restores that minimum after a reload", async () => {
+    const page = await openExplorer();
+    const settings = page.getByRole("button", { name: "Settings & Shortcuts" });
+    const decrease = page.getByRole("button", { name: "Decrease font size" });
+    const size = page.getByRole("group", { name: "Font size" }).getByRole("status");
+    await settings.press("Enter");
+    for (let percent = 90; percent >= 10; percent -= 10) {
+      await decrease.press("Enter");
+      assert.equal(await size.innerText(), `${percent}%`);
+    }
+    assert.ok(await decrease.isDisabled());
+
+    await page.reload();
+    const row = page.locator(".representation-tree__row").first();
+    const icon = await row.locator(".ui-svg-icon").boundingBox();
+    const bounds = await row.boundingBox();
+    assert.ok(icon && bounds && icon.height <= bounds.height);
+    await settings.press("Enter");
+    assert.equal(await size.innerText(), "10%");
+    assert.ok(await decrease.isDisabled());
+    await page.getByRole("button", { name: "Increase font size" }).press("Enter");
+    assert.equal(await size.innerText(), "20%");
+  });
+
+  it("shares saved settings between the compact menu and footer and persists a reset", async () => {
+    const page = await openExplorer(320);
+    const menu = page.getByRole("button", { name: "Header menu" });
+    const settings = page.getByRole("button", { name: "Settings & Shortcuts" });
+    const autoScroll = page.getByRole("checkbox", { name: "Auto-scroll to matching fragments" });
+    const contrast = page.getByRole("button", { name: /^Contrast / });
+    const jack = page.getByRole("application", { name: "Jack", exact: true });
+    const ast = page.getByRole("application", { name: "AST", exact: true });
+    const font = (view: Locator) =>
+      view.evaluate((element) => parseFloat(getComputedStyle(element).fontSize));
+    const baseSize = await font(jack);
+    await menu.press("Enter");
+    await settings.press("Enter");
+    await page.getByRole("button", { name: "Increase font size" }).press("Enter");
+    await contrast.press("Enter");
+    await expectFocus(page.getByRole("button", { name: "System", pressed: true }));
+    await page.keyboard.press("ArrowUp");
+    await expectFocus(page.getByRole("button", { name: "High", exact: true }));
+    await page.keyboard.press("Enter");
+    await expectFocus(contrast);
+    await autoScroll.press("Space");
+    await page.keyboard.press("Escape");
+    await expectFocus(settings);
+    await page.keyboard.press("Tab");
+    assert.equal(await menu.getAttribute("aria-expanded"), "false");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.reload();
+    await jack.waitFor();
+    assert.ok(Math.abs((await font(jack)) - baseSize * 1.1) < 0.01);
+    assert.equal(await font(ast), await font(jack));
+    const legendColor = () =>
+      page
+        .locator(".compiler-explorer__legend-box--direct")
+        .evaluate((el) => getComputedStyle(el).backgroundColor);
+    assert.equal(await legendColor(), "rgb(255, 221, 0)");
+    await settings.click();
+    assert.equal(await contrast.innerText(), "High");
+    await contrast.press("Enter");
+    await expectFocus(page.getByRole("button", { name: "High", pressed: true }));
+    await page.keyboard.press("Escape");
+    await expectFocus(contrast);
+    assert.equal(await autoScroll.isChecked(), false);
+
+    await page.getByRole("button", { name: "Reset settings" }).click();
+    await page.getByRole("button", { name: "Close", exact: true }).click();
+    await page.reload();
+    await jack.waitFor();
+    assert.equal(await font(jack), baseSize);
+    assert.equal(await legendColor(), "rgb(253, 230, 138)");
+    await settings.click();
+    assert.equal(await contrast.innerText(), "System");
+    assert.equal(await autoScroll.isChecked(), true);
+  });
+
   it("returns focus to the file tab when resizing hides the shortcut button", async () => {
     const page = await openExplorer();
-    await page.getByRole("button", { name: "Keyboard shortcuts" }).press("Enter");
+    await page.getByRole("button", { name: "Settings & Shortcuts" }).press("Enter");
     await page.setViewportSize({ width: 375, height: 812 });
-    assert.ok(await page.locator("footer.compiler-explorer__footer").isHidden());
-    const dialog = page.getByRole("dialog", { name: "Keyboard shortcuts" });
+    const footer = page.locator("footer.compiler-explorer__footer");
+    assert.ok(await footer.isVisible());
+    assert.ok(await footer.locator(".explorer-settings-button").isHidden());
+    const dialog = page.getByRole("dialog", { name: "Settings & Shortcuts" });
     assert.ok(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth));
     await page.keyboard.press("Escape");
     await expectFocus(page.getByRole("tab", { name: "AddOne.jack" }));

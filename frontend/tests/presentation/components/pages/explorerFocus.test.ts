@@ -36,9 +36,9 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
       const viewer = page.getByRole("application", { name, exact: true });
       await tabTo(viewer, page.getByRole("region", { name, exact: true }));
     }
-    await tabTo(button(page, "Keyboard shortcuts"));
+    await tabTo(button(page, "Settings & Shortcuts"));
     await page.keyboard.press("Enter");
-    await expectFocusAppearance(button(page, "Close"));
+    await expectFocusAppearance(button(page, "Close settings"));
   });
 
   it("retains contrast against the darker border under the pointer", async () => {

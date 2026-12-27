@@ -79,6 +79,11 @@ export function useTreeHighlightLayout(
     };
     const observer = new window.ResizeObserver(updateLayout);
     observer.observe(viewport);
+    // Scaling the font changes the virtual row stack even when the viewport stays fixed.
+    const rows = viewport.firstElementChild;
+    if (rows) {
+      observer.observe(rows);
+    }
     document.fonts.addEventListener("loadingdone", onFontsLoaded);
     updateLayout();
 

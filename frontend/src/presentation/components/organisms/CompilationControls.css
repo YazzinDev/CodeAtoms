@@ -10,17 +10,3 @@
 .compiler-explorer__header[data-compact="true"] .compiler-explorer__compiler-settings {
   display: contents;
 }
-.compiler-explorer__header[data-compact="true"] .compiler-explorer__project-actions > .ui-button {
-  width: 100%;
-  min-height: 36px;
-  justify-content: flex-start;
-  padding: 8px;
-}
-.compiler-explorer__header[data-compact="true"] .compiler-explorer__compiler-settings > .ui-button {
-  width: 100%;
-  min-height: 36px;
-  justify-content: flex-start;
-  padding: 8px;
-  border-color: transparent;
-  background: transparent;
-}

@@ -7,7 +7,6 @@
 
 .representation-tree-viewport {
   --tree-row-inline-padding: 0.75rem;
-  --tree-icon-width: 1rem;
   --tree-icon-label-gap: 0.375rem;
   --tree-label-inline-padding: 0.25rem;
 
@@ -17,7 +16,7 @@
   overflow: auto;
   padding: 8px 0;
   font-family: var(--code-font-family);
-  font-size: var(--code-font-size);
+  font-size: calc(var(--code-font-size) * var(--code-font-scale, 1));
   line-height: var(--tree-row-height);
   outline: none;
 }

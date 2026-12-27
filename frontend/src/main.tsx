@@ -7,6 +7,7 @@ import "./index.css";
 import lightLogoUrl from "./presentation/assets/code-atoms-light.svg";
 import { CompilationWorkspace } from "./presentation/components/pages/CompilationWorkspace";
 import { preloadBrowserCompiler } from "./infrastructure/browser/BrowserCompilerClient";
+import { browserExplorerSettingsRepository } from "./infrastructure/persistence/BrowserExplorerSettingsRepository";
 import { IndexedDbWorkspaceRepository } from "./infrastructure/persistence/IndexedDbWorkspaceRepository";
 import { compilerClient } from "./infrastructure/CompilationClient";
 import { exampleRepository } from "./infrastructure/examples/compilationExamples";
@@ -38,6 +39,7 @@ createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <CompilationWorkspace
       repository={workspaceRepository}
+      settingsRepository={browserExplorerSettingsRepository}
       compiler={compilerClient}
       exampleRepository={exampleRepository}
       mappingValidator={mappingValidator}

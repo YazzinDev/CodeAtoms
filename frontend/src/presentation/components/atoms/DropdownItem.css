@@ -1,0 +1,25 @@
+[data-compact="true"] .ui-dropdown-item {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  min-height: 36px;
+  margin-block: 5px 4px;
+  padding: 8px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+
+[data-compact="true"] .ui-dropdown-item:where(.ui-button--default) {
+  border-color: transparent;
+  background: transparent;
+}
+
+/* The gap holds a one-pixel divider with four pixels of space on either side. */
+[data-compact="true"] .ui-dropdown-item:not(.ui-button--primary)::before {
+  content: "";
+  position: absolute;
+  inset: -6px 8px auto;
+  height: 1px;
+  background: var(--ui-border-subtle);
+}

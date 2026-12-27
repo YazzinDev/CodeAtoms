@@ -40,7 +40,7 @@
   border: 1px solid var(--code-added-border);
 }
 
-@media (forced-colors: active), (prefers-contrast: more) {
+:root[data-high-contrast] {
   .compiler-explorer__legend-box {
     forced-color-adjust: none;
   }
