@@ -128,6 +128,7 @@ export function TraceTabBar(props: TraceTabBarProps) {
         </div>
         {showLeftScrollButton && (
           <IconButton
+            shape="square"
             className="compiler-explorer__tab-scroll-button compiler-explorer__tab-scroll-button--left"
             label="Scroll tabs left"
             onClick={() => scrollTabs("left")}
@@ -137,6 +138,7 @@ export function TraceTabBar(props: TraceTabBarProps) {
         )}
         {showRightScrollButton && (
           <IconButton
+            shape="square"
             className="compiler-explorer__tab-scroll-button compiler-explorer__tab-scroll-button--right"
             label="Scroll tabs right"
             onClick={() => scrollTabs("right")}

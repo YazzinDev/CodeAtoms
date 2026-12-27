@@ -182,7 +182,7 @@ export function Dropdown({
       }}
     >
       {triggerKind === "icon" ? (
-        <IconButton {...triggerButtonProps} label={label}>
+        <IconButton {...triggerButtonProps} shape="square" label={label}>
           <span className="ui-dropdown__label">{trigger}</span>
         </IconButton>
       ) : (
