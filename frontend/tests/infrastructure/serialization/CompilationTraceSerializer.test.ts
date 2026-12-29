@@ -119,6 +119,7 @@ describe("CompilationTraceSerializer", () => {
           code: ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION,
           entityId: "MISSING_TEXT_FRAGMENT",
         },
+        { code: ValidationErrorCode.MISSING_TEXT_MAPPING, entityId: "J_PARENT" },
       ],
     },
     {

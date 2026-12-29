@@ -7,7 +7,6 @@ import { traverseRepresentationsBreadthFirst } from "../../../src/domain/service
 import { validateCompilationTrace } from "../../../src/domain/services/TraceValidator";
 import { GraphTestData } from "../fixtures/GraphTestData";
 
-import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Representation } from "../../../src/domain/model/representation/Representation";
@@ -276,27 +275,23 @@ describe("GraphTraversal BFS fragment matches", () => {
   });
 });
 
-/** Groups the route fragments in a tree without adding relations to the test graph. */
+/** One line per fragment leaves each scenario free to specify its own containment edges. */
 function createRepresentation(representationId: string, fragmentIds: FragmentId[]): Representation {
-  const [rootFragmentId, ...childFragmentIds] = fragmentIds;
   return {
     id: representationId,
-    displayName: "AST",
+    displayName: representationId,
     sources: [`${representationId}.jack`],
     content: {
-      root: {
-        fragmentId: rootFragmentId,
-        label: rootFragmentId,
-        children: childFragmentIds.map((fragmentId) => ({
-          fragmentId,
-          label: fragmentId,
-          children: [],
-        })),
-      },
+      text: fragmentIds.join("\n"),
+      fragmentTextMappings: [],
+      lineNumberMappings: fragmentIds.map((fragmentId, index) => ({
+        fragmentId,
+        lineNumber: index + 1,
+      })),
     },
     fragments: fragmentIds.map((fragmentId) => ({
       id: fragmentId,
-      type: AstFragmentType.INTEGER_CONSTANT_NODE,
+      type: "ROUTE_FRAGMENT",
     })),
   };
 }

@@ -215,7 +215,15 @@ describe("Optimization step contract", () => {
         expandedAst,
         trace.representations[3],
       ],
-      relations: [{ ...trace.relations[0], targets: new Set(["A_1", "A_2"]) }],
+      relations: [
+        { ...trace.relations[0], targets: new Set(["A_1", "A_2"]) },
+        {
+          id: "BLOCK_CONTAINS",
+          type: RelationType.CONTAINS,
+          sources: new Set(["A_BLOCK"]),
+          targets: new Set(["A_1", "A_2"]),
+        },
+      ],
     };
 
     // Act

@@ -3,7 +3,9 @@ import type { FragmentId } from "../model/fragment/FragmentId";
 import { RelationType } from "../model/relation/RelationType";
 import type { Representation } from "../model/representation/Representation";
 import type { RepresentationId } from "../model/representation/RepresentationId";
+import type { FragmentTextMapping } from "../model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../model/representation/content/TextContent";
+import type { TextRange } from "../model/representation/content/TextRange";
 import type { TreeContent } from "../model/representation/content/TreeContent";
 import type { TreeNode } from "../model/representation/content/TreeNode";
 import { validateOptimizationSteps } from "./OptimizationStepValidator";
@@ -27,8 +29,15 @@ export const ValidationErrorCode = {
   UNKNOWN_RELATION_TARGET: "UNKNOWN_RELATION_TARGET",
   FRAGMENT_NOT_IN_REPRESENTATION: "FRAGMENT_NOT_IN_REPRESENTATION",
   INVALID_TEXT_RANGE: "INVALID_TEXT_RANGE",
+  EMPTY_TEXT_RANGES: "EMPTY_TEXT_RANGES",
+  DUPLICATE_TEXT_MAPPING: "DUPLICATE_TEXT_MAPPING",
+  MISSING_TEXT_MAPPING: "MISSING_TEXT_MAPPING",
+  CHILD_RANGE_OUTSIDE_PARENT: "CHILD_RANGE_OUTSIDE_PARENT",
   INVALID_LINE_NUMBER_MAPPING: "INVALID_LINE_NUMBER_MAPPING",
   TREE_NODE_NOT_IN_FRAGMENTS: "TREE_NODE_NOT_IN_FRAGMENTS",
+  MISSING_TREE_NODE: "MISSING_TREE_NODE",
+  DUPLICATE_TREE_NODE: "DUPLICATE_TREE_NODE",
+  TREE_CONTAINMENT_MISMATCH: "TREE_CONTAINMENT_MISMATCH",
   CYCLIC_TREE_NODE_HIERARCHY: "CYCLIC_TREE_NODE_HIERARCHY",
   INVALID_OPTIMIZATION_STEP: "INVALID_OPTIMIZATION_STEP",
 } as const;
@@ -71,7 +80,7 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
   const errors: ValidationError[] = [];
 
   // Identity and uniqueness guarantees
-  const representationById = new Map<RepresentationId, Representation>();
+  const traceIds = new Set<string>();
   for (const representation of trace.representations) {
     // Every representation needs a readable title in the explorer.
     if (representation.displayName.trim().length === 0) {
@@ -93,57 +102,46 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
       });
     }
     // Enforces global uniqueness of representation identifiers across the compilation trace.
-    if (representationById.has(representation.id)) {
+    if (traceIds.has(representation.id)) {
       errors.push({
         code: ValidationErrorCode.DUPLICATE_REPRESENTATION_ID,
         message: `Duplicate representation ID '${representation.id}'.`,
         entityId: representation.id,
       });
     } else {
-      representationById.set(representation.id, representation);
+      traceIds.add(representation.id);
     }
   }
 
   const representationByFragmentId = new Map<FragmentId, Representation>();
   for (const representation of trace.representations) {
-    for (const fragment of representation.fragments) {
-      // Enforces global uniqueness of fragment identifiers across all representations.
-      if (representationByFragmentId.has(fragment.id)) {
-        errors.push({
-          code: ValidationErrorCode.DUPLICATE_FRAGMENT_ID,
-          message: `Duplicate fragment ID '${fragment.id}' declared in representation '${representation.id}'.`,
-          entityId: fragment.id,
-          representationId: representation.id,
-        });
-      } else {
-        representationByFragmentId.set(fragment.id, representation);
-      }
-    }
+    indexFragments(representation, traceIds, representationByFragmentId, errors);
   }
 
-  const relationIds = new Set<string>();
   for (const relation of trace.relations) {
     // Enforces unique identifiers for every relation in the trace.
-    if (relationIds.has(relation.id)) {
+    if (traceIds.has(relation.id)) {
       errors.push({
         code: ValidationErrorCode.DUPLICATE_RELATION_ID,
-        message: `Duplicate relation ID '${relation.id}'.`,
+        message: `Relation ID '${relation.id}' is already in use.`,
         entityId: relation.id,
       });
     } else {
-      relationIds.add(relation.id);
+      traceIds.add(relation.id);
     }
   }
 
-  // Representation scope and content integrity
+  // Both text ranges and tree edges must agree with the direct CONTAINS parents.
+  const parentByChild = validateContainmentHierarchy(trace, errors);
   for (const representation of trace.representations) {
-    const fragmentIdSet = new Set(representation.fragments.map((fragment) => fragment.id));
+    const fragmentIds = new Set(representation.fragments.map((fragment) => fragment.id));
+    const { content, id } = representation;
 
     // Dispatches content-specific validation for text documents vs. hierarchical syntax trees.
-    if ("text" in representation.content) {
-      validateTextContent(representation.content, representation, fragmentIdSet, errors);
+    if ("text" in content) {
+      validateTextContent(content, id, fragmentIds, parentByChild, errors);
     } else {
-      validateTreeContent(representation.content, representation, fragmentIdSet, errors);
+      validateTreeContent(content, id, fragmentIds, parentByChild, errors);
     }
   }
 
@@ -256,9 +254,6 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
     }
   }
 
-  // Containment forest hierarchy validation (single-parent and acyclicity)
-  validateContainmentHierarchy(trace, errors);
-
   // Reuse fragment ownership to check each optimization relation against its states.
   errors.push(...validateOptimizationSteps(trace, representationByFragmentId));
 
@@ -284,51 +279,177 @@ export function validateCompilationTrace(trace: CompilationTrace): void {
   }
 }
 
-function validateTextContent(
-  textContent: TextContent,
+/** Fragments share the same ID space as representations and relations. */
+function indexFragments(
   representation: Representation,
-  fragmentIdSet: ReadonlySet<FragmentId>,
+  traceIds: Set<string>,
+  representationByFragmentId: Map<FragmentId, Representation>,
   errors: ValidationError[],
 ): void {
+  for (const fragment of representation.fragments) {
+    if (traceIds.has(fragment.id)) {
+      errors.push({
+        code: ValidationErrorCode.DUPLICATE_FRAGMENT_ID,
+        message: `Fragment ID '${fragment.id}' in '${representation.id}' is already in use.`,
+        entityId: fragment.id,
+        representationId: representation.id,
+      });
+    }
+    traceIds.add(fragment.id);
+
+    // Keep the first owner for relation checks even when another entity shares the ID.
+    if (!representationByFragmentId.has(fragment.id)) {
+      representationByFragmentId.set(fragment.id, representation);
+    }
+  }
+}
+
+interface ContainmentParent {
+  readonly parentId: FragmentId;
+  readonly relationId: string;
+}
+
+type ContainmentParents = ReadonlyMap<FragmentId, ContainmentParent>;
+
+/** Checks local positions and the inclusive boundaries of each direct containment edge. */
+function validateTextContent(
+  textContent: TextContent,
+  representationId: RepresentationId,
+  fragmentIdSet: ReadonlySet<FragmentId>,
+  parentByChild: ContainmentParents,
+  errors: ValidationError[],
+): void {
+  const rangesByFragment = indexTextRanges(textContent, representationId, fragmentIdSet, errors);
+  const lineMappedFragments = validateLineMappings(
+    textContent,
+    representationId,
+    fragmentIdSet,
+    errors,
+  );
+
+  for (const fragmentId of fragmentIdSet) {
+    const childRanges = rangesByFragment.get(fragmentId);
+    // A one-based line number is sufficient for a fragment without character ranges.
+    if (!childRanges && !lineMappedFragments.has(fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.MISSING_TEXT_MAPPING,
+        message: `Fragment '${fragmentId}' has neither text ranges nor a line number.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    }
+
+    const parent = parentByChild.get(fragmentId);
+    const parentRanges = parent && rangesByFragment.get(parent.parentId);
+    // Only character ranges on both sides allow a containment comparison.
+    if (childRanges && parentRanges && !containsAllRanges(parentRanges, childRanges)) {
+      errors.push({
+        code: ValidationErrorCode.CHILD_RANGE_OUTSIDE_PARENT,
+        message: `A text range of '${fragmentId}' lies outside its parent '${parent.parentId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    }
+  }
+}
+
+/** A child range must fit inside one parent range, including both endpoints. */
+function containsAllRanges(
+  parentRanges: readonly TextRange[],
+  childRanges: readonly TextRange[],
+): boolean {
+  return childRanges.every((child) =>
+    parentRanges.some(
+      (parent) => parent.startOffset <= child.startOffset && child.endOffset <= parent.endOffset,
+    ),
+  );
+}
+
+function indexTextRanges(
+  textContent: TextContent,
+  representationId: RepresentationId,
+  fragmentIdSet: ReadonlySet<FragmentId>,
+  errors: ValidationError[],
+): ReadonlyMap<FragmentId, readonly TextRange[]> {
   const textLength = textContent.text.length;
+  const rangesByFragment = new Map<FragmentId, readonly TextRange[]>();
 
   for (const mapping of textContent.fragmentTextMappings) {
     // Rejects text mappings for fragments not declared in this representation.
     if (!fragmentIdSet.has(mapping.fragmentId)) {
       errors.push({
         code: ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION,
-        message: `Text mapping references fragment '${mapping.fragmentId}' not declared in representation '${representation.id}'.`,
+        message: `Text mapping references fragment '${mapping.fragmentId}' not declared in representation '${representationId}'.`,
         entityId: mapping.fragmentId,
-        representationId: representation.id,
+        representationId,
       });
     }
 
-    for (const range of mapping.ranges) {
-      const isNegative = range.startOffset < 0 || range.endOffset < 0;
-      const isInverted = range.startOffset > range.endOffset;
-      const isOutOfBounds = range.endOffset >= textLength;
-
-      // Rejects text ranges with negative offsets, inverted bounds, or end offsets exceeding the document length.
-      if (isNegative || isInverted || isOutOfBounds) {
-        errors.push({
-          code: ValidationErrorCode.INVALID_TEXT_RANGE,
-          message: `Invalid text range [${range.startOffset}, ${range.endOffset}] for fragment '${mapping.fragmentId}' in '${representation.id}' (text length: ${textLength}).`,
-          entityId: mapping.fragmentId,
-          representationId: representation.id,
-        });
-      }
+    // Disjoint ranges belong to a single mapping for the fragment.
+    if (rangesByFragment.has(mapping.fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.DUPLICATE_TEXT_MAPPING,
+        message: `Fragment '${mapping.fragmentId}' has multiple text mappings.`,
+        entityId: mapping.fragmentId,
+        representationId,
+      });
+    } else {
+      rangesByFragment.set(mapping.fragmentId, mapping.ranges);
     }
+    // An explicit text mapping always identifies at least one character range.
+    if (mapping.ranges.length === 0) {
+      errors.push({
+        code: ValidationErrorCode.EMPTY_TEXT_RANGES,
+        message: `Text mapping for '${mapping.fragmentId}' has no ranges.`,
+        entityId: mapping.fragmentId,
+        representationId,
+      });
+    }
+
+    validateRangeBounds(mapping, textLength, representationId, errors);
   }
 
+  return rangesByFragment;
+}
+
+function validateRangeBounds(
+  mapping: FragmentTextMapping,
+  textLength: number,
+  representationId: RepresentationId,
+  errors: ValidationError[],
+): void {
+  for (const range of mapping.ranges) {
+    const isNegative = range.startOffset < 0 || range.endOffset < 0;
+    const isInverted = range.startOffset > range.endOffset;
+    const isOutOfBounds = range.endOffset >= textLength;
+
+    // Both offsets must identify characters in the text, including the end offset.
+    if (isNegative || isInverted || isOutOfBounds) {
+      errors.push({
+        code: ValidationErrorCode.INVALID_TEXT_RANGE,
+        message: `Invalid text range [${range.startOffset}, ${range.endOffset}] for fragment '${mapping.fragmentId}' in '${representationId}' (text length: ${textLength}).`,
+        entityId: mapping.fragmentId,
+        representationId,
+      });
+    }
+  }
+}
+
+function validateLineMappings(
+  textContent: TextContent,
+  representationId: RepresentationId,
+  fragmentIdSet: ReadonlySet<FragmentId>,
+  errors: ValidationError[],
+): ReadonlySet<FragmentId> {
   const lineCount = textContent.text.split(/\r\n|\r|\n/).length;
   const mappedLineFragmentIds = new Set<FragmentId>();
   for (const lineMapping of textContent.lineNumberMappings) {
     if (!fragmentIdSet.has(lineMapping.fragmentId)) {
       errors.push({
         code: ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION,
-        message: `Line mapping references fragment '${lineMapping.fragmentId}' not declared in representation '${representation.id}'.`,
+        message: `Line mapping references fragment '${lineMapping.fragmentId}' not declared in representation '${representationId}'.`,
         entityId: lineMapping.fragmentId,
-        representationId: representation.id,
+        representationId,
       });
     }
     if (
@@ -339,72 +460,89 @@ function validateTextContent(
     ) {
       errors.push({
         code: ValidationErrorCode.INVALID_LINE_NUMBER_MAPPING,
-        message: `Invalid line mapping for fragment '${lineMapping.fragmentId}' in '${representation.id}'.`,
+        message: `Invalid line mapping for fragment '${lineMapping.fragmentId}' in '${representationId}'.`,
         entityId: lineMapping.fragmentId,
-        representationId: representation.id,
+        representationId,
       });
     }
     mappedLineFragmentIds.add(lineMapping.fragmentId);
   }
+  return mappedLineFragmentIds;
 }
 
+/** Each declared fragment occurs once, with the same direct parent in the tree and relations. */
 function validateTreeContent(
   treeContent: TreeContent,
-  representation: Representation,
+  representationId: RepresentationId,
   fragmentIdSet: ReadonlySet<FragmentId>,
+  parentByChild: ContainmentParents,
   errors: ValidationError[],
 ): void {
   const visitedOnCurrentBranch = new Set<FragmentId>();
+  const visitedFragments = new Set<FragmentId>();
 
-  validateTreeNodeBranch(
-    treeContent.root,
-    representation,
-    fragmentIdSet,
-    visitedOnCurrentBranch,
-    errors,
-  );
+  visitNode(treeContent.root, undefined);
+  for (const fragmentId of fragmentIdSet) {
+    // A declared tree fragment must be reachable from the root.
+    if (!visitedFragments.has(fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.MISSING_TREE_NODE,
+        message: `Fragment '${fragmentId}' has no node in tree '${representationId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    }
+  }
+
+  function visitNode(node: TreeNode, treeParentId: FragmentId | undefined): void {
+    const fragmentId = node.fragmentId;
+    // Repeating an ancestor creates a cycle. Other repeats reuse a node across branches.
+    if (visitedFragments.has(fragmentId)) {
+      const isCycle = visitedOnCurrentBranch.has(fragmentId);
+      errors.push({
+        code: isCycle
+          ? ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY
+          : ValidationErrorCode.DUPLICATE_TREE_NODE,
+        message: isCycle
+          ? `Cycle detected at tree node '${fragmentId}'.`
+          : `Repeated tree node '${fragmentId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+      return;
+    }
+
+    // Every node must be declared locally. Only the root can lack a CONTAINS parent.
+    if (!fragmentIdSet.has(fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS,
+        message: `Tree node '${fragmentId}' is not declared in representation '${representationId}' fragments.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    } else if (parentByChild.get(fragmentId)?.parentId !== treeParentId) {
+      errors.push({
+        code: ValidationErrorCode.TREE_CONTAINMENT_MISMATCH,
+        message: `Tree and CONTAINS disagree on the parent of '${fragmentId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    }
+
+    visitedFragments.add(fragmentId);
+    visitedOnCurrentBranch.add(fragmentId);
+    for (const child of node.children) {
+      visitNode(child, fragmentId);
+    }
+    visitedOnCurrentBranch.delete(fragmentId);
+  }
 }
 
-/**
- * Validates a single branch of the syntax tree, ensuring declared membership and acyclicity.
- */
-function validateTreeNodeBranch(
-  node: TreeNode,
-  representation: Representation,
-  fragmentIdSet: ReadonlySet<FragmentId>,
-  visitedOnCurrentBranch: Set<FragmentId>,
+function validateContainmentHierarchy(
+  trace: CompilationTrace,
   errors: ValidationError[],
-): void {
-  // Ensures all nodes in the syntax tree are declared in the representation fragment list.
-  if (!fragmentIdSet.has(node.fragmentId)) {
-    errors.push({
-      code: ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS,
-      message: `Tree node '${node.fragmentId}' is not declared in representation '${representation.id}' fragments.`,
-      entityId: node.fragmentId,
-      representationId: representation.id,
-    });
-  }
-
-  // Detects cyclic references on the current syntax tree branch.
-  if (visitedOnCurrentBranch.has(node.fragmentId)) {
-    errors.push({
-      code: ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY,
-      message: `Cycle detected in tree node hierarchy at fragment '${node.fragmentId}' in representation '${representation.id}'.`,
-      entityId: node.fragmentId,
-      representationId: representation.id,
-    });
-    return;
-  }
-
-  visitedOnCurrentBranch.add(node.fragmentId);
-  for (const child of node.children) {
-    validateTreeNodeBranch(child, representation, fragmentIdSet, visitedOnCurrentBranch, errors);
-  }
-  visitedOnCurrentBranch.delete(node.fragmentId);
-}
-
-function validateContainmentHierarchy(trace: CompilationTrace, errors: ValidationError[]): void {
-  const parentByChild = new Map<FragmentId, { parentId: FragmentId; relationId: string }>();
+): ContainmentParents {
+  const parentByChild = new Map<FragmentId, ContainmentParent>();
   const childrenByParent = new Map<FragmentId, Set<FragmentId>>();
   const allContainmentNodes = new Set<FragmentId>();
 
@@ -446,6 +584,7 @@ function validateContainmentHierarchy(trace: CompilationTrace, errors: Validatio
       detectContainmentCycle(nodeId, childrenByParent, nodeVisitState, errors);
     }
   }
+  return parentByChild;
 }
 
 /**

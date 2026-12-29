@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
+import type { FragmentTextMapping } from "../../../src/domain/model/representation/content/FragmentTextMapping";
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
 import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
+import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import {
   checkCompilationTrace,
@@ -33,6 +35,39 @@ function expectValidationErrors(
     isValid: false,
     errors: expect.arrayContaining(codes.map((code) => expect.objectContaining({ code }))),
   });
+}
+
+/** The two parent ranges leave the middle character outside the parent. */
+function textTrace(childMappings: FragmentTextMapping[]): CompilationTrace {
+  return {
+    optimizationSteps: [],
+    representations: [
+      {
+        id: "JACK",
+        displayName: "Jack",
+        sources: [],
+        fragments: [
+          { id: "parent", type: JackFragmentType.BINARY_EXPRESSION },
+          { id: "child", type: JackFragmentType.INTEGER_CONSTANT },
+        ],
+        content: {
+          text: "2+3",
+          lineNumberMappings: [],
+          fragmentTextMappings: [
+            {
+              fragmentId: "parent",
+              ranges: [
+                { startOffset: 0, endOffset: 0 },
+                { startOffset: 2, endOffset: 2 },
+              ],
+            },
+            ...childMappings,
+          ],
+        },
+      },
+    ],
+    relations: [relation(RelationType.CONTAINS, ["parent"], ["child"], "contains")],
+  };
 }
 
 describe("Trace validation", () => {
@@ -91,6 +126,29 @@ describe("Trace validation", () => {
 
     // Assert
     expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_RELATION_ID);
+  });
+
+  it.each(["J_LEFT", "REP_AST"])("rejects a relation reusing the ID %s", (id) => {
+    const trace = GraphTestData.createBaseTrace();
+    const relations = trace.relations.map((entry) =>
+      entry.id === "R_EXPR" ? { ...entry, id } : entry,
+    );
+
+    const validation = checkCompilationTrace({ ...trace, relations });
+
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_RELATION_ID);
+  });
+
+  it("rejects a fragment reusing a representation ID", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const [jack, ast] = trace.representations;
+
+    const validation = checkCompilationTrace({
+      ...trace,
+      representations: [{ ...jack, id: "A_LEFT" }, ast],
+    });
+
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_FRAGMENT_ID);
   });
 
   it.each([
@@ -202,6 +260,78 @@ describe("Trace validation", () => {
     expectValidationErrors(validation, ValidationErrorCode.CYCLIC_CONTAINMENT_HIERARCHY);
   });
 
+  it("rejects a child with one range in a gap between parent ranges", () => {
+    const trace = textTrace([
+      {
+        fragmentId: "child",
+        ranges: [
+          { startOffset: 0, endOffset: 0 },
+          { startOffset: 1, endOffset: 1 },
+        ],
+      },
+    ]);
+
+    const validation = checkCompilationTrace(trace);
+
+    expectValidationErrors(validation, ValidationErrorCode.CHILD_RANGE_OUTSIDE_PARENT);
+  });
+
+  it("accepts child ranges covered by separate inclusive parent ranges", () => {
+    const trace = textTrace([
+      {
+        fragmentId: "child",
+        ranges: [
+          { startOffset: 0, endOffset: 0 },
+          { startOffset: 2, endOffset: 2 },
+        ],
+      },
+    ]);
+
+    const validation = checkCompilationTrace(trace);
+
+    expect(validation).toEqual({ isValid: true, errors: [] });
+  });
+
+  it("rejects a fragment without a range or line number", () => {
+    const trace = textTrace([]);
+
+    const validation = checkCompilationTrace(trace);
+
+    expectValidationErrors(validation, ValidationErrorCode.MISSING_TEXT_MAPPING);
+  });
+
+  it("accepts a child mapped only to a line number", () => {
+    const trace = textTrace([]);
+    const [jack] = trace.representations;
+    const content = {
+      ...jack.content,
+      lineNumberMappings: [{ fragmentId: "child", lineNumber: 1 }],
+    };
+
+    const validation = checkCompilationTrace({ ...trace, representations: [{ ...jack, content }] });
+
+    expect(validation).toEqual({ isValid: true, errors: [] });
+  });
+
+  it("rejects an empty range list", () => {
+    const trace = textTrace([{ fragmentId: "child", ranges: [] }]);
+
+    const validation = checkCompilationTrace(trace);
+
+    expectValidationErrors(validation, ValidationErrorCode.EMPTY_TEXT_RANGES);
+  });
+
+  it("rejects separate text mappings for the same fragment", () => {
+    const trace = textTrace([
+      { fragmentId: "child", ranges: [{ startOffset: 0, endOffset: 0 }] },
+      { fragmentId: "child", ranges: [{ startOffset: 2, endOffset: 2 }] },
+    ]);
+
+    const validation = checkCompilationTrace(trace);
+
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_TEXT_MAPPING);
+  });
+
   it.each([
     { scenario: "negative start", startOffset: -1, endOffset: 2 },
     { scenario: "inverted bounds", startOffset: 2, endOffset: 1 },
@@ -303,6 +433,51 @@ describe("Trace validation", () => {
     const validation = checkCompilationTrace(invalidTrace);
 
     expectValidationErrors(validation, ValidationErrorCode.FRAGMENT_NOT_IN_REPRESENTATION);
+  });
+
+  it("rejects a missing CONTAINS edge for a direct tree child", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const relations = trace.relations.map((entry) =>
+      entry.id === "R_A_CONTAINS" ? { ...entry, targets: new Set(["A_OP", "A_RIGHT"]) } : entry,
+    );
+
+    const validation = checkCompilationTrace({ ...trace, relations });
+
+    expectValidationErrors(validation, ValidationErrorCode.TREE_CONTAINMENT_MISMATCH);
+  });
+
+  it("rejects a tree fragment without a node", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const [jack, ast] = trace.representations;
+    const fragments = [
+      ...ast.fragments,
+      { id: "unused", type: AstFragmentType.INTEGER_CONSTANT_NODE },
+    ];
+
+    const validation = checkCompilationTrace({
+      ...trace,
+      representations: [jack, { ...ast, fragments }],
+    });
+
+    expectValidationErrors(validation, ValidationErrorCode.MISSING_TREE_NODE);
+  });
+
+  it("rejects a fragment repeated on separate tree branches", () => {
+    const trace = GraphTestData.createBaseTrace();
+    const [jack, ast] = trace.representations;
+    if (!("root" in ast.content)) {
+      throw new Error("Expected AST content");
+    }
+    const root = ast.content.root;
+    const repeated = { ...root.children[0] };
+    const content = { root: { ...root, children: [...root.children, repeated] } };
+
+    const validation = checkCompilationTrace({
+      ...trace,
+      representations: [jack, { ...ast, content }],
+    });
+
+    expectValidationErrors(validation, ValidationErrorCode.DUPLICATE_TREE_NODE);
   });
 
   it("rejects tree nodes not declared as fragments", () => {
