@@ -4,12 +4,12 @@ import { createElement, forwardRef } from "react";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import type { ReactCodeMirrorProps, ReactCodeMirrorRef } from "@uiw/react-codemirror";
-import { act, cleanup, fireEvent, render, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SavedWorkspace } from "../../../../src/application/model/SavedWorkspace";
 import { VM_HACK_PATTERNS } from "../../../../src/application/model/VmHackMapping";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
-import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
+import { renderWorkspace } from "../../support/renderWorkspace";
 import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
 
@@ -44,10 +44,7 @@ describe("Compiler selection", () => {
       loadWorkspace: async () => ({ workspace: null }),
       saveWorkspace: async () => {},
     };
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
     const header = view.getByRole("heading", { name: "CodeAtoms" }).closest("header")!;
     const actions = within(header)
       .getAllByRole("group")
@@ -112,10 +109,7 @@ describe("Compiler selection", () => {
     };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
 
     fireEvent.click(view.getByRole("button", { name: /^Example:/ }));
     const jack = within(view.getByRole("group", { name: "Jack" }));
@@ -135,7 +129,7 @@ describe("Compiler selection", () => {
     ]);
     fireEvent.click(pascal.getByRole("button", { name: "Hello, world" }));
 
-    expect(view.getByRole("tab", { name: "Hello.pas" })).toBeDefined();
+    expect(await view.findByRole("tab", { name: "Hello.pas" })).toBeDefined();
     expect(view.getByLabelText("Open Pascal file")).toBeDefined();
     expect(
       view.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
@@ -156,12 +150,10 @@ describe("Compiler selection", () => {
       VM_HACK_PATTERNS.map((pattern) => [pattern, { hackText: "D=A", approvedHackText: "D=A" }]),
     );
     await workspaceAdapters.mappingDraftRepository.save(approvedDrafts);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    let view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: /^Example:/ }));
-    await act(async () => fireEvent.click(view.getByRole("button", { name: "Array assignment" })));
+    fireEvent.click(view.getByRole("button", { name: "Array assignment" }));
+    await view.findByRole("tab", { name: "Update.jack" });
     expect(view.getByRole("heading", { name: "Hack" })).toBeDefined();
     expect(view.getByRole("heading", { name: "Binary" })).toBeDefined();
 
@@ -172,9 +164,7 @@ describe("Compiler selection", () => {
     expect(view.queryByRole("button", { name: "Hide Hack panel" })).toBeNull();
     expect(view.queryByRole("button", { name: "Hide Binary panel" })).toBeNull();
     view.unmount();
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    view = await renderWorkspace(repository);
     expect(view.getByRole("tab", { name: "Update.jack" })).toBeDefined();
     expect(view.queryByRole("heading", { name: "Hack" })).toBeNull();
     expect(view.queryByRole("heading", { name: "Binary" })).toBeNull();
@@ -194,10 +184,7 @@ describe("Compiler selection", () => {
       ),
     );
     vi.stubGlobal("fetch", fetchRequest);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    let view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     const mappingList = view.getByRole("listbox", { name: "VM commands" });
     expect(view.getByRole("heading", { name: "Hack template for add" })).toBeDefined();
@@ -227,9 +214,7 @@ describe("Compiler selection", () => {
     const requestBody = JSON.parse(fetchRequest.mock.calls[0][1].body);
     expect(requestBody.mappings).toEqual([]);
     view.unmount();
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     fireEvent.click(view.getByRole("option", { name: "push constant {value} Unapproved" }));
     expect((view.getByLabelText("Hack template editor") as HTMLTextAreaElement).value).toBe(
@@ -256,10 +241,7 @@ describe("Compiler selection", () => {
       ),
     );
     vi.stubGlobal("fetch", fetchRequest);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    let view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     expect(view.getByRole("option", { name: "push constant {value} Approved" })).toBeDefined();
     expect(view.getByRole("option", { name: "add Unapproved" })).toBeDefined();
@@ -292,9 +274,7 @@ describe("Compiler selection", () => {
     await compileSource();
     expect(JSON.parse(fetchRequest.mock.calls[1][1].body).mappings).toEqual([]);
     view.unmount();
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     expect(view.getByRole("option", { name: "push constant {value} Unapproved" })).toBeDefined();
   });
@@ -313,10 +293,7 @@ describe("Compiler selection", () => {
     await workspaceAdapters.mappingDraftRepository.save({
       sub: { hackText: "D=D-M", approvedHackText: "D=D-M" },
     });
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
     fireEvent.click(view.getByRole("option", { name: "push constant {value} Empty" }));
     fireEvent.change(view.getByLabelText("Hack template editor"), { target: { value: "@7" } });
@@ -412,10 +389,7 @@ describe("Compiler selection", () => {
         new Response(JSON.stringify({ trace: JSON.parse(pascalTraceJson), warnings: [] })),
       );
     vi.stubGlobal("fetch", fetchRequest);
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: /^Compiler:/ }));
     fireEvent.click(view.getByRole("button", { name: "Pascal" }));
     const sourceFile = new File(["42"], "Example.pas");

@@ -1,4 +1,6 @@
 // @vitest-environment jsdom
+import { waitFor } from "@testing-library/react";
+import type { ExampleRepository } from "../../../src/application/ports/ExampleRepository";
 import { workspaceAdapters } from "../support/workspaceAdapters";
 import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import { act, useLayoutEffect, StrictMode } from "react";
@@ -21,18 +23,24 @@ let container: HTMLDivElement;
 let project: ReturnType<typeof useCompilationProject>;
 let storedWorkspace: SavedWorkspace | null;
 let repository: WorkspaceRepository;
+let exampleRepository: ExampleRepository;
 
 function WorkspaceHarness() {
   const compilationProject = useCompilationProject(
     repository,
     workspaceAdapters.compiler,
-    workspaceAdapters.exampleRepository,
+    exampleRepository,
     [],
   );
   useLayoutEffect(() => {
     project = compilationProject;
   });
   return null;
+}
+
+async function renderProject() {
+  await act(async () => root.render(<WorkspaceHarness />));
+  await waitFor(() => expect(project.isRestoring).toBe(false));
 }
 
 function earlierWorkspace(): SavedWorkspace {
@@ -64,6 +72,10 @@ function rejectedSourceFile(): File {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   storedWorkspace = null;
+  exampleRepository = {
+    ...workspaceAdapters.exampleRepository,
+    loadExampleTrace: vi.fn(workspaceAdapters.exampleRepository.loadExampleTrace),
+  };
   repository = {
     loadWorkspace: vi.fn(
       async () => ({ workspace: storedWorkspace }),
@@ -85,7 +97,7 @@ describe("Workspace restoration and saving", () => {
   it("retains the trace and optimization selection when changing the selected compiler", async () => {
     storedWorkspace = earlierWorkspace();
     storedWorkspace = { ...storedWorkspace, selectedOptimizationRules: ["CONSTANT_FOLDING"] };
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () => project.controls.onSelectCompiler(TargetCompiler.PASCAL));
 
@@ -99,7 +111,7 @@ describe("Workspace restoration and saving", () => {
   it("restores the selected compiler after remounting", async () => {
     storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
 
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     expect(project.controls.selectedCompiler).toBe(TargetCompiler.PASCAL);
     expect(project.trace).toBe(compiledExampleTrace);
@@ -109,7 +121,7 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () => project.controls.onCompileFiles([new File(["class X {}"], "X.jack")]));
 
@@ -123,7 +135,7 @@ describe("Workspace restoration and saving", () => {
     storedWorkspace = { ...earlierWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () =>
       project.controls.onCompileFiles([new File([], "one.pas"), new File([], "two.pas")]),
@@ -143,7 +155,7 @@ describe("Workspace restoration and saving", () => {
     );
     const sourceFile = new File(["program broken"], "broken.pas");
     Object.defineProperty(sourceFile, "text", { value: async () => "program broken" });
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () => project.controls.onCompileFiles([sourceFile]));
 
@@ -161,7 +173,7 @@ describe("Workspace restoration and saving", () => {
     };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () => project.controls.onApplyOptimizationRules());
 
@@ -179,7 +191,7 @@ describe("Workspace restoration and saving", () => {
     };
     const fetchRequest = vi.fn();
     vi.stubGlobal("fetch", fetchRequest);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     await act(async () => project.controls.onApplyOptimizationRules());
 
@@ -193,7 +205,7 @@ describe("Workspace restoration and saving", () => {
       sources: [{ sourceFileName: "Main.JACK", sourceCode: "class Main {}" }],
     };
 
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     expect(project.controls.canApplyOptimizationRules).toBe(true);
   });
@@ -207,7 +219,7 @@ describe("Workspace restoration and saving", () => {
         }),
     );
     vi.stubGlobal("fetch", fetchRequest);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
     const sourceFile = new File(["class New {}"], "New.jack");
     const displayedTrace = project.trace;
     Object.defineProperty(sourceFile, "text", { value: async () => "class New {}" });
@@ -234,7 +246,7 @@ describe("Workspace restoration and saving", () => {
     // Arrange
     storedWorkspace = earlierWorkspace();
     const sourceFile = rejectedSourceFile();
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     // Act
     await act(async () => project.controls.onCompileFiles([sourceFile]));
@@ -253,13 +265,13 @@ describe("Workspace restoration and saving", () => {
     // Arrange
     storedWorkspace = earlierWorkspace();
     const sourceFile = rejectedSourceFile();
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
     await act(async () => project.controls.onCompileFiles([sourceFile]));
 
     // Act
     await act(async () => root.unmount());
     root = createRoot(container);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     // Assert
     expect(project.controls.canApplyOptimizationRules).toBe(true);
@@ -278,6 +290,7 @@ describe("Workspace restoration and saving", () => {
 
     // Assert
     expect(project.isRestoring).toBe(true);
+    expect(exampleRepository.loadExampleTrace).not.toHaveBeenCalled();
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
@@ -296,18 +309,37 @@ describe("Workspace restoration and saving", () => {
     await act(async () => finishRestore({ workspace: null }));
 
     // Assert
-    expect(project.isRestoring).toBe(false);
+    await waitFor(() => expect(project.isRestoring).toBe(false));
+    expect(exampleRepository.loadExampleTrace).toHaveBeenCalledExactlyOnceWith("jack-add-one");
+    expect(repository.saveWorkspace).not.toHaveBeenCalled();
+  });
+
+  it("loads only the saved example when a workspace refers to its bundled trace", async () => {
+    // Arrange
+    storedWorkspace = {
+      ...earlierWorkspace(),
+      exampleId: "pascal-hello",
+      selectedCompiler: TargetCompiler.PASCAL,
+      trace: null,
+    };
+
+    // Act
+    await renderProject();
+
+    // Assert
+    expect(exampleRepository.loadExampleTrace).toHaveBeenCalledExactlyOnceWith("pascal-hello");
+    expect(project.trace?.representations[0].sources).toEqual(["Hello.pas"]);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
   it("shows the default example when the restored project has no valid trace", async () => {
     storedWorkspace = { ...earlierWorkspace(), trace: null };
 
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     expect(project.selectedExampleId).toBe("jack-add-one");
     expect(
-      project.trace.representations.map((representation) => representation.displayName),
+      project.trace?.representations.map((representation) => representation.displayName),
     ).toEqual(["Jack", "AST", "VM"]);
     expect(project.controls.canApplyOptimizationRules).toBe(true);
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
@@ -317,12 +349,12 @@ describe("Workspace restoration and saving", () => {
     const sources = earlierWorkspace().sources;
     storedWorkspace = { ...earlierWorkspace(), trace: demoTrace };
 
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     expect(project.selectedExampleId).toBe("jack-array-assignment");
-    expect(project.trace.representations[0].sources).toEqual(["Update.jack"]);
+    expect(project.trace?.representations[0].sources).toEqual(["Update.jack"]);
     expect(
-      project.trace.representations.map((representation) => representation.displayName),
+      project.trace?.representations.map((representation) => representation.displayName),
     ).toEqual(["Jack", "AST", "VM"]);
     await act(async () => project.controls.onSelectOptimizationRules(["CONSTANT_FOLDING"]));
     expect(storedWorkspace?.sources).toEqual(sources);
@@ -359,13 +391,14 @@ describe("Workspace restoration and saving", () => {
     expect(project.trace).toBe(compiledExampleTrace);
     expect(project.controls.selectedOptimizationRules).toEqual(["CONSTANT_FOLDING"]);
     expect(fetchRequest).not.toHaveBeenCalled();
+    expect(exampleRepository.loadExampleTrace).not.toHaveBeenCalled();
     expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 
   it("keeps automatic saving paused after restoration fails", async () => {
     // Arrange
     repository.loadWorkspace = vi.fn().mockRejectedValue(new Error("Storage unavailable"));
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
 
     // Act
     await act(async () => project.controls.onSelectOptimizationRules([]));
@@ -381,7 +414,7 @@ describe("Workspace restoration and saving", () => {
       .fn()
       .mockRejectedValueOnce(new Error("Quota exceeded"))
       .mockResolvedValue(undefined);
-    await act(async () => root.render(<WorkspaceHarness />));
+    await renderProject();
     await act(async () => project.controls.onSelectOptimizationRules([]));
 
     // Act
@@ -394,5 +427,52 @@ describe("Workspace restoration and saving", () => {
         selectedOptimizationRules: ["CONSTANT_FOLDING"],
       }),
     );
+  });
+});
+
+describe("Loading examples", () => {
+  it("keeps the latest selection when an earlier download finishes last", async () => {
+    // Arrange
+    storedWorkspace = earlierWorkspace();
+    let finishDownload!: (trace: typeof demoTrace) => void;
+    const pending = new Promise<typeof demoTrace>((resolve) => {
+      finishDownload = resolve;
+    });
+    vi.mocked(exampleRepository.loadExampleTrace).mockReturnValueOnce(pending);
+    await renderProject();
+    act(() => project.selectExample("jack-array-assignment"));
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(project.controls.isBusy).toBe(true);
+    expect(repository.saveWorkspace).not.toHaveBeenCalled();
+
+    // Act
+    act(() => project.selectExample("pascal-hello"));
+    await waitFor(() => expect(project.selectedExampleId).toBe("pascal-hello"));
+    await act(async () => finishDownload(demoTrace));
+
+    // Assert
+    expect(project.trace?.representations[0].sources).toEqual(["Hello.pas"]);
+    expect(project.controls.selectedCompiler).toBe(TargetCompiler.PASCAL);
+    expect(project.controls.isBusy).toBe(false);
+    expect(storedWorkspace?.exampleId).toBe("pascal-hello");
+    expect(storedWorkspace?.trace).toBeNull();
+    expect(repository.saveWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("preserves the current project when a selected example fails to load", async () => {
+    // Arrange
+    storedWorkspace = earlierWorkspace();
+    vi.mocked(exampleRepository.loadExampleTrace).mockRejectedValueOnce(new Error("Offline"));
+    await renderProject();
+
+    // Act
+    await act(async () => project.selectExample("pascal-hello"));
+
+    // Assert
+    expect(project.messages.errorMessage).toContain("Hello, world");
+    expect(project.controls.isBusy).toBe(false);
+    expect(project.controls.selectedCompiler).toBe(TargetCompiler.JACK);
+    expect(project.trace).toBe(compiledExampleTrace);
+    expect(repository.saveWorkspace).not.toHaveBeenCalled();
   });
 });

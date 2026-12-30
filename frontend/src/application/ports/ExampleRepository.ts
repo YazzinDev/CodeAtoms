@@ -4,6 +4,6 @@ import type { CompilationTrace } from "../../domain/model/compilation/Compilatio
 export interface ExampleRepository {
   readonly startExample: CompilationExample;
   readonly examples: readonly CompilationExample[];
-  loadExampleTrace(exampleId: string): CompilationTrace;
+  loadExampleTrace(exampleId: string): Promise<CompilationTrace>;
   resolveLegacyExampleId(trace: CompilationTrace | null): string | undefined;
 }

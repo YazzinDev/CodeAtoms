@@ -5,7 +5,7 @@ interface CompilationStatusProps {
   readonly onCancelCompilation: () => void;
 }
 
-/** Shows progress and a cancellation action while compilation is running. */
+/** Shows progress and a cancel action during compilation or example loading. */
 export function CompilationStatus({ busyMessage, onCancelCompilation }: CompilationStatusProps) {
   // Idle projects need no progress message or cancellation action.
   if (!busyMessage) {

@@ -5,10 +5,24 @@ import { validateCompilationTrace } from "../../../src/domain/services/TraceVali
 import { exampleRepository } from "../../../src/infrastructure/examples/compilationExamples";
 
 describe("Precompiled examples", () => {
+  it("shares the parsed snapshot across concurrent requests and later visits", async () => {
+    // Arrange
+    const exampleId = exampleRepository.startExample.id;
+
+    // Act
+    const first = exampleRepository.loadExampleTrace(exampleId);
+    const concurrent = exampleRepository.loadExampleTrace(exampleId);
+    const snapshot = await first;
+
+    // Assert
+    expect(await concurrent).toBe(snapshot);
+    expect(await exampleRepository.loadExampleTrace(exampleId)).toBe(snapshot);
+  });
+
   it.each(exampleRepository.examples)(
     "matches the sources and expected views of $id",
-    (example) => {
-      const trace = exampleRepository.loadExampleTrace(example.id);
+    async (example) => {
+      const trace = await exampleRepository.loadExampleTrace(example.id);
       const names = trace.representations.map((representation) => representation.displayName);
       const sources = trace.representations
         .filter(
@@ -38,8 +52,8 @@ describe("Precompiled examples", () => {
     },
   );
 
-  it("records all five Jack optimization rules in the optimization example", () => {
-    const trace = exampleRepository.loadExampleTrace("jack-optimization-steps");
+  it("records all five Jack optimization rules in the optimization example", async () => {
+    const trace = await exampleRepository.loadExampleTrace("jack-optimization-steps");
 
     expect([...new Set(trace.optimizationSteps.map((step) => step.rule))]).toEqual([
       "CONSTANT_FOLDING",

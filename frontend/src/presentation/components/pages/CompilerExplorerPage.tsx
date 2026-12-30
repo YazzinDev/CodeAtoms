@@ -14,7 +14,7 @@ import "./CompilerExplorerPage.css";
 
 interface CompilerExplorerPageProps {
   readonly settingsRepository?: ExplorerSettingsRepository;
-  readonly trace: CompilationTrace;
+  readonly trace: CompilationTrace | null;
   readonly isCompiling?: boolean;
   readonly loadingMessage?: string;
   readonly mappingWorkbench?: ReactNode;
@@ -39,7 +39,7 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
       {SETTINGS_TITLE}
     </DropdownItem>
   );
-  const tabs = useTraceTabs(props.loadingMessage ? EMPTY_TRACE : props.trace);
+  const tabs = useTraceTabs(props.loadingMessage ? EMPTY_TRACE : (props.trace ?? EMPTY_TRACE));
   const isMappingEditorOpen = Boolean(props.mappingWorkbench);
   const isOptimizationView = Boolean(tabs.activeTraceTab?.optimizationSourceFile);
 
@@ -64,12 +64,19 @@ export function CompilerExplorerPage(props: CompilerExplorerPageProps) {
         </div>
       ) : (
         <ExplorerSettingsContext value={settings}>
-          <TraceWorkbench
-            trace={props.trace}
-            tabs={tabs}
-            hidden={isMappingEditorOpen}
-            isCompiling={props.isCompiling}
-          />
+          {props.trace && (
+            <TraceWorkbench
+              trace={props.trace}
+              tabs={tabs}
+              hidden={isMappingEditorOpen}
+              isCompiling={props.isCompiling}
+            />
+          )}
+          {!props.trace && !isMappingEditorOpen && (
+            <div className="compiler-explorer__loading">
+              Choose an example or open a source file.
+            </div>
+          )}
           {props.mappingWorkbench}
         </ExplorerSettingsContext>
       )}

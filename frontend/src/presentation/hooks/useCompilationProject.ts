@@ -7,8 +7,8 @@ import { omitMachineOutput } from "../../domain/services/omitMachineOutput";
 import type { Compiler } from "../../application/ports/Compiler";
 import type { ExampleRepository } from "../../application/ports/ExampleRepository";
 import { TARGET_COMPILERS, type TargetCompiler } from "../../application/model/TargetCompiler";
-import type { SavedWorkspace } from "../../application/model/SavedWorkspace";
 import type { WorkspaceRepository } from "../../application/ports/WorkspaceRepository";
+import { exampleWorkspace, useExampleTrace } from "./useExampleTrace";
 import { useWorkspacePersistence } from "./useWorkspacePersistence";
 
 /** Opening files compiles the complete project. Failed requests leave the displayed trace intact. */
@@ -19,13 +19,9 @@ export function useCompilationProject(
   vmHackMappings: readonly VmHackMapping[],
 ) {
   const { startExample } = exampleRepository;
-  const [workspace, setWorkspace] = useState<SavedWorkspace>(() => ({
-    sources: startExample.sources,
-    selectedCompiler: startExample.compiler,
-    selectedOptimizationRules: startExample.rules,
-    exampleId: startExample.id,
-    trace: null,
-  }));
+  const [workspace, setWorkspace] = useState(() => exampleWorkspace(startExample));
+  const persistence = useWorkspacePersistence(repository, workspace, setWorkspace);
+  const [exampleError, setExampleError] = useState<string | null>(null);
   const { selectedOptimizationRules, selectedCompiler } = workspace;
   const legacyExampleId =
     workspace.exampleId === undefined
@@ -44,18 +40,23 @@ export function useCompilationProject(
     : (selectedExample ?? startExample).sources;
   const mappingsAreComplete = vmHackMappings.length === VM_HACK_PATTERNS.length;
   const isExampleTrace = selectedExampleId !== undefined || savedExampleId !== undefined;
-  const trace = useMemo(() => {
-    const activeTrace =
-      savedTrace ?? exampleRepository.loadExampleTrace(selectedExampleId ?? startExample.id);
-    return isExampleTrace && !mappingsAreComplete ? omitMachineOutput(activeTrace) : activeTrace;
-  }, [
-    savedTrace,
-    selectedExampleId,
-    isExampleTrace,
-    mappingsAreComplete,
+  // Wait for storage before deciding whether any bundled example is needed.
+  const exampleLoad = useExampleTrace(
     exampleRepository,
-    startExample.id,
-  ]);
+    persistence.isRestoring || savedTrace ? undefined : selectedExample,
+    setWorkspace,
+    setExampleError,
+  );
+  const { pendingExample, setPendingExample } = exampleLoad;
+  const isRestoring = persistence.isRestoring || exampleLoad.isRestoring;
+  const activeTrace = savedTrace ?? exampleLoad.trace;
+  const trace = useMemo(
+    () =>
+      activeTrace && isExampleTrace && !mappingsAreComplete
+        ? omitMachineOutput(activeTrace)
+        : activeTrace,
+    [activeTrace, isExampleTrace, mappingsAreComplete],
+  );
 
   const compilerDefinition = TARGET_COMPILERS[selectedCompiler];
   const allSourcesMatchCompiler: boolean = currentSources.every((source) =>
@@ -66,7 +67,6 @@ export function useCompilationProject(
     currentSources.length > 0 &&
     allSourcesMatchCompiler &&
     (compilerDefinition.allowsMultipleSources || currentSources.length === 1);
-  const persistence = useWorkspacePersistence(repository, workspace, setWorkspace);
   const setSelectedOptimizationRules = useCallback((rules: readonly OptimizationRule[]): void => {
     // Changing checkboxes keeps the loaded sources and displayed trace. Only Apply recompiles them.
     setWorkspace((savedWorkspace) => ({ ...savedWorkspace, selectedOptimizationRules: rules }));
@@ -74,24 +74,29 @@ export function useCompilationProject(
   const [diagnostics, setDiagnostics] = useState<readonly CompilationDiagnostic[]>([]);
   const [warnings, setWarnings] = useState<readonly CompilationDiagnostic[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [busyMessage, setBusyMessage] = useState<string | null>(null);
+  const [compilationMessage, setCompilationMessage] = useState<string | null>(null);
+  const busyMessage = pendingExample
+    ? `Loading example “${pendingExample.label}”…`
+    : compilationMessage;
   const pendingRequest = useRef<AbortController | null>(null);
 
   useEffect(() => () => pendingRequest.current?.abort(), []);
 
-  /** Clears compilation messages while keeping the current project. */
+  /** Clears project messages while keeping the displayed trace. */
   const dismissCompilationMessages = useCallback((): void => {
     setDiagnostics([]);
     setWarnings([]);
     setErrorMessage(null);
+    setExampleError(null);
   }, []);
 
   const cancelCompilation = useCallback((): void => {
     pendingRequest.current?.abort();
     pendingRequest.current = null;
-    setBusyMessage(null);
+    setPendingExample(undefined);
+    setCompilationMessage(null);
     dismissCompilationMessages();
-  }, [dismissCompilationMessages]);
+  }, [dismissCompilationMessages, setPendingExample]);
 
   /** Changes the next compiler while retaining the displayed trace and Jack settings. */
   const selectCompiler = useCallback(
@@ -108,20 +113,15 @@ export function useCompilationProject(
 
   const selectExample = useCallback(
     (exampleId: string): void => {
-      const example = exampleRepository.examples.find((candidate) => candidate.id === exampleId);
-      if (!example) {
+      const selection = exampleRepository.examples.find((candidate) => candidate.id === exampleId);
+      // A stale selection must not cancel an active compilation.
+      if (!selection || isRestoring) {
         return;
       }
       cancelCompilation();
-      setWorkspace({
-        sources: example.sources,
-        selectedCompiler: example.compiler,
-        selectedOptimizationRules: example.rules,
-        exampleId,
-        trace: null,
-      });
+      setPendingExample(selection);
     },
-    [cancelCompilation, exampleRepository],
+    [cancelCompilation, exampleRepository, isRestoring, setPendingExample],
   );
 
   /** Compiles sources with the selected rules and displays the resulting trace or diagnostics. */
@@ -165,7 +165,7 @@ export function useCompilationProject(
       loadSources: () => Promise<readonly CompilationSource[]>,
       replacesSources: boolean,
     ): Promise<void> => {
-      if (persistence.isRestoring) {
+      if (isRestoring) {
         return;
       }
       cancelCompilation();
@@ -174,7 +174,7 @@ export function useCompilationProject(
         compilerDefinition.supportedOptimizations.includes(rule),
       );
       pendingRequest.current = compilationRequest;
-      setBusyMessage(`Compiling ${compilerDefinition.sourceDescription}`);
+      setCompilationMessage(`Compiling ${compilerDefinition.sourceDescription}`);
       try {
         const sources = await loadSources();
         // A cancelled file read must not replace the current project's sources.
@@ -213,7 +213,7 @@ export function useCompilationProject(
         // Only the active request may clear its loading indicator.
         if (!compilationRequest.signal.aborted) {
           pendingRequest.current = null;
-          setBusyMessage(null);
+          setCompilationMessage(null);
         }
       }
     },
@@ -224,7 +224,7 @@ export function useCompilationProject(
       compilerDefinition,
       selectedExample,
       selectedOptimizationRules,
-      persistence.isRestoring,
+      isRestoring,
     ],
   );
 
@@ -274,7 +274,7 @@ export function useCompilationProject(
   }, [currentSources, runCompilation, canApplyOptimizationRules]);
 
   return {
-    isRestoring: persistence.isRestoring,
+    isRestoring,
     trace,
     selectedExampleId,
     selectExample,
@@ -291,7 +291,8 @@ export function useCompilationProject(
     messages: {
       diagnostics,
       warnings,
-      errorMessage,
+      errorTitle: exampleError ? "Example unavailable" : "Compilation error",
+      errorMessage: exampleError ?? errorMessage,
       onDismiss: dismissCompilationMessages,
     },
     status: {

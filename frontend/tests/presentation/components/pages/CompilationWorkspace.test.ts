@@ -89,12 +89,12 @@ it.each(["saved", "empty", "failure"] as const)(
     });
 
     // Assert
+    expect(await view.findByRole("tablist", { name: "Trace source files" })).toBeDefined();
     expect(view.getByRole("heading", { name: "CodeAtoms", level: 1 }).closest("header")).toBe(
       header,
     );
     expect(view.queryByRole("status")).toBeNull();
     expect(view.container.querySelector(".throbber")).toBeNull();
-    expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();
     expect(view.getByRole("tabpanel")).toBeDefined();
     expect(view.getAllByRole("heading", { level: 2 }).length).toBeGreaterThan(0);
   },
@@ -124,15 +124,12 @@ it("opens the example in named file tabs when browser storage has no project", a
   const workspace = createElement(CompilationWorkspace, { ...workspaceAdapters, repository });
 
   // Act
-  let view!: ReturnType<typeof render>;
-  await act(async () => {
-    view = render(workspace);
-  });
+  const view = render(workspace);
 
   // Assert
   expect(view.getByRole("button", { name: "Open files" })).toBeDefined();
+  expect(await view.findByRole("tab", { name: "AddOne.jack" })).toBeDefined();
   expect(view.getByRole("tablist", { name: "Trace source files" })).toBeDefined();
-  expect(view.getByRole("tab", { name: "AddOne.jack" })).toBeDefined();
   expect(view.getAllByRole("heading", { level: 1 })).toHaveLength(1);
 });
 

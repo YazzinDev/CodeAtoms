@@ -11,12 +11,11 @@ const sourceFiles = import.meta.glob<string>("./sources/**/*.{jack,pas}", {
   query: "?raw",
   import: "default",
 });
-const traceFiles = import.meta.glob<string>("./traces/*.json", {
-  eager: true,
+const traceLoaders = import.meta.glob<string>("./traces/*.json", {
   query: "?raw",
   import: "default",
 });
-const tracesByExampleId = new Map<string, CompilationTrace>();
+const tracesByExampleId = new Map<string, Promise<CompilationTrace>>();
 
 const compilationExamples: readonly CompilationExample[] = Object.values(TargetCompiler).flatMap(
   (compiler) =>
@@ -63,13 +62,25 @@ function resolveLegacyExampleId(trace: CompilationTrace | null): string | undefi
   return undefined;
 }
 
-/** Reads the compiler snapshot when its example is first opened. */
-function loadExampleTrace(exampleId: string): CompilationTrace {
+/** Shares the download and parsed snapshot between requests for the same example. */
+function loadExampleTrace(exampleId: string): Promise<CompilationTrace> {
   const cachedTrace = tracesByExampleId.get(exampleId);
   if (cachedTrace) {
     return cachedTrace;
   }
-  const trace = deserializeCompilationTrace(traceFiles[`./traces/${exampleId}.json`]);
+
+  const loadTrace = traceLoaders[`./traces/${exampleId}.json`];
+  // A missing snapshot must not load a different example under the selected name.
+  if (!loadTrace) {
+    return Promise.reject(new Error(`Unknown example '${exampleId}'.`));
+  }
+  const trace = loadTrace()
+    .then(deserializeCompilationTrace)
+    .catch((error: unknown) => {
+      // A failed download must not prevent a later attempt.
+      tracesByExampleId.delete(exampleId);
+      throw error;
+    });
   tracesByExampleId.set(exampleId, trace);
   return trace;
 }

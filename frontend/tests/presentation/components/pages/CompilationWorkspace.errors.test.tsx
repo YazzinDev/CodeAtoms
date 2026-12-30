@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { demoTrace } from "../../../fixtures/demo/demoTrace";
 import { CompilationWorkspace } from "../../../../src/presentation/components/pages/CompilationWorkspace";
+import { renderWorkspace } from "../../support/renderWorkspace";
 import { stubShowModal } from "../../support/dialog";
 import { stubResizeObserver } from "../../support/resizeObserver";
 import {
@@ -33,6 +34,40 @@ afterEach(() => {
 });
 
 describe("Project diagnostics dialogs", () => {
+  it("allows another attempt after the default example fails to load", async () => {
+    // Arrange
+    const repository: WorkspaceRepository = {
+      loadWorkspace: async () => ({ workspace: null }),
+      saveWorkspace: vi.fn(),
+    };
+    const exampleRepository = {
+      ...workspaceAdapters.exampleRepository,
+      loadExampleTrace: vi
+        .fn(workspaceAdapters.exampleRepository.loadExampleTrace)
+        .mockRejectedValueOnce(new Error("Offline")),
+    };
+    const view = render(
+      <CompilationWorkspace
+        {...workspaceAdapters}
+        exampleRepository={exampleRepository}
+        repository={repository}
+      />,
+    );
+    const dialog = await view.findByRole("dialog", { name: "Example unavailable" });
+    expect(dialog.textContent).toContain("Could not load the example “Add one”");
+    expect(repository.saveWorkspace).not.toHaveBeenCalled();
+
+    // Act
+    fireEvent(dialog, new Event("close"));
+    fireEvent.click(view.getByRole("button", { name: /^Example:/ }));
+    fireEvent.click(view.getByRole("button", { name: "Add one" }));
+
+    // Assert
+    expect(await view.findByRole("tab", { name: "AddOne.jack" })).toBeDefined();
+    expect(view.queryByRole("dialog")).toBeNull();
+    expect(exampleRepository.loadExampleTrace).toHaveBeenCalledTimes(2);
+  });
+
   it("shows a ROM warning and keeps the new trace through Hack after dismissal", async () => {
     const repository: WorkspaceRepository = {
       loadWorkspace: async () => ({ workspace: null }),
@@ -44,10 +79,7 @@ describe("Project diagnostics dialogs", () => {
     );
     const sourceFile = new File(["class Main {}"], "Main.jack");
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
 
     await act(async () => {
       fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
@@ -89,8 +121,8 @@ describe("Project diagnostics dialogs", () => {
     );
     const sourceFile = new File(["class Main {}"], "Main.jack");
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
-    const view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    const workbench = await view.findByRole("region", { name: "Compiler Pipeline Workbench" });
+    const view = await renderWorkspace(repository);
+    const workbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
     await act(async () => {
       fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
     });
@@ -121,10 +153,7 @@ describe("Project diagnostics dialogs", () => {
     );
     const sourceFile = new File(["class Main {}"], "Main.jack");
     Object.defineProperty(sourceFile, "text", { value: async () => "class Main {}" });
-    let view!: ReturnType<typeof render>;
-    await act(async () => {
-      view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-    });
+    const view = await renderWorkspace(repository);
 
     await act(async () => {
       fireEvent.change(view.getByLabelText("Open JACK files"), { target: { files: [sourceFile] } });
@@ -180,10 +209,7 @@ describe("Project diagnostics dialogs", () => {
       );
       const brokenSourceFile = new File(["class Broken {"], "Broken.jack");
       Object.defineProperty(brokenSourceFile, "text", { value: async () => "class Broken {" });
-      let view!: ReturnType<typeof render>;
-      await act(async () => {
-        view = render(<CompilationWorkspace {...workspaceAdapters} repository={repository} />);
-      });
+      const view = await renderWorkspace(repository);
       const displayedWorkbench = view.getByRole("region", { name: "Compiler Pipeline Workbench" });
       const stageTitles = within(displayedWorkbench)
         .getAllByRole("heading")

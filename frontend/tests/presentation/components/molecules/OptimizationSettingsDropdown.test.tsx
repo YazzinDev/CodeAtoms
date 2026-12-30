@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { workspaceAdapters } from "../../support/workspaceAdapters";
 import { useLayoutEffect } from "react";
-import { act, cleanup, fireEvent, render } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { WorkspaceRepository } from "../../../../src/application/ports/WorkspaceRepository";
 import { useCompilationProject } from "../../../../src/presentation/hooks/useCompilationProject";
@@ -58,10 +58,8 @@ async function renderSettings() {
       />
     );
   }
-  let view!: ReturnType<typeof render>;
-  await act(async () => {
-    view = render(<ProjectHarness />);
-  });
+  const view = render(<ProjectHarness />);
+  await waitFor(() => expect(project.isRestoring).toBe(false));
   const trigger = view.getByRole("button", { name: "Optimizations" });
   fireEvent.click(trigger);
   return {
@@ -226,7 +224,7 @@ describe("Optimization settings and explicit project compilation", () => {
     // Assert
     expect(requestSignal.aborted).toBe(true);
     expect(view.project.selectedExampleId).toBe("jack-add-one");
-    expect(view.project.trace.representations[0].sources).toEqual(["AddOne.jack"]);
+    expect(view.project.trace?.representations[0].sources).toEqual(["AddOne.jack"]);
     await act(async () => view.project.controls.onApplyOptimizationRules());
     const submittedBody = JSON.parse(view.fetchRequest.mock.calls[2][1].body);
     expect(submittedBody.sources).toEqual([

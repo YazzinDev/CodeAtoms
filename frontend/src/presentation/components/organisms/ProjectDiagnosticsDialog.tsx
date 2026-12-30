@@ -8,6 +8,7 @@ import { DialogTemplate } from "../templates/DialogTemplate";
 import "./ProjectDiagnosticsDialog.css";
 
 interface ProjectDiagnosticsDialogProps {
+  readonly errorTitle: string;
   readonly errorMessage: string | null;
   readonly diagnostics: readonly CompilationDiagnostic[];
   readonly warnings: readonly CompilationDiagnostic[];
@@ -52,6 +53,7 @@ function observeMessageOverflow(list: HTMLUListElement | null) {
 
 /** Displays project errors and compiler warnings in a dismissible modal. */
 export function ProjectDiagnosticsDialog({
+  errorTitle,
   errorMessage,
   diagnostics,
   warnings,
@@ -64,7 +66,7 @@ export function ProjectDiagnosticsDialog({
     return null;
   }
   const severity = hasErrors ? "error" : "warning";
-  const title = hasErrors ? "Compilation error" : "Compilation completed with warnings";
+  const title = hasErrors ? errorTitle : "Compilation completed with warnings";
   const hasMappingIssue = [...diagnostics, ...warnings].some(
     ({ code }) => code === "INVALID_VM_HACK_MAPPING" || code === "INCOMPLETE_VM_HACK_MAPPINGS",
   );
