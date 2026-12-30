@@ -38,7 +38,9 @@ const completedCase = {
   expectedProgramCounter: 7,
   actualProgramCounter: 7,
   executedCycles: 7,
-  ramChecks: [],
+  ramChecks: [
+    { address: 0, initialValue: 256, expectedValue: 257, actualValue: 257, passed: true },
+  ],
 };
 const successfulReport = {
   vmPattern: VM_PATTERN,
@@ -248,6 +250,22 @@ describe("Mapping editor", () => {
       codeMirror!.dispatch({ changes: { from: 0, insert: "// edited\n" } });
     });
     expect(restoredValidateButton.getAttribute("aria-disabled")).toBe("false");
+  });
+
+  it("leaves a draft unapproved when the server sends a string instead of a boolean", async () => {
+    await workspaceAdapters.mappingDraftRepository.save({
+      [VM_PATTERN]: { hackText: HACK_DRAFT, approvedHackText: null },
+    });
+    const report = { ...successfulReport, passed: "false" };
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(report)));
+    const view = await renderWorkbench();
+
+    fireEvent.click(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` }));
+    fireEvent.click(view.getByRole("button", { name: "Validate mapping" }));
+
+    const failure = await view.findByRole("alert");
+    expect(failure.textContent).toContain("invalid mapping validation report");
+    expect(view.getByRole("option", { name: `${VM_PATTERN} Unapproved` })).toBeDefined();
   });
 
   it("shows the first RAM mismatch and leaves the draft unapproved", async () => {
