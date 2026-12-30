@@ -58,33 +58,35 @@ function findSourceParent(
   }
 
   const sourceParents: Set<FragmentId> = new Set<FragmentId>();
-  const visitedFragmentIds: Set<FragmentId> = new Set<FragmentId>([selectedFragmentId]);
-  const pendingFragmentIds: FragmentId[] = [selectedFragmentId];
+  const visitedFragmentIds = new Set<FragmentId>([selectedFragmentId]);
+  const pendingFragmentIds = incomingSourceIds(selectedFragmentId, graphIndices);
 
   while (pendingFragmentIds.length > 0) {
-    const targetFragmentId: FragmentId = pendingFragmentIds.pop()!;
-    const sourceFragmentIds: FragmentId[] = findIncomingTransformingRelations(
-      targetFragmentId,
-      graphIndices,
-    ).flatMap((relation) => [...relation.sources]);
-    for (const sourceFragmentId of sourceFragmentIds) {
-      // Shared sources and cycles must not cause repeated traversal.
-      if (visitedFragmentIds.has(sourceFragmentId)) {
-        continue;
-      }
-      visitedFragmentIds.add(sourceFragmentId);
+    const sourceFragmentId = pendingFragmentIds.pop()!;
+    // Shared sources and cycles must not cause repeated traversal.
+    if (visitedFragmentIds.has(sourceFragmentId)) {
+      continue;
+    }
+    visitedFragmentIds.add(sourceFragmentId);
 
-      const sourceParentId: FragmentId | undefined =
-        graphIndices.parentByFragmentId.get(sourceFragmentId);
-      // The first parent on each path is the closest possible expansion.
-      if (sourceParentId !== undefined) {
-        sourceParents.add(sourceParentId);
-        continue;
-      }
-      pendingFragmentIds.push(sourceFragmentId);
+    const sourceParentId = graphIndices.parentByFragmentId.get(sourceFragmentId);
+    // The first parent on each path is the closest possible expansion.
+    if (sourceParentId !== undefined) {
+      sourceParents.add(sourceParentId);
+      continue;
+    }
+
+    for (const upstreamId of incomingSourceIds(sourceFragmentId, graphIndices)) {
+      pendingFragmentIds.push(upstreamId);
     }
   }
 
   // An ambiguous source must not select an arbitrary block.
   return sourceParents.size === 1 ? sourceParents.values().next().value : undefined;
+}
+
+function incomingSourceIds(fragmentId: FragmentId, graphIndices: GraphIndices): FragmentId[] {
+  return findIncomingTransformingRelations(fragmentId, graphIndices).flatMap((relation) => [
+    ...relation.sources,
+  ]);
 }

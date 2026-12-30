@@ -61,21 +61,24 @@ function includeMappedFragments(
   const representationIds = new Set(representations.map((representation) => representation.id));
   const changedFragmentIds = new Set(rootFragmentIds);
   const pendingFragmentIds = [...rootFragmentIds];
+
+  function includeOnSelectedSide(mappedFragmentId: FragmentId): void {
+    const representation = graphIndices.representationByFragmentId.get(mappedFragmentId);
+    // Stay on the selected side and queue each fragment only once.
+    if (
+      !representation ||
+      !representationIds.has(representation.id) ||
+      changedFragmentIds.has(mappedFragmentId)
+    ) {
+      return;
+    }
+    changedFragmentIds.add(mappedFragmentId);
+    pendingFragmentIds.push(mappedFragmentId);
+  }
+
   while (pendingFragmentIds.length > 0) {
     const fragmentId = pendingFragmentIds.pop()!;
-    for (const mappedFragmentId of findMappedFragmentIds(fragmentId, graphIndices)) {
-      const representation = graphIndices.representationByFragmentId.get(mappedFragmentId);
-      // Only the selected side can contribute fragments to this highlight.
-      if (
-        !representation ||
-        !representationIds.has(representation.id) ||
-        changedFragmentIds.has(mappedFragmentId)
-      ) {
-        continue;
-      }
-      changedFragmentIds.add(mappedFragmentId);
-      pendingFragmentIds.push(mappedFragmentId);
-    }
+    findMappedFragmentIds(fragmentId, graphIndices).forEach(includeOnSelectedSide);
   }
   return changedFragmentIds;
 }

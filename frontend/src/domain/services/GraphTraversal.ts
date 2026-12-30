@@ -17,6 +17,17 @@ interface RepresentationVisit {
   readonly isContextual: boolean;
 }
 
+interface VisitQueue {
+  readonly directVisits: RepresentationVisit[];
+  readonly contextualVisitsByDistance: RepresentationVisit[][];
+  readonly visitedRepresentationIds: Set<RepresentationId>;
+}
+
+interface TargetFragments {
+  readonly directTargetIds: ReadonlySet<FragmentId>;
+  readonly contextualTargetIds: ReadonlySet<FragmentId>;
+}
+
 /**
  * Finds related fragments for selection and preview. Direct routes take priority over context routes.
  * Within each group, the shortest route determines which fragments represent a destination.
@@ -34,82 +45,82 @@ export function traverseRepresentationsBreadthFirst(
     return traversalResult;
   }
 
-  const visitedRepresentationIds = new Set<RepresentationId>();
-  const directVisits: RepresentationVisit[] = [
-    {
-      representationId: startingRepresentationId,
-      fragmentIds: new Set([startingFragmentId]),
-      isContextual: false,
-      distance: 0,
-    },
-  ];
-  const contextualVisitsByDistance: RepresentationVisit[][] = [];
+  const queue: VisitQueue = {
+    directVisits: [
+      {
+        representationId: startingRepresentationId,
+        fragmentIds: new Set([startingFragmentId]),
+        isContextual: false,
+        distance: 0,
+      },
+    ],
+    contextualVisitsByDistance: [],
+    visitedRepresentationIds: new Set(),
+  };
 
-  for (const visit of visitsInPriorityOrder(directVisits, contextualVisitsByDistance)) {
+  for (const visit of visitsInPriorityOrder(queue)) {
     // Another route may have reached this representation while the visit was waiting.
-    if (visitedRepresentationIds.has(visit.representationId)) {
+    if (queue.visitedRepresentationIds.has(visit.representationId)) {
       continue;
     }
-    visitedRepresentationIds.add(visit.representationId);
+    queue.visitedRepresentationIds.add(visit.representationId);
 
-    const matches = findFragmentMatches(visit.fragmentIds, graphIndices, visitedRepresentationIds);
-    const { directTargetIds, contextualTargetIds } = collectTargetFragmentIds(
-      matches,
-      visit.isContextual,
-      traversalResult,
-    );
-
-    const directTargetsByRepresentation = groupByRepresentation(directTargetIds, graphIndices);
-    const contextualTargetsByRepresentation = groupByRepresentation(
-      contextualTargetIds,
+    const matches = findFragmentMatches(
+      visit.fragmentIds,
       graphIndices,
+      queue.visitedRepresentationIds,
     );
-    const targetRepresentationIds = new Set([
-      ...directTargetsByRepresentation.keys(),
-      ...contextualTargetsByRepresentation.keys(),
-    ]);
-    const distance = visit.distance + 1;
-
-    // Sort destinations so equally short routes have a stable insertion order.
-    for (const representationId of [...targetRepresentationIds].sort()) {
-      // A return path could add siblings to an already selected representation.
-      if (visitedRepresentationIds.has(representationId)) {
-        continue;
-      }
-
-      const directTargets = directTargetsByRepresentation.get(representationId);
-      const contextualTargets = contextualTargetsByRepresentation.get(representationId);
-      // Direct targets take priority for this destination.
-      if (directTargets?.size) {
-        directVisits.push({
-          representationId,
-          fragmentIds: directTargets,
-          isContextual: false,
-          distance,
-        });
-      } else {
-        const visitsAtDistance = (contextualVisitsByDistance[distance] ??= []);
-        visitsAtDistance.push({
-          representationId,
-          fragmentIds: contextualTargets!,
-          isContextual: true,
-          distance,
-        });
-      }
-    }
+    const targets = collectTargetFragmentIds(matches, visit.isContextual, traversalResult);
+    enqueueDestinations(targets, graphIndices, visit.distance + 1, queue);
   }
 
   return traversalResult;
 }
 
+/** Queues one visit per destination, preferring direct matches over contextual matches. */
+function enqueueDestinations(
+  targets: TargetFragments,
+  graphIndices: GraphIndices,
+  distance: number,
+  queue: VisitQueue,
+): void {
+  const direct = groupByRepresentation(targets.directTargetIds, graphIndices);
+  const contextual = groupByRepresentation(targets.contextualTargetIds, graphIndices);
+  const destinationIds = new Set([...direct.keys(), ...contextual.keys()]);
+
+  // Sort destinations so equally short routes have a stable insertion order.
+  for (const representationId of [...destinationIds].sort()) {
+    // A return path could add siblings to an already selected representation.
+    if (queue.visitedRepresentationIds.has(representationId)) {
+      continue;
+    }
+
+    const directTargets = direct.get(representationId);
+    // Every destination without a direct match belongs to the contextual group.
+    if (directTargets) {
+      queue.directVisits.push({
+        representationId,
+        fragmentIds: directTargets,
+        isContextual: false,
+        distance,
+      });
+    } else {
+      const visitsAtDistance = (queue.contextualVisitsByDistance[distance] ??= []);
+      visitsAtDistance.push({
+        representationId,
+        fragmentIds: contextual.get(representationId)!,
+        isContextual: true,
+        distance,
+      });
+    }
+  }
+}
+
 /** Visits queued during traversal are included in insertion order within each priority. */
-function* visitsInPriorityOrder(
-  directVisits: readonly RepresentationVisit[],
-  contextualVisitsByDistance: readonly RepresentationVisit[][],
-): Generator<RepresentationVisit> {
-  yield* directVisits;
+function* visitsInPriorityOrder(queue: VisitQueue): Generator<RepresentationVisit> {
+  yield* queue.directVisits;
   // Contextual visits can only enqueue more context, always at the next distance.
-  for (const visitsAtDistance of contextualVisitsByDistance) {
+  for (const visitsAtDistance of queue.contextualVisitsByDistance) {
     if (visitsAtDistance) {
       yield* visitsAtDistance;
     }
@@ -121,7 +132,7 @@ function collectTargetFragmentIds(
   matches: readonly FragmentMatch[],
   isContextualVisit: boolean,
   traversalResult: TraversalState,
-): { directTargetIds: Set<FragmentId>; contextualTargetIds: Set<FragmentId> } {
+): TargetFragments {
   const directTargetIds = new Set<FragmentId>();
   const contextualTargetIds = new Set<FragmentId>();
   for (const match of matches) {

@@ -92,19 +92,11 @@ function resolveFragmentCharacterBounds(
       continue;
     }
 
-    for (const textCharacterRange of fragmentMapping.ranges) {
-      // Capture the very first character offset encountered to act as anchor line for large spans.
-      if (firstFragmentOffset === undefined) {
-        firstFragmentOffset = textCharacterRange.startOffset;
-      }
-
-      if (textCharacterRange.startOffset < boundingStartOffset) {
-        boundingStartOffset = textCharacterRange.startOffset;
-      }
-
-      if (textCharacterRange.endOffset > boundingEndOffset) {
-        boundingEndOffset = textCharacterRange.endOffset;
-      }
+    for (const { startOffset, endOffset } of fragmentMapping.ranges) {
+      // The first mapped offset anchors oversized spans even when a later range starts earlier.
+      firstFragmentOffset ??= startOffset;
+      boundingStartOffset = Math.min(boundingStartOffset, startOffset);
+      boundingEndOffset = Math.max(boundingEndOffset, endOffset);
     }
   }
 

@@ -57,18 +57,7 @@ export function resolveFragmentTraceTabKey(
   traceTabs: readonly TraceTab[],
   graphIndices: GraphIndices,
 ): string | undefined {
-  const tabKeysByRepresentationId = new Map<RepresentationId, Set<string>>();
-  for (const traceTab of traceTabs) {
-    for (const representation of traceTab.representations) {
-      // Shared output does not identify a source tab without following provenance.
-      if (representation.sources.length > 1) {
-        continue;
-      }
-      const tabKeys = tabKeysByRepresentationId.get(representation.id) ?? new Set<string>();
-      tabKeys.add(traceTab.key);
-      tabKeysByRepresentationId.set(representation.id, tabKeys);
-    }
-  }
+  const tabKeysByRepresentationId = indexSourceTabs(traceTabs);
   const visitedFragmentIds = new Set<FragmentId>();
   let pendingFragmentIds: readonly FragmentId[] = [fragmentId];
   while (pendingFragmentIds.length > 0) {
@@ -88,6 +77,24 @@ export function resolveFragmentTraceTabKey(
     );
   }
   return undefined;
+}
+
+/** Shared output needs provenance to identify its source tab. */
+function indexSourceTabs(
+  traceTabs: readonly TraceTab[],
+): ReadonlyMap<RepresentationId, ReadonlySet<string>> {
+  const tabKeysByRepresentationId = new Map<RepresentationId, Set<string>>();
+  for (const traceTab of traceTabs) {
+    const localRepresentations = traceTab.representations.filter(
+      (representation) => representation.sources.length <= 1,
+    );
+    for (const representation of localRepresentations) {
+      const tabKeys = tabKeysByRepresentationId.get(representation.id) ?? new Set<string>();
+      tabKeys.add(traceTab.key);
+      tabKeysByRepresentationId.set(representation.id, tabKeys);
+    }
+  }
+  return tabKeysByRepresentationId;
 }
 
 /** Finds the tabs that contain the given fragments. */

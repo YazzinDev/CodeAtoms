@@ -101,15 +101,24 @@ export function findTransformationTargets(
 ) {
   const targetFragmentIds = new Set<FragmentId>();
   const targetRepresentationIds = new Set<RepresentationId>();
-  for (const relation of findRelations(fragmentId, graphIndices)) {
-    for (const targetId of getOppositeFragmentIds(fragmentId, relation)) {
-      const representationId = graphIndices.representationByFragmentId.get(targetId)!.id;
-      // Judge every endpoint against the exclusions from before this fragment.
-      if (!excludedRepresentationIds.has(representationId)) {
-        targetFragmentIds.add(targetId);
-        targetRepresentationIds.add(representationId);
-      }
+  const relations = findRelations(fragmentId, graphIndices);
+  for (const targetId of oppositeEndpoints(fragmentId, relations)) {
+    const representationId = graphIndices.representationByFragmentId.get(targetId)!.id;
+    // Judge every endpoint against the exclusions from before this fragment.
+    if (!excludedRepresentationIds.has(representationId)) {
+      targetFragmentIds.add(targetId);
+      targetRepresentationIds.add(representationId);
     }
   }
   return { targetFragmentIds, targetRepresentationIds };
+}
+
+/** Visits the opposite side of each relation without allocating a combined array. */
+function* oppositeEndpoints(
+  fragmentId: FragmentId,
+  relations: readonly Relation[],
+): Iterable<FragmentId> {
+  for (const relation of relations) {
+    yield* getOppositeFragmentIds(fragmentId, relation);
+  }
 }
