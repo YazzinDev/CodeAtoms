@@ -177,7 +177,7 @@ describe("Explorer optimization steps", { timeout: 60000 }, () => {
     await selectStep(page, "4. Dead Assignment Elimination");
     await expectHighlight(after, "direct", "2");
     await expectHighlight(viewer(page, "Optimized Jack before"), "before", "let x = 2;");
-    await page.getByRole("listbox", { name: "Optimization steps" }).press("Home");
+    await page.getByRole("listbox", { name: "Optimizations" }).press("Home");
     await expectHighlight(viewer(page, "Jack before"), "direct", "x");
     await expectHighlight(after, "direct", "x");
 

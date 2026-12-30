@@ -47,7 +47,7 @@ export function MappingCommandNavigation(props: MappingCommandListProps) {
 export function MappingCommandList(props: MappingCommandListProps) {
   const selectedPatternIndex = mappingOptions.indexOf(props.selectedVmPattern);
   const listboxId = useId();
-  const hintId = useId();
+  const headingId = useId();
   const { listboxRef, selectWithPointer, handleListboxFocus, handleListboxKeyDown } =
     useListboxNavigation(selectedPatternIndex, mappingOptions, (patternIndex) =>
       props.onSelectPattern(mappingOptions[patternIndex]),
@@ -74,13 +74,12 @@ export function MappingCommandList(props: MappingCommandListProps) {
   }
 
   return (
-    <aside className="mapping-workbench__list" aria-label="Mappings">
-      <h3>Mappings</h3>
+    <div className="mapping-workbench__list">
+      <h3 id={headingId}>Mappings</h3>
       <div
         ref={listboxRef}
         role="listbox"
-        aria-label="VM commands"
-        aria-describedby={hintId}
+        aria-labelledby={headingId}
         aria-activedescendant={`${listboxId}-${selectedPatternIndex}`}
         tabIndex={0}
         className="optimization-comparison__step-list mapping-workbench__options"
@@ -104,9 +103,6 @@ export function MappingCommandList(props: MappingCommandListProps) {
           );
         })}
       </div>
-      <p id={hintId} className="ui-accessible-text">
-        Use arrow keys, Home or End to select a mapping. Type to search by command.
-      </p>
-    </aside>
+    </div>
   );
 }

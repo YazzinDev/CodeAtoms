@@ -135,11 +135,18 @@ describe("Optimization comparison view", () => {
     expect(panel.querySelector(':scope > [aria-live="polite"]')?.textContent).toBe("");
   });
 
+  it("labels the step list with its heading without a separate landmark or instructions", () => {
+    const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
+    const heading = view.getByRole("heading", { name: "Optimizations" });
+    const stepList = view.getByRole("listbox", { name: "Optimizations", description: "" });
+
+    expect(stepList.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(view.queryByRole("complementary")).toBeNull();
+  });
+
   it("selects steps with arrow keys while focus stays on the list", () => {
     const view = render(<ComparisonHarness trace={controlFlowTrace()} />);
-    const stepList = within(
-      view.getByRole("complementary", { name: "Optimization steps" }),
-    ).getByRole("listbox");
+    const stepList = view.getByRole("listbox", { name: "Optimizations" });
     const steps = within(stepList).getAllByRole("option");
     stepList.focus();
 
@@ -188,7 +195,7 @@ describe("Optimization comparison view", () => {
       "AST before",
       "Optimized AST after",
     ]);
-    const stepList = within(view.getByRole("complementary", { name: "Optimization steps" }));
+    const stepList = within(view.getByRole("listbox", { name: "Optimizations" }));
     expect(stepList.getAllByRole("option")).toHaveLength(4);
     expect(
       stepList

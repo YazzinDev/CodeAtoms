@@ -158,10 +158,10 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     assert.deepEqual(shortcuts, [
       ["Tab", "Move focus to the next element."],
       ["Shift + Tab", "Move focus to the previous element."],
-      ["Arrow keys", "Navigate fragments or tabs."],
+      ["Arrow keys", "Navigate fragments, tabs or list items."],
       ["Left click / Space", "Select a fragment."],
       ["Escape", "Leave fragment navigation. Press again to clear the selection."],
-      ["Home / End", "Go to the first or last tab."],
+      ["Home / End", "Go to the first or last tab or list item."],
       ["Delete", "Close the tab or hide the representation."],
       ["Page Up / Page Down", "Scroll up or down."],
       ["Alt + Page Up", "Scroll left."],
@@ -450,7 +450,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       const page = await openExplorer(width);
       await loadCompilation(page, "optimization-control-flow");
       await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
-      await page.getByRole("listbox", { name: "Optimization steps" }).waitFor();
+      await page.getByRole("listbox", { name: "Optimizations" }).waitFor();
       await page.getByRole("region", { name: "Optimizations for Main.jack" }).waitFor();
       await checkAccessibility(page, task, "Optimization comparison");
     });

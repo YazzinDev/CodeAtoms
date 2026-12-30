@@ -100,7 +100,7 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
     const page = await openExplorer();
     await loadCompilation(page, "optimization-control-flow");
     await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
-    const list = page.getByRole("listbox", { name: "Optimization steps" });
+    const list = page.getByRole("listbox", { name: "Optimizations" });
     await tabTo(list, list.getByRole("option", { selected: true }));
   });
 
@@ -109,7 +109,7 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
     await loadCompilation(page, "optimization-control-flow");
     await page.setViewportSize({ width: 320, height: 256 });
     await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
-    const list = page.getByRole("listbox", { name: "Optimization steps" });
+    const list = page.getByRole("listbox", { name: "Optimizations" });
     const selected = list.getByRole("option", { selected: true });
     await list.focus();
     await expectFocusAppearance(list, selected);
@@ -171,7 +171,7 @@ describe("WCAG 2.2 keyboard focus appearance in Chromium", { timeout: 60000 }, (
         await tabTo(button(page, "Next VM command"));
         await tabTo(button(page, "How to use"));
       } else {
-        const list = page.getByRole("listbox", { name: "VM commands" });
+        const list = page.getByRole("listbox", { name: "Mappings" });
         await tabTo(list, list.getByRole("option", { selected: true }));
       }
       await tabTo(

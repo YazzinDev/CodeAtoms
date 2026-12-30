@@ -59,7 +59,7 @@ export function KeyboardControls() {
         }
         name="Arrow keys"
       >
-        Navigate fragments or tabs.
+        Navigate fragments, tabs or list items.
       </Shortcut>
       <Shortcut
         keys={
@@ -90,7 +90,7 @@ export function KeyboardControls() {
         }
         name="Home / End"
       >
-        Go to the first or last tab.
+        Go to the first or last tab or list item.
       </Shortcut>
       <Shortcut keys={<kbd>Del</kbd>} name="Delete">
         Close the tab or hide the representation.

@@ -88,9 +88,18 @@ describe("Mapping editor", () => {
     expect(view.getByRole("option", { name: "add Empty" })).toBeDefined();
   });
 
+  it("labels the command list with its heading without a separate landmark or instructions", async () => {
+    const view = await renderWorkbench();
+    const heading = view.getByRole("heading", { name: "Mappings" });
+    const mappingList = view.getByRole("listbox", { name: "Mappings", description: "" });
+
+    expect(mappingList.getAttribute("aria-labelledby")).toBe(heading.id);
+    expect(view.queryByRole("complementary", { name: "Mappings" })).toBeNull();
+  });
+
   it("lists all mappings under the command groups in introduction order", async () => {
     const view = await renderWorkbench();
-    const mappingList = within(view.getByRole("listbox", { name: "VM commands" }));
+    const mappingList = within(view.getByRole("listbox", { name: "Mappings" }));
     const expectedGroups: ReadonlyArray<readonly [string, readonly string[]]> = [
       ["Arithmetic", ["add", "sub", "neg"]],
       ["Logic", ["and", "or", "not", "eq", "lt", "gt"]],
@@ -135,7 +144,7 @@ describe("Mapping editor", () => {
 
   it("moves selection across group labels with the same mouse and arrow controls", async () => {
     const view = await renderWorkbench();
-    const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    const mappingList = view.getByRole("listbox", { name: "Mappings" });
 
     function expectSelectedMapping(vmPattern: string): void {
       const selectedOption = within(mappingList).getByRole("option", {
@@ -168,7 +177,7 @@ describe("Mapping editor", () => {
 
   it("keeps the selected mapping in place when Space is pressed", async () => {
     const view = await renderWorkbench();
-    const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    const mappingList = view.getByRole("listbox", { name: "Mappings" });
     const mapping = within(mappingList).getByRole("option", { name: `${VM_PATTERN} Empty` });
     fireEvent.click(mapping);
     const spaceKey = new KeyboardEvent("keydown", { key: " ", bubbles: true, cancelable: true });

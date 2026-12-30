@@ -186,7 +186,7 @@ describe("Compiler selection", () => {
     vi.stubGlobal("fetch", fetchRequest);
     let view = await renderWorkspace(repository);
     fireEvent.click(view.getByRole("button", { name: "Mappings" }));
-    const mappingList = view.getByRole("listbox", { name: "VM commands" });
+    const mappingList = view.getByRole("listbox", { name: "Mappings" });
     expect(view.getByRole("heading", { name: "Hack template for add" })).toBeDefined();
     fireEvent.click(view.getByRole("option", { name: "push constant {value} Empty" }));
     fireEvent.keyDown(mappingList, { key: "ArrowDown" });

@@ -18,7 +18,7 @@ export const OptimizationStepList = memo(function OptimizationStepList({
   onSelectOptimizationStep,
 }: OptimizationStepListProps) {
   const stepListId = useId();
-  const hintId = useId();
+  const headingId = useId();
   const selectedStepIndex = optimizationSteps.findIndex(
     (optimizationStep) => optimizationStep.changeRelationId === selectedChangeRelationId,
   );
@@ -31,13 +31,12 @@ export const OptimizationStepList = memo(function OptimizationStepList({
     );
 
   return (
-    <aside className="optimization-comparison__steps" aria-label="Optimization steps">
-      <h2>Optimizations</h2>
+    <div className="optimization-comparison__steps">
+      <h2 id={headingId}>Optimizations</h2>
       <div
         ref={listboxRef}
         role="listbox"
-        aria-label="Optimization steps"
-        aria-describedby={hintId}
+        aria-labelledby={headingId}
         aria-activedescendant={`${stepListId}-step-${selectedStepIndex}`}
         tabIndex={0}
         className="optimization-comparison__step-list"
@@ -55,9 +54,6 @@ export const OptimizationStepList = memo(function OptimizationStepList({
           />
         ))}
       </div>
-      <p id={hintId} className="ui-accessible-text">
-        Use arrow keys, Home or End to select a step. Type to search by rule.
-      </p>
-    </aside>
+    </div>
   );
 });

@@ -75,7 +75,7 @@ async function openRoute(page: Page, scenario: string, width: number, height: nu
     await page.getByRole("tab", { name: "Main.jack", exact: true }).press("ArrowRight");
   } else if (scenario === "optimization-control-flow") {
     await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
-    await page.getByRole("listbox", { name: "Optimization steps" }).press("ArrowDown");
+    await page.getByRole("listbox", { name: "Optimizations" }).press("ArrowDown");
   }
 }
 
@@ -824,7 +824,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await page.getByRole("tab", { name: "Main.jack", exact: true }).focus();
     await page.keyboard.press("ArrowRight");
 
-    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    const steps = page.getByRole("listbox", { name: "Optimizations" });
     await tabTo(steps);
     for (const [name, targetState] of [
       [/2\. Constant Propagation Replace 'x' with '2'/, "visible"],
@@ -854,7 +854,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     const page = await openExplorer();
     await loadCompilation(page, "optimization-control-flow");
     await page.getByRole("tab", { name: "Main.jack", exact: true }).press("End");
-    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    const steps = page.getByRole("listbox", { name: "Optimizations" });
     await tabTo(steps);
     await page.keyboard.press("End");
     await steps.getByRole("option", { selected: true, name: /^4\./ }).waitFor();
@@ -865,7 +865,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
 
     await page.getByRole("button", { name: "Mappings" }).press("Enter");
     await expectFocus(page.getByRole("button", { name: "Back to compiler" }));
-    const commands = page.getByRole("listbox", { name: "VM commands" });
+    const commands = page.getByRole("listbox", { name: "Mappings" });
     await commands.press("End");
     const last = commands.getByRole("option", { selected: true, name: "return Empty" });
     await last.waitFor();
@@ -887,7 +887,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     const page = await openExplorer();
     await loadCompilation(page, "optimization-control-flow");
     await page.getByRole("tab", { name: "Optimizations: Main.jack" }).click();
-    const steps = page.getByRole("listbox", { name: "Optimization steps" });
+    const steps = page.getByRole("listbox", { name: "Optimizations" });
     await steps.getByRole("option").first().click();
     await page.keyboard.type("constant p");
     assert.match(
@@ -896,7 +896,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     );
 
     await page.getByRole("button", { name: "Mappings" }).click();
-    const commands = page.getByRole("listbox", { name: "VM commands" });
+    const commands = page.getByRole("listbox", { name: "Mappings" });
     await commands.getByRole("option", { name: "add Empty" }).click();
     await page.keyboard.type("push local");
     const selected = commands.getByRole("option", { selected: true });
@@ -919,7 +919,7 @@ describe("Explorer keyboard navigation", { timeout: 60000 }, () => {
     await expectFocus(dialog.getByRole("button", { name: "Cancel" }));
     await page.keyboard.press("Escape");
     await expectFocus(remove);
-    await tabTo(page.getByRole("listbox", { name: "VM commands" }));
+    await tabTo(page.getByRole("listbox", { name: "Mappings" }));
     const editor = page.getByRole("textbox", { name: "Hack template for add" });
     await tabTo(editor);
     const hintId = await editor.getAttribute("aria-describedby");
