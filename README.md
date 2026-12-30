@@ -9,7 +9,7 @@
 
 ![Build passing][build-shield]
 ![Tests passing][tests-shield]
-![Coverage 94.22%][coverage-shield]
+![Coverage 94.11%][coverage-shield]
 ![WCAG AAA Target][wcag-shield]
 
   <p>
@@ -125,5 +125,5 @@ See the [third-party notices](THIRD_PARTY_NOTICES.md) for details.
 [components]: frontend/src/presentation/components/
 [build-shield]: https://img.shields.io/badge/Build-passing-27854F
 [tests-shield]: https://img.shields.io/badge/Tests-passing-27854F
-[coverage-shield]: https://img.shields.io/badge/Coverage-94.22%25-006AB3
+[coverage-shield]: https://img.shields.io/badge/Coverage-94.11%25-006AB3
 [wcag-shield]: https://img.shields.io/badge/WCAG-AAA%20Target-006AB3
