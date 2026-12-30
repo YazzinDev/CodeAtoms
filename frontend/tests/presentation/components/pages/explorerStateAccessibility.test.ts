@@ -80,7 +80,8 @@ describe("Explorer menus, diagnostics and mapping states in Chromium", { timeout
     const page = await openExplorer(320);
     await button(page, "Header menu").press("Enter");
     await button(page, "Open files").waitFor();
-    await checkAccessibility(page, task, "Compact header menu");
+    // The closed menu scan covers the file tab and representation label beneath the menu.
+    await checkAccessibility(page, task, "Compact header menu", ".compiler-explorer__header");
   });
 
   it("checks the representation choices", async ({ task }) => {

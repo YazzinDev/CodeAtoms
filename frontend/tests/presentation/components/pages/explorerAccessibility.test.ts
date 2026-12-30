@@ -2,7 +2,7 @@ import { contrast, type Color } from "../../support/colorContrast";
 import type { Locator } from "playwright-core";
 import assert from "node:assert/strict";
 import { describe, it } from "vitest";
-import { checkAccessibility, collectEvidence } from "../../support/axeChecks";
+import { checkAccessibility, collectEvidence, setSystemContrast } from "../../support/axeChecks";
 import { recordOutline, recordGrayscale } from "../../support/contrastSamples";
 import { loadCompilation, useExplorerBrowser } from "../../support/explorerBrowser";
 
@@ -125,7 +125,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
 
   it("respects forced colors even when standard contrast overrides the system preference", async () => {
     const page = await openExplorer();
-    await page.emulateMedia({ contrast: "more" });
+    await setSystemContrast(page, "more");
     const legend = page.locator(".compiler-explorer__legend-box--direct");
     const selectionColor = () => legend.evaluate((el) => getComputedStyle(el).backgroundColor);
     await page.getByRole("button", { name: "Settings & Shortcuts" }).click();
@@ -267,7 +267,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
       await recordOutline(task, "Related context", marker);
       await recordGrayscale(task, page, "relationships");
     }
-    await page.emulateMedia({ contrast: "more" });
+    await setSystemContrast(page, "more");
     assert.equal(
       await marker.evaluate((element) => getComputedStyle(element).outlineColor),
       "rgb(207, 73, 0)",
@@ -288,7 +288,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     });
 
     for (const mode of ["no-preference", "more"] as const) {
-      await page.emulateMedia({ contrast: mode });
+      await setSystemContrast(page, mode);
       const text = await lineNumber.evaluate((element) => getComputedStyle(element).color);
       const background = await gutters.evaluate(
         (element) => getComputedStyle(element).backgroundColor,
@@ -433,7 +433,18 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
 
   for (const width of [320, 768, 1440]) {
     it("checks the initial explorer at " + width + " CSS pixels", async ({ task }) => {
-      await checkAccessibility(await openExplorer(width), task, "AddOne.jack");
+      const page = await openExplorer(width);
+      // The compact menu covers both labels while expanded.
+      if (width === 320) {
+        for (const mode of ["no-preference", "more"] as const) {
+          await setSystemContrast(page, mode);
+          await expectEnhancedContrast(page.getByRole("tab", { name: "AddOne.jack" }));
+          await expectEnhancedContrast(
+            page.getByTitle("Show representation").getByText("Jack", { exact: true }),
+          );
+        }
+      }
+      await checkAccessibility(page, task, "AddOne.jack");
     });
     it("checks the optimization comparison at " + width + " CSS pixels", async ({ task }) => {
       const page = await openExplorer(width);
@@ -530,7 +541,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     const choice = page.getByRole("button", { name: "Jack", pressed: true, exact: true });
     const color = () => choice.evaluate((element) => getComputedStyle(element).color);
     assert.equal(await color(), "rgb(0, 106, 179)");
-    await page.emulateMedia({ contrast: "more" });
+    await setSystemContrast(page, "more");
     assert.equal(await color(), "rgb(0, 53, 87)");
     await expectEnhancedContrast(choice);
     await choice.hover();
@@ -580,7 +591,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     const tab = page.getByRole("tab", { name: "Helper.jack", exact: true, selected: false });
 
     for (const mode of ["no-preference", "more"] as const) {
-      await page.emulateMedia({ contrast: mode });
+      await setSystemContrast(page, mode);
       await page.mouse.move(0, 0);
       await expectEnhancedContrast(tab);
       await tab.hover();
@@ -598,7 +609,7 @@ describe("Explorer accessibility in Chromium", { timeout: 60000 }, () => {
     const open = page.getByRole("button", { name: "Open files" });
     const background = () => open.evaluate((button) => getComputedStyle(button).backgroundColor);
     assert.equal(await background(), "rgb(0, 106, 179)");
-    await page.emulateMedia({ contrast: "more" });
+    await setSystemContrast(page, "more");
 
     await expectEnhancedContrast(page.locator(".cm-lineNumbers .cm-gutterElement:visible").first());
     await expectEnhancedContrast(open);

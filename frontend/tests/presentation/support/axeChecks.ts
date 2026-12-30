@@ -20,6 +20,14 @@ const enhancedRules = axe.getRules(["wcag2aaa"]).map((rule) => rule.ruleId);
 
 type ContrastMode = "no-preference" | "more";
 
+/** Waits for the explorer to apply the system preference before measuring colors. */
+export async function setSystemContrast(page: Page, mode: ContrastMode) {
+  await page.emulateMedia({ contrast: mode });
+  await page.locator("html[data-high-contrast]").waitFor({
+    state: mode === "more" ? "attached" : "detached",
+  });
+}
+
 // These standard theme pairs target AA and remain visible in the AAA report.
 function standardContrastComponent(pair: string, selectedChoice: boolean) {
   if (selectedChoice && pair === "#006ab3 on #ebf3f9") {
@@ -28,10 +36,13 @@ function standardContrastComponent(pair: string, selectedChoice: boolean) {
   return pair === "#ffffff on #006ab3" ? "Primary button" : undefined;
 }
 
-async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
-  const { failures: failedNodes, ...findings } = await page.evaluate(async (rules) => {
+async function runRules(page: Page, ruleIds: string[], mode: ContrastMode, selector?: string) {
+  const options = { rules: ruleIds, scope: selector };
+  const scan = await page.evaluate(async ({ rules, scope }) => {
     await document.fonts.ready;
-    const result = await window.axe.run(document, { runOnly: { type: "rule", values: rules } });
+    const result = await window.axe.run(scope ?? document, {
+      runOnly: { type: "rule", values: rules },
+    });
     const failures = result.violations.flatMap((rule) =>
       rule.nodes.map((node) => {
         const colors = node.any.find((check) => check.id === rule.id)?.data;
@@ -82,7 +93,8 @@ async function runRules(page: Page, ruleIds: string[], mode: ContrastMode) {
         targets: rule.nodes.map((node) => node.target.join(" ")),
       })),
     };
-  }, ruleIds);
+  }, options);
+  const { failures: failedNodes, ...findings } = scan;
   const violations = [];
   const known = [];
   for (const { selectedChoice, ...failure } of failedNodes) {
@@ -141,9 +153,16 @@ function measurementFailures(scan: Scan) {
     );
 }
 
-export async function checkAccessibility(page: Page, task: TestContext["task"], view: string) {
+/** Scan the whole page or a visible overlay whose underlying controls are tested separately. */
+export async function checkAccessibility(
+  page: Page,
+  task: TestContext["task"],
+  view: string,
+  scope?: string,
+) {
   await page.addScriptTag({ content: axe.source });
-  const scans: Scan[] = [];
+  // A test can visit several views, such as the command picker and mapping help.
+  const scans = (task.meta as { scans?: Scan[] }).scans ?? [];
   const failures: string[] = [];
   // Only the report run collects screenshots and raw rule outcomes.
   if (collectEvidence) {
@@ -151,9 +170,9 @@ export async function checkAccessibility(page: Page, task: TestContext["task"], 
   }
   for (const mode of ["no-preference", "more"] as const) {
     const width = page.viewportSize()!.width;
-    await page.emulateMedia({ contrast: mode });
-    const required = await runRules(page, requiredRules, mode);
-    const enhanced = await runRules(page, enhancedRules, mode);
+    await setSystemContrast(page, mode);
+    const required = await runRules(page, requiredRules, mode, scope);
+    const enhanced = await runRules(page, enhancedRules, mode, scope);
     const incomplete = [...required.incomplete, ...enhanced.incomplete];
 
     // Regular test runs expose findings in the console instead of the generated report.
