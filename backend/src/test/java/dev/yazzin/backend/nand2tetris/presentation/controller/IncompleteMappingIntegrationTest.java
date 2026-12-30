@@ -130,12 +130,40 @@ class IncompleteMappingIntegrationTest {
         assertThat(body.path("diagnostics").get(0).path("message").asString()).contains("D=Q");
     }
 
-    /** Sends a JACK source with the mapping definitions supplied by the test. */
+    @Test
+    @DisplayName("An out-of-range address after operand substitution returns a mapping diagnostic")
+    void rejectsInvalidExpandedAddress() throws Exception {
+        // Arrange
+        String sourceCode = "class Example { function int run() { return 32767; } }";
+        List<VmHackMappingDto> mappings = syntheticCompleteMappings().stream()
+                .map(mapping -> mapping.vm().equals("push constant {value}")
+                        ? new VmHackMappingDto(mapping.vm(), List.of("@{value}0"))
+                        : mapping)
+                .toList();
+
+        // Act
+        MockHttpServletResponse response = compile(sourceCode, mappings);
+
+        // Assert
+        JsonNode body = objectMapper.readTree(response.getContentAsString());
+        assertThat(response.getStatus()).isEqualTo(422);
+        assertThat(body.path("diagnostics").valueStream().toList())
+                .singleElement()
+                .satisfies(diagnostic -> {
+                    assertThat(diagnostic.path("code").asString()).isEqualTo("INVALID_VM_HACK_MAPPING");
+                    assertThat(diagnostic.path("message").asString()).contains("327670");
+                });
+    }
+
+    /** Compiles a minimal program with the mapping definitions supplied by the test. */
     private MockHttpServletResponse compile(List<VmHackMappingDto> mappings) throws Exception {
+        return compile("class Example { function void run() { return; } }", mappings);
+    }
+
+    /** Sends the JACK source and mapping definitions through the configured HTTP endpoint. */
+    private MockHttpServletResponse compile(String sourceCode, List<VmHackMappingDto> mappings) throws Exception {
         CompilationRequest request = new CompilationRequest(
-                List.of(new CompilationSourceDto("Example.jack", "class Example { function void run() { return; } }")),
-                List.of(),
-                mappings);
+                List.of(new CompilationSourceDto("Example.jack", sourceCode)), List.of(), mappings);
         return mockMvc.perform(post("/api/compilations/jack")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))

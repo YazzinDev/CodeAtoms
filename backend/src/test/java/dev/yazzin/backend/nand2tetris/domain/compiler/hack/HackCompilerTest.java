@@ -3,6 +3,7 @@ package dev.yazzin.backend.nand2tetris.domain.compiler.hack;
 import static dev.yazzin.backend.nand2tetris.infrastructure.mapping.LocalVmHackMappingAssumptions.assumeLocalMappingsAvailable;
 import static org.assertj.core.api.Assertions.*;
 
+import dev.yazzin.backend.nand2tetris.domain.exception.compiler.InvalidVmHackMappingException;
 import dev.yazzin.backend.nand2tetris.domain.exception.compiler.VmLinkException;
 import dev.yazzin.backend.nand2tetris.domain.model.hack.*;
 import dev.yazzin.backend.nand2tetris.domain.model.jack.ast.nodes.IntegerLiteralNode;
@@ -41,6 +42,24 @@ class HackCompilerTest {
 
         // Assert
         assertThat(mappingProgram.text()).isEqualTo("@0");
+    }
+
+    @Test
+    @DisplayName("An isolated mapping reports an invalid expanded address with its offending value")
+    void rejectsInvalidExpandedAddress() {
+        // Arrange
+        VmInstruction push = new VmInstruction.Push(VmSegment.CONSTANT, 32767);
+        VmModule testModule = new VmModule("Main", List.of(push));
+        VmHackMapping mapping = new VmHackMapping("push constant {value}", List.of("@{value}0"));
+
+        // Act
+        Throwable failure = catchThrowable(() -> compiler.compileMapping(testModule, mapping));
+
+        // Assert
+        assertThat(failure)
+                .isInstanceOf(InvalidVmHackMappingException.class)
+                .hasMessageContaining("327670")
+                .hasCauseInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
@@ -202,7 +221,7 @@ class HackCompilerTest {
         Throwable failure = catchThrowable(() -> compile(List.of(), List.of(replacement)));
 
         // Assert
-        assertThat(failure).isInstanceOf(IllegalArgumentException.class);
+        assertThat(failure).isInstanceOf(InvalidVmHackMappingException.class);
     }
 
     @Test
@@ -219,7 +238,7 @@ class HackCompilerTest {
 
         // Assert
         assertThat(failure)
-                .isInstanceOf(IllegalArgumentException.class)
+                .isInstanceOf(InvalidVmHackMappingException.class)
                 .hasMessageContaining("  @{value}! // invalid")
                 .hasCauseInstanceOf(IllegalArgumentException.class);
     }
@@ -371,9 +390,9 @@ class HackCompilerTest {
         Throwable label = catchThrowable(() -> compile(List.of(), List.of(duplicateLabel)));
 
         // Assert
-        assertThat(missing).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("32");
-        assertThat(duplicate).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Duplicate");
-        assertThat(label).isInstanceOf(IllegalArgumentException.class).hasMessageContaining("duplicate local");
+        assertThat(missing).isInstanceOf(InvalidVmHackMappingException.class).hasMessageContaining("32");
+        assertThat(duplicate).isInstanceOf(InvalidVmHackMappingException.class).hasMessageContaining("duplicate");
+        assertThat(label).isInstanceOf(InvalidVmHackMappingException.class).hasMessageContaining("duplicate local");
     }
 
     /** Uses no observer so these tests also cover the compiler's no-op observation path. */
