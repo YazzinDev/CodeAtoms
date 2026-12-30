@@ -1,5 +1,9 @@
 package dev.yazzin.backend.nand2tetris.domain.service.mapping;
 
+import static dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingControlFlowService.PATH_RESULT_ADDRESS;
+import static dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingControlFlowService.appendJump;
+import static dev.yazzin.backend.nand2tetris.domain.service.mapping.MappingControlFlowService.appendPathResult;
+
 import dev.yazzin.backend.nand2tetris.domain.model.hack.HackInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmInstruction;
 import dev.yazzin.backend.nand2tetris.domain.model.vm.VmModule;
@@ -11,7 +15,6 @@ public final class BranchMappingProgramService {
     private static final String BACKWARD_MODULE = "MappingBackward";
     private static final String MAPPING_ENTRY_SUFFIX = ".mapping";
     private static final String EXIT_SUFFIX = ".exit";
-    private static final int PATH_RESULT_ADDRESS = 16;
     private static final int FALLTHROUGH_RESULT = 1;
     private static final int TARGET_RESULT = 2;
     private static final int LABEL_VISIT_COUNT = 2;
@@ -97,25 +100,5 @@ public final class BranchMappingProgramService {
         HackInstruction exitDeclaration = new HackInstruction.Label(exitLabel);
         instructions.add(exitDeclaration);
         return instructions;
-    }
-
-    /** Writes the reached path into a separate RAM cell without changing the VM stack. */
-    private void appendPathResult(List<HackInstruction> instructions, int pathResult) {
-        String resultValue = Integer.toString(pathResult);
-        String resultAddress = Integer.toString(PATH_RESULT_ADDRESS);
-
-        HackInstruction resultConstant = new HackInstruction.Address(resultValue);
-        HackInstruction loadResult = new HackInstruction.Compute("D", "A", "");
-        HackInstruction resultReference = new HackInstruction.Address(resultAddress);
-        HackInstruction storeResult = new HackInstruction.Compute("M", "D", "");
-
-        instructions.addAll(List.of(resultConstant, loadResult, resultReference, storeResult));
-    }
-
-    /** Connects fixed test blocks without depending on another submitted VM mapping. */
-    private void appendJump(List<HackInstruction> instructions, String targetLabel) {
-        HackInstruction targetReference = new HackInstruction.Address(targetLabel);
-        HackInstruction unconditionalJump = new HackInstruction.Compute("", "0", "JMP");
-        instructions.addAll(List.of(targetReference, unconditionalJump));
     }
 }
