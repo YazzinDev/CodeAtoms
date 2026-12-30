@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { treeNodeSchema } from "../../serialization/TreeNodeMapping";
 
 /**
  * Zod schema and DTO contract for text offset boundaries.
@@ -37,29 +38,23 @@ export const TextContentDbDtoSchema = z.object({
 
 export type TextContentDbDto = z.infer<typeof TextContentDbDtoSchema>;
 
-/**
- * Recursive TreeNode DTO structure for AST and hierarchical syntax trees.
- */
-export type TreeNodeDbDto = {
-  readonly fragmentId: string;
-  readonly label: string;
-  readonly children: readonly TreeNodeDbDto[];
-};
+/** IndexedDB clones each record, so the nesting of the record must be independent of AST depth. */
+const storedTreeNodes = z
+  .array(z.object({ fragmentId: z.string(), label: z.string(), depth: z.int().nonnegative() }))
+  .min(1)
+  .refine(
+    (nodes) =>
+      nodes.every(({ depth }, index) =>
+        index === 0 ? depth === 0 : depth > 0 && depth <= nodes[index - 1].depth + 1,
+      ),
+    "A tree must have one root and a parent for each descendant.",
+  );
 
-export const TreeNodeDbDtoSchema: z.ZodType<TreeNodeDbDto> = z.lazy(() =>
-  z.object({
-    fragmentId: z.string(),
-    label: z.string(),
-    children: z.array(TreeNodeDbDtoSchema),
-  }),
-);
-
-/**
- * Zod schema and DTO contract for tree-based representation content.
- */
-export const TreeContentDbDtoSchema = z.object({
-  root: TreeNodeDbDtoSchema,
-});
+/** Reads both pre-order rows and nested root records from saved workspaces. */
+export const TreeContentDbDtoSchema = z.union([
+  z.object({ nodes: storedTreeNodes }),
+  z.object({ root: treeNodeSchema }),
+]);
 
 export type TreeContentDbDto = z.infer<typeof TreeContentDbDtoSchema>;
 

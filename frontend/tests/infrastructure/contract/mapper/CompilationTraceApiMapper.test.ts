@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { deepTree } from "../../../fixtures/tree/largeTrees";
+import { TreeContentApiDtoSchema } from "../../../../src/infrastructure/contract/dto/RepresentationContentApiDto";
 import { demoTrace } from "../../../fixtures/demo/demoTrace";
 import { demoTraceFull } from "../../../fixtures/demo/demoTraceFull";
 import { CompilationTraceApiMapper } from "../../../../src/infrastructure/contract/mapper/CompilationTraceApiMapper";
@@ -70,6 +72,26 @@ describe("CompilationTraceApiMapper & Sub-Mappers", () => {
   });
 
   describe("RepresentationContentApiMapper", () => {
+    it("maps and parses API trees with 10,000 levels below the root", () => {
+      // Arrange
+      const original = { root: deepTree(10_000) };
+
+      // Act
+      const dto = RepresentationContentApiMapper.treeContentToApiDto(original);
+      const parsed = TreeContentApiDtoSchema.parse(dto);
+      const restored = RepresentationContentApiMapper.treeContentToDomain(parsed);
+
+      // Assert
+      // Check identity without asking the assertion formatter to compare the entire chain.
+      expect(Object.is(dto.root.children[0], original.root.children[0])).toBe(false);
+      expect(Object.is(restored.root.children[0], parsed.root.children[0])).toBe(false);
+      let node = restored.root;
+      for (let depth = 0; depth < 10_000; depth++) {
+        node = node.children[0];
+      }
+      expect(node).toEqual({ fragmentId: "node_10000", label: "Node 10000", children: [] });
+    });
+
     it("maps TextContent to DTO and back preserving ranges and mappings", () => {
       // Arrange
       const textContent: TextContent = {

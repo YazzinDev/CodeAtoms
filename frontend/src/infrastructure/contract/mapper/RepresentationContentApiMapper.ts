@@ -1,3 +1,4 @@
+import { copyTreeNode } from "../../serialization/TreeNodeMapping";
 import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { RepresentationContent } from "../../../domain/model/representation/content/RepresentationContent";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
@@ -86,19 +87,11 @@ export const RepresentationContentApiMapper = {
   },
 
   treeNodeToDomain(dto: TreeNodeApiDto): TreeNode {
-    return {
-      fragmentId: dto.fragmentId,
-      label: dto.label,
-      children: dto.children.map((child) => this.treeNodeToDomain(child)),
-    };
+    return copyTreeNode(dto);
   },
 
   treeNodeToApiDto(domain: TreeNode): TreeNodeApiDto {
-    return {
-      fragmentId: domain.fragmentId,
-      label: domain.label,
-      children: domain.children.map((child) => this.treeNodeToApiDto(child)),
-    };
+    return copyTreeNode(domain);
   },
 
   treeContentToDomain(dto: TreeContentApiDto): TreeContent {

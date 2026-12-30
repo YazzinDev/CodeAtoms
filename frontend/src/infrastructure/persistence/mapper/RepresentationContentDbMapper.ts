@@ -1,3 +1,5 @@
+import { projectTreeRows } from "../../../application/services/TreeRowProjectionService";
+import { copyTreeNode } from "../../serialization/TreeNodeMapping";
 import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { RepresentationContent } from "../../../domain/model/representation/content/RepresentationContent";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
@@ -10,7 +12,6 @@ import type {
   TextContentDbDto,
   TextRangeDbDto,
   TreeContentDbDto,
-  TreeNodeDbDto,
 } from "../dto/RepresentationContentDbDto";
 
 /**
@@ -85,31 +86,29 @@ export const RepresentationContentDbMapper = {
     };
   },
 
-  treeNodeToDomain(dto: TreeNodeDbDto): TreeNode {
-    return {
-      fragmentId: dto.fragmentId,
-      label: dto.label,
-      children: dto.children.map((child) => this.treeNodeToDomain(child)),
-    };
-  },
-
-  treeNodeToDbDto(domain: TreeNode): TreeNodeDbDto {
-    return {
-      fragmentId: domain.fragmentId,
-      label: domain.label,
-      children: domain.children.map((child) => this.treeNodeToDbDto(child)),
-    };
-  },
-
   treeContentToDomain(dto: TreeContentDbDto): TreeContent {
-    return {
-      root: this.treeNodeToDomain(dto.root),
-    };
+    // Existing workspaces can contain a nested root.
+    if ("root" in dto) {
+      return { root: copyTreeNode(dto.root) };
+    }
+
+    // The path contains the parent at depth - 1 and drops completed branches.
+    const path: { fragmentId: string; label: string; children: TreeNode[] }[] = [];
+    for (const { fragmentId, label, depth } of dto.nodes) {
+      path.length = depth;
+      const node = { fragmentId, label, children: new Array<TreeNode>() };
+      path.at(-1)?.children.push(node);
+      path.push(node);
+    }
+    return { root: path[0] };
   },
 
   treeContentToDbDto(domain: TreeContent): TreeContentDbDto {
-    return {
-      root: this.treeNodeToDbDto(domain.root),
-    };
+    const nodes = projectTreeRows(domain.root).map(({ node, depth }) => ({
+      fragmentId: node.fragmentId,
+      label: node.label,
+      depth,
+    }));
+    return { nodes };
   },
 };

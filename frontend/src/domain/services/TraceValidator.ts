@@ -1,5 +1,6 @@
 import type { CompilationTrace } from "../model/compilation/CompilationTrace";
 import type { FragmentId } from "../model/fragment/FragmentId";
+import type { Relation } from "../model/relation/Relation";
 import { RelationType } from "../model/relation/RelationType";
 import type { Representation } from "../model/representation/Representation";
 import type { RepresentationId } from "../model/representation/RepresentationId";
@@ -7,7 +8,6 @@ import type { FragmentTextMapping } from "../model/representation/content/Fragme
 import type { TextContent } from "../model/representation/content/TextContent";
 import type { TextRange } from "../model/representation/content/TextRange";
 import type { TreeContent } from "../model/representation/content/TreeContent";
-import type { TreeNode } from "../model/representation/content/TreeNode";
 import { validateOptimizationSteps } from "./OptimizationStepValidator";
 
 export const ValidationErrorCode = {
@@ -66,51 +66,44 @@ export class TraceValidationException extends Error {
   }
 }
 
-const enum DfsVisitState {
-  Unvisited = 0,
-  Visiting = 1,
-  Visited = 2,
-}
-
-/**
- * Validates a compilation trace against all formal metamodel integrity rules.
- * Returns a diagnostic result without throwing exceptions.
- */
+/** Collects trace diagnostics without throwing on an invalid representation or relation. */
 export function checkCompilationTrace(trace: CompilationTrace): TraceValidationResult {
   const errors: ValidationError[] = [];
+  const representationByFragmentId = indexTraceEntities(trace, errors);
+  const parentByChild = validateContainmentHierarchy(trace.relations, errors);
 
-  // Identity and uniqueness guarantees
+  for (const representation of trace.representations) {
+    validateRepresentationContent(representation, parentByChild, errors);
+  }
+
+  for (const relation of trace.relations) {
+    validateRelationCardinality(relation, errors);
+    validateRelationEndpoints(relation, representationByFragmentId, errors);
+  }
+
+  // Optimization steps refer to the same fragment owners as the transformation relations.
+  errors.push(...validateOptimizationSteps(trace, representationByFragmentId));
+  return { isValid: errors.length === 0, errors };
+}
+
+/** All representations, fragments and relations share one identifier space. */
+function indexTraceEntities(
+  trace: CompilationTrace,
+  errors: ValidationError[],
+): ReadonlyMap<FragmentId, Representation> {
   const traceIds = new Set<string>();
   for (const representation of trace.representations) {
-    // Every representation needs a readable title in the explorer.
-    if (representation.displayName.trim().length === 0) {
-      errors.push({
-        code: ValidationErrorCode.BLANK_DISPLAY_NAME,
-        message: `Representation '${representation.id}' has a blank display name.`,
-        representationId: representation.id,
-      });
-    }
-    // Source names identify tabs and must be nonblank and unique within a representation.
-    if (
-      representation.sources.some((sourceName) => sourceName.trim().length === 0) ||
-      new Set(representation.sources).size !== representation.sources.length
-    ) {
-      errors.push({
-        code: ValidationErrorCode.INVALID_SOURCES,
-        message: `Representation '${representation.id}' has blank or duplicate source names.`,
-        representationId: representation.id,
-      });
-    }
-    // Enforces global uniqueness of representation identifiers across the compilation trace.
+    validateRepresentationMetadata(representation, errors);
+
+    // Check representation IDs before indexing any fragments that could use the same ID.
     if (traceIds.has(representation.id)) {
       errors.push({
         code: ValidationErrorCode.DUPLICATE_REPRESENTATION_ID,
         message: `Duplicate representation ID '${representation.id}'.`,
         entityId: representation.id,
       });
-    } else {
-      traceIds.add(representation.id);
     }
+    traceIds.add(representation.id);
   }
 
   const representationByFragmentId = new Map<FragmentId, Representation>();
@@ -119,148 +112,172 @@ export function checkCompilationTrace(trace: CompilationTrace): TraceValidationR
   }
 
   for (const relation of trace.relations) {
-    // Enforces unique identifiers for every relation in the trace.
+    // A relation ID can also conflict with a representation or fragment.
     if (traceIds.has(relation.id)) {
       errors.push({
         code: ValidationErrorCode.DUPLICATE_RELATION_ID,
         message: `Relation ID '${relation.id}' is already in use.`,
         entityId: relation.id,
       });
+    }
+    traceIds.add(relation.id);
+  }
+  return representationByFragmentId;
+}
+
+function validateRepresentationMetadata(
+  representation: Representation,
+  errors: ValidationError[],
+): void {
+  // Every representation needs a readable title in the explorer.
+  if (representation.displayName.trim().length === 0) {
+    errors.push({
+      code: ValidationErrorCode.BLANK_DISPLAY_NAME,
+      message: `Representation '${representation.id}' has a blank display name.`,
+      representationId: representation.id,
+    });
+  }
+
+  // Source names identify tabs and must be nonblank and unique within a representation.
+  if (
+    representation.sources.some((sourceName) => sourceName.trim().length === 0) ||
+    new Set(representation.sources).size !== representation.sources.length
+  ) {
+    errors.push({
+      code: ValidationErrorCode.INVALID_SOURCES,
+      message: `Representation '${representation.id}' has blank or duplicate source names.`,
+      representationId: representation.id,
+    });
+  }
+}
+
+/** Text ranges and tree edges must agree with the direct CONTAINS parents. */
+function validateRepresentationContent(
+  representation: Representation,
+  parentByChild: ContainmentParents,
+  errors: ValidationError[],
+): void {
+  const fragmentIds = new Set(representation.fragments.map((fragment) => fragment.id));
+  const { content, id } = representation;
+  if ("text" in content) {
+    validateTextContent(content, id, fragmentIds, parentByChild, errors);
+  } else {
+    validateTreeContent(content, id, fragmentIds, parentByChild, errors);
+  }
+}
+
+function validateRelationCardinality(relation: Relation, errors: ValidationError[]): void {
+  const isOptimization = relation.type === RelationType.OPTIMIZED_TO;
+  // Insertions and removals may each leave one side of the relation empty.
+  if (isOptimization && relation.sources.size === 0 && relation.targets.size === 0) {
+    errors.push({
+      code: ValidationErrorCode.EMPTY_OPTIMIZATION_RELATION,
+      message: `Optimization relation '${relation.id}' has neither source nor target fragments.`,
+      entityId: relation.id,
+    });
+  }
+
+  // Mapping and containment need source fragments.
+  if (!isOptimization && relation.sources.size === 0) {
+    errors.push({
+      code: ValidationErrorCode.EMPTY_RELATION_SOURCES,
+      message: `Relation '${relation.id}' has no source fragments.`,
+      entityId: relation.id,
+    });
+  }
+
+  // Containment has exactly one parent and at least one child.
+  if (relation.type === RelationType.CONTAINS) {
+    if (relation.sources.size !== 1) {
+      errors.push({
+        code: ValidationErrorCode.INVALID_CONTAINS_SOURCE_COUNT,
+        message: `CONTAINS relation '${relation.id}' must have exactly one source fragment, but has ${relation.sources.size}.`,
+        entityId: relation.id,
+      });
+    }
+    if (relation.targets.size === 0) {
+      errors.push({
+        code: ValidationErrorCode.INVALID_CONTAINS_TARGET_COUNT,
+        message: `CONTAINS relation '${relation.id}' must have at least one target fragment.`,
+        entityId: relation.id,
+      });
+    }
+  } else if (!isOptimization && relation.targets.size === 0) {
+    errors.push({
+      code: ValidationErrorCode.EMPTY_RELATION_TARGETS,
+      message: `Relation '${relation.id}' of type '${relation.type}' must have at least one target fragment.`,
+      entityId: relation.id,
+    });
+  }
+}
+
+/** Checks each declared source and target pair after reporting unknown fragments on both sides. */
+function validateRelationEndpoints(
+  relation: Relation,
+  representationByFragmentId: ReadonlyMap<FragmentId, Representation>,
+  errors: ValidationError[],
+): void {
+  const sources = resolveEndpointOwners(relation, "source", representationByFragmentId, errors);
+  const targets = resolveEndpointOwners(relation, "target", representationByFragmentId, errors);
+  for (const sourceId of sources) {
+    for (const targetId of targets) {
+      validateRepresentationPair(relation, sourceId, targetId, errors);
+    }
+  }
+}
+
+function resolveEndpointOwners(
+  relation: Relation,
+  endpoint: "source" | "target",
+  representationByFragmentId: ReadonlyMap<FragmentId, Representation>,
+  errors: ValidationError[],
+): RepresentationId[] {
+  const fragmentIds = endpoint === "source" ? relation.sources : relation.targets;
+  const owners: RepresentationId[] = [];
+  for (const fragmentId of fragmentIds) {
+    const owner = representationByFragmentId.get(fragmentId);
+    // Only known endpoints can participate in representation boundary checks.
+    if (owner) {
+      owners.push(owner.id);
     } else {
-      traceIds.add(relation.id);
-    }
-  }
-
-  // Both text ranges and tree edges must agree with the direct CONTAINS parents.
-  const parentByChild = validateContainmentHierarchy(trace, errors);
-  for (const representation of trace.representations) {
-    const fragmentIds = new Set(representation.fragments.map((fragment) => fragment.id));
-    const { content, id } = representation;
-
-    // Dispatches content-specific validation for text documents vs. hierarchical syntax trees.
-    if ("text" in content) {
-      validateTextContent(content, id, fragmentIds, parentByChild, errors);
-    } else {
-      validateTreeContent(content, id, fragmentIds, parentByChild, errors);
-    }
-  }
-
-  // Relation structural rules and referential integrity
-  for (const relation of trace.relations) {
-    const isOptimization = relation.type === RelationType.OPTIMIZED_TO;
-    // An insertion or removal must have fragments on the side where the change occurs.
-    if (isOptimization && relation.sources.size === 0 && relation.targets.size === 0) {
       errors.push({
-        code: ValidationErrorCode.EMPTY_OPTIMIZATION_RELATION,
-        message: `Optimization relation '${relation.id}' has neither source nor target fragments.`,
+        code:
+          endpoint === "source"
+            ? ValidationErrorCode.UNKNOWN_RELATION_SOURCE
+            : ValidationErrorCode.UNKNOWN_RELATION_TARGET,
+        message: `Relation '${relation.id}' references undeclared ${endpoint} fragment '${fragmentId}'.`,
         entityId: relation.id,
       });
     }
+  }
+  return owners;
+}
 
-    // Mapping and containment need source fragments.
-    if (!isOptimization && relation.sources.size === 0) {
-      errors.push({
-        code: ValidationErrorCode.EMPTY_RELATION_SOURCES,
-        message: `Relation '${relation.id}' has no source fragments.`,
-        entityId: relation.id,
-      });
-    }
-
-    // Validates source and target cardinality specific to containment hierarchies.
-    if (relation.type === RelationType.CONTAINS) {
-      // Enforces exactly one source parent per containment relation.
-      if (relation.sources.size !== 1) {
-        errors.push({
-          code: ValidationErrorCode.INVALID_CONTAINS_SOURCE_COUNT,
-          message: `CONTAINS relation '${relation.id}' must have exactly one source fragment, but has ${relation.sources.size}.`,
-          entityId: relation.id,
-        });
-      }
-      // Requires at least one child fragment to be contained.
-      if (relation.targets.size < 1) {
-        errors.push({
-          code: ValidationErrorCode.INVALID_CONTAINS_TARGET_COUNT,
-          message: `CONTAINS relation '${relation.id}' must have at least one target fragment.`,
-          entityId: relation.id,
-        });
-      }
-    } else if (!isOptimization && relation.targets.size === 0) {
-      errors.push({
-        code: ValidationErrorCode.EMPTY_RELATION_TARGETS,
-        message: `Relation '${relation.id}' of type '${relation.type}' must have at least one target fragment.`,
-        entityId: relation.id,
-      });
-    }
-
-    // Verifies that referenced source fragments exist in the declared fragment registry.
-    for (const sourceId of relation.sources) {
-      if (!representationByFragmentId.has(sourceId)) {
-        errors.push({
-          code: ValidationErrorCode.UNKNOWN_RELATION_SOURCE,
-          message: `Relation '${relation.id}' references undeclared source fragment '${sourceId}'.`,
-          entityId: relation.id,
-        });
-      }
-    }
-
-    // Verifies that referenced target fragments exist in the declared fragment registry.
-    for (const targetId of relation.targets) {
-      if (!representationByFragmentId.has(targetId)) {
-        errors.push({
-          code: ValidationErrorCode.UNKNOWN_RELATION_TARGET,
-          message: `Relation '${relation.id}' references undeclared target fragment '${targetId}'.`,
-          entityId: relation.id,
-        });
-      }
-    }
-
-    // Containment and transformations have different representation boundaries.
-    const isContains = relation.type === RelationType.CONTAINS;
-    const isTransforming =
-      relation.type === RelationType.MAPS_TO || relation.type === RelationType.OPTIMIZED_TO;
-
-    for (const sourceId of relation.sources) {
-      const sourceRepresentation = representationByFragmentId.get(sourceId);
-      // Skips boundary checks if the source representation was undeclared (already reported above).
-      if (!sourceRepresentation) {
-        continue;
-      }
-
-      for (const targetId of relation.targets) {
-        const targetRepresentation = representationByFragmentId.get(targetId);
-        // Skips boundary checks if the target representation was undeclared (already reported above).
-        if (!targetRepresentation) {
-          continue;
-        }
-
-        // Containment is strictly intra-representation, so parent and child must belong to the same representation.
-        if (isContains && sourceRepresentation.id !== targetRepresentation.id) {
-          errors.push({
-            code: ValidationErrorCode.CROSS_REPRESENTATION_CONTAINS,
-            message: `CONTAINS relation '${relation.id}' crosses representations ('${sourceRepresentation.id}' -> '${targetRepresentation.id}').`,
-            entityId: relation.id,
-          });
-        }
-
-        // Transformations must bridge different pipeline stages, so self-transformations within the same representation are prohibited.
-        if (isTransforming && sourceRepresentation.id === targetRepresentation.id) {
-          errors.push({
-            code: ValidationErrorCode.SELF_TRANSFORMATION,
-            message: `Transforming relation '${relation.id}' (${relation.type}) connects fragments within the same representation '${sourceRepresentation.id}'.`,
-            entityId: relation.id,
-          });
-        }
-      }
-    }
+function validateRepresentationPair(
+  relation: Relation,
+  sourceId: RepresentationId,
+  targetId: RepresentationId,
+  errors: ValidationError[],
+): void {
+  // A containment edge stays in one representation.
+  if (relation.type === RelationType.CONTAINS && sourceId !== targetId) {
+    errors.push({
+      code: ValidationErrorCode.CROSS_REPRESENTATION_CONTAINS,
+      message: `CONTAINS relation '${relation.id}' crosses representations ('${sourceId}' -> '${targetId}').`,
+      entityId: relation.id,
+    });
   }
 
-  // Reuse fragment ownership to check each optimization relation against its states.
-  errors.push(...validateOptimizationSteps(trace, representationByFragmentId));
-
-  return {
-    isValid: errors.length === 0,
-    errors,
-  };
+  // Transformations connect fragments in different representations.
+  const transforms =
+    relation.type === RelationType.MAPS_TO || relation.type === RelationType.OPTIMIZED_TO;
+  if (transforms && sourceId === targetId) {
+    errors.push({
+      code: ValidationErrorCode.SELF_TRANSFORMATION,
+      message: `Transforming relation '${relation.id}' (${relation.type}) connects fragments within the same representation '${sourceId}'.`,
+      entityId: relation.id,
+    });
+  }
 }
 
 /**
@@ -478,10 +495,49 @@ function validateTreeContent(
   parentByChild: ContainmentParents,
   errors: ValidationError[],
 ): void {
-  const visitedOnCurrentBranch = new Set<FragmentId>();
   const visitedFragments = new Set<FragmentId>();
+  const visits = visitHierarchy(
+    [treeContent.root],
+    (node) => node.fragmentId,
+    (node) => node.children,
+  );
 
-  visitNode(treeContent.root, undefined);
+  for (const { fragmentId, parentId, previousVisit } of visits) {
+    // A repeat on the current branch is a cycle. Other repeats reuse a node across branches.
+    if (previousVisit !== undefined) {
+      const isCycle = previousVisit === "active";
+      errors.push({
+        code: isCycle
+          ? ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY
+          : ValidationErrorCode.DUPLICATE_TREE_NODE,
+        message: isCycle
+          ? `Cycle detected at tree node '${fragmentId}'.`
+          : `Repeated tree node '${fragmentId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+      continue;
+    }
+    visitedFragments.add(fragmentId);
+
+    // Every node must be declared locally. Only the root can lack a CONTAINS parent.
+    if (!fragmentIdSet.has(fragmentId)) {
+      errors.push({
+        code: ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS,
+        message: `Tree node '${fragmentId}' is not declared in representation '${representationId}' fragments.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    } else if (parentByChild.get(fragmentId)?.parentId !== parentId) {
+      errors.push({
+        code: ValidationErrorCode.TREE_CONTAINMENT_MISMATCH,
+        message: `Tree and CONTAINS disagree on the parent of '${fragmentId}'.`,
+        entityId: fragmentId,
+        representationId,
+      });
+    }
+  }
+
   for (const fragmentId of fragmentIdSet) {
     // A declared tree fragment must be reachable from the root.
     if (!visitedFragments.has(fragmentId)) {
@@ -493,142 +549,105 @@ function validateTreeContent(
       });
     }
   }
-
-  function visitNode(node: TreeNode, treeParentId: FragmentId | undefined): void {
-    const fragmentId = node.fragmentId;
-    // Repeating an ancestor creates a cycle. Other repeats reuse a node across branches.
-    if (visitedFragments.has(fragmentId)) {
-      const isCycle = visitedOnCurrentBranch.has(fragmentId);
-      errors.push({
-        code: isCycle
-          ? ValidationErrorCode.CYCLIC_TREE_NODE_HIERARCHY
-          : ValidationErrorCode.DUPLICATE_TREE_NODE,
-        message: isCycle
-          ? `Cycle detected at tree node '${fragmentId}'.`
-          : `Repeated tree node '${fragmentId}'.`,
-        entityId: fragmentId,
-        representationId,
-      });
-      return;
-    }
-
-    // Every node must be declared locally. Only the root can lack a CONTAINS parent.
-    if (!fragmentIdSet.has(fragmentId)) {
-      errors.push({
-        code: ValidationErrorCode.TREE_NODE_NOT_IN_FRAGMENTS,
-        message: `Tree node '${fragmentId}' is not declared in representation '${representationId}' fragments.`,
-        entityId: fragmentId,
-        representationId,
-      });
-    } else if (parentByChild.get(fragmentId)?.parentId !== treeParentId) {
-      errors.push({
-        code: ValidationErrorCode.TREE_CONTAINMENT_MISMATCH,
-        message: `Tree and CONTAINS disagree on the parent of '${fragmentId}'.`,
-        entityId: fragmentId,
-        representationId,
-      });
-    }
-
-    visitedFragments.add(fragmentId);
-    visitedOnCurrentBranch.add(fragmentId);
-    for (const child of node.children) {
-      visitNode(child, fragmentId);
-    }
-    visitedOnCurrentBranch.delete(fragmentId);
-  }
 }
 
+/** Indexes the direct parents and checks even disconnected groups of CONTAINS edges. */
 function validateContainmentHierarchy(
-  trace: CompilationTrace,
+  relations: readonly Relation[],
   errors: ValidationError[],
 ): ContainmentParents {
   const parentByChild = new Map<FragmentId, ContainmentParent>();
   const childrenByParent = new Map<FragmentId, Set<FragmentId>>();
-  const allContainmentNodes = new Set<FragmentId>();
 
-  for (const relation of trace.relations) {
-    // Only process valid CONTAINS relations for the structural hierarchy check.
+  for (const relation of relations) {
+    // Only a single source can identify the parent of these children.
     if (relation.type !== RelationType.CONTAINS || relation.sources.size !== 1) {
       continue;
     }
 
-    const parentId = [...relation.sources][0];
-    allContainmentNodes.add(parentId);
-
+    const [parentId] = relation.sources;
     const children = childrenByParent.get(parentId) ?? new Set<FragmentId>();
     childrenByParent.set(parentId, children);
-
     for (const childId of relation.targets) {
-      allContainmentNodes.add(childId);
       children.add(childId);
-
-      const existingParent = parentByChild.get(childId);
-      // Enforces the single-parent tree invariant because a fragment cannot have multiple containment parents.
-      if (existingParent) {
-        errors.push({
-          code: ValidationErrorCode.MULTIPLE_CONTAINS_PARENTS,
-          message: `Fragment '${childId}' has multiple CONTAINS parents: '${existingParent.parentId}' (via '${existingParent.relationId}') and '${parentId}' (via '${relation.id}').`,
-          entityId: childId,
-        });
-      } else {
-        parentByChild.set(childId, { parentId, relationId: relation.id });
-      }
+      registerParent(childId, { parentId, relationId: relation.id }, parentByChild, errors);
     }
   }
 
-  const nodeVisitState = new Map<FragmentId, DfsVisitState>();
-
-  for (const nodeId of allContainmentNodes) {
-    // Initiates cycle detection for every unvisited node in the containment forest.
-    if ((nodeVisitState.get(nodeId) ?? DfsVisitState.Unvisited) === DfsVisitState.Unvisited) {
-      detectContainmentCycle(nodeId, childrenByParent, nodeVisitState, errors);
+  const visits = visitHierarchy(
+    childrenByParent.keys(),
+    (fragmentId) => fragmentId,
+    (fragmentId) => childrenByParent.get(fragmentId) ?? [],
+  );
+  for (const { fragmentId, previousVisit } of visits) {
+    // An edge back to an active ancestor closes a directed cycle.
+    if (previousVisit === "active") {
+      errors.push({
+        code: ValidationErrorCode.CYCLIC_CONTAINMENT_HIERARCHY,
+        message: `Cycle detected in CONTAINS hierarchy involving fragment '${fragmentId}'.`,
+        entityId: fragmentId,
+      });
     }
   }
   return parentByChild;
 }
 
-/**
- * Detects directed cycles in the CONTAINS hierarchy using a three-color depth-first search (DFS).
- *
- * Traversal lifecycle:
- * - Unvisited: The node has not been encountered yet.
- * - Visiting: The node is currently on the active recursion call stack. Re-encountering
- *   a node in this state indicates a back-edge in the directed graph, confirming a cycle.
- * - Visited: The node and all its descendants are already fully checked.
- *   Reaching this state means we can skip the node immediately because it was already verified as cycle-free.
- */
-function detectContainmentCycle(
-  activeNodeId: FragmentId,
-  childrenByParent: ReadonlyMap<FragmentId, ReadonlySet<FragmentId>>,
-  nodeVisitState: Map<FragmentId, DfsVisitState>,
+function registerParent(
+  childId: FragmentId,
+  parent: ContainmentParent,
+  parentByChild: Map<FragmentId, ContainmentParent>,
   errors: ValidationError[],
-): boolean {
-  const currentState = nodeVisitState.get(activeNodeId) ?? DfsVisitState.Unvisited;
-
-  // Detects backward edges in the depth-first search, indicating a cyclic containment hierarchy.
-  if (currentState === DfsVisitState.Visiting) {
+): void {
+  const existingParent = parentByChild.get(childId);
+  // Keep the first parent for content checks when several relations name the same child.
+  if (existingParent) {
     errors.push({
-      code: ValidationErrorCode.CYCLIC_CONTAINMENT_HIERARCHY,
-      message: `Cycle detected in CONTAINS hierarchy involving fragment '${activeNodeId}'.`,
-      entityId: activeNodeId,
+      code: ValidationErrorCode.MULTIPLE_CONTAINS_PARENTS,
+      message: `Fragment '${childId}' has multiple CONTAINS parents: '${existingParent.parentId}' (via '${existingParent.relationId}') and '${parent.parentId}' (via '${parent.relationId}').`,
+      entityId: childId,
     });
-    return true;
+  } else {
+    parentByChild.set(childId, parent);
   }
+}
 
-  // Skips branches whose subtrees have already been verified as acyclic.
-  if (currentState === DfsVisitState.Visited) {
-    return false;
-  }
+interface HierarchyLevel<Node> {
+  readonly parentId: FragmentId | undefined;
+  readonly siblings: Iterator<Node>;
+}
 
-  nodeVisitState.set(activeNodeId, DfsVisitState.Visiting);
+/** Visits tree nodes or containment edges in depth-first order without recursive calls. */
+function* visitHierarchy<Node>(
+  roots: Iterable<Node>,
+  fragmentIdOf: (node: Node) => FragmentId,
+  childrenOf: (node: Node) => Iterable<Node>,
+) {
+  const visits = new Map<FragmentId, "active" | "finished">();
+  const levels: HierarchyLevel<Node>[] = [
+    { parentId: undefined, siblings: roots[Symbol.iterator]() },
+  ];
 
-  const children = childrenByParent.get(activeNodeId);
-  if (children) {
-    for (const childId of children) {
-      detectContainmentCycle(childId, childrenByParent, nodeVisitState, errors);
+  while (levels.length > 0) {
+    const { parentId, siblings } = levels[levels.length - 1];
+    const next = siblings.next();
+
+    // A parent leaves the current branch when all its children have been checked.
+    if (next.done && parentId !== undefined) {
+      visits.set(parentId, "finished");
+    }
+    if (next.done) {
+      levels.pop();
+      continue;
+    }
+
+    const fragmentId = fragmentIdOf(next.value);
+    const previousVisit = visits.get(fragmentId);
+    yield { fragmentId, parentId, previousVisit };
+
+    // Report repeats to the caller but descend only on the first visit.
+    if (previousVisit === undefined) {
+      visits.set(fragmentId, "active");
+      levels.push({ parentId: fragmentId, siblings: childrenOf(next.value)[Symbol.iterator]() });
     }
   }
-
-  nodeVisitState.set(activeNodeId, DfsVisitState.Visited);
-  return false;
 }

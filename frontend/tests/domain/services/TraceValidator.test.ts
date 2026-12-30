@@ -12,6 +12,7 @@ import {
   validateCompilationTrace,
   ValidationErrorCode,
 } from "../../../src/domain/services/TraceValidator";
+import { deepTreeTrace } from "../../fixtures/tree/largeTrees";
 import { demoTrace } from "../../fixtures/demo/demoTrace";
 import { demoTraceFull } from "../../fixtures/demo/demoTraceFull";
 import { createBaseTrace, createEliminationTrace } from "../fixtures/GraphTestData";
@@ -71,6 +72,17 @@ function textTrace(childMappings: FragmentTextMapping[]): CompilationTrace {
 }
 
 describe("Trace validation", () => {
+  it("checks a 10,000-deep tree and its containment edges without exhausting the call stack", () => {
+    // Arrange
+    const trace = deepTreeTrace(10_000);
+
+    // Act
+    const validation = checkCompilationTrace(trace);
+
+    // Assert
+    expect(validation).toEqual({ isValid: true, errors: [] });
+  });
+
   it.each([
     { scenario: "assignment demo", trace: demoTrace },
     { scenario: "optimization demo", trace: demoTraceFull },

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { treeNodeSchema } from "../../serialization/TreeNodeMapping";
 
 /**
  * Zod schema and DTO contract for text offset boundaries.
@@ -46,13 +47,7 @@ export type TreeNodeApiDto = {
   readonly children: readonly TreeNodeApiDto[];
 };
 
-export const TreeNodeApiDtoSchema: z.ZodType<TreeNodeApiDto> = z.lazy(() =>
-  z.object({
-    fragmentId: z.string(),
-    label: z.string(),
-    children: z.array(TreeNodeApiDtoSchema),
-  }),
-);
+export const TreeNodeApiDtoSchema: z.ZodType<TreeNodeApiDto> = treeNodeSchema;
 
 /**
  * Zod schema and DTO contract for tree-based representation content.

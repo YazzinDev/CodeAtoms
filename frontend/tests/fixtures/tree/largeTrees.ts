@@ -1,3 +1,6 @@
+import type { CompilationTrace } from "../../../src/domain/model/compilation/CompilationTrace";
+import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
+import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { TreeNode } from "../../../src/domain/model/representation/content/TreeNode";
 
 /** Creates sibling blocks with stable fragment names for scale scenarios. */
@@ -25,4 +28,29 @@ export function deepTree(chainDepth: number): TreeNode {
     subtree = { fragmentId: `node_${depth}`, label: `Node ${depth}`, children: [subtree] };
   }
   return subtree;
+}
+
+/** Keeps the AST, fragments and containment edges in the same order down to the leaf. */
+export function deepTreeTrace(depth: number): CompilationTrace {
+  return {
+    representations: [
+      {
+        id: "ast",
+        displayName: "AST",
+        sources: [],
+        content: { root: deepTree(depth) },
+        fragments: Array.from({ length: depth + 1 }, (_, index) => ({
+          id: `node_${index}`,
+          type: AstFragmentType.STATEMENT_BLOCK_NODE,
+        })),
+      },
+    ],
+    relations: Array.from({ length: depth }, (_, index) => ({
+      id: `edge_${index}`,
+      type: RelationType.CONTAINS,
+      sources: new Set([`node_${index}`]),
+      targets: new Set([`node_${index + 1}`]),
+    })),
+    optimizationSteps: [],
+  };
 }

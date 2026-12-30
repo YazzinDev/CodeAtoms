@@ -9,11 +9,12 @@ import {
 import { TargetCompiler } from "../../../src/application/model/TargetCompiler";
 import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, assert, beforeEach, describe, expect, it, vi } from "vitest";
 import { IndexedDbWorkspaceRepository } from "../../../src/infrastructure/persistence/IndexedDbWorkspaceRepository";
 import { openWorkspaceDatabase } from "../../../src/infrastructure/persistence/workspaceDatabase";
 import type { SavedWorkspace } from "../../../src/application/model/SavedWorkspace";
 import type { WorkspaceRestoreResult } from "../../../src/application/ports/WorkspaceRepository";
+import { deepTreeTrace } from "../../fixtures/tree/largeTrees";
 import { compiledExampleTrace } from "../../fixtures/demo/compiledExampleTrace";
 import type { CompilationTraceDbDto } from "../../../src/infrastructure/persistence/dto/CompilationTraceDbDto";
 import { CompilationTraceDbMapper } from "../../../src/infrastructure/persistence/mapper/CompilationTraceDbMapper";
@@ -50,6 +51,26 @@ afterEach(() => {
 });
 
 describe("Browser workspace repository", () => {
+  it("saves and restores all 10,001 nodes of a deeply nested AST", async () => {
+    // Arrange
+    const repository = new IndexedDbWorkspaceRepository();
+    const workspace = { ...savedWorkspace(), trace: deepTreeTrace(10_000) };
+
+    // Act
+    await repository.saveWorkspace(workspace);
+    const restored = await new IndexedDbWorkspaceRepository().loadWorkspace();
+
+    // Assert
+    const tree = restored.workspace?.trace?.representations[0].content;
+    assert(tree && "root" in tree);
+    let node = tree.root;
+    for (let depth = 0; depth < 10_000; depth++) {
+      node = node.children[0];
+    }
+    expect(node).toEqual({ fragmentId: "node_10000", label: "Node 10000", children: [] });
+    expect(restored.workspace?.trace?.relations).toHaveLength(10_000);
+  });
+
   it("restores the selected Pascal compiler while retaining the current trace", async () => {
     const repository = new IndexedDbWorkspaceRepository();
     const workspace = { ...savedWorkspace(), selectedCompiler: TargetCompiler.PASCAL };
@@ -359,11 +380,12 @@ describe("Browser workspace repository", () => {
     const traceRecord = (await database.get("traces", "current")) as {
       trace: { representations: { content: Record<string, unknown> }[] };
     };
-    const treeContent = traceRecord.trace.representations.find(
+    const treeIndex = workspace.trace!.representations.findIndex(
       (representation) => "root" in representation.content,
-    )!.content;
-    treeContent.roots = [treeContent.root];
-    delete treeContent.root;
+    );
+    const tree = workspace.trace!.representations[treeIndex].content;
+    assert("root" in tree);
+    traceRecord.trace.representations[treeIndex].content = { roots: [tree.root] };
     await database.put("traces", traceRecord, "current");
 
     // Act
