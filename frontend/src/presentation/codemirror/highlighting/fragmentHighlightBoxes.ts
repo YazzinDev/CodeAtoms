@@ -69,16 +69,26 @@ export function buildFragmentHighlightBoxes(
       completeLines.push({ line, codeText });
       continue;
     }
-    for (const range of lineRanges) {
-      const box = trimPartialLineBox(line, codeText, range);
-      if (box) {
-        boxes.push(box);
-      }
-    }
+    appendPartialLineBoxes(boxes, line, codeText, lineRanges);
   }
 
   appendCompleteLineBox(boxes, completeLines);
   return boxes;
+}
+
+/** Keeps one box per selected span that contains code after trimming. */
+function appendPartialLineBoxes(
+  boxes: FragmentHighlightBox[],
+  line: Line,
+  codeText: string,
+  ranges: readonly SelectionRange[],
+): void {
+  for (const range of ranges) {
+    const box = trimPartialLineBox(line, codeText, range);
+    if (box) {
+      boxes.push(box);
+    }
+  }
 }
 
 function appendCompleteLineBox(
@@ -148,26 +158,36 @@ function* splitRangesByLine(
   let currentLine: Line | undefined;
   let lineRanges: SelectionRange[] = [];
 
-  for (const range of ranges) {
-    let line = document.lineAt(range.from);
-    // The exclusive end can sit at the beginning of a line outside this range.
-    while (line.from < range.to) {
-      if (currentLine && currentLine.number !== line.number) {
-        yield { line: currentLine, ranges: lineRanges };
-        lineRanges = [];
-      }
-      currentLine = line;
-      appendLineRange(lineRanges, line, range);
-
-      if (range.to <= line.to || line.number === document.lines) {
-        break;
-      }
-      line = document.line(line.number + 1);
+  for (const { line, range } of selectedLines(document, ranges)) {
+    // Several disjoint ranges on one line contribute to the same selection.
+    if (currentLine && currentLine.number !== line.number) {
+      yield { line: currentLine, ranges: lineRanges };
+      lineRanges = [];
     }
+    currentLine = line;
+    appendLineRange(lineRanges, line, range);
   }
 
   if (currentLine) {
     yield { line: currentLine, ranges: lineRanges };
+  }
+}
+
+/** Visits the lines touched by each range in document order. */
+function* selectedLines(document: Text, ranges: readonly SelectionRange[]) {
+  for (const range of ranges) {
+    let line = document.lineAt(range.from);
+    // A range ending at the start of this line does not include it.
+    if (line.from >= range.to) {
+      continue;
+    }
+    yield { line, range };
+
+    // CodeMirror counts the line break as one character. The end of the range is exclusive.
+    while (line.number < document.lines && line.to + 1 < range.to) {
+      line = document.line(line.number + 1);
+      yield { line, range };
+    }
   }
 }
 

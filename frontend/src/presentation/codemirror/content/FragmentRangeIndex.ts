@@ -1,6 +1,7 @@
 import type { Range } from "@uiw/react-codemirror";
 import { RangeSet, RangeValue } from "@uiw/react-codemirror";
 import type { FragmentId } from "../../../domain/model/fragment/FragmentId";
+import type { FragmentTextMapping } from "../../../domain/model/representation/content/FragmentTextMapping";
 import type { TextContent } from "../../../domain/model/representation/content/TextContent";
 
 class FragmentRangeValue extends RangeValue {
@@ -18,6 +19,22 @@ export interface MatchedFragmentRange {
   readonly endOffset: number;
 }
 
+/** Converts inclusive fragment offsets into CodeMirror ranges with an exclusive end. */
+function appendSelectableRanges(
+  mapping: FragmentTextMapping,
+  textLength: number,
+  fragmentRanges: Range<FragmentRangeValue>[],
+): void {
+  for (const range of mapping.ranges) {
+    // Only ranges containing document characters can be selected.
+    if (range.endOffset >= textLength) {
+      continue;
+    }
+    const value = new FragmentRangeValue(mapping.fragmentId);
+    fragmentRanges.push(value.range(range.startOffset, range.endOffset + 1));
+  }
+}
+
 /**
  * Indexes selectable text ranges for pointer and keyboard navigation.
  */
@@ -32,15 +49,7 @@ export class FragmentRangeIndex {
 
     // Line-number references are scroll targets and do not select characters in the text.
     for (const mapping of content.fragmentTextMappings) {
-      for (const range of mapping.ranges) {
-        // Only ranges containing document characters can be selected.
-        if (range.endOffset >= content.text.length) {
-          continue;
-        }
-        const value: FragmentRangeValue = new FragmentRangeValue(mapping.fragmentId);
-
-        fragmentRanges.push(value.range(range.startOffset, range.endOffset + 1));
-      }
+      appendSelectableRanges(mapping, content.text.length, fragmentRanges);
     }
 
     this.ranges = RangeSet.of(fragmentRanges, true);

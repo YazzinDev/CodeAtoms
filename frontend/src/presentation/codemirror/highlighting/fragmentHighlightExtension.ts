@@ -237,14 +237,23 @@ function* commentsWithinRange(
 
   const firstLine = document.lineAt(from).number;
   const lastLine = document.lineAt(to - 1).number;
-  for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
-    for (const comment of commentsByLine.get(lineNumber) ?? []) {
-      const start = Math.max(from, comment.from);
-      const end = Math.min(to, comment.to);
-      if (start < end) {
-        yield EditorSelection.range(start, end);
-      }
+  for (const comment of commentsOnLines(commentsByLine, firstLine, lastLine)) {
+    const start = Math.max(from, comment.from);
+    const end = Math.min(to, comment.to);
+    // The first and last lines can also contain comments outside the hover range.
+    if (start < end) {
+      yield EditorSelection.range(start, end);
     }
+  }
+}
+
+function* commentsOnLines(
+  commentsByLine: CommentRangesByLine,
+  firstLine: number,
+  lastLine: number,
+): Iterable<SelectionRange> {
+  for (let lineNumber = firstLine; lineNumber <= lastLine; lineNumber++) {
+    yield* commentsByLine.get(lineNumber) ?? [];
   }
 }
 
@@ -284,12 +293,12 @@ function buildLineNumberHighlights(
   // Keep one highlight style per line.
   const cssClassByLineStart = new Map<number, string>();
   for (const [fragmentIds, cssClass] of highlightGroups) {
-    for (const fragmentId of fragmentIds) {
-      const lineNumber = fragmentLineNumberMapping.get(fragmentId);
-      // Only existing document lines can receive a gutter marker.
-      if (lineNumber !== undefined && lineNumber >= 1 && lineNumber <= documentText.lines) {
-        cssClassByLineStart.set(documentText.line(lineNumber).from, cssClass);
-      }
+    for (const lineStart of mappedLineStarts(
+      fragmentIds,
+      fragmentLineNumberMapping,
+      documentText,
+    )) {
+      cssClassByLineStart.set(lineStart, cssClass);
     }
   }
 
@@ -303,6 +312,20 @@ function buildLineNumberHighlights(
 
   // CodeMirror needs the positioned markers sorted by document offset.
   return RangeSet.of(lineNumberMarkerRanges, true);
+}
+
+/** Resolves gutter markers only for existing document lines. */
+function* mappedLineStarts(
+  fragmentIds: ReadonlySet<FragmentId>,
+  mapping: ReadonlyMap<FragmentId, number>,
+  documentText: Text,
+): Iterable<number> {
+  for (const fragmentId of fragmentIds) {
+    const lineNumber = mapping.get(fragmentId);
+    if (lineNumber !== undefined && lineNumber >= 1 && lineNumber <= documentText.lines) {
+      yield documentText.line(lineNumber).from;
+    }
+  }
 }
 
 // --- Layer Rendering ---
