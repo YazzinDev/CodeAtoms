@@ -5,7 +5,7 @@ import { RelationType } from "../../../src/domain/model/relation/RelationType";
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import type { GraphIndices } from "../../../src/domain/services/GraphIndices";
-import { GraphTestData } from "../../domain/fixtures/GraphTestData";
+import { createBaseTrace } from "../../domain/fixtures/GraphTestData";
 
 // V_LET contains V_TARGET and V_VALUE. V_TARGET contains individual VM instructions.
 const parentByFragmentId: ReadonlyMap<FragmentId, FragmentId> = new Map([
@@ -24,7 +24,7 @@ const parentByFragmentId: ReadonlyMap<FragmentId, FragmentId> = new Map([
 describe("getNextSelectedFragmentId", () => {
   it("follows multiple transformations until a source has a parent", () => {
     // Arrange
-    const baseIndices: GraphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices: GraphIndices = buildGraphIndices(createBaseTrace());
     const firstTransformation: Relation = {
       id: "R_FIRST",
       type: RelationType.MAPS_TO,
@@ -60,7 +60,7 @@ describe("getNextSelectedFragmentId", () => {
 
   it("keeps the selection when different transformation paths lead to different parents", () => {
     // Arrange
-    const baseIndices: GraphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices: GraphIndices = buildGraphIndices(createBaseTrace());
     const directTransformation: Relation = {
       id: "R_DIRECT",
       type: RelationType.MAPS_TO,
@@ -102,7 +102,7 @@ describe("getNextSelectedFragmentId", () => {
     "expands an AST root through its directly related JACK parent for %s",
     (relationType: RelationType) => {
       // Arrange
-      const baseIndices: GraphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+      const baseIndices: GraphIndices = buildGraphIndices(createBaseTrace());
       const transformation: Relation = {
         id: "R_SOURCE",
         type: relationType,
@@ -138,7 +138,7 @@ describe("getNextSelectedFragmentId", () => {
 
   it("selects the AST expression when its JACK source fragments belong to different parents", () => {
     // Arrange
-    const baseIndices: GraphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices: GraphIndices = buildGraphIndices(createBaseTrace());
     const transformation: Relation = {
       id: "R_AMBIGUOUS",
       type: RelationType.MAPS_TO,
@@ -177,7 +177,7 @@ describe("getNextSelectedFragmentId", () => {
 
   it("does not expand through the parent of a related target", () => {
     // Arrange
-    const baseIndices: GraphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices: GraphIndices = buildGraphIndices(createBaseTrace());
     const graphIndices: GraphIndices = {
       ...baseIndices,
       parentByFragmentId: new Map(

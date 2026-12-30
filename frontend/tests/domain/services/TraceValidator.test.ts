@@ -14,7 +14,7 @@ import {
 } from "../../../src/domain/services/TraceValidator";
 import { demoTrace } from "../../fixtures/demo/demoTrace";
 import { demoTraceFull } from "../../fixtures/demo/demoTraceFull";
-import { GraphTestData } from "../fixtures/GraphTestData";
+import { createBaseTrace, createEliminationTrace } from "../fixtures/GraphTestData";
 
 /** Keeps invalid relation scenarios explicit while supplying fresh endpoint sets. */
 function relation(
@@ -74,7 +74,7 @@ describe("Trace validation", () => {
   it.each([
     { scenario: "assignment demo", trace: demoTrace },
     { scenario: "optimization demo", trace: demoTraceFull },
-    { scenario: "unreachable code elimination", trace: GraphTestData.createEliminationTrace() },
+    { scenario: "unreachable code elimination", trace: createEliminationTrace() },
   ])("accepts the $scenario", ({ trace }) => {
     // Arrange
     const candidateTrace = structuredClone(trace);
@@ -89,7 +89,7 @@ describe("Trace validation", () => {
 
   it("reports duplicate representation IDs", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const duplicate = { ...trace.representations[1], id: trace.representations[0].id };
     const invalidTrace = { ...trace, representations: [trace.representations[0], duplicate] };
 
@@ -102,7 +102,7 @@ describe("Trace validation", () => {
 
   it("reports duplicate fragment IDs across representations", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const duplicate = {
       ...trace.representations[1],
       fragments: trace.representations[0].fragments,
@@ -118,7 +118,7 @@ describe("Trace validation", () => {
 
   it("reports duplicate relation IDs", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = { ...trace, relations: [...trace.relations, { ...trace.relations[0] }] };
 
     // Act
@@ -129,7 +129,7 @@ describe("Trace validation", () => {
   });
 
   it.each(["J_LEFT", "REP_AST"])("rejects a relation reusing the ID %s", (id) => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const relations = trace.relations.map((entry) =>
       entry.id === "R_EXPR" ? { ...entry, id } : entry,
     );
@@ -140,7 +140,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects a fragment reusing a representation ID", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const [jack, ast] = trace.representations;
 
     const validation = checkCompilationTrace({
@@ -197,7 +197,7 @@ describe("Trace validation", () => {
   ])("enforces $rule", ({ type, sources, targets, code }) => {
     // Arrange
     const invalidTrace = {
-      ...GraphTestData.createBaseTrace(),
+      ...createBaseTrace(),
       relations: [relation(type, sources, targets)],
     };
 
@@ -211,7 +211,7 @@ describe("Trace validation", () => {
   it("reports both unknown endpoints in one relation", () => {
     // Arrange
     const invalidTrace = {
-      ...GraphTestData.createBaseTrace(),
+      ...createBaseTrace(),
       relations: [relation(RelationType.MAPS_TO, ["missing-source"], ["missing-target"])],
     };
 
@@ -229,7 +229,7 @@ describe("Trace validation", () => {
   it("requires a single containment parent", () => {
     // Arrange
     const invalidTrace = {
-      ...GraphTestData.createBaseTrace(),
+      ...createBaseTrace(),
       relations: [
         relation(RelationType.CONTAINS, ["J_EXPR"], ["J_LEFT"], "first-parent"),
         relation(RelationType.CONTAINS, ["J_OP"], ["J_LEFT"], "second-parent"),
@@ -246,7 +246,7 @@ describe("Trace validation", () => {
   it("detects a containment cycle", () => {
     // Arrange
     const invalidTrace = {
-      ...GraphTestData.createBaseTrace(),
+      ...createBaseTrace(),
       relations: [
         relation(RelationType.CONTAINS, ["J_EXPR"], ["J_LEFT"], "forward"),
         relation(RelationType.CONTAINS, ["J_LEFT"], ["J_EXPR"], "backward"),
@@ -338,7 +338,7 @@ describe("Trace validation", () => {
     { scenario: "end outside text", startOffset: 0, endOffset: 3 },
   ])("rejects a text range with $scenario", ({ startOffset, endOffset }) => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = {
       ...trace,
       representations: [
@@ -366,7 +366,7 @@ describe("Trace validation", () => {
 
   it("rejects text mappings to undeclared fragments", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = {
       ...trace,
       representations: [
@@ -392,7 +392,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects a line mapping outside the document", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = {
       ...trace,
       representations: [
@@ -414,7 +414,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects line mappings to undeclared fragments", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = {
       ...trace,
       representations: [
@@ -436,7 +436,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects a missing CONTAINS edge for a direct tree child", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const relations = trace.relations.map((entry) =>
       entry.id === "R_A_CONTAINS" ? { ...entry, targets: new Set(["A_OP", "A_RIGHT"]) } : entry,
     );
@@ -447,7 +447,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects a tree fragment without a node", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const [jack, ast] = trace.representations;
     const fragments = [
       ...ast.fragments,
@@ -463,7 +463,7 @@ describe("Trace validation", () => {
   });
 
   it("rejects a fragment repeated on separate tree branches", () => {
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const [jack, ast] = trace.representations;
     if (!("root" in ast.content)) {
       throw new Error("Expected AST content");
@@ -482,7 +482,7 @@ describe("Trace validation", () => {
 
   it("rejects tree nodes not declared as fragments", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace = {
       ...trace,
       representations: [
@@ -510,7 +510,7 @@ describe("Trace validation", () => {
     };
     const parent: TreeNode = { fragmentId: "parent", label: "Parent", children: [child] };
     child.children.push(parent);
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
     const invalidTrace: CompilationTrace = {
       optimizationSteps: [],
       relations: [],

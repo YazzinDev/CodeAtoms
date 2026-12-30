@@ -5,7 +5,17 @@ import type { TraversalResult } from "../../../src/domain/model/navigation/Trave
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
 import { traverseRepresentationsBreadthFirst } from "../../../src/domain/services/GraphTraversal";
 import { validateCompilationTrace } from "../../../src/domain/services/TraceValidator";
-import { GraphTestData } from "../fixtures/GraphTestData";
+import {
+  createBackwardContextTrace,
+  createBaseTrace,
+  createContextFirstTrace,
+  createContextualTrace,
+  createConvergingTrace,
+  createEliminationTrace,
+  createManyToManyTrace,
+  createMixedReachabilityTrace,
+  createPipelineTrace,
+} from "../fixtures/GraphTestData";
 
 import type { Relation } from "../../../src/domain/model/relation/Relation";
 import { RelationType } from "../../../src/domain/model/relation/RelationType";
@@ -14,7 +24,7 @@ import type { Representation } from "../../../src/domain/model/representation/Re
 describe("GraphTraversal BFS fragment matches", () => {
   it("reaches later representations from a source fragment", () => {
     // Arrange
-    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+    const pipelineIndices = buildGraphIndices(createPipelineTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -30,7 +40,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("reaches source representations from a VM fragment", () => {
     // Arrange
-    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+    const pipelineIndices = buildGraphIndices(createPipelineTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -44,7 +54,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("keeps a mapped expression separate from its contained operands", () => {
     // Arrange
-    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+    const pipelineIndices = buildGraphIndices(createPipelineTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -58,7 +68,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("reaches both source and output representations from a middle representation", () => {
     // Arrange
-    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+    const pipelineIndices = buildGraphIndices(createPipelineTrace());
 
     // Act
     const traversalResult = traverseRepresentationsBreadthFirst("A_OP", pipelineIndices);
@@ -70,7 +80,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("keeps independent operand transformations separate", () => {
     // Arrange
-    const pipelineIndices = buildGraphIndices(GraphTestData.createPipelineTrace());
+    const pipelineIndices = buildGraphIndices(createPipelineTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -84,7 +94,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("traverses all targets of an atomic n:m transformation", () => {
     // Arrange
-    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+    const manyToManyIndices = buildGraphIndices(createManyToManyTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -100,7 +110,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("reaches all sources of an atomic n:m mapping from one target", () => {
     // Arrange
-    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+    const manyToManyIndices = buildGraphIndices(createManyToManyTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -117,7 +127,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("follows only the direct mapping of a preserved operand", () => {
     // Arrange
-    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+    const convergingIndices = buildGraphIndices(createConvergingTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -131,7 +141,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("reaches both source fragments from an optimized fragment", () => {
     // Arrange
-    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+    const convergingIndices = buildGraphIndices(createConvergingTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -148,7 +158,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("does not follow elimination relations without targets", () => {
     // Arrange
-    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+    const eliminationIndices = buildGraphIndices(createEliminationTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -164,7 +174,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("keeps output fragments contextual after using a mapped parent", () => {
     // Arrange
-    const contextualIndices = buildGraphIndices(GraphTestData.createContextualTrace());
+    const contextualIndices = buildGraphIndices(createContextualTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -182,7 +192,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("keeps direct transformations separate from contextual transformations", () => {
     // Arrange
-    const contextualIndices = buildGraphIndices(GraphTestData.createContextualTrace());
+    const contextualIndices = buildGraphIndices(createContextualTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -200,7 +210,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("keeps source fragments contextual after using a mapped parent", () => {
     // Arrange
-    const backwardContextIndices = buildGraphIndices(GraphTestData.createBackwardContextTrace());
+    const backwardContextIndices = buildGraphIndices(createBackwardContextTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -218,7 +228,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("finds an ancestor's original source as context", () => {
     // Arrange
-    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+    const eliminationIndices = buildGraphIndices(createEliminationTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -234,7 +244,7 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("promotes contextual fragments when directly reached later", () => {
     // Arrange
-    const contextFirstIndices = buildGraphIndices(GraphTestData.createContextFirstTrace());
+    const contextFirstIndices = buildGraphIndices(createContextFirstTrace());
 
     // Act
     const traversalResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -252,10 +262,8 @@ describe("GraphTraversal BFS fragment matches", () => {
 
   it("produces identical results regardless of relation order", () => {
     // Arrange
-    const mixedReachabilityIndices = buildGraphIndices(
-      GraphTestData.createMixedReachabilityTrace(),
-    );
-    const contextFirstIndices = buildGraphIndices(GraphTestData.createContextFirstTrace());
+    const mixedReachabilityIndices = buildGraphIndices(createMixedReachabilityTrace());
+    const contextFirstIndices = buildGraphIndices(createContextFirstTrace());
 
     // Act
     const directFirstResult: TraversalResult = traverseRepresentationsBreadthFirst(
@@ -432,7 +440,7 @@ describe("representation breadth-first traversal", () => {
 
   it("collects all n:m matches before expanding their representation without returning to sibling sources", () => {
     // Arrange
-    const originalTrace = GraphTestData.createManyToManyTrace();
+    const originalTrace = createManyToManyTrace();
     const trace: CompilationTrace = {
       optimizationSteps: originalTrace.optimizationSteps,
       representations: [
@@ -675,7 +683,7 @@ describe("representation breadth-first traversal", () => {
 
   it("returns no matches for an unknown starting fragment", () => {
     // Arrange
-    const graphIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const graphIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const traversal = traverseRepresentationsBreadthFirst("missing", graphIndices);

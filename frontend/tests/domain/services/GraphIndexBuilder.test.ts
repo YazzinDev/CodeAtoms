@@ -2,12 +2,16 @@ import { describe, expect, it } from "vitest";
 import { JackFragmentType } from "../../../src/domain/model/fragment/JackFragmentType";
 import { AstFragmentType } from "../../../src/domain/model/fragment/AstFragmentType";
 import { buildGraphIndices } from "../../../src/domain/services/GraphIndexBuilder";
-import { GraphTestData } from "../fixtures/GraphTestData";
+import {
+  createBaseTrace,
+  createEliminationTrace,
+  createManyToManyTrace,
+} from "../fixtures/GraphTestData";
 
 describe("Graph indexes", () => {
   it("indexes fragment categories and owning representations by ID", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
 
     // Act
     const indices = buildGraphIndices(trace);
@@ -40,7 +44,7 @@ describe("Graph indexes", () => {
     "indexes $direction of $fragment without mixing directions",
     ({ direction, fragment, relations }) => {
       // Arrange
-      const trace = GraphTestData.createBaseTrace();
+      const trace = createBaseTrace();
 
       // Act
       const indices = buildGraphIndices(trace);
@@ -72,7 +76,7 @@ describe("Graph indexes", () => {
     },
   ])("indexes every n:m participant at $fragment", ({ direction, fragment, relations }) => {
     // Arrange
-    const trace = GraphTestData.createManyToManyTrace();
+    const trace = createManyToManyTrace();
 
     // Act
     const indices = buildGraphIndices(trace);
@@ -85,7 +89,7 @@ describe("Graph indexes", () => {
 
   it("indexes removal at its source without inventing a target", () => {
     // Arrange
-    const trace = GraphTestData.createEliminationTrace();
+    const trace = createEliminationTrace();
 
     // Act
     const indices = buildGraphIndices(trace);
@@ -102,7 +106,7 @@ describe("Graph indexes", () => {
 
   it("indexes direct containment while leaving roots and leaves unconnected", () => {
     // Arrange
-    const trace = GraphTestData.createBaseTrace();
+    const trace = createBaseTrace();
 
     // Act
     const indices = buildGraphIndices(trace);

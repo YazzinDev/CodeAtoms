@@ -10,12 +10,17 @@ import {
   findParentFragmentId,
   findChildFragmentIds,
 } from "../../../src/domain/services/GraphNavigation";
-import { GraphTestData } from "../fixtures/GraphTestData";
+import {
+  createBaseTrace,
+  createConvergingTrace,
+  createEliminationTrace,
+  createManyToManyTrace,
+} from "../fixtures/GraphTestData";
 
 describe("GraphNavigation", () => {
   it("finds incoming and outgoing relations of a fragment", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const relations: readonly Relation[] = findFragmentRelations("A_EXPR", baseIndices);
@@ -28,7 +33,7 @@ describe("GraphNavigation", () => {
 
   it("returns an empty array when no relations exist", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const relations: readonly Relation[] = findFragmentRelations("UNKNOWN", baseIndices);
@@ -39,7 +44,7 @@ describe("GraphNavigation", () => {
 
   it("finds only transformation relations", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const relations: readonly Relation[] = findTransformingRelations("J_EXPR", baseIndices);
@@ -52,7 +57,7 @@ describe("GraphNavigation", () => {
 
   it("returns no transformation relations for structural-only fragments", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const relations: readonly Relation[] = findTransformingRelations("J_OP", baseIndices);
@@ -63,7 +68,7 @@ describe("GraphNavigation", () => {
 
   it("ignores relations without targets during transformation lookup", () => {
     // Arrange
-    const eliminationIndices = buildGraphIndices(GraphTestData.createEliminationTrace());
+    const eliminationIndices = buildGraphIndices(createEliminationTrace());
 
     // Act
     const relations: readonly Relation[] = findTransformingRelations("A_EXPR", eliminationIndices);
@@ -78,7 +83,7 @@ describe("GraphNavigation", () => {
     "finds the atomic n:m transformation for %s",
     (fragmentId) => {
       // Arrange
-      const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+      const manyToManyIndices = buildGraphIndices(createManyToManyTrace());
 
       // Act
       const relations = findTransformingRelations(fragmentId, manyToManyIndices);
@@ -90,7 +95,7 @@ describe("GraphNavigation", () => {
 
   it("finds both relations converging on an optimized fragment", () => {
     // Arrange
-    const convergingIndices = buildGraphIndices(GraphTestData.createConvergingTrace());
+    const convergingIndices = buildGraphIndices(createConvergingTrace());
 
     // Act
     const incomingRelations: readonly Relation[] = findIncomingTransformingRelations(
@@ -106,7 +111,7 @@ describe("GraphNavigation", () => {
 
   it("finds the direct parent of a fragment", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const jackParentId: FragmentId | undefined = findParentFragmentId("J_OP", baseIndices);
@@ -119,7 +124,7 @@ describe("GraphNavigation", () => {
 
   it("returns undefined for root fragments", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const jackParentId: FragmentId | undefined = findParentFragmentId("J_EXPR", baseIndices);
@@ -132,7 +137,7 @@ describe("GraphNavigation", () => {
 
   it("finds all direct children of a fragment", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const jackChildren: readonly FragmentId[] = findChildFragmentIds("J_EXPR", baseIndices);
@@ -152,7 +157,7 @@ describe("GraphNavigation", () => {
 
   it("returns an empty array for leaf fragments", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const jackChildren: readonly FragmentId[] = findChildFragmentIds("J_OP", baseIndices);
@@ -165,7 +170,7 @@ describe("GraphNavigation", () => {
 
   it("finds only outgoing transformation relations", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
@@ -180,7 +185,7 @@ describe("GraphNavigation", () => {
 
   it("finds only incoming transformation relations", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const incomingRelations: readonly Relation[] = findIncomingTransformingRelations(
@@ -195,7 +200,7 @@ describe("GraphNavigation", () => {
 
   it("does not include relations from the opposite direction", () => {
     // Arrange
-    const baseIndices = buildGraphIndices(GraphTestData.createBaseTrace());
+    const baseIndices = buildGraphIndices(createBaseTrace());
 
     // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
@@ -215,7 +220,7 @@ describe("GraphNavigation", () => {
 
   it("finds directed n:m transformation relations", () => {
     // Arrange
-    const manyToManyIndices = buildGraphIndices(GraphTestData.createManyToManyTrace());
+    const manyToManyIndices = buildGraphIndices(createManyToManyTrace());
 
     // Act
     const outgoingRelations: readonly Relation[] = findOutgoingTransformingRelations(
