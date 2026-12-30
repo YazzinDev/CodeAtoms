@@ -1,64 +1,41 @@
 package dev.yazzin.backend.pascal.domain.compiler.stups;
 
+import static dev.yazzin.backend.support.source.CompilerTextFixtures.readLfText;
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.ByteArrayOutputStream;
-import java.io.PrintStream;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
+import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalLexer;
+import dev.yazzin.backend.pascal.domain.compiler.stups.generated.PascalParser;
+import dev.yazzin.backend.pascal.domain.compiler.stups.liveness.LivenessAnalyzer;
+import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
-public class LivenessTest {
+@DisplayName("Pascal liveness analysis")
+class LivenessTest {
+    @ParameterizedTest
+    @CsvSource({
+        "test11_liveness_parallel, 2",
+        "test12_liveness_reuse, 1",
+        "test13_liveness_while, 2",
+        "test14_liveness_if_complex, 3",
+        "test15_liveness_complex_nested, 5"
+    })
+    @DisplayName("The minimum register count reflects simultaneously live variables")
+    void findsMinimumRegisterCount(String fixtureName, int expectedRegisters) {
+        // Arrange
+        String sourceCode = readLfText("/pascal/stups/" + fixtureName + "/" + fixtureName + ".pas");
+        PascalLexer lexer = new PascalLexer(CharStreams.fromString(sourceCode));
+        PascalParser parser = new PascalParser(new CommonTokenStream(lexer));
+        PascalParser.ProgramFileContext parseTree = parser.programFile();
+        assertThat(parser.getNumberOfSyntaxErrors()).isZero();
+        LivenessAnalyzer livenessAnalyzer = new LivenessAnalyzer();
 
-    private final ByteArrayOutputStream outContent = new ByteArrayOutputStream();
-    private final PrintStream originalOut = System.out;
-    private static final String RESOURCE_PATH = "src/test/resources/pascal/stups/";
+        // Act
+        livenessAnalyzer.analyze(parseTree);
 
-    @BeforeEach
-    public void setUp() {
-        System.setOut(new PrintStream(outContent));
-    }
-
-    @AfterEach
-    public void tearDown() {
-        System.setOut(originalOut);
-    }
-
-    @Test
-    public void testParallelLiveness() {
-        executeLivenessMain("test11_liveness_parallel.pas", 2);
-    }
-
-    @Test
-    public void testReuseLiveness() {
-        executeLivenessMain("test12_liveness_reuse.pas", 1);
-    }
-
-    @Test
-    public void testWhileLiveness() {
-        executeLivenessMain("test13_liveness_while.pas", 2);
-    }
-
-    @Test
-    public void testIfComplexLiveness() {
-        executeLivenessMain("test14_liveness_if_complex.pas", 3);
-    }
-
-    @Test
-    public void testComplexNestedLiveness() {
-        executeLivenessMain("test15_liveness_complex_nested.pas", 5);
-    }
-
-    private void executeLivenessMain(String fileName, int expectedRegisters) {
-        outContent.reset();
-
-        String fullPath = RESOURCE_PATH + fileName.substring(0, fileName.lastIndexOf('.')) + "/" + fileName;
-
-        String[] args = {"-liveness", fullPath};
-        Main.main(args);
-
-        assertThat(outContent.toString().trim())
-                .as("Fehler bei Analyse von " + fileName)
-                .isEqualTo("Registers: " + expectedRegisters);
+        // Assert
+        assertThat(livenessAnalyzer.getMinRegisters()).isEqualTo(expectedRegisters);
     }
 }
