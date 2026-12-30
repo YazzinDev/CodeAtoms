@@ -36,7 +36,8 @@ describe("TreeRowProjectionService", () => {
     expect(projectedRows[0].hasChildren).toBe(true);
     expect(projectedRows[1].hasChildren).toBe(true);
     expect(projectedRows[2].hasChildren).toBe(false);
-    expect(projectedRows[2].ancestorFragmentIds).toEqual(["root", "childA"]);
+    expect(projectedRows[0].parentFragmentId).toBeNull();
+    expect(projectedRows[1].parentFragmentId).toBe("root");
     expect(projectedRows[2].parentFragmentId).toBe("childA");
   });
 
@@ -52,6 +53,6 @@ describe("TreeRowProjectionService", () => {
     expect(projectedRows).toHaveLength(chainDepth + 1);
     expect(projectedRows[0].depth).toBe(0);
     expect(projectedRows[chainDepth].depth).toBe(chainDepth);
-    expect(projectedRows[chainDepth].ancestorFragmentIds).toHaveLength(chainDepth);
+    expect(projectedRows[chainDepth].parentFragmentId).toBe("node_999");
   });
 });

@@ -1,85 +1,37 @@
 import type { FragmentId } from "../../domain/model/fragment/FragmentId";
 import type { TreeNode } from "../../domain/model/representation/content/TreeNode";
 
-/**
- * Projected row representation for virtualized tree rendering.
- */
+/** Each row keeps a reference to its node and its immediate position in the tree. */
 export interface ProjectedTreeNode {
   readonly node: TreeNode;
   readonly depth: number;
   readonly hasChildren: boolean;
   readonly parentFragmentId: FragmentId | null;
-  readonly ancestorFragmentIds: readonly FragmentId[];
 }
 
-/**
- * Stack entry used during iterative tree flattening.
- * Uses an explicit heap-allocated stack (TreeTraversalStep[]) to protect against
- * call-stack overflows on arbitrarily deep trees (e.g. synthetic chains with 10,000+ nodes).
- */
-interface TreeTraversalStep {
-  readonly node: TreeNode;
-  readonly depth: number;
-  readonly parentFragmentId: FragmentId | null;
-  readonly ancestorFragmentIds: readonly FragmentId[];
-}
-
-/**
- * Projects a hierarchical tree into a flat list of nodes for virtualized rendering.
- *
- * An explicit heap stack avoids call-stack overflow on deep AST structures (10,000+ nodes).
- */
+/** Flattens the tree in pre-order with constant storage per row, even for long chains. */
 export function projectTreeRows(root: TreeNode): readonly ProjectedTreeNode[] {
   const projectedRows: ProjectedTreeNode[] = [];
-  const traversalStack: TreeTraversalStep[] = [
-    { node: root, depth: 0, parentFragmentId: null, ancestorFragmentIds: [] },
-  ];
+  const pendingRows: ProjectedTreeNode[] = [createRow(root, 0, null)];
 
-  while (traversalStack.length > 0) {
-    const activeTraversalStep = traversalStack.pop()!;
-    const currentNode = activeTraversalStep.node;
-    const hasChildren = currentNode.children.length > 0;
+  while (pendingRows.length > 0) {
+    const row = pendingRows.pop()!;
+    projectedRows.push(row);
 
-    projectedRows.push({
-      node: currentNode,
-      depth: activeTraversalStep.depth,
-      hasChildren,
-      parentFragmentId: activeTraversalStep.parentFragmentId,
-      ancestorFragmentIds: activeTraversalStep.ancestorFragmentIds,
-    });
-
-    if (hasChildren) {
-      appendChildrenToTraversalStack(
-        currentNode,
-        activeTraversalStep.depth + 1,
-        activeTraversalStep.ancestorFragmentIds,
-        traversalStack,
-      );
+    // Push siblings in reverse so the leftmost child is visited first.
+    const { children, fragmentId } = row.node;
+    for (let childIndex = children.length - 1; childIndex >= 0; childIndex--) {
+      pendingRows.push(createRow(children[childIndex], row.depth + 1, fragmentId));
     }
   }
 
   return projectedRows;
 }
 
-/**
- * Pushes child nodes in reverse order so the leftmost child is popped and processed first.
- * Preserves pre-order traversal (parent node precedes its children in the projected sequence).
- */
-function appendChildrenToTraversalStack(
-  parentNode: TreeNode,
-  childDepth: number,
-  ancestorFragmentIds: readonly FragmentId[],
-  traversalStack: TreeTraversalStep[],
-): void {
-  const nextAncestorIds: readonly FragmentId[] = [...ancestorFragmentIds, parentNode.fragmentId];
-  const children = parentNode.children;
-
-  for (let childIndex = children.length - 1; childIndex >= 0; childIndex--) {
-    traversalStack.push({
-      node: children[childIndex],
-      depth: childDepth,
-      parentFragmentId: parentNode.fragmentId,
-      ancestorFragmentIds: nextAncestorIds,
-    });
-  }
+function createRow(
+  node: TreeNode,
+  depth: number,
+  parentFragmentId: FragmentId | null,
+): ProjectedTreeNode {
+  return { node, depth, parentFragmentId, hasChildren: node.children.length > 0 };
 }

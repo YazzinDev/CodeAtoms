@@ -119,6 +119,23 @@ describe("AST highlight layout in Chromium", { timeout: 30_000 }, () => {
     return direct;
   }
 
+  it("keeps one indentation element per row while spacing guides by depth", async () => {
+    // Arrange
+    const root = node("root", "Class Main", [node("if", "If", [node("return", "Return")])]);
+
+    // Act
+    await mount(root, "direct", ["if"]);
+    const firstLevel = row("If").locator(".representation-tree__indent-guide");
+    const secondLevel = row("Return").locator(".representation-tree__indent-guide");
+
+    // Assert
+    assert.equal(await firstLevel.count(), 1);
+    assert.equal(await secondLevel.count(), 1);
+    const guideWidth = (await firstLevel.boundingBox()).width;
+    assert.ok(guideWidth > 0);
+    assert.equal((await secondLevel.boundingBox()).width, 2 * guideWidth);
+  });
+
   it("outlines the selected subtree at its icon and label bounds", async () => {
     const root = node("root", "Class Main", [
       node("if", "If", [node("string", 'String "a much longer value"')]),

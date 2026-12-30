@@ -32,7 +32,7 @@ describe("Tree row projection for large trees", () => {
     },
   );
 
-  it("projects a 10,000-deep chain without losing ancestry", () => {
+  it("projects a 10,000-deep chain with one parent reference per row", () => {
     // Arrange
     const chainDepth = 10000;
     const root = deepTree(chainDepth);
@@ -48,8 +48,9 @@ describe("Tree row projection for large trees", () => {
       parentFragmentId: "node_9999",
       hasChildren: false,
     });
-    expect(rows.at(-1)?.ancestorFragmentIds).toHaveLength(chainDepth);
-    expect(rows.at(-1)?.ancestorFragmentIds.at(0)).toBe("node_0");
-    expect(rows.at(-1)?.ancestorFragmentIds.at(-1)).toBe("node_9999");
+    expect(rows.every((row, index) => row.depth === index)).toBe(true);
+    expect(
+      rows.slice(1).every((row, index) => row.parentFragmentId === rows[index].node.fragmentId),
+    ).toBe(true);
   });
 });

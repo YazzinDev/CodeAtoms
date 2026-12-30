@@ -2,19 +2,11 @@ import { useMemo } from "react";
 import type { ProjectedTreeNode } from "../../../application/services/TreeRowProjectionService";
 import type { TreeRowRange } from "../../model/TreeHighlightRowRanges";
 import type { MeasureTreeRow, TreeRowHorizontalBounds } from "../../hooks/useTreeHighlightLayout";
+import type { TreeHighlight } from "../../hooks/tree/useTreeHighlights";
 import "./TreeHighlightLayer.css";
 
-interface TreeHighlightLayerProps {
+interface TreeHighlightLayerProps extends TreeHighlight {
   readonly rowHeight: number;
-  readonly ranges: readonly TreeRowRange[];
-  readonly highlightKind:
-    | "direct"
-    | "contextual"
-    | "preview-direct"
-    | "preview-contextual"
-    | "navigation"
-    | "optimization-change";
-  readonly optimizationChangeClassName?: string;
   readonly renderedTreeRowRange: TreeRowRange;
   readonly projectedTreeRows: readonly ProjectedTreeNode[];
   readonly measureTreeRow: MeasureTreeRow | null;

@@ -1,11 +1,18 @@
-/* Indentation guide lines */
+/* Repeat the one-pixel guide at the right edge of each indentation level. */
 .representation-tree__indent-guide {
   display: inline-block;
-  width: var(--tree-indent-width);
   height: 100%;
-  border-right: 1px solid var(--ui-border-subtle);
-  box-sizing: border-box;
+  background-image: linear-gradient(to left, var(--ui-border-subtle) 1px, transparent 1px);
+  background-size: var(--tree-indent-width) 100%;
   flex-shrink: 0;
+}
+
+@media (forced-colors: active) {
+  .representation-tree__indent-guide {
+    /* Preserve the guide pattern using the system text color. */
+    forced-color-adjust: none;
+    --ui-border-subtle: CanvasText;
+  }
 }
 
 .representation-tree__indent-spacer {
