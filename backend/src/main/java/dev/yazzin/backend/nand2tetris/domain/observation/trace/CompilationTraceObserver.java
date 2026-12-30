@@ -108,31 +108,37 @@ public final class CompilationTraceObserver implements CompilationObserver {
     /** Builds a fragment tree for each changed state and keeps original fragments for unchanged classes. */
     @Override
     public void astOptimizationsApplied(AstOptimizationResult optimizationResult) {
-        Map<AstNode, FragmentId> finalIds = new IdentityHashMap<>();
-        finalIds.putAll(astIds);
+        Map<AstNode, FragmentId> finalIds = new IdentityHashMap<>(astIds);
         for (ClassNode originalClass : optimizationResult.originalClassNodes()) {
             List<AstOptimizationStep> classSteps = optimizationResult.steps().stream()
                     .filter(step -> step.originalClassNode().name().equals(originalClass.name()))
                     .toList();
-            Map<AstNode, FragmentId> previousIds = astIds;
-            if (classSteps.isEmpty()) {
-                continue;
+            if (!classSteps.isEmpty()) {
+                finalIds.putAll(collectClassOptimizations(classSteps));
             }
-            for (AstOptimizationStep step : classSteps) {
-                Map<AstNode, FragmentId> nextIds = collectOptimizedState(step.optimizedClassNode());
-                for (AstNodeCorrespondence correspondence : step.nodeCorrespondences()) {
-                    relate(
-                            RelationType.MAPS_TO,
-                            previousIds.get(correspondence.originalNode()),
-                            nextIds.get(correspondence.resultingNode()));
-                }
-                RelationId changeRelationId = relateOptimization(step.rewrite(), previousIds, nextIds);
-                optimizationRelations.add(new ObservedOptimizationRelation(step, changeRelationId));
-                previousIds = nextIds;
-            }
-            finalIds.putAll(previousIds);
         }
         astFragmentIdsForGeneratedCode = finalIds;
+    }
+
+    /** Connects consecutive ASTs of one class and returns the fragment IDs used for code generation. */
+    private Map<AstNode, FragmentId> collectClassOptimizations(List<AstOptimizationStep> classSteps) {
+        Map<AstNode, FragmentId> previousIds = astIds;
+        for (AstOptimizationStep step : classSteps) {
+            // Retained nodes map to their counterparts in the next class tree.
+            Map<AstNode, FragmentId> nextIds = collectOptimizedState(step.optimizedClassNode());
+            for (AstNodeCorrespondence correspondence : step.nodeCorrespondences()) {
+                relate(
+                        RelationType.MAPS_TO,
+                        previousIds.get(correspondence.originalNode()),
+                        nextIds.get(correspondence.resultingNode()));
+            }
+
+            // The rewrite links changed nodes separately from the retained nodes.
+            RelationId changeRelationId = relateOptimization(step.rewrite(), previousIds, nextIds);
+            optimizationRelations.add(new ObservedOptimizationRelation(step, changeRelationId));
+            previousIds = nextIds;
+        }
+        return previousIds;
     }
 
     /** Records every replacement root together, including an empty target set for removed nodes. */

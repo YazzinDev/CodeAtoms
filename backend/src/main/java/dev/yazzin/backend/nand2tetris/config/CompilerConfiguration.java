@@ -15,9 +15,19 @@ import dev.yazzin.backend.nand2tetris.domain.service.hack.HackTextRenderingServi
 import dev.yazzin.backend.nand2tetris.domain.service.jack.JackCompilerService;
 import dev.yazzin.backend.nand2tetris.domain.service.jack.JackTextRenderingService;
 import dev.yazzin.backend.nand2tetris.domain.service.optimization.AstOptimizationService;
-import dev.yazzin.backend.nand2tetris.domain.service.trace.*;
-import dev.yazzin.backend.nand2tetris.domain.service.vm.*;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.AstRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.BinaryRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.CompilationTraceAssemblyService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.HackRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.JackRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.OptimizedJackRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.trace.VmRepresentationProjectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmBootstrapService;
 import dev.yazzin.backend.nand2tetris.domain.service.vm.VmCompilerService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmLibrarySelectionService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramAssemblyService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmProgramPreparationService;
+import dev.yazzin.backend.nand2tetris.domain.service.vm.VmTextRenderingService;
 import dev.yazzin.backend.nand2tetris.infrastructure.os.OsVmModuleLoader;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -47,11 +57,12 @@ public class CompilerConfiguration {
     /** Connects the services that prepare generated VM, required OS code and optional bootstrap code. */
     @Bean
     VmProgramPreparationService vmProgramPreparationService(
-            VmProgramAssemblyService assembly,
-            VmLibrarySelectionService selection,
-            VmTextRenderingService renderer,
+            VmProgramAssemblyService vmProgramAssemblyService,
+            VmLibrarySelectionService vmLibrarySelectionService,
+            VmTextRenderingService vmTextRenderingService,
             VmBootstrapService vmBootstrapService) {
-        return new VmProgramPreparationService(assembly, selection, renderer, vmBootstrapService);
+        return new VmProgramPreparationService(
+                vmProgramAssemblyService, vmLibrarySelectionService, vmTextRenderingService, vmBootstrapService);
     }
 
     /** Creates the service that generates and renders the VM code for program startup. */
@@ -69,8 +80,8 @@ public class CompilerConfiguration {
     /** Loads the bundled OS modules and passes them to the service that combines OS and submitted-class VM code. */
     @Bean
     VmProgramAssemblyService vmProgramAssemblyService() {
-        OsVmModuleLoader loader = new OsVmModuleLoader();
-        return new VmProgramAssemblyService(loader.loadModules());
+        OsVmModuleLoader osVmModuleLoader = new OsVmModuleLoader();
+        return new VmProgramAssemblyService(osVmModuleLoader.loadModules());
     }
 
     /** Creates the service that builds Hack and OS/bootstrap VM representations for the trace. */
@@ -105,14 +116,17 @@ public class CompilerConfiguration {
 
     /** Connects JACK parsing, semantic checks and AST construction to the Jack compiler. */
     @Bean
-    JackCompiler jackCompiler(JackSourceParser parser, JackSemanticAnalyzer analyzer, JackAstBuilder builder) {
-        return new JackCompiler(parser, analyzer, builder);
+    JackCompiler jackCompiler(
+            JackSourceParser jackSourceParser,
+            JackSemanticAnalyzer jackSemanticAnalyzer,
+            JackAstBuilder jackAstBuilder) {
+        return new JackCompiler(jackSourceParser, jackSemanticAnalyzer, jackAstBuilder);
     }
 
     /** Creates the service that checks JACK source and returns class ASTs or diagnostics. */
     @Bean
-    JackCompilerService jackCompilerService(JackCompiler compiler) {
-        return new JackCompilerService(compiler);
+    JackCompilerService jackCompilerService(JackCompiler jackCompiler) {
+        return new JackCompilerService(jackCompiler);
     }
 
     /** Creates the renderer that turns class ASTs into JACK text and records each node's text range. */
@@ -180,13 +194,18 @@ public class CompilerConfiguration {
     /** Connects the projection services that build the complete CompilationTrace. */
     @Bean
     CompilationTraceAssemblyService compilationTraceAssemblyService(
-            JackRepresentationProjectionService jackProjection,
-            AstRepresentationProjectionService astProjection,
-            OptimizedJackRepresentationProjectionService optimizedJackProjection,
-            VmRepresentationProjectionService vmProjection,
-            HackRepresentationProjectionService hackProjection,
-            BinaryRepresentationProjectionService binaryProjection) {
+            JackRepresentationProjectionService jackRepresentationProjectionService,
+            AstRepresentationProjectionService astRepresentationProjectionService,
+            OptimizedJackRepresentationProjectionService optimizedJackRepresentationProjectionService,
+            VmRepresentationProjectionService vmRepresentationProjectionService,
+            HackRepresentationProjectionService hackRepresentationProjectionService,
+            BinaryRepresentationProjectionService binaryRepresentationProjectionService) {
         return new CompilationTraceAssemblyService(
-                jackProjection, astProjection, optimizedJackProjection, vmProjection, hackProjection, binaryProjection);
+                jackRepresentationProjectionService,
+                astRepresentationProjectionService,
+                optimizedJackRepresentationProjectionService,
+                vmRepresentationProjectionService,
+                hackRepresentationProjectionService,
+                binaryRepresentationProjectionService);
     }
 }

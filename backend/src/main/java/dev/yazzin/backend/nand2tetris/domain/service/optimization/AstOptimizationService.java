@@ -43,17 +43,18 @@ public final class AstOptimizationService {
         AstOptimizationResult optimizationResult = new AstOptimizationResult(checkedClassNodes);
         List<Function<ClassNode, Optional<AstOptimizationStep>>> optimizationRules =
                 selectEnabledOptimizationRules(enabledOptimizationRules);
+
+        // Restart rule selection on the new AST after every successful rewrite.
         for (ClassNode classNodeToOptimize : checkedClassNodes) {
-            while (true) {
-                Optional<AstOptimizationStep> nextStep = findNextOptimization(classNodeToOptimize, optimizationRules);
-                if (nextStep.isEmpty()) {
-                    break;
-                }
+            Optional<AstOptimizationStep> nextStep = findNextOptimization(classNodeToOptimize, optimizationRules);
+            while (nextStep.isPresent()) {
                 AstOptimizationStep optimizationStep = nextStep.orElseThrow();
                 optimizationResult = optimizationResult.appendStep(optimizationStep);
-                classNodeToOptimize = optimizationStep.optimizedClassNode();
+                nextStep = findNextOptimization(optimizationStep.optimizedClassNode(), optimizationRules);
             }
         }
+
+        // Only changed programs need fragment trees for optimized states.
         if (optimizationResult.steps().isEmpty()) {
             compilationObserver.unchangedAstOptimizationObserved();
         } else {

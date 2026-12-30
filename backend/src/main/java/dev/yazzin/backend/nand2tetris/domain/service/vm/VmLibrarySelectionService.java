@@ -24,14 +24,18 @@ public final class VmLibrarySelectionService {
         Set<String> processedFunctionNames = new HashSet<>();
         Deque<String> pendingFunctionNames = new ArrayDeque<>();
         // Startup needs OS initialization. Standalone classes only need their called functions.
-        if (includeBootstrap) pendingFunctionNames.addLast("Sys.init");
+        if (includeBootstrap) {
+            pendingFunctionNames.addLast("Sys.init");
+        }
         // Calls from every project function are starting points for library dependency discovery.
         for (RenderedVmModule module : projectModules) {
             enqueueCalledFunctionNames(module.module().instructions(), pendingFunctionNames);
         }
         while (!pendingFunctionNames.isEmpty()) {
             String functionName = pendingFunctionNames.removeFirst();
-            if (!processedFunctionNames.add(functionName)) continue;
+            if (!processedFunctionNames.add(functionName)) {
+                continue;
+            }
             // Queue calls within the library function to include its dependencies.
             enqueueCalledFunctionNames(
                     libraryFunctionBodies.getOrDefault(functionName, List.of()), pendingFunctionNames);
@@ -46,7 +50,9 @@ public final class VmLibrarySelectionService {
         for (RenderedVmModule module : libraryModules) {
             List<VmInstruction> selectedInstructions =
                     selectRequiredFunctionInstructions(module, requiredLibraryFunctionNames);
-            if (selectedInstructions.isEmpty()) continue;
+            if (selectedInstructions.isEmpty()) {
+                continue;
+            }
             selectedLibraryModules.add(new VmModule(module.module().moduleName(), selectedInstructions));
         }
         return selectedLibraryModules;
@@ -55,7 +61,9 @@ public final class VmLibrarySelectionService {
     /** Indexes function bodies without cloning instruction objects or changing their order. */
     private Map<String, List<VmInstruction>> indexLibraryFunctions(List<RenderedVmModule> libraryModules) {
         Map<String, List<VmInstruction>> libraryFunctionBodies = new HashMap<>();
-        for (RenderedVmModule module : libraryModules) indexLibraryModuleFunctions(module, libraryFunctionBodies);
+        for (RenderedVmModule module : libraryModules) {
+            indexLibraryModuleFunctions(module, libraryFunctionBodies);
+        }
         return libraryFunctionBodies;
     }
 
@@ -65,21 +73,28 @@ public final class VmLibrarySelectionService {
         List<VmInstruction> functionBody = new ArrayList<>();
         for (VmInstruction instruction : module.module().instructions()) {
             if (instruction instanceof VmInstruction.Function function) {
-                // Each function gets its own list, including its declaration and all instructions
-                // up to the next function declaration or the end of the module.
-                functionBody = new ArrayList<>();
-                if (libraryFunctionBodies.putIfAbsent(function.functionName(), functionBody) != null) {
-                    throw new IllegalArgumentException("Duplicate library function: " + function.functionName());
-                }
+                functionBody = startFunctionBody(function.functionName(), libraryFunctionBodies);
             }
             functionBody.add(instruction);
         }
     }
 
+    /** Reserves a unique function name for its declaration and all instructions up to the next function. */
+    private List<VmInstruction> startFunctionBody(
+            String functionName, Map<String, List<VmInstruction>> libraryFunctionBodies) {
+        List<VmInstruction> functionBody = new ArrayList<>();
+        if (libraryFunctionBodies.putIfAbsent(functionName, functionBody) != null) {
+            throw new IllegalArgumentException("Duplicate library function: " + functionName);
+        }
+        return functionBody;
+    }
+
     /** Queues called function names for dependency discovery. */
     private void enqueueCalledFunctionNames(List<VmInstruction> instructions, Deque<String> pendingFunctionNames) {
         for (VmInstruction instruction : instructions) {
-            if (instruction instanceof VmInstruction.Call call) pendingFunctionNames.addLast(call.functionName());
+            if (instruction instanceof VmInstruction.Call call) {
+                pendingFunctionNames.addLast(call.functionName());
+            }
         }
     }
 
@@ -89,9 +104,12 @@ public final class VmLibrarySelectionService {
         List<VmInstruction> selectedInstructions = new ArrayList<>();
         boolean includeFunction = false;
         for (VmInstruction instruction : module.module().instructions()) {
-            if (instruction instanceof VmInstruction.Function function)
+            if (instruction instanceof VmInstruction.Function function) {
                 includeFunction = requiredLibraryFunctionNames.contains(function.functionName());
-            if (includeFunction) selectedInstructions.add(instruction);
+            }
+            if (includeFunction) {
+                selectedInstructions.add(instruction);
+            }
         }
         return selectedInstructions;
     }
