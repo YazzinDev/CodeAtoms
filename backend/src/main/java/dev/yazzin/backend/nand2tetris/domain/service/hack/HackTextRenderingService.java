@@ -19,7 +19,9 @@ public final class HackTextRenderingService {
             text.append('\n');
         }
         // The final separator has no following instruction and would create an empty line.
-        if (!text.isEmpty()) text.setLength(text.length() - 1);
+        if (!text.isEmpty()) {
+            text.setLength(text.length() - 1);
+        }
         RenderedHackProgram program = new RenderedHackProgram(instructions, text.toString(), includeBootstrap);
         observer.hackProgramRendered(program);
         return program;

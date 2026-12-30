@@ -9,9 +9,12 @@ public sealed interface HackInstruction {
         /** Keeps A operands within the Hack address range or valid symbol syntax. */
         public Address {
             if (value.matches("[0-9]+")) {
-                if (Long.parseLong(value) > 32767)
+                if (Long.parseLong(value) > 32767) {
                     throw new IllegalArgumentException("Hack address exceeds 32767: " + value);
-            } else checkSymbol(value);
+                }
+            } else {
+                checkSymbol(value);
+            }
         }
     }
 
@@ -44,7 +47,8 @@ public sealed interface HackInstruction {
 
     /** Shares the Hack symbol syntax between declarations and references. */
     private static void checkSymbol(String name) {
-        if (!name.matches("[A-Za-z_.$:][A-Za-z0-9_.$:]*"))
+        if (!name.matches("[A-Za-z_.$:][A-Za-z0-9_.$:]*")) {
             throw new IllegalArgumentException("Invalid Hack symbol: " + name);
+        }
     }
 }

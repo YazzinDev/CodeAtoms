@@ -159,10 +159,18 @@ public final class JackAstBuilderVisitor extends JackParserBaseVisitor<AstNode> 
     /** Delegates to the visitor method for the concrete statement. */
     @Override
     public StatementNode visitStatement(JackParser.StatementContext statementContext) {
-        if (statementContext.letStatement() != null) return visitLetStatement(statementContext.letStatement());
-        if (statementContext.ifStatement() != null) return visitIfStatement(statementContext.ifStatement());
-        if (statementContext.whileStatement() != null) return visitWhileStatement(statementContext.whileStatement());
-        if (statementContext.doStatement() != null) return visitDoStatement(statementContext.doStatement());
+        if (statementContext.letStatement() != null) {
+            return visitLetStatement(statementContext.letStatement());
+        }
+        if (statementContext.ifStatement() != null) {
+            return visitIfStatement(statementContext.ifStatement());
+        }
+        if (statementContext.whileStatement() != null) {
+            return visitWhileStatement(statementContext.whileStatement());
+        }
+        if (statementContext.doStatement() != null) {
+            return visitDoStatement(statementContext.doStatement());
+        }
         return visitReturnStatement(statementContext.returnStatement());
     }
 

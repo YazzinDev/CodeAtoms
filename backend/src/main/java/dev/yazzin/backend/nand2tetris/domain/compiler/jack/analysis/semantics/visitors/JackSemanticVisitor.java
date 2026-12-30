@@ -81,7 +81,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
      */
     private void checkDeclaredReturnType(JackParser.SubroutineDecContext subroutineDeclarationContext) {
         JackParser.ReturnTypeContext returnType = subroutineDeclarationContext.returnType();
-        if (returnType.type() != null) checkDeclaredTypeExists(returnType.type());
+        if (returnType.type() != null) {
+            checkDeclaredTypeExists(returnType.type());
+        }
 
         if (currentSubroutineKind == SubroutineKind.CONSTRUCTOR
                 && !returnType.getText().equals(className)) {
@@ -133,12 +135,15 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
     private boolean checkStatementsAndReturnFlow(JackParser.StatementsContext statementsContext) {
         boolean allPathsReturn = false;
         for (JackParser.StatementContext statement : statementsContext.statement()) {
-            if (allPathsReturn)
+            if (allPathsReturn) {
                 diagnostics.reportContext(UNREACHABLE_STATEMENT, "Statement follows a guaranteed return.", statement);
+            }
 
             // Keep checking unreachable code so its own errors are reported as well.
             boolean statementReturns = visit(statement);
-            if (statementReturns) allPathsReturn = true;
+            if (statementReturns) {
+                allPathsReturn = true;
+            }
         }
 
         return allPathsReturn;
@@ -150,7 +155,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
         visitExpression(ifStatementContext.expression());
 
         boolean thenReturns = checkStatementsAndReturnFlow(ifStatementContext.statements(0));
-        if (ifStatementContext.ELSE() == null) return false;
+        if (ifStatementContext.ELSE() == null) {
+            return false;
+        }
 
         boolean elseReturns = checkStatementsAndReturnFlow(ifStatementContext.statements(1));
         return thenReturns && elseReturns;
@@ -202,7 +209,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
         }
 
         // An invalid return form must not hide errors inside its expression.
-        if (returnStatementContext.expression() != null) visitExpression(returnStatementContext.expression());
+        if (returnStatementContext.expression() != null) {
+            visitExpression(returnStatementContext.expression());
+        }
         return true;
     }
 
@@ -210,7 +219,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
     @Override
     public Boolean visitIntegerTerm(JackParser.IntegerTermContext integerTermContext) {
         try {
-            if (Integer.parseInt(integerTermContext.getText()) <= 32767) return false;
+            if (Integer.parseInt(integerTermContext.getText()) <= 32767) {
+                return false;
+            }
         } catch (NumberFormatException ignored) {
             // The lexer guarantees digits. Conversion failure therefore means numeric overflow.
         }
@@ -271,7 +282,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
         // Subroutines are stored as ClassName.subroutineName. A call may use the current class,
         // a class name before the dot, or a variable whose type gives us the class.
         String targetClass = resolveCallTargetClassName(subroutineCallContext);
-        if (targetClass == null) return;
+        if (targetClass == null) {
+            return;
+        }
 
         int subroutineNameIndex = subroutineCallContext.IDENTIFIER().size() - 1;
         TerminalNode nameNode = subroutineCallContext.IDENTIFIER(subroutineNameIndex);
@@ -311,7 +324,9 @@ public final class JackSemanticVisitor extends JackParserBaseVisitor<Boolean> {
      * type of player. For Player.new(), it is Player. A call without a dot uses the current class.
      */
     private String resolveCallTargetClassName(JackParser.SubroutineCallContext subroutineCallContext) {
-        if (subroutineCallContext.DOT() == null) return className;
+        if (subroutineCallContext.DOT() == null) {
+            return className;
+        }
 
         // A variable with this name takes precedence over a class with the same name.
         TerminalNode qualifier = subroutineCallContext.IDENTIFIER(0);

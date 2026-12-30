@@ -90,9 +90,15 @@ public final class JackTextRenderingService {
         private void recordNodeSpan(AstNode node, int startOffset) {
             renderingNodes.pop();
             int endOffset = text.length() - 1;
-            while (startOffset <= endOffset && Character.isWhitespace(text.charAt(startOffset))) startOffset++;
-            while (endOffset >= startOffset && Character.isWhitespace(text.charAt(endOffset))) endOffset--;
-            if (startOffset > endOffset) return;
+            while (startOffset <= endOffset && Character.isWhitespace(text.charAt(startOffset))) {
+                startOffset++;
+            }
+            while (endOffset >= startOffset && Character.isWhitespace(text.charAt(endOffset))) {
+                endOffset--;
+            }
+            if (startOffset > endOffset) {
+                return;
+            }
             SourceSpan span = new SourceSpan(startOffset, endOffset);
             AstNodeTextSpan nodeSpan = new AstNodeTextSpan(node, span, Optional.ofNullable(renderingNodes.peek()));
             nodeSpans.add(nodeSpan);
@@ -147,7 +153,9 @@ public final class JackTextRenderingService {
                 case ARGUMENT -> "";
             };
             text.append(prefix).append(symbol.type().name()).append(' ').append(symbol.variableName());
-            if (symbol.kind() != VariableKind.ARGUMENT) text.append(';');
+            if (symbol.kind() != VariableKind.ARGUMENT) {
+                text.append(';');
+            }
             recordNodeSpan(declaration, startOffset);
         }
 
@@ -280,7 +288,9 @@ public final class JackTextRenderingService {
         /** Writes comma-separated parameters, including each parameter's type in its declaration range. */
         private void visitParameters(List<VariableDeclarationNode> parameters) {
             for (int parameterIndex = 0; parameterIndex < parameters.size(); parameterIndex++) {
-                if (parameterIndex > 0) text.append(", ");
+                if (parameterIndex > 0) {
+                    text.append(", ");
+                }
                 visitDeclaration(parameters.get(parameterIndex));
             }
         }
@@ -288,7 +298,9 @@ public final class JackTextRenderingService {
         /** Writes arguments in AST order. Commas and spaces between arguments are outside their individual ranges. */
         private void visitArguments(List<ExpressionNode> arguments) {
             for (int argumentIndex = 0; argumentIndex < arguments.size(); argumentIndex++) {
-                if (argumentIndex > 0) text.append(", ");
+                if (argumentIndex > 0) {
+                    text.append(", ");
+                }
                 visitExpression(arguments.get(argumentIndex));
             }
         }

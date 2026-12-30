@@ -52,14 +52,18 @@ public final class VmBootstrapService {
 
     /** Static symbols share the Hack namespace with the generated startup label. */
     private void reserveStaticSymbol(String moduleName, VmSegment segment, int index, Set<String> symbols) {
-        if (segment == VmSegment.STATIC) symbols.add(moduleName + "." + index);
+        if (segment == VmSegment.STATIC) {
+            symbols.add(moduleName + "." + index);
+        }
     }
 
     /** Uses a run-local suffix so repeated compilations choose the same free name. */
     private String findAvailableName(String prefix, Set<String> reserved) {
         int suffix = 0;
         String name = prefix + "_" + suffix;
-        while (reserved.contains(name)) name = prefix + "_" + ++suffix;
+        while (reserved.contains(name)) {
+            name = prefix + "_" + ++suffix;
+        }
         return name;
     }
 }

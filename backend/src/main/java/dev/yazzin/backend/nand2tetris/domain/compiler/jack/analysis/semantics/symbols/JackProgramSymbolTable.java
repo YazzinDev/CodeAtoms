@@ -37,7 +37,9 @@ public final class JackProgramSymbolTable {
     public void includeStandardLibrary() {
         Set<String> userClasses = Set.copyOf(classScopesByName.keySet());
         for (SubroutineSymbol signature : JackStandardLibrary.subroutines()) {
-            if (userClasses.contains(signature.className())) continue;
+            if (userClasses.contains(signature.className())) {
+                continue;
+            }
             classScopesByName.computeIfAbsent(signature.className(), name -> new JackClassScope());
             subroutinesByQualifiedName.put(signature.qualifiedName(), signature);
         }
@@ -70,7 +72,9 @@ public final class JackProgramSymbolTable {
     public JackSubroutineScope createSubroutineScope(String className, String name, SubroutineKind kind) {
         JackSubroutineScope scope = new JackSubroutineScope(classScopesByName.get(className), kind);
         String qualifiedName = className + "." + name;
-        if (subroutineScopesByQualifiedName.containsKey(qualifiedName)) return scope;
+        if (subroutineScopesByQualifiedName.containsKey(qualifiedName)) {
+            return scope;
+        }
         subroutineScopesByQualifiedName.put(qualifiedName, scope);
         return scope;
     }

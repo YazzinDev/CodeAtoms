@@ -142,9 +142,12 @@ final class AstParentRebuilder {
     /** Returns the existing child unless it is selected for replacement. Checks the replacement type for the new parent. */
     private static <T extends AstNode> T rebuildChild(
             T existingChild, Class<T> childType, AstNode childToRemove, List<? extends AstNode> childrenToInsert) {
-        if (existingChild != childToRemove) return existingChild;
-        if (childrenToInsert.size() != 1)
+        if (existingChild != childToRemove) {
+            return existingChild;
+        }
+        if (childrenToInsert.size() != 1) {
             throw new IllegalArgumentException("a single AST child requires exactly one replacement");
+        }
         return castReplacement(childrenToInsert.getFirst(), childType);
     }
 
@@ -167,8 +170,9 @@ final class AstParentRebuilder {
 
     /** Reports invalid compiler rewrites before they can produce an unusable class snapshot. */
     private static <T extends AstNode> T castReplacement(AstNode replacementNode, Class<T> childType) {
-        if (!childType.isInstance(replacementNode))
+        if (!childType.isInstance(replacementNode)) {
             throw new IllegalArgumentException("replacement must be a " + childType.getSimpleName());
+        }
         return childType.cast(replacementNode);
     }
 

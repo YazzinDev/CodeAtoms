@@ -27,7 +27,9 @@ public final class VmTextRenderingService {
             text.append('\n');
         }
         // The final separator has no following instruction and would create an empty line.
-        if (!text.isEmpty()) text.setLength(text.length() - 1);
+        if (!text.isEmpty()) {
+            text.setLength(text.length() - 1);
+        }
         String renderedText = text.toString();
         RenderedVmModule renderedModule = new RenderedVmModule(module, renderedText);
         observer.vmModuleRendered(renderedModule);

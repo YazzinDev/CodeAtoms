@@ -12,8 +12,9 @@ public record SubroutineSymbol(
         @NonNull List<JackType> parameterTypes) {
     /** Freezes explicit parameter types. The implicit method receiver is not a source parameter. */
     public SubroutineSymbol {
-        if (className.isBlank() || subroutineName.isBlank())
+        if (className.isBlank() || subroutineName.isBlank()) {
             throw new IllegalArgumentException("className and subroutineName must not be blank");
+        }
         parameterTypes = List.copyOf(parameterTypes);
     }
 

@@ -11,6 +11,8 @@ public record HackBlockFragment(
     /** Keeps the instruction references stable so their rendered spans define the block range. */
     public HackBlockFragment {
         instructions = List.copyOf(instructions);
-        if (instructions.isEmpty()) throw new IllegalArgumentException("A Hack block fragment needs instructions");
+        if (instructions.isEmpty()) {
+            throw new IllegalArgumentException("A Hack block fragment needs instructions");
+        }
     }
 }

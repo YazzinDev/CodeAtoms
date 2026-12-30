@@ -8,7 +8,8 @@ public record VmHackMapping(@NonNull String vm, @NonNull List<String> hack) {
     /** Prevents callers from changing a mapping while a compilation is using it. */
     public VmHackMapping {
         hack = List.copyOf(hack);
-        if (vm.isBlank() || hack.isEmpty())
+        if (vm.isBlank() || hack.isEmpty()) {
             throw new IllegalArgumentException("A mapping needs a VM pattern and Hack lines");
+        }
     }
 }

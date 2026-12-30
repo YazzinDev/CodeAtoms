@@ -10,7 +10,11 @@ public record VariableSymbol(
         int index) {
     /** Keeps names and segment indices usable for subsequent code generation. */
     public VariableSymbol {
-        if (variableName.isBlank()) throw new IllegalArgumentException("variableName must not be blank");
-        if (index < 0) throw new IllegalArgumentException("index must not be negative");
+        if (variableName.isBlank()) {
+            throw new IllegalArgumentException("variableName must not be blank");
+        }
+        if (index < 0) {
+            throw new IllegalArgumentException("index must not be negative");
+        }
     }
 }

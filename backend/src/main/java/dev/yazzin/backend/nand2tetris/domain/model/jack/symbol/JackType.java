@@ -11,7 +11,9 @@ public record JackType(@NonNull String name) {
 
     /** Rejects empty type names before declarations enter symbol tables. */
     public JackType {
-        if (name.isBlank()) throw new IllegalArgumentException("name must not be blank");
+        if (name.isBlank()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
     }
 
     /** Distinguishes object receivers from primitive values and void. */

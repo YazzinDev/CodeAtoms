@@ -14,11 +14,15 @@ public record AstOptimizationStep(
         @NonNull List<AstNodeCorrespondence> nodeCorrespondences) {
     /** Keeps the explanation usable and the class identity stable for ordered module histories. */
     public AstOptimizationStep {
-        if (explanation.isBlank()) throw new IllegalArgumentException("explanation must not be blank");
-        if (!originalClassNode.name().equals(optimizedClassNode.name()))
+        if (explanation.isBlank()) {
+            throw new IllegalArgumentException("explanation must not be blank");
+        }
+        if (!originalClassNode.name().equals(optimizedClassNode.name())) {
             throw new IllegalArgumentException("an optimization step must preserve the class name");
-        if (originalClassNode == optimizedClassNode)
+        }
+        if (originalClassNode == optimizedClassNode) {
             throw new IllegalArgumentException("an optimization step must change the class AST");
+        }
         nodeCorrespondences = List.copyOf(nodeCorrespondences);
     }
 }

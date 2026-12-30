@@ -11,7 +11,9 @@ public record ClassNode(
         implements AstNode {
     /** Freezes child collections while retaining shared declaration symbols. */
     public ClassNode {
-        if (name.isBlank()) throw new IllegalArgumentException("name must not be blank");
+        if (name.isBlank()) {
+            throw new IllegalArgumentException("name must not be blank");
+        }
         classDeclarations = List.copyOf(classDeclarations);
         subroutines = List.copyOf(subroutines);
     }
